@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Stitch Design</title>
+<link href="data:image/x-icon;base64," rel="icon" type="image/x-icon"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#f97b06",
+                        "background-light": "#f8f7f5",
+                        "background-dark": "#121212",
+                        "surface-light": "#ffffff",
+                        "surface-dark": "#1f1f1f",
+                        "muted-light": "#6b7280",
+                        "muted-dark": "#9ca3af",
+                    },
+                    fontFamily: {
+                        display: ["Space Grotesk", "sans-serif"],
+                        cinematic: ["Cinzel Decorative", "serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                        lg: "0.75rem",
+                        full: "9999px",
+                    },
+                    animation: {
+                        "grid-pan": "grid-pan 20s linear infinite",
+                        flicker: "flicker 1.5s infinite",
+                        "count-up": "count-up 2s ease-out forwards",
+                        "fade-in-up": "fade-in-up 1s ease-out forwards",
+                        "fade-in-left": "fade-in-left 1s ease-out forwards",
+                        "fade-in-right": "fade-in-right 1s ease-out forwards",
+                    },
+                    keyframes: {
+                        "grid-pan": {
+                            "0%": {
+                                "background-position": "0% 0%"
+                            },
+                            "100%": {
+                                "background-position": "100% 100%"
+                            },
+                        },
+                        flicker: {
+                            "0%, 100%": {
+                                opacity: 1
+                            },
+                            "50%": {
+                                opacity: 0.8
+                            },
+                        },
+                        "count-up": {
+                            "from": {
+                                "--num": "0"
+                            },
+                            "to": {
+                                "--num": "12345"
+                            },
+                        },
+                        "fade-in-up": {
+                            "0%": {
+                                opacity: '0',
+                                transform: 'translateY(20px)'
+                            },
+                            "100%": {
+                                opacity: '1',
+                                transform: 'translateY(0)'
+                            },
+                        },
+                        "fade-in-left": {
+                            "0%": {
+                                opacity: '0',
+                                transform: 'translateX(-20px)'
+                            },
+                            "100%": {
+                                opacity: '1',
+                                transform: 'translateX(0)'
+                            },
+                        },
+                        "fade-in-right": {
+                            "0%": {
+                                opacity: '0',
+                                transform: 'translateX(20px)'
+                            },
+                            "100%": {
+                                opacity: '1',
+                                transform: 'translateX(0)'
+                            },
+                        },
+                    },
+                },
+            },
+        };
+    </script>
+<style>
+        .grid-pattern {
+            background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        @property --num {
+            syntax: "<integer>";
+            initial-value: 0;
+            inherits: false;
+        }
+        @keyframes count-up {
+            to {
+                --num: 12345;
+            }
+        }
+        @keyframes count-up-partners {
+            to {
+                --num: 50;
+            }
+        }
+        .counter {
+            animation: count-up 2s ease-out forwards;
+            counter-reset: num var(--num);
+        }
+        .counter-partners {
+            animation: count-up-partners 2s ease-out forwards;
+            counter-reset: num var(--num);
+        }
+        .counter::after,
+        .counter-partners::after {
+            content: counter(num);
+        }
+        .animate-on-scroll {
+            opacity: 0;
+        }
+        .animated {
+            animation-duration: 1s;
+            animation-fill-mode: forwards;
+            animation-timing-function: ease-out;
+        }
+        .zigzag-step:nth-child(odd) .zigzag-content {
+            flex-direction: row;
+        }
+        .zigzag-step:nth-child(even) .zigzag-content {
+            flex-direction: row-reverse;
+        }
+        @media (max-width: 767px) {
+            .zigzag-step .zigzag-content {
+                flex-direction: column !important;
+            }
+        }
+    </style>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+<script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const animation = entry.target.dataset.animation;
+                        entry.target.classList.add('animated', `animate-${animation}`);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, {
+                threshold: 0.1
+            });
+            document.querySelectorAll('.animate-on-scroll').forEach(el => {
+                observer.observe(el);
+            });
+        });
+    </script>
+</head>
+<body class="font-display bg-background-dark text-white">
+<div class="relative min-h-screen w-full overflow-x-hidden">
+<div class="absolute inset-0 bg-background-dark grid-pattern animate-grid-pan -z-10"></div>
+<div class="absolute inset-0 bg-gradient-to-b from-transparent to-background-dark -z-10"></div>
+<header class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between whitespace-nowrap bg-background-dark/80 px-10 py-3 backdrop-blur-sm border-b border-white/10">
+<div class="flex items-center gap-4 text-white">
+<svg class="h-6 w-6 text-primary" fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path d="M4 4H17.3334V17.3334H30.6666V30.6666H44V44H4V4Z" fill="currentColor"></path>
+</svg>
+<h2 class="text-lg font-bold tracking-tight">3D Space Design</h2>
+</div>
+<nav class="hidden md:flex items-center gap-9 text-sm font-medium">
+<a class="text-white hover:text-primary transition-colors" href="#">3D Space Design</a>
+<a class="text-white hover:text-primary transition-colors" href="#">Get Moving Quotes</a>
+<a class="text-white hover:text-primary transition-colors" href="#">Reviews</a>
+</nav>
+<div class="flex items-center gap-4">
+<button class="flex min-w-[84px] items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-primary text-background-dark text-sm font-bold tracking-wider hover:bg-primary/90 transition-colors">
+<span class="truncate">Get Started</span>
+</button>
+</div>
+</header>
+<main class="pt-16">
+<section class="relative h-[80vh] flex items-center justify-center text-center overflow-hidden">
+<video autoplay="" class="absolute top-0 left-0 w-full h-full object-cover -z-10 brightness-50" loop="" muted="" playsinline="">
+<source src="https://assets.mixkit.co/videos/preview/mixkit-modern-room-with-a-bright-interior-3975-large.mp4" type="video/mp4"/>
+</video>
+<div class="container mx-auto px-4 z-10">
+<h1 class="text-4xl md:text-6xl font-bold leading-tight tracking-tighter">
+                    Design Your Space, Plan Your Move
+                </h1>
+<p class="mt-4 text-lg md:text-xl text-muted-dark max-w-3xl mx-auto">
+                    Visualize your dream home in 3D and get instant moving quotes. Seamlessly plan your move with our integrated platform.
+                </p>
+<button class="mt-8 flex mx-auto min-w-[84px] items-center justify-center overflow-hidden rounded-lg h-12 px-6 bg-primary text-background-dark text-base font-bold tracking-wider hover:bg-primary/90 transition-colors">
+<span class="truncate">Get Started</span>
+</button>
+</div>
+</section>
+<section class="py-16">
+<div class="container mx-auto px-4">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+<div class="bg-surface-dark/50 border border-white/10 rounded-lg p-6 flex flex-col items-center justify-center text-center backdrop-blur-sm">
+<span class="material-symbols-outlined text-4xl text-primary">home</span>
+<p class="text-base font-medium text-muted-dark uppercase tracking-widest mt-4">Homes Designed</p>
+<p class="text-5xl font-bold tracking-tight text-white mt-2">
+<span class="counter"></span>+
+                        </p>
+</div>
+<div class="bg-surface-dark/50 border border-white/10 rounded-lg p-6 flex flex-col items-center justify-center text-center backdrop-blur-sm">
+<span class="material-symbols-outlined text-4xl text-primary">star</span>
+<p class="text-base font-medium text-muted-dark uppercase tracking-widest mt-4">Average Rating</p>
+<p class="text-5xl font-bold tracking-tight text-white mt-2">
+                            4.9<span class="text-primary animate-flicker">/</span>5.0
+                        </p>
+</div>
+<div class="bg-surface-dark/50 border border-white/10 rounded-lg p-6 flex flex-col items-center justify-center text-center backdrop-blur-sm">
+<span class="material-symbols-outlined text-4xl text-primary">groups</span>
+<p class="text-base font-medium text-muted-dark uppercase tracking-widest mt-4">Vetted Moving Partners</p>
+<p class="text-5xl font-bold tracking-tight text-white mt-2">
+<span class="counter-partners"></span>+
+                        </p>
+</div>
+</div>
+</div>
+</section>
+<section class="py-16 overflow-hidden">
+<div class="container mx-auto px-4 text-center">
+<h2 class="text-4xl font-bold tracking-tight text-primary">Your Journey</h2>
+<p class="mt-4 text-xl text-muted-dark max-w-3xl mx-auto">
+                    A cinematic guide to planning your perfect move.
+                </p>
+</div>
+<div class="mt-16 space-y-24">
+<div class="zigzag-step relative max-w-6xl mx-auto px-4">
+<div class="zigzag-content flex items-center gap-12 md:gap-24">
+<div class="flex-1 min-h-[300px] md:min-h-[500px] bg-cover bg-center rounded-lg shadow-xl relative overflow-hidden group">
+<img alt="3D Design Editor" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAk3tOPijfVS4_6xSkNNfH4SI6ryxR14s6QPgYpMr4qHC7X_VHZ-15o4W-wKLeG8Zi2gHGVufk4bV0tIk_GBFqO8ksyAzOBnupKJ7K47nY2SQmYY27ZnsmENAyw2v5BPasfcEmF5DSqAw-agBB9l2iLmxL1l_H6_x8sCy7-vbwfXOJv11KmWuBokv8xe1v9nhY-a23xCcw1hExwTID7Q5Rw0o8q7jggH1vQYYAvvxztcWuEEcHgqcJOGrfdn7UYXnjDbm8i7H9qg6p2"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background-dark/80 via-transparent to-transparent"></div>
+<h3 class="absolute bottom-8 left-8 text-5xl font-bold text-white z-10 drop-shadow-lg leading-tight">Design Your Space</h3>
+</div>
+<div class="flex-1 p-6 md:p-0">
+<p class="hidden md:block text-muted-dark text-lg md:text-xl leading-relaxed">
+                                Step into a new dimension of home planning. Our intuitive 3D editor allows you to craft your dream space with unparalleled precision and creativity. Visualize every detail, from furniture placement to light fixtures, bringing your vision to life before you even pack a box.
+                            </p>
+</div>
+</div>
+</div>
+<div class="zigzag-step relative max-w-6xl mx-auto px-4">
+<div class="zigzag-content flex items-center gap-12 md:gap-24">
+<div class="flex-1 min-h-[300px] md:min-h-[500px] bg-cover bg-center rounded-lg shadow-xl relative overflow-hidden group">
+<img alt="Quote Comparison Interface" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDOpMkXmOlFijJPrC6bB2ztTVqnPGJAfkr5RmfZFdjH2VXeNOshxbWDC6u7zrpvzWFinaJOUqHndV_ak3L_fnTXDcGllZogvHqZnzSl2sKg0IS9XJxFdzjm51G1ubIbc5k3mNFDrva7Opu1CfiCHQWzK5XX7IF7g6iswsmHlz7jwrMb7utH41b9xZ6KegOdl2NBbCRqXR-LuFkcRIWChbAwosHGKBxTWBOFGiMGyEBvKQEqt12wkYusm823O2qzHduqQr755mydPTou"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background-dark/80 via-transparent to-transparent"></div>
+<h3 class="absolute bottom-8 left-8 text-5xl font-bold text-white z-10 drop-shadow-lg leading-tight">Get Moving Quotes</h3>
+</div>
+<div class="flex-1 p-6 md:p-0">
+<p class="hidden md:block text-muted-dark text-lg md:text-xl leading-relaxed">
+                                Transition effortlessly from design to logistics. Our platform leverages your meticulously designed space to generate instant, accurate moving quotes from a curated network of trusted partners. Compare options, reviews, and services to secure the perfect match for your relocation needs.
+                            </p>
+</div>
+</div>
+</div>
+<div class="zigzag-step relative max-w-6xl mx-auto px-4">
+<div class="zigzag-content flex items-center gap-12 md:gap-24">
+<div class="flex-1 min-h-[300px] md:min-h-[500px] bg-cover bg-center rounded-lg shadow-xl relative overflow-hidden group">
+<img alt="Move Planning Scheduler" class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvDmX7n_4H9364E0wHgrkWbmCZlTFVLycQqoz05PKSkMGVd56--MLmC-jR0NeauJYLrhfB3C8fbmUqi7uQlyB_laylNyCnbj4HUDJz_yu4xU_AT7evrjPfCVFVyWcnZRP1ZRVdkfEqC7iDauILlyMA1cb4t5a5Y9a3RKvb5oahmz-cKvDvlIOw0OPJTFDaj-Q7xlx1TD3kBhIxZg-KVC8RbQAhRG2bKnuc7M3FSvt5kcBov_v-YOYV-Tk3ZTkA2yk_GAhadLV_PL2T"/>
+<div class="absolute inset-0 bg-gradient-to-t from-background-dark/80 via-transparent to-transparent"></div>
+<h3 class="absolute bottom-8 left-8 text-5xl font-bold text-white z-10 drop-shadow-lg leading-tight">Plan Your Move</h3>
+</div>
+<div class="flex-1 p-6 md:p-0">
+<p class="hidden md:block text-muted-dark text-lg md:text-xl leading-relaxed">
+                                With your moving partner selected, dive into our integrated planning dashboard. Schedule dates, create comprehensive checklists, and track every phase of your move with real-time updates. Experience a seamless, stress-free transition, ensuring every detail is handled.
+                            </p>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-24 py-20 bg-gradient-to-br from-primary/20 to-background-dark rounded-xl border border-primary/50 mx-4 md:mx-auto max-w-5xl text-center shadow-lg animate-on-scroll" data-animation="fade-in-up">
+<h2 class="font-cinematic text-5xl md:text-7xl font-bold text-primary tracking-tighter leading-tight drop-shadow-lg">
+                    Begin Your Grand Journey
+                </h2>
+<p class="mt-6 text-xl md:text-2xl text-white max-w-3xl mx-auto">
+                    Ready to design your future and move with confidence?
+                </p>
+<button class="mt-10 flex mx-auto min-w-[84px] items-center justify-center overflow-hidden rounded-lg h-14 px-8 bg-primary text-background-dark text-xl font-bold tracking-wider hover:bg-primary/90 transition-colors shadow-2xl">
+<span class="truncate">Start Your Design Now</span>
+<span class="material-symbols-outlined ml-2">arrow_forward</span>
+</button>
+</div>
+</section>
+<section class="py-16">
+<div class="container mx-auto px-4 text-center">
+<h2 class="text-3xl font-bold tracking-tight">Our Trusted Partners</h2>
+<p class="mt-2 text-muted-dark max-w-2xl mx-auto">We collaborate with the best in the business to ensure a seamless experience for you.</p>
+<div class="mt-12 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+<div class="bg-surface-dark/50 border border-white/10 rounded-lg overflow-hidden group hover:border-primary transition-colors duration-300 backdrop-blur-sm">
+<img alt="Reliable Movers Inc." class="w-full h-48 object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAR-KNWNIY0bOm3B0wcMMkohPh14rqQ6sexKbJCDD9Kv-l3Vd_eOxMwPD3JoCAtonbqfE66nT7uiTve6XZuRZgCuK42ojwK-Kc6Bi2xoF0g__ffcYwz6KY2l6uCGq3vk8eHpNShY1QKHzfyh0Dt4wJfRBvj5B3aAKNKD-vHHWLjB7YiWyCqv8u8cF3j8RgSDGjxGfbQAl4kbSxpBQG1y7ayV-nfJ3s5NhTmZol6t61WvSN9YF7pWxVjE3Oxbotn_2NIacb1FuCHTEVz"/>
+<div class="p-6">
+<h3 class="text-lg font-bold">Reliable Movers Inc.</h3>
+<div class="flex items-center justify-center mt-2 text-primary">
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star_half</span>
+<span class="ml-2 text-white font-bold">4.8</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-dark/50 border border-white/10 rounded-lg overflow-hidden group hover:border-primary transition-colors duration-300 backdrop-blur-sm">
+<img alt="Swift Relocations LLC" class="w-full h-48 object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDe_yTvJJGH8lJhCzsscm1tIVe13nzZ56GkG0_LHGD6cVK5AaOmiH92F3LJGelIQjtNaWhLP2M1oNzhnE16rYy-WShyrIU5sKFgwgmyxSTda0BZvqJRbOaUYAKCfq-vDVlf-UqKdNKisFtpJmLx0rp0rPdJl-nll2gHsKZWWQ4tJbuSJqr6Slwd1lrDw4OFVDNf8uxaThUNZ5rhHGesmjOrDmHsLOjRcgdzeb_EXVonwj78wUiTlViw-omyMsMQSiVJKhMxFRBR4UJg"/>
+<div class="p-6">
+<h3 class="text-lg font-bold">Swift Relocations LLC</h3>
+<div class="flex items-center justify-center mt-2 text-primary">
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="ml-2 text-white font-bold">4.9</span>
+</div>
+</div>
+</div>
+<div class="bg-surface-dark/50 border border-white/10 rounded-lg overflow-hidden group hover:border-primary transition-colors duration-300 backdrop-blur-sm">
+<img alt="Global Transit Solutions" class="w-full h-48 object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYnyskn0bE38rOm-bmT-wJRkMCgoqxCze7CJk2yLKEEiTV8p_LO_jdCQ8ts51clEaSzxbW9uWQ_nt0ce1V8A9Ev7RzTs17nusNR2IsknRxyHoMQumD0LYpUl1Ocqnn8IiWM-0lunAFY3zrgZ8ddeMBsQ2sJSvGldcirMLBvdnwWp8NKQM17s_ruATrK0HesgJfBUnnFWpJtIL4yP3iavWLldLGA4Ivcrr7G7I7eDZiyZqgMMSzJPcjXu7Pdbs-B0TNMNbphzhLTBLq"/>
+<div class="p-6">
+<h3 class="text-lg font-bold">Global Transit Solutions</h3>
+<div class="flex items-center justify-center mt-2 text-primary">
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star</span>
+<span class="material-symbols-outlined text-xl">star_half</span>
+<span class="ml-2 text-white font-bold">4.7</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<footer class="bg-background-dark/50 border-t border-white/10 mt-16">
+<div class="container mx-auto px-4 py-10">
+<div class="flex flex-col md:flex-row justify-between items-center gap-8">
+<div class="flex items-center gap-4">
+<svg class="h-6 w-6 text-primary" fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path d="M4 4H17.3334V17.3334H30.6666V30.6666H44V44H4V4Z" fill="currentColor"></path>
+</svg>
+<span class="text-sm text-muted-dark">© 2024 3D Space Design</span>
+</div>
+<nav class="flex flex-wrap justify-center gap-6 text-sm">
+<a class="text-muted-dark hover:text-primary transition-colors" href="#">About</a>
+<a class="text-muted-dark hover:text-primary transition-colors" href="#">Contact</a>
+<a class="text-muted-dark hover:text-primary transition-colors" href="#">Terms of Service</a>
+<a class="text-muted-dark hover:text-primary transition-colors" href="#">Privacy Policy</a>
+</nav>
+<div class="flex justify-center gap-4">
+<a class="text-muted-dark hover:text-primary transition-colors" href="#">
+<svg fill="currentColor" height="24" viewBox="0 0 256 256" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M247.39,68.94A8,8,0,0,0,240,64H209.57A48.66,48.66,0,0,0,168.1,40a46.91,46.91,0,0,0-33.75,13.7A47.9,47.9,0,0,0,120,88v6.09C79.74,83.47,46.81,50.72,46.46,50.37a8,8,0,0,0-13.65,4.92c-4.31,47.79,9.57,79.77,22,98.18a110.93,110.93,0,0,0,21.88,24.2c-15.23,17.53-39.21,26.74-39.47,26.84a8,8,0,0,0-3.85,11.93c.75,1.12,3.75,5.05,11.08,8.72C53.51,229.7,65.48,232,80,232c70.67,0,129.72-54.42,135.75-124.44l29.91-29.9A8,8,0,0,0,247.39,68.94Zm-45,29.41a8,8,0,0,0-2.32,5.14C196,166.58,143.28,216,80,216c-10.56,0-18-1.4-23.22-3.08,11.51-6.25,27.56-17,37.88-32.48A8,8,0,0,0,92,169.08c-.47-.27-43.91-26.34-44-96,16,13,45.25,33.17,78.67,38.79A8,8,0,0,0,136,104V88a32,32,0,0,1,9.6-22.92A30.94,30.94,0,0,1,167.9,56c12.66.16,24.49,7.88,29.44,19.21A8,8,0,0,0,204.67,80h16Z"></path>
+</svg>
+</a>
+<a class="text-muted-dark hover:text-primary transition-colors" href="#">
+<svg fill="currentColor" height="24" viewBox="0 0 256 256" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160ZM176,24H80A56.06,56.06,0,0,0,24,80v96a56.06,56.06,0,0,0,56,56h96a56.06,56.06,0,0,0,56-56V80A56.06,56.06,0,0,0,176,24Zm40,152a40,40,0,0,1-40,40H80a40,40,0,0,1-40-40V80A40,40,0,0,1,80,40h96a40,40,0,0,1,40,40ZM192,76a12,12,0,1,1-12-12A12,12,0,0,1,192,76Z"></path>
+</svg>
+</a>
+<a class="text-muted-dark hover:text-primary transition-colors" href="#">
+<svg fill="currentColor" height="24" viewBox="0 0 256 256" width="24" xmlns="http://www.w3.org/2000/svg">
+<path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,191.63V152h24a8,8,0,0,0,0-16H136V112a16,16,0,0,1,16-16h16a8,8,0,0,0,0-16H152a32,32,0,0,0-32,32v24H96a8,8,0,0,0,0,16h24v63.63a88,88,0,1,1,16,0Z"></path>
+</svg>
+</a>
+</div>
+</div>
+</div>
+</footer>
+</div>
+
+</body></html>

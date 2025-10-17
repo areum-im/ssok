@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Swift Movers - Partner Details</title>
+<link crossorigin="" href="https://fonts.gstatic.com/" rel="preconnect"/>
+<link as="style" href="https://fonts.googleapis.com/css2?display=swap&amp;family=Space+Grotesk:wght@400;500;700" onload="this.rel='stylesheet'" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+<script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#f97b06",
+              "background-light": "#f8f7f5",
+              "background-dark": "#121212",
+              "surface-light": "#ffffff",
+              "surface-dark": "#1e1e1e",
+              "text-light": "#121212",
+              "text-dark": "#e5e5e5",
+              "text-muted-light": "#525252",
+              "text-muted-dark": "#a3a3a3",
+              "border-light": "#e5e5e5",
+              "border-dark": "#2e2e2e",
+            },
+            fontFamily: {
+              display: ["Space Grotesk", "sans-serif"],
+            },
+            borderRadius: {
+              DEFAULT: "0.5rem",
+              lg: "0.75rem",
+              xl: "1rem",
+              full: "9999px",
+            },
+          },
+        },
+      };
+    </script>
+<style>
+      .clippath-panel {
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+      }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-text-light dark:text-text-dark">
+<div class="flex min-h-screen flex-col">
+<header class="sticky top-0 z-10 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-sm">
+<nav class="container mx-auto flex items-center justify-between px-6 py-4">
+<a class="flex items-center gap-3" href="#">
+<svg class="h-6 w-6 text-text-light dark:text-text-dark" fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<path d="M4 4H17.3334V17.3334H30.6666V30.6666H44V44H4V4Z" fill="currentColor"></path>
+</svg>
+<span class="text-xl font-bold">3D Space Design</span>
+</a>
+<div class="hidden items-center gap-8 md:flex">
+<a class="text-sm font-medium hover:text-primary" href="#">Get Moving Quotes</a>
+<a class="text-sm font-medium hover:text-primary" href="#">Reviews</a>
+</div>
+<div class="flex items-center gap-4">
+<button class="flex h-10 w-10 items-center justify-center rounded-full bg-surface-light dark:bg-surface-dark hover:bg-primary/10">
+<svg fill="currentColor" height="20px" viewBox="0 0 256 256" width="20px" xmlns="http://www.w3.org/2000/svg">
+<path d="M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path>
+</svg>
+</button>
+<div class="h-10 w-10 rounded-full bg-cover bg-center" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuBqRjv8SKDTrr5hSkagYdYJJ5LLmdT8QjkTNKz1GsyIGDci5SJVff4P2qDoAdl_37OIhpQlnqOPv8ne5gcSzsPyjZ_CRSScjU0lIv31VL-n0LWbbELruTzMRJlT5AF6nu8dxnOt0BiTi7M1m99p8wtBaL5nt-oI8oTyrdWIGw0w9QYdU_oyMtuBuMOcq-5V59gsT3nS4DyhGYfkRDjVLnXOzCIjjDNIU1HG6FwRVbx0knFeWFSeW3kvNc6GKE5ZpOgacN05HGEa0puz");'></div>
+</div>
+</nav>
+</header>
+<main class="container mx-auto flex-grow px-6 py-12">
+<div class="mx-auto max-w-4xl">
+<div class="mb-12 flex flex-col items-start gap-6 md:flex-row md:items-center">
+<div class="h-32 w-32 flex-shrink-0 rounded-lg bg-cover bg-center" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuBCPtG7F8gUY0egfNFLc_pNTMRs_A2KhFL-PoH7Q5VL0eOxLf74rQm3ln_9YJ2To5G1f1TDbN2oraa79VaQgK21SK_KymxpN1EMEPMkwvUVa71TCV1ulXexCt_QmwRa-EWEpRSjWxy2jGyQBgHcBNfMYOBjs4fgC0f19hAnqUIVKWEWugWmv9SYz6SeHviGhUFm6s1MbMI4km_40kK-GI8SdVeKiheJT-5BoXb04q59WZ-m2GYhUfSz2VbZFZvp7DlQa65WfcUbpzqt");'></div>
+<div class="flex flex-col gap-2">
+<h1 class="text-4xl font-bold">Swift Movers</h1>
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-1 text-primary">
+<svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+<path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+</svg>
+<span class="font-bold">4.8</span>
+</div>
+<span class="text-sm text-text-muted-light dark:text-text-muted-dark">(120 reviews)</span>
+</div>
+<p class="max-w-xl text-text-muted-light dark:text-text-muted-dark">
+                Swift Movers is a full-service moving company that provides local and long-distance moving services. We are committed to providing our customers with a stress-free moving experience.
+              </p>
+</div>
+</div>
+<div class="space-y-10">
+<section>
+<h2 class="mb-4 border-b-2 border-primary/50 pb-2 text-2xl font-bold">Portfolio</h2>
+<div class="clippath-panel bg-surface-light dark:bg-surface-dark p-6">
+<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+<div class="group relative overflow-hidden rounded-lg">
+<div class="h-full w-full bg-cover bg-center aspect-video" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuB6uf96xXUftMwufLwlwMERG3OWSgMX0t8xeY9iwbMy5XI9X8f6RHuFri-5ihSrC8irVyHmmNTbdF1ro4WUX4iGocccoOgBIVm90YedQUQie3jwJFdPjCub-nLg3TdmlNtHhhYlBQERfII5CckqbHAYpoaG0TLlP_j2iB3PkbPyW5zk-MgUiMNpDhlWMwTpibBNjwpqjW-efv5bjXmhZDBaoD10db8gcl6so8TQ1WuI8qalBFXvqcG_0EwvdP43OI6mPhKJ86pul6bM");'></div>
+<div class="absolute inset-0 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"></div>
+</div>
+<div class="group relative overflow-hidden rounded-lg">
+<div class="h-full w-full bg-cover bg-center aspect-video" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuAPVh0v0XzVkVa-4sM3nP0VJZcw4VcwXjz_hyxcUtZHJ5VnJ3ma3r-ecgchkNwnvOJ7zH_8dMdlM9hIN_cwjEGqoejWna0nUqzrzx9lrRnQEQCIb-djEX9ocPwfuh6QNXoV1PsBw_0NjNBcddayr9ayjyC-liKORabs_wWrlJBIs1cjgxDWvVSdmM3YUHoqZypN7DPvAx_XBs_wCOSypqrUf5P42oPeRTqa9Nox8Y81JBsnEZKNKWkuRT5XnoTGiFG1L0lPJWFbetXa");'></div>
+<div class="absolute inset-0 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"></div>
+</div>
+<div class="group relative overflow-hidden rounded-lg">
+<div class="h-full w-full bg-cover bg-center aspect-video" style='background-image: url("https://lh3.googleusercontent.com/aida-public/AB6AXuD0C3CsyPKTtAmxBUzzx10KdF48RFLBUloRcEu-6Fm6gIoOyk0mOyYIlkZPF1oGkhA_HnXX9w43ApvNZhod7S2s5iS9xKZrgaUuf4TQ1Pl4fVhoPSpnBX4RVIrpxEJYsgDDbITZqmxijzBHbcr4guIYCo1_tseoNdrHvOGDERwGpj9KzFkSNydgf8lwIEH-8a7zeFEADiZ-S0ffsXSs6KsZRce27DhBLUBUWOwq0BKY4yvrGOzNd5-uG0hx3LHHzZAX96B-xUmDTM5v");'></div>
+<div class="absolute inset-0 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100"></div>
+</div>
+</div>
+</div>
+</section>
+<div class="flex justify-center pt-6">
+<button class="clippath-panel w-full max-w-xs bg-primary px-8 py-3 text-lg font-bold text-white transition-transform hover:scale-105">
+                Decide on This Partner
+              </button>
+</div>
+</div>
+</div>
+</main>
+<footer class="bg-surface-light dark:bg-surface-dark mt-16 border-t border-border-light dark:border-border-dark">
+<div class="container mx-auto px-6 py-8 text-center text-text-muted-light dark:text-text-muted-dark">
+<div class="mb-6 flex flex-wrap justify-center gap-x-8 gap-y-4">
+<a class="text-sm hover:text-primary" href="#">About</a>
+<a class="text-sm hover:text-primary" href="#">Contact</a>
+<a class="text-sm hover:text-primary" href="#">Privacy Policy</a>
+</div>
+<p class="text-sm">© 2024 3D Space Design. All Rights Reserved.</p>
+</div>
+</footer>
+</div>
+
+</body></html>
