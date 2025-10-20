@@ -1,26 +1,55 @@
+/* 1. Tailwind CSS v4 가져오기 */
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* 2. 사용자 정의 테마 설정 */
+@theme {
+  --color-primary: #00A3FF; /* 주요 버튼 및 하이라이트 색상 */
+  --color-ssok-black: #212121;
+  --color-ssok-silver: #C0C0C0;
+  --color-ssok-dark-silver: #A9A9A9;
+  --color-background-dark: #121212; /* 페이지 배경색 */
+  --color-surface-dark: #1e1e1e; /* 카드, 입력 필드 등 표면 색상 */
+  --color-border-dark: #2d2d2d; /* 경계선 색상 */
+  --color-text-dark: #E0E0E0; /* 기본 텍스트 색상 */
+  --color-subtle-dark: #A0A0A0; /* 보조 텍스트 색상 */
+
+  --font-display: "SF Pro Display", sans-serif; /* 디스플레이 폰트 */
+
+  --shadow-primary: 0 4px 14px 0 rgba(0, 163, 255, 0.39);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* 3. main.html에서 가져온 사용자 정의 스타일 */
+
+/* 배경 그리드 패턴 */
+.grid-pattern {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 50px 50px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* 스크롤 애니메이션을 위한 기본 상태 */
+.animate-on-scroll {
+  opacity: 0;
+}
+
+/* 애니메이션 실행 상태 */
+.animated {
+  animation-duration: 1s;
+  animation-fill-mode: forwards;
+  animation-timing-function: ease-out;
+}
+
+/* 지그재그 레이아웃 */
+.zigzag-step:nth-child(odd) .zigzag-content {
+  flex-direction: row;
+}
+.zigzag-step:nth-child(even) .zigzag-content {
+  flex-direction: row-reverse;
+}
+
+/* 모바일 화면에서 지그재그 레이아웃 조정 */
+@media (max-width: 767px) {
+  .zigzag-step .zigzag-content {
+    flex-direction: column !important;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
