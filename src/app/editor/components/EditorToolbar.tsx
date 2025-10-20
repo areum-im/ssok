@@ -4,7 +4,12 @@
 import React from 'react';
 import Link from 'next/link';
 
-export default function EditorToolbar() {
+interface EditorToolbarProps {
+  onSave: () => void;
+}
+
+
+export default function EditorToolbar({ onSave }: EditorToolbarProps) {
   return (
     <header className="flex items-center justify-between whitespace-nowrap border-b border-white/10 dark:border-white/10 px-6 py-3">
       <div className="flex items-center gap-4 text-white">
@@ -23,7 +28,7 @@ export default function EditorToolbar() {
       </div>
       <div className="flex items-center gap-4">
         {/* [백엔드 연동] TODO: 3D 씬 데이터 저장 API 호출 */}
-        <button className="px-4 py-2 bg-ssok-silver text-black text-sm font-bold rounded-lg hover:bg-ssok-silver/90 transition-colors">
+        <button onClick={onSave} className="px-4 py-2 bg-ssok-silver text-black text-sm font-bold rounded-lg hover:bg-ssok-silver/90 transition-colors">
           Save Layout
         </button>
         <button className="px-4 py-2 bg-gray-700 text-white text-sm font-bold rounded-lg hover:bg-gray-600 transition-colors">
