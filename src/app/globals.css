@@ -1,26 +1,19 @@
+/* 1. Tailwind CSS v4 가져오기 */
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* 2. 사용자 정의 테마 설정 */
+@theme {
+  --color-primary: #00A3FF; /* 주요 버튼 및 하이라이트 색상 */
+  --color-ssok-black: #212121;
+  --color-ssok-silver: #C0C0C0;
+  --color-ssok-dark-silver: #A9A9A9;
+  --color-background-dark: #121212; /* 페이지 배경색 */
+  --color-surface-dark: #1e1e1e; /* 카드, 입력 필드 등 표면 색상 */
+  --color-border-dark: #2d2d2d; /* 경계선 색상 */
+  --color-text-dark: #E0E0E0; /* 기본 텍스트 색상 */
+  --color-subtle-dark: #A0A0A0; /* 보조 텍스트 색상 */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-display: "SF Pro Display", sans-serif; /* 디스플레이 폰트 */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  --shadow-primary: 0 4px 14px 0 rgba(0, 163, 255, 0.39);
 }
