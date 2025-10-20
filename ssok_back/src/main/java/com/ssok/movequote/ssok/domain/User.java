@@ -1,0 +1,89 @@
+package com.ssok.movequote.ssok.domain;
+
+import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.GrantedAuthority;
+import java.util.Collection;
+import java.util.List;
+
+// MongoDB의 'users' 컬렉션에 매핑됩니다. 확인하세요
+@Document (collection = "users")
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+
+public class User implements UserDetails {
+  @Id
+  private String id; // MongoDB의 ObjectId
+
+  @Indexed(unique = true) // 이메일 중복 허용 X
+  private String email;
+
+  private String password; // 비밀번호
+  private String name;  //이름
+  private String contact; //연락
+  private Role role; // enum으로 사용자 역할 구분 (User 또는 Vendor(공급업체 입니다))
+
+  // ============== 파트너 전용 회원 정보=====================
+  private String companyName; // 상호명
+  private String businessRegistrationNumber; // 사업자 등록 번호
+  private String businessLicenseUrl; // 사업자 등록증 사본 URL
+  private List<String> serviceAreas; // 주요 서비스 지역
+
+  // =======================================================
+// UserDetails 구현부 (Spring Security를 위한 필수 메서드)
+// =======================================================
+
+  // 사용자의 권한 목록 반환(Role)
+  @Override
+  public Collection<? extends GrantedAuthority> getAuthorities() {
+    return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
+  }
+
+  // 사용자의 유일 식별자로 ID 가져옴 여기서는 이메일 쓸게요
+  @Override
+  public String getUsername() {
+    return email;
+  }
+
+  // 계정 만료, 잠금, 비밀번호 만료, 계정 활성화 여부는 MVP에서 모두 true로 설정합니다.
+  @Override
+  public boolean isAccountNonExpired() {
+    return true;
+  }
+
+  @Override
+  public boolean isAccountNonLocked() {
+    return true;
+  }
+
+  @Override
+  public boolean isCredentialsNonExpired() {
+    return true;
+  }
+
+  @Override
+  public boolean isEnabled() {
+    return true; // 이메일 인증이 완료되었다고 가정 (MVP 단순화)
+  }
+
+  // =======================================================
+  // Role Enum 정의 (User.java 파일 내부에 정의)
+  // =======================================================
+  @Getter
+  @RequiredArgsConstructor
+  public enum Role {
+    // Spring Security 표준을 위해 'ROLE_' 접두사 없이 정의합니다.
+    USER("ROLE_USER"),
+    VENDOR("ROLE_VENDOR");
+
+    private final String key;
+  }
+}
+
