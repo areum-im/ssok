@@ -16,6 +16,12 @@ export default function RootLayout({ children, fontClasses }: RootLayoutProps) {
     // AuthProvider가 가장 바깥에서 모든 컴포넌트를 감싸도록 합니다.
     <AuthProvider>
       <html lang="ko">
+        <head>
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+          />
+        </head>
         <body
           className={`${fontClasses} antialiased bg-background-dark text-text-dark font-display`}
         >

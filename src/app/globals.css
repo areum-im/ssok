@@ -17,3 +17,39 @@
 
   --shadow-primary: 0 4px 14px 0 rgba(0, 163, 255, 0.39);
 }
+
+/* 3. main.html에서 가져온 사용자 정의 스타일 */
+
+/* 배경 그리드 패턴 */
+.grid-pattern {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+/* 스크롤 애니메이션을 위한 기본 상태 */
+.animate-on-scroll {
+  opacity: 0;
+}
+
+/* 애니메이션 실행 상태 */
+.animated {
+  animation-duration: 1s;
+  animation-fill-mode: forwards;
+  animation-timing-function: ease-out;
+}
+
+/* 지그재그 레이아웃 */
+.zigzag-step:nth-child(odd) .zigzag-content {
+  flex-direction: row;
+}
+.zigzag-step:nth-child(even) .zigzag-content {
+  flex-direction: row-reverse;
+}
+
+/* 모바일 화면에서 지그재그 레이아웃 조정 */
+@media (max-width: 767px) {
+  .zigzag-step .zigzag-content {
+    flex-direction: column !important;
+  }
+}

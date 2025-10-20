@@ -37,7 +37,7 @@ export default function JoinForm() {
 
   return (
     <div className="flex items-center justify-center py-12">
-      <div className="w-full max-w-md bg-surface-dark p-8 rounded-xl shadow-2xl shadow-primary/10 border border-border-dark">
+      <div className="w-full max-w-md bg-surface-dark p-8 rounded-xl shadow-2xl shadow-ssok-silver/10 border border-border-dark">
         <div className="text-center mb-8">
           <h2 className="text-3xl font-bold text-white">Create your account</h2>
           <p className="text-subtle-dark mt-2">Join the community to design your space.</p>
@@ -47,7 +47,7 @@ export default function JoinForm() {
           <div>
             <label className="block text-sm font-medium text-subtle-dark mb-2" htmlFor="email">Email</label>
             <input 
-              className="block w-full px-4 py-3 bg-[#2d2d2d] border border-border-dark rounded-lg text-text-dark placeholder-subtle-dark focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all" 
+              className="block w-full px-4 py-3 bg-[#2d2d2d] border border-border-dark rounded-lg text-text-dark placeholder-subtle-dark focus:outline-none focus:ring-2 focus:ring-ssok-silver focus:border-ssok-silver transition-all" 
               id="email" 
               name="email" 
               placeholder="you@example.com" 
@@ -60,7 +60,7 @@ export default function JoinForm() {
           <div>
             <label className="block text-sm font-medium text-subtle-dark mb-2" htmlFor="password">Password</label>
             <input 
-              className="block w-full px-4 py-3 bg-[#2d2d2d] border border-border-dark rounded-lg text-text-dark placeholder-subtle-dark focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all" 
+              className="block w-full px-4 py-3 bg-[#2d2d2d] border border-border-dark rounded-lg text-text-dark placeholder-subtle-dark focus:outline-none focus:ring-2 focus:ring-ssok-silver focus:border-ssok-silver transition-all" 
               id="password" 
               name="password" 
               placeholder="••••••••" 
@@ -73,7 +73,7 @@ export default function JoinForm() {
           <div>
             <label className="block text-sm font-medium text-subtle-dark mb-2" htmlFor="confirm-password">Confirm Password</label>
             <input 
-              className="block w-full px-4 py-3 bg-[#2d2d2d] border border-border-dark rounded-lg text-text-dark placeholder-subtle-dark focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-all" 
+              className="block w-full px-4 py-3 bg-[#2d2d2d] border border-border-dark rounded-lg text-text-dark placeholder-subtle-dark focus:outline-none focus:ring-2 focus:ring-ssok-silver focus:border-ssok-silver transition-all" 
               id="confirm-password" 
               name="confirm-password" 
               placeholder="••••••••" 
@@ -88,14 +88,14 @@ export default function JoinForm() {
             <div className="flex bg-[#2d2d2d] rounded-lg p-1 border border-border-dark">
               <button 
                 type="button"
-                className={`w-1/2 py-2 text-sm font-semibold rounded-md focus:outline-none transition-colors ${role === 'User' ? 'text-white bg-primary shadow-sm' : 'text-subtle-dark hover:bg-white/5'}`}
+                className={`w-1/2 py-2 text-sm font-semibold rounded-md focus:outline-none transition-colors ${role === 'User' ? 'text-white bg-ssok-silver shadow-sm' : 'text-subtle-dark hover:bg-white/5'}`}
                 onClick={() => setRole('User')}
               >
                 User
               </button>
               <button 
                 type="button"
-                className={`w-1/2 py-2 text-sm font-semibold rounded-md focus:outline-none transition-colors ${role === 'Vendor' ? 'text-white bg-primary shadow-sm' : 'text-subtle-dark hover:bg-white/5'}`}
+                className={`w-1/2 py-2 text-sm font-semibold rounded-md focus:outline-none transition-colors ${role === 'Vendor' ? 'text-white bg-ssok-silver shadow-sm' : 'text-subtle-dark hover:bg-white/5'}`}
                 onClick={() => setRole('Vendor')}
               >
                 Vendor
@@ -104,7 +104,7 @@ export default function JoinForm() {
           </div>
           <div>
             <button 
-              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-black bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-dark focus:ring-primary transition-transform transform hover:scale-105" 
+              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-black bg-ssok-silver hover:bg-ssok-dark-silver focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-dark focus:ring-ssok-silver transition-transform transform hover:scale-105" 
               type="submit"
             >
               Sign Up
@@ -113,7 +113,7 @@ export default function JoinForm() {
         </form>
         <p className="mt-8 text-center text-sm text-subtle-dark">
           Already have an account? 
-          <Link className="font-medium text-primary hover:underline" href="/login">
+          <Link className="font-medium text-ssok-silver hover:underline" href="/login">
             Sign In
           </Link>
         </p>

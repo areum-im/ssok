@@ -31,10 +31,11 @@ export default function QuoteList({ quotes }: QuoteListProps) {
     <section>
       <div className="mb-6 flex items-center justify-between">
         <h2 className="text-2xl font-bold tracking-tight text-white">Your Moving Quotes</h2>
-        <button className="flex items-center gap-2 rounded border border-primary/50 bg-primary/10 px-4 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary/20">
+        <button className="flex items-center gap-2 rounded border border-ssok-silver/50 bg-ssok-silver/10 px-4 py-2 text-sm font-bold text-ssok-silver transition-colors hover:bg-ssok-silver/20">
           Request New Quote
         </button>
       </div>
+      {/* 테이블을 감싸는 이 div는 화면이 작아졌을 때 테이블 내용이 깨지지 않고, 좌우로 스크롤될 수 있도록 해주는 중요한 반응형 처리입니다. */}
       <div className="overflow-hidden rounded-lg border border-border-dark bg-surface-dark">
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
@@ -58,7 +59,7 @@ export default function QuoteList({ quotes }: QuoteListProps) {
                     </span>
                   </td>
                   <td className="whitespace-nowrap px-6 py-4 text-right">
-                    <Link className="font-bold text-primary transition-opacity hover:opacity-80" href="#">
+                    <Link className="font-bold text-ssok-silver transition-opacity hover:opacity-80" href="#">
                       View
                     </Link>
                   </td>

@@ -60,7 +60,7 @@ export default function UserMyPage() {
     return (
       <div className="text-center py-20">
         <p className="text-lg">로그인이 필요한 페이지입니다.</p>
-        <Link href="/login" className="text-primary hover:underline mt-4 inline-block">로그인 페이지로 이동</Link>
+        <Link href="/login" className="text-ssok-silver hover:underline mt-4 inline-block">로그인 페이지로 이동</Link>
       </div>
     );
   }
