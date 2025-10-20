@@ -47,6 +47,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         SecurityContextHolder.getContext().setAuthentication(authentication);
       }
     } catch (Exception ex) {
+      // MalformedJwtException 등을 포함하여 토큰 관련 오류는 여기에 로깅됩니다.
       log.error("JWT 인증 필터에서 사용자 인증을 설정할 수 없습니다.", ex);
     }
 
@@ -59,10 +60,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
    */
   private String getJwtFromRequest(HttpServletRequest request) {
     String bearerToken = request.getHeader(AUTHORIZATION_HEADER);
-
-    // "Bearer "로 시작하는지 확인하고 토큰 값만 반환합니다.
+    // 토큰이 존재하고, "Bearer " 접두사로 시작하는지 확인
     if (StringUtils.hasText(bearerToken) && bearerToken.startsWith(BEARER_PREFIX)) {
-      return bearerToken.substring(BEARER_PREFIX.length());
+      // "Bearer " (7글자)를 제외한 나머지 문자열, 즉 순수 토큰 부분을 반환
+      // **핵심 수정: 추출된 토큰 문자열의 앞뒤 공백을 제거(.trim())하여 오류를 방지합니다.**
+      return bearerToken.substring(BEARER_PREFIX.length()).trim();
     }
     return null;
   }

@@ -1,0 +1,31 @@
+//견적
+
+package com.ssok.movequote.ssok.domain;
+
+import lombok.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
+
+import java.time.LocalDateTime;
+
+// MongoDB의 'quotes' 컬렉션에 매핑됩니다.
+@Document(collection = "quotes")
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class Quote {
+
+  @Id
+  private String id; // MongoDB의 ObjectId
+
+  private String estimateRequestId; // 이 견적이 연결된 견적 요청 ID
+  private String vendorId; // 견적을 제출한 파트너 ID
+
+  private Long quotePrice; // 제시 금액
+  private String vendorMessage; // 파트너가 고객에게 전달하는 메시지
+
+  private LocalDateTime quotedAt; // 견적 제출 시간
+
+}

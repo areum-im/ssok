@@ -14,56 +14,52 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.authentication.AuthenticationManager;
 
-import lombok.RequiredArgsConstructor; // Lombok 사용
+import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
 
 @Configuration
 @EnableWebSecurity
-@RequiredArgsConstructor // Lombok: final 필드를 사용하는 생성자를 자동으로 생성하여 의존성을 주입합니다.
+@RequiredArgsConstructor
 public class SecurityConfig {
 
   private final JwtAuthenticationFilter jwtAuthenticationFilter;
-  // JwtAuthenticationFilter가 이 클래스의 생성자를 통해 자동으로 주입됩니다.
+  // 💡 추가: 미인증 접근 시 401 응답을 처리할 Entry Point 주입
+  private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
-  /**
-   * 1. 비밀번호 인코더 설정: 안전한 패스워드 저장을 위해 BCryptPasswordEncoder를 사용합니다.
-   */
+  // AuthenticationManager Bean 정의
+  @Bean
+  public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+    return authenticationConfiguration.getAuthenticationManager();
+  }
+
+  // 비밀번호 암호화 Bean 정의
   @Bean
   public PasswordEncoder passwordEncoder() {
     return new BCryptPasswordEncoder();
   }
 
-  /**
-   * 2. CORS 설정을 정의하는 Bean입니다. Next.js 개발 서버 접근을 허용합니다.
-   */
+  // CORS 설정 Bean 정의
   @Bean
   public CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration configuration = new CorsConfiguration();
-
-    // Next.js 개발 주소(http://localhost:3000) 접근 허용
+    // CORS 설정 (로컬 환경에 맞춰 적절히 수정하세요)
     configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000", "http://127.0.0.1:3000"));
-
-    // 모든 HTTP Method 및 헤더 허용 (JWT 토큰 전달을 위해 중요)
-    configuration.setAllowedMethods(Arrays.asList("*"));
+    configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
     configuration.setAllowedHeaders(Arrays.asList("*"));
-
-    // 인증 정보(JWT 토큰) 전달 허용
     configuration.setAllowCredentials(true);
-
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-    source.registerCorsConfiguration("/**", configuration); // 모든 경로에 CORS 설정 적용
+    source.registerCorsConfiguration("/**", configuration);
     return source;
   }
 
-  /**
-   * 3. HTTP 보안 설정을 구성합니다. (CSRF/세션 비활성화, JWT 필터 등록)
-   */
   @Bean
   public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
     http
-        // CORS 설정 활성화 및 적용
+        // CORS 설정
         .cors(Customizer.withDefaults())
 
         // CSRF 비활성화 (JWT 사용으로 STATELESS 상태이므로)
@@ -76,13 +72,24 @@ public class SecurityConfig {
         // 세션 비활성화 (JWT 기반이므로 STATELESS 설정)
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
+        // 💡 핵심 수정: 예외 처리 설정 추가
+        // 인증 실패 시 (401 Unauthorized) JwtAuthenticationEntryPoint를 사용하도록 지정합니다.
+        .exceptionHandling(handling -> handling
+            .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+        )
+
         // 요청별 접근 권한 설정
         .authorizeHttpRequests(authorize -> authorize
             // Public 경로: 회원가입, 로그인, 통계 등 인증 없이 접근 가능
             .requestMatchers("/api/v1/users/signup", "/api/v1/users/login", "/api/public/**").permitAll()
 
+            // 파트너(VENDOR) 전용 경로: ROLE_VENDOR 권한만 허용
+            .requestMatchers("/api/v1/vendors/**") .hasRole("VENDOR")
+
+
             // 기타 모든 요청은 인증(JWT 검증)을 요구합니다.
             .anyRequest().authenticated()
+
         );
 
     // JWT 필터 등록: UsernamePasswordAuthenticationFilter 이전에 커스텀 필터 실행
@@ -90,6 +97,7 @@ public class SecurityConfig {
         jwtAuthenticationFilter,
         UsernamePasswordAuthenticationFilter.class
     );
+
 
     return http.build();
   }

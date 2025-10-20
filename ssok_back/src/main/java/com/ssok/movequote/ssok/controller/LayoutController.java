@@ -1,0 +1,59 @@
+package com.ssok.movequote.ssok.controller;
+
+import com.ssok.movequote.ssok.dto.LayoutResponse;
+import com.ssok.movequote.ssok.dto.LayoutSaveRequest;
+import com.ssok.movequote.ssok.service.LayoutService;
+import com.ssok.movequote.ssok.domain.User; // @AuthenticationPrincipal 사용을 위해 User 도메인 import
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/layouts")
+@RequiredArgsConstructor
+public class LayoutController {
+
+  private final LayoutService layoutService;
+
+  /**
+   * POST /api/v1/layouts : 3D 배치도 저장
+   * @AuthenticationPrincipal을 사용하여 JWT에서 추출된 사용자 정보를 가져옵니다.
+   */
+  @PostMapping
+  public ResponseEntity<LayoutResponse> saveLayout(
+      @Valid @RequestBody LayoutSaveRequest request,
+      @AuthenticationPrincipal User user) { // JWT 인증 성공 시 Spring Security Context에서 User 객체 주입
+
+    // 인증된 사용자 ID를 서비스 로직에 전달합니다.
+    LayoutResponse response = layoutService.saveLayout(request, user.getId());
+
+    return ResponseEntity.ok(response);
+  }
+
+  /**
+   * GET /api/v1/layouts/{id} : 특정 배치도 데이터 조회
+   */
+  @GetMapping("/{id}")
+  public ResponseEntity<LayoutResponse> getLayout(@PathVariable String id, @AuthenticationPrincipal User user) {
+    // 실제 운영 시에는 'user' 객체를 사용하여 해당 레이아웃이 본인 것인지 검증하는 로직이 추가되어야 합니다.
+    LayoutResponse response = layoutService.getLayout(id, user.getId());
+
+    // MVP 단계에서는 단순 조회만 허용
+    return ResponseEntity.ok(response);
+  }
+
+  /**
+   * GET /api/v1/layouts : 내 배치도 목록 조회
+   */
+  @GetMapping
+  public ResponseEntity<List<LayoutResponse>> getMyLayouts(@AuthenticationPrincipal User user) {
+
+    List<LayoutResponse> responses = layoutService.getMyLayouts(user.getId());
+
+    return ResponseEntity.ok(responses);
+  }
+}
