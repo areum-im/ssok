@@ -5,10 +5,10 @@ import React from "react";
 
 // [ 1. 앞으로 백엔드에서 받아올 가구 목록 데이터의 예시(mock)를 만듭니다 ]
 const FURNITURE_LIST = [
-  { modelId: 'chair-modern-01', name: '모던 체어', imageUrl: '/path/to/chair-icon.png' },
-  { modelId: 'table-round-01', name: '원형 테이블', imageUrl: '/path/to/table-icon.png' },
-  { modelId: 'sofa-fabric-01', name: '패브릭 소파', imageUrl: '/path/to/sofa-icon.png' },
-  { modelId: 'bed-king-01', name: '킹 사이즈 침대', imageUrl: '/path/to/bed-icon.png' },
+  { modelId: "bad", name: "침대", imageUrl: "/path/to/bed-icon.png" },
+  { modelId: "table", name: "책상", imageUrl: "/path/to/table-icon.png" },
+  // { modelId: "chair", name: "의자", imageUrl: '/path/to/chair-icon.png' },
+  { modelId: "macbook", name: "맥북", imageUrl: "/path/to/macbook-icon.png" },
 ];
 
 // props의 타입 정의
@@ -38,14 +38,16 @@ export default function ObjectLibrary({ onAddItem }: ObjectLibraryProps) {
       <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 gap-3">
         {FURNITURE_LIST.map((item) => (
           // [ 4. 클릭 시, 해당 아이템의 modelId를 onAddItem 함수에 전달합니다 ]
-          <div 
-            key={item.modelId} 
+          <div
+            key={item.modelId}
             onClick={() => onAddItem(item.modelId)}
             className="flex items-center gap-3 rounded-lg border border-white/10 dark:border-white/20 bg-white/5 dark:bg-black/20 p-3 cursor-pointer hover:bg-primary/10 dark:hover:bg-primary/20 transition-colors"
           >
             {/* [백엔드 연동] TODO: item.imageUrl을 실제 아이콘 이미지로 사용해야 합니다 */}
             <div className="size-10 rounded-lg bg-gray-500 shrink-0"></div>
-            <h3 className="text-sm font-semibold text-black dark:text-white">{item.name}</h3>
+            <h3 className="text-sm font-semibold text-black dark:text-white">
+              {item.name}
+            </h3>
           </div>
         ))}
       </div>
