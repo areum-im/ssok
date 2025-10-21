@@ -6,9 +6,11 @@ import com.ssok.movequote.ssok.service.LayoutService;
 import com.ssok.movequote.ssok.domain.User; // @AuthenticationPrincipal 사용을 위해 User 도메인 import
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.Parameter;
 
 import java.util.List;
 
@@ -31,7 +33,7 @@ public class LayoutController {
     // 인증된 사용자 ID를 서비스 로직에 전달합니다.
     LayoutResponse response = layoutService.saveLayout(request, user.getId());
 
-    return ResponseEntity.ok(response);
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
   /**
@@ -55,5 +57,20 @@ public class LayoutController {
     List<LayoutResponse> responses = layoutService.getMyLayouts(user.getId());
 
     return ResponseEntity.ok(responses);
+  }
+  /**
+   * DELETE /api/v1/layouts/{id} : 특정 배치도 데이터 삭제
+   * - REST 규약에 따라 성공 시 204 No Content를 반환합니다.
+   */
+  @DeleteMapping("/{id}") // 👈 URI와 DELETE 메서드를 매핑
+  public ResponseEntity<Void> deleteLayout(
+      @PathVariable String id, // 삭제할 레이아웃 ID
+      @AuthenticationPrincipal User user) { // JWT에서 추출된 사용자 정보
+
+    // 서비스 계층의 삭제 로직 호출 (인가/존재 여부 검증 포함)
+    layoutService.deleteLayout(id, user.getId());
+
+    // 삭제 성공 시 HTTP 204 No Content 반환
+    return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
   }
 }

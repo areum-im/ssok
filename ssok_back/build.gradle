@@ -42,6 +42,8 @@ dependencies {
 	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.11.5'
 	// 유효성검사(Validation) 라이브러리 추가
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	// Springdoc OpenAPI (Swagger) 의존성 추가
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.5.0'
 }
 
 tasks.named('test') {

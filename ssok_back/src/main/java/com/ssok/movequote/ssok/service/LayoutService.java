@@ -7,9 +7,11 @@ import com.ssok.movequote.ssok.dto.LayoutSaveRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.access.AccessDeniedException;
 
-import java.time.LocalDateTime;
+
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
 @Service
@@ -53,15 +55,16 @@ public class LayoutService {
   public LayoutResponse getLayout(String layoutId, String userId) { // 🚨 userId 파라미터 추가
 
     Layout layout = layoutRepository.findById(layoutId)
-        .orElseThrow(() -> new IllegalArgumentException("레이아웃을 찾을 수 없습니다: " + layoutId));
+        .orElseThrow(() -> new NoSuchElementException("레이아웃을 찾을 수 없습니다: " + layoutId));
 
     // 🚨 인가(Authorization) 검증: 레이아웃의 주인과 요청자가 일치하는지 확인합니다.
     if (!layout.getUserId().equals(userId)) {
       // Spring Security가 403 Forbidden을 던질 수 있도록 AccessDeniedException을 사용하거나,
       // IllegalArgumentException을 던지고 Global Exception Handler에서 처리할 수 있습니다.
       // MVP에서는 간단하게 RuntimeException을 사용하여 접근 거부를 표현합니다.
-      throw new RuntimeException("해당 레이아웃에 접근할 권한이 없습니다.");
+      throw new AccessDeniedException("해당 레이아웃에 접근할 권한이 없습니다.");
     }
+
 
     return LayoutResponse.of(layout);
   }
@@ -79,4 +82,30 @@ public class LayoutService {
         .map(LayoutResponse::of)
         .collect(Collectors.toList());
   }
+  /**
+   * Layout 데이터를 삭제합니다.
+   * - 1. 리소스가 존재하는지 확인 (없으면 404)
+   * - 2. 요청자가 소유자인지 확인 (아니면 403)
+   * - 3. 삭제 실행
+   * @param layoutId 삭제할 레이아웃 ID
+   * @param userId 현재 인증된 사용자 ID
+   */
+  @Transactional // 삭제는 트랜잭션이 필요합니다.
+  public void deleteLayout(String layoutId, String userId) {
+
+    // 1. 리소스 존재 여부 확인 (404 Not Found)
+    // NoSuchElementException은 GlobalExceptionHandler에서 404로 매핑됩니다.
+    Layout layout = layoutRepository.findById(layoutId)
+        .orElseThrow(() -> new NoSuchElementException("삭제할 레이아웃을 찾을 수 없습니다: " + layoutId));
+
+    // 2. 인가(Authorization) 검증 (403 Forbidden)
+    // AccessDeniedException은 GlobalExceptionHandler에서 403으로 매핑됩니다.
+    if (!layout.getUserId().equals(userId)) {
+      throw new AccessDeniedException("해당 레이아웃을 삭제할 권한이 없습니다.");
+    }
+
+    // 3. 삭제 실행
+    layoutRepository.delete(layout);
+  }
+
 }
