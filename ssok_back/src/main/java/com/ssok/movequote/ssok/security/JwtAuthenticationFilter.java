@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpMethod; // 💡 필수 추가
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -16,56 +17,91 @@ import java.io.IOException;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor // Lombok을 사용하여 JwtTokenProvider를 주입받습니다.
+@RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
   private final JwtTokenProvider tokenProvider;
 
-  // JWT 토큰이 HTTP 헤더에서 "Bearer " 접두사와 함께 전달되므로 이를 파싱하는 함수를 정의합니다.
   public static final String AUTHORIZATION_HEADER = "Authorization";
   public static final String BEARER_PREFIX = "Bearer ";
 
-  /**
-   * HTTP 요청당 한 번만 실행되는 필터 로직입니다.
-   */
+  // JWT 필터링에서 제외할 경로 목록 (permitAll() 목록과 일치)
+  private static final String[] WHITE_LIST_URLS = {
+      "/api/v1/users/signup",
+      "/api/v1/users/login",
+      "/api/public",
+      "/swagger-ui",
+      "/v3/api-docs"
+  };
+
   @Override
   protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
 
+    // 이 메서드 상단에 shouldNotFilter가 실행되어 true를 반환하면 doFilterInternal이 실행되지 않습니다.
+    // shouldNotFilter가 false를 반환하여 이 코드가 실행될 때, 토큰이 없는 경우 인증은 설정되지 않습니다.
+
     try {
-      // 1. 요청 헤더에서 JWT 토큰을 추출합니다.
       String jwt = getJwtFromRequest(request);
 
-      // 2. 토큰이 유효한지 검증하고, 유효할 경우 인증을 설정합니다.
+      // 토큰이 존재하고 유효한 경우에만 인증 설정
       if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
-
-        // 3. 토큰에서 사용자 정보(Authentication 객체)를 가져옵니다.
         Authentication authentication = tokenProvider.getAuthentication(jwt);
-
-        // 4. Spring Security Context에 인증 정보를 설정합니다.
-        // 이 시점 이후부터 @AuthenticationPrincipal을 통해 사용자 정보에 접근 가능합니다.
         SecurityContextHolder.getContext().setAuthentication(authentication);
       }
     } catch (Exception ex) {
-      // MalformedJwtException 등을 포함하여 토큰 관련 오류는 여기에 로깅됩니다.
       log.error("JWT 인증 필터에서 사용자 인증을 설정할 수 없습니다.", ex);
     }
 
-    // 5. 다음 필터 또는 서블릿으로 요청을 전달합니다.
     filterChain.doFilter(request, response);
   }
 
-  /**
-   * 요청 헤더에서 JWT 토큰을 추출하는 헬퍼 메서드입니다.
-   */
   private String getJwtFromRequest(HttpServletRequest request) {
     String bearerToken = request.getHeader(AUTHORIZATION_HEADER);
-    // 토큰이 존재하고, "Bearer " 접두사로 시작하는지 확인
     if (StringUtils.hasText(bearerToken) && bearerToken.startsWith(BEARER_PREFIX)) {
-      // "Bearer " (7글자)를 제외한 나머지 문자열, 즉 순수 토큰 부분을 반환
-      // **핵심 수정: 추출된 토큰 문자열의 앞뒤 공백을 제거(.trim())하여 오류를 방지합니다.**
       return bearerToken.substring(BEARER_PREFIX.length()).trim();
     }
     return null;
+  }
+
+  /**
+   * 💡 [핵심 수정] 필터링을 실행하지 않아야 하는 경로(White List)를 정의합니다.
+   */
+  @Override
+  protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+
+    // 1. OPTIONS 요청은 SecurityConfig에서 permitAll()이므로, 필터링을 무조건 건너뜁니다.
+    if (HttpMethod.OPTIONS.matches(request.getMethod())) {
+      return true;
+    }
+
+    String requestURI = request.getRequestURI();
+
+    // Context Path 제거 (URI 매칭을 위해)
+    String contextPath = request.getContextPath();
+    if (requestURI.startsWith(contextPath) && contextPath.length() > 0) {
+      requestURI = requestURI.substring(contextPath.length());
+    }
+
+    // 💡 요청 URI 정규화: 끝의 '/'를 제거하여 Trailing Slash 문제를 해결합니다.
+    String normalizedURI = requestURI.endsWith("/") && requestURI.length() > 1
+        ? requestURI.substring(0, requestURI.length() - 1)
+        : requestURI;
+
+    // 2. White List 경로 String 비교 (permitAll() 경로 처리)
+    for (String path : WHITE_LIST_URLS) {
+      // 정규화된 URI가 정확히 일치하거나 (예: /api/v1/users/signup)
+      if (normalizedURI.equals(path)) {
+        log.debug("JWT 필터 제외 경로(정확히 일치): {}", requestURI);
+        return true;
+      }
+
+      // 와일드카드 경로인 경우 (예: /api/public/** -> /api/public/list 매칭)
+      if (normalizedURI.startsWith(path + "/")) {
+        log.debug("JWT 필터 제외 경로(프리픽스 매칭): {}", requestURI);
+        return true;
+      }
+    }
+    return false; // 필터 실행
   }
 }
