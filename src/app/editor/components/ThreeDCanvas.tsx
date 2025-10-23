@@ -35,6 +35,7 @@ interface ThreeDCanvasProps {
  */
 export default function ThreeDCanvas(props: ThreeDCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null); // 1. canvas를 위한 ref 생성
 
   // 1. 기본 3D 환경(씬, 카메라, 렌더러 등)을 설정합니다.
   const {
@@ -47,7 +48,7 @@ export default function ThreeDCanvas(props: ThreeDCanvasProps) {
     roomBoundaries,
     isSceneReady,
     ceilingHeight,
-  } = useThreeSetup(mountRef, props.roomDimensions);
+  } = useThreeSetup(mountRef, canvasRef, props.roomDimensions); // 3. useThreeSetup에 canvasRef 전달
   console.log("ThreeDCanvas received placementInfo prop:", props.placementInfo); // [추가] ThreeDCanvas에서 받은 placementInfo 확인
 
   // 2. 씬의 3D 객체들을 관리합니다. (추가, 삭제, 하이라이트 등)
@@ -101,6 +102,9 @@ export default function ThreeDCanvas(props: ThreeDCanvasProps) {
       ref={mountRef}
       className="flex-1 bg-gray-800 relative flex items-center justify-center"
     >
+      {/* 2. canvas 요소를 JSX에 직접 렌더링 */}
+      <canvas ref={canvasRef} className="w-full h-full" />
+
       {/* 캔버스 위 UI 요소가 필요하다면 여기에 추가할 수 있습니다. */}
       {/* [추가] 디버그 정보 오버레이 */}
       <div className="absolute top-2 left-2 bg-black bg-opacity-50 text-white p-2 rounded text-xs z-10">
