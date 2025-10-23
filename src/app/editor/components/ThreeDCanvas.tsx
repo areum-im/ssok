@@ -1,30 +1,32 @@
 "use client";
 
-import React, { useRef, useEffect} from "react";
-import { SceneObject } from "../types";
+import React, { useRef, useEffect } from "react";
+import { SceneObject } from "@/types";
 import { useThreeSetup } from "../hooks/useThreeSetup";
 import { useObjectManager } from "../hooks/useObjectManager";
 import { usePlacement } from "../hooks/usePlacement";
 import { useInteractionManager } from "../hooks/useInteractionManager";
 import { RoomData } from "./RoomCard";
+import * as THREE from "three";
+export type ObjectMeshes = Map<number, THREE.Object3D>;
 
 import { PlacementInfo } from "../hooks/useEditorState";
 
 // ThreeDCanvas 컴포넌트가 받을 props 타입을 정의합니다.
 interface ThreeDCanvasProps {
-  roomDimensions: RoomData['dimensions'] | null;
+  roomDimensions: RoomData["dimensions"] | null;
   objects: SceneObject[];
   selectedObjectId: number | null;
   onSelectObject: (id: number | null) => void;
   onObjectUpdate: (id: number, newProps: Partial<SceneObject>) => void; // [수정]
-  placementInfo: PlacementInfo; 
-  onPlaceObject: ( 
+  placementInfo: PlacementInfo;
+  onPlaceObject: (
     info: PlacementInfo,
     position: { x: number; y: number; z: number }
   ) => void;
   onCancelPlacement: () => void;
   interactionMode: "simple" | "precision";
-  gizmoMode: 'translate' | 'rotate' | 'scale'; 
+  gizmoMode: "translate" | "rotate" | "scale";
 }
 
 /**
@@ -40,16 +42,17 @@ export default function ThreeDCanvas(props: ThreeDCanvasProps) {
     camera,
     renderer,
     orbitControls,
-    placementPlane: placementPlaneRef, 
+    placementPlane: placementPlaneRef,
     floorY,
-    roomBoundaries, 
+    roomBoundaries,
     isSceneReady,
-    ceilingHeight, 
-            } = useThreeSetup(mountRef, props.roomDimensions);
-            console.log("ThreeDCanvas received placementInfo prop:", props.placementInfo); // [추가] ThreeDCanvas에서 받은 placementInfo 확인
-          
-            // 2. 씬의 3D 객체들을 관리합니다. (추가, 삭제, 하이라이트 등)
-            const meshesRef = useObjectManager(    scene,
+    ceilingHeight,
+  } = useThreeSetup(mountRef, props.roomDimensions);
+  console.log("ThreeDCanvas received placementInfo prop:", props.placementInfo); // [추가] ThreeDCanvas에서 받은 placementInfo 확인
+
+  // 2. 씬의 3D 객체들을 관리합니다. (추가, 삭제, 하이라이트 등)
+  const meshesRef = useObjectManager(
+    scene,
     props.objects,
     props.selectedObjectId,
     floorY,
@@ -60,15 +63,15 @@ export default function ThreeDCanvas(props: ThreeDCanvasProps) {
   usePlacement({
     scene,
     camera,
-    placementPlane: placementPlaneRef.current, 
+    placementPlane: placementPlaneRef.current,
     floorY,
     isSceneReady,
-    placementInfo: props.placementInfo, 
+    placementInfo: props.placementInfo,
     onPlaceObject: props.onPlaceObject,
     onCancelPlacement: props.onCancelPlacement,
     mountRef,
-    roomBoundaries, 
-    ceilingHeight, 
+    roomBoundaries,
+    ceilingHeight,
   });
 
   // 4. 사용자의 상호작용(객체 선택, 이동, 기즈모 조작)을 관리합니다.
@@ -77,19 +80,19 @@ export default function ThreeDCanvas(props: ThreeDCanvasProps) {
     camera,
     renderer,
     orbitControls,
-    placementPlane: placementPlaneRef.current, 
+    placementPlane: placementPlaneRef.current,
     floorY,
     isSceneReady,
     meshesRef,
     interactionMode: props.interactionMode,
-    gizmoMode: props.gizmoMode, 
-    placementInfo: props.placementInfo, 
+    gizmoMode: props.gizmoMode,
+    placementInfo: props.placementInfo,
     selectedObjectId: props.selectedObjectId,
     onSelectObject: props.onSelectObject,
     onObjectUpdate: props.onObjectUpdate, // [수정]
     mountRef,
-    roomBoundaries, 
-    ceilingHeight, 
+    roomBoundaries,
+    ceilingHeight,
   });
 
   return (

@@ -3,11 +3,11 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { RoomData } from "../components/RoomCard";
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
 
 import { CustomFurnitureData } from "../components/CustomFurnitureModal";
-import { SceneObject } from "../types"; // [수정]
+import { SceneObject } from "@/types"; // [수정]
 
 import { api } from "../../api/authConfig"; // [추가]
 
@@ -126,7 +126,7 @@ export const useEditorState = () => {
   const handleGenerateFloorPlan = () => {
     console.log("Attempting to generate floor plan...");
     // 1. 캡처할 DOM 요소 가져오기
-    const captureElement = document.getElementById('floorplan-capture-area');
+    const captureElement = document.getElementById("floorplan-capture-area");
 
     if (!captureElement) {
       console.error("Capture element not found!");
@@ -138,41 +138,42 @@ export const useEditorState = () => {
     html2canvas(captureElement, {
       useCORS: true, // 외부 이미지가 있다면 CORS 이슈 방지
       scale: 2, // 캡처 해상도를 2배로 높여 품질 개선
-      backgroundColor: '#1a1a1a', // Tailwind CSS 파싱 오류를 우회하기 위해 명시적 배경색 설정
+      backgroundColor: "#1a1a1a", // Tailwind CSS 파싱 오류를 우회하기 위해 명시적 배경색 설정
       onclone: (document) => {
         // 캔버스 캡처 시 일시적으로 디버그 오버레이를 숨깁니다.
-        const debugOverlay = document.querySelector('.absolute.top-2.left-2');
+        const debugOverlay = document.querySelector(".absolute.top-2.left-2");
         if (debugOverlay) {
-          (debugOverlay as HTMLElement).style.display = 'none';
+          (debugOverlay as HTMLElement).style.display = "none";
         }
-      }
-    }).then(canvas => {
-      console.log("Canvas captured successfully.");
-      // 3. 캡처된 캔버스를 이미지 데이터로 변환
-      const imgData = canvas.toDataURL('image/png');
+      },
+    })
+      .then((canvas) => {
+        console.log("Canvas captured successfully.");
+        // 3. 캡처된 캔버스를 이미지 데이터로 변환
+        const imgData = canvas.toDataURL("image/png");
 
-      // 4. jsPDF를 사용하여 PDF 생성
-      // PDF 페이지 크기를 캡처된 이미지의 가로/세로 비율에 맞춥니다.
-      const pdf = new jsPDF({
-        orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
-        unit: 'px',
-        format: [canvas.width, canvas.height]
+        // 4. jsPDF를 사용하여 PDF 생성
+        // PDF 페이지 크기를 캡처된 이미지의 가로/세로 비율에 맞춥니다.
+        const pdf = new jsPDF({
+          orientation: canvas.width > canvas.height ? "landscape" : "portrait",
+          unit: "px",
+          format: [canvas.width, canvas.height],
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+
+        pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, pdfHeight);
+
+        // 5. PDF 다운로드
+        pdf.save("ssok-floor-plan.pdf");
+        console.log("PDF generated and download initiated.");
+        alert("평면도가 성공적으로 생성되어 다운로드를 시작합니다.");
+      })
+      .catch((error) => {
+        console.error("Error generating floor plan:", error);
+        alert("평면도 생성 중 오류가 발생했습니다.");
       });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-
-      // 5. PDF 다운로드
-      pdf.save('ssok-floor-plan.pdf');
-      console.log("PDF generated and download initiated.");
-      alert("평면도가 성공적으로 생성되어 다운로드를 시작합니다.");
-
-    }).catch(error => {
-      console.error("Error generating floor plan:", error);
-      alert("평면도 생성 중 오류가 발생했습니다.");
-    });
   };
 
   // --- 부가 효과 (Side Effects) ---

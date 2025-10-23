@@ -4,9 +4,7 @@ import { useRef, useEffect, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import { ObjectMeshes } from "../types";
-
-
+import { ObjectMeshes } from "@/types";
 
 import { PlacementInfo } from "./useEditorState";
 
@@ -15,19 +13,31 @@ interface UseInteractionManagerProps {
   camera: THREE.PerspectiveCamera | null;
   renderer: THREE.WebGLRenderer | null;
   orbitControls: OrbitControls | null;
-  placementPlane: THREE.Plane | null; 
+  placementPlane: THREE.Plane | null;
   floorY: React.RefObject<number>;
   isSceneReady: boolean;
   meshesRef: React.RefObject<ObjectMeshes>;
   interactionMode: "simple" | "precision";
-  gizmoMode: 'translate' | 'rotate' | 'scale'; // [추가]
-  placementInfo: PlacementInfo; 
+  gizmoMode: "translate" | "rotate" | "scale"; // [추가]
+  placementInfo: PlacementInfo;
   selectedObjectId: number | null;
   onSelectObject: (id: number | null) => void;
-  onObjectUpdate: (id: number, newProps: { position: THREE.Vector3; rotation: THREE.Euler; scale: THREE.Vector3; }) => void; // [수정]
+  onObjectUpdate: (
+    id: number,
+    newProps: {
+      position: THREE.Vector3;
+      rotation: THREE.Euler;
+      scale: THREE.Vector3;
+    }
+  ) => void; // [수정]
   mountRef: React.RefObject<HTMLDivElement | null>;
-  roomBoundaries: { minX: number; maxX: number; minZ: number; maxZ: number } | null; 
-  ceilingHeight: number; 
+  roomBoundaries: {
+    minX: number;
+    maxX: number;
+    minZ: number;
+    maxZ: number;
+  } | null;
+  ceilingHeight: number;
 }
 
 /**
@@ -43,14 +53,14 @@ export const useInteractionManager = ({
   isSceneReady,
   meshesRef,
   interactionMode,
-  gizmoMode, 
-  placementInfo, 
+  gizmoMode,
+  placementInfo,
   selectedObjectId,
   onSelectObject,
   onObjectUpdate, // [수정]
   mountRef,
-  roomBoundaries, 
-  ceilingHeight, 
+  roomBoundaries,
+  ceilingHeight,
 }: UseInteractionManagerProps) => {
   const transformControlsRef = useRef<TransformControls | null>(null);
   const [isDirectDragging, setIsDirectDragging] = useState(false);
@@ -60,7 +70,10 @@ export const useInteractionManager = ({
   useEffect(() => {
     if (!camera || !renderer || !scene) return;
 
-    const transformControls = new TransformControls(camera, renderer.domElement);
+    const transformControls = new TransformControls(
+      camera,
+      renderer.domElement
+    );
     transformControls.size = 0.6;
     transformControls.addEventListener("dragging-changed", (event) => {
       if (orbitControls) {
@@ -93,16 +106,25 @@ export const useInteractionManager = ({
       aabb.getSize(currentHalfSize).multiplyScalar(0.5);
 
       // 보정된 AABB를 기준으로 벽과 천장 경계 내에 위치하도록 클램핑합니다.
-      object.position.x = Math.max(roomBoundaries.minX + currentHalfSize.x, Math.min(roomBoundaries.maxX - currentHalfSize.x, object.position.x));
-      object.position.z = Math.max(roomBoundaries.minZ + currentHalfSize.z, Math.min(roomBoundaries.maxZ - currentHalfSize.z, object.position.z));
-      object.position.y = Math.max(floorY.current + currentHalfSize.y, Math.min(ceilingHeight - currentHalfSize.y, object.position.y));
+      object.position.x = Math.max(
+        roomBoundaries.minX + currentHalfSize.x,
+        Math.min(roomBoundaries.maxX - currentHalfSize.x, object.position.x)
+      );
+      object.position.z = Math.max(
+        roomBoundaries.minZ + currentHalfSize.z,
+        Math.min(roomBoundaries.maxZ - currentHalfSize.z, object.position.z)
+      );
+      object.position.y = Math.max(
+        floorY.current + currentHalfSize.y,
+        Math.min(ceilingHeight - currentHalfSize.y, object.position.y)
+      );
 
       // 헬퍼 업데이트
       if (object.userData.helper) {
         object.userData.helper.update();
       }
     });
-    
+
     // 마우스를 놓았을 때 최종 상태를 업데이트합니다.
     transformControls.addEventListener("mouseUp", () => {
       const object = transformControls.object;
@@ -122,7 +144,16 @@ export const useInteractionManager = ({
       transformControls.dispose();
       scene.remove(transformControls.getHelper());
     };
-  }, [camera, renderer, scene, orbitControls, onObjectUpdate, roomBoundaries, floorY, ceilingHeight]);
+  }, [
+    camera,
+    renderer,
+    scene,
+    orbitControls,
+    onObjectUpdate,
+    roomBoundaries,
+    floorY,
+    ceilingHeight,
+  ]);
 
   // [추가] 기즈모 모드(이동, 회전, 크기)가 변경될 때 TransformControls의 모드를 업데이트합니다.
   useEffect(() => {
@@ -142,7 +173,10 @@ export const useInteractionManager = ({
       }
     });
 
-    const selectedMesh = selectedObjectId !== null ? meshesRef.current.get(selectedObjectId) : null;
+    const selectedMesh =
+      selectedObjectId !== null
+        ? meshesRef.current.get(selectedObjectId)
+        : null;
 
     if (selectedMesh) {
       if (interactionMode === "precision") {
@@ -161,12 +195,15 @@ export const useInteractionManager = ({
   // 마우스 이벤트를 통한 객체 선택 및 직접 드래그 로직
   useEffect(() => {
     const currentMount = mountRef.current;
-    if (!currentMount || !camera || !placementPlane || !isSceneReady || !scene) return;
+    if (!currentMount || !camera || !placementPlane || !isSceneReady || !scene)
+      return;
 
     const raycaster = new THREE.Raycaster();
     const mouse = new THREE.Vector2();
 
-    const findTopLevelParent = (object: THREE.Object3D): THREE.Object3D | null => {
+    const findTopLevelParent = (
+      object: THREE.Object3D
+    ): THREE.Object3D | null => {
       let current = object;
       while (current.parent && current.parent.type !== "Scene") {
         current = current.parent;
@@ -205,7 +242,12 @@ export const useInteractionManager = ({
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (interactionMode !== "simple" || !isDirectDragging || draggedObjectId === null) return;
+      if (
+        interactionMode !== "simple" ||
+        !isDirectDragging ||
+        draggedObjectId === null
+      )
+        return;
 
       const rect = currentMount.getBoundingClientRect();
       mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -218,16 +260,28 @@ export const useInteractionManager = ({
         if (draggedMesh) {
           let newX = intersectPoint.x;
           let newZ = intersectPoint.z;
-          let targetY = draggedMesh.position.y; 
+          let targetY = draggedMesh.position.y;
 
           // [추가] 방 경계 내로 X, Z 좌표 클램프 (객체 크기 고려)
           if (roomBoundaries && draggedMesh.userData.halfSize) {
             const halfSize = draggedMesh.userData.halfSize;
-            console.log("Debug (useInteractionManager): Dragged Object halfSize:", JSON.stringify(halfSize));
-            console.log("Debug (useInteractionManager): Room Boundaries:", JSON.stringify(roomBoundaries));
+            console.log(
+              "Debug (useInteractionManager): Dragged Object halfSize:",
+              JSON.stringify(halfSize)
+            );
+            console.log(
+              "Debug (useInteractionManager): Room Boundaries:",
+              JSON.stringify(roomBoundaries)
+            );
 
-            newX = Math.max(roomBoundaries.minX + halfSize.x, Math.min(roomBoundaries.maxX - halfSize.x, newX));
-            newZ = Math.max(roomBoundaries.minZ + halfSize.z, Math.min(roomBoundaries.maxZ - halfSize.z, newZ));
+            newX = Math.max(
+              roomBoundaries.minX + halfSize.x,
+              Math.min(roomBoundaries.maxX - halfSize.x, newX)
+            );
+            newZ = Math.max(
+              roomBoundaries.minZ + halfSize.z,
+              Math.min(roomBoundaries.maxZ - halfSize.z, newZ)
+            );
           }
 
           const newPosition = {
@@ -235,30 +289,42 @@ export const useInteractionManager = ({
             y: targetY,
             z: newZ,
           };
-                    draggedMesh.position.set(newPosition.x, newPosition.y, newPosition.z);
-                    onObjectUpdate(draggedObjectId, { position: newPosition } as any); // [수정] Partial update
-                  }
-                }
-              };
-              const onPointerUp = () => {
-                if (isDirectDragging && orbitControls) {
-                  orbitControls.enabled = true;
-                }
-                setIsDirectDragging(false);
-                setDraggedObjectId(null);
-              };
-          
-              currentMount.addEventListener("pointerdown", onPointerDown);
-              currentMount.addEventListener("pointermove", onPointerMove);
-              currentMount.addEventListener("pointerup", onPointerUp);
-          
-              return () => {
-                currentMount.removeEventListener("pointerdown", onPointerDown);
-                currentMount.removeEventListener("pointermove", onPointerMove);
-                currentMount.removeEventListener("pointerup", onPointerUp);
-              };
-            }, [
-              camera, placementPlane, isSceneReady, meshesRef, interactionMode, placementInfo, 
-              onSelectObject, onObjectUpdate, mountRef, orbitControls, floorY, isDirectDragging, draggedObjectId, roomBoundaries
-            ]);
+          draggedMesh.position.set(newPosition.x, newPosition.y, newPosition.z);
+          onObjectUpdate(draggedObjectId, { position: newPosition } as any); // [수정] Partial update
+        }
+      }
+    };
+    const onPointerUp = () => {
+      if (isDirectDragging && orbitControls) {
+        orbitControls.enabled = true;
+      }
+      setIsDirectDragging(false);
+      setDraggedObjectId(null);
+    };
+
+    currentMount.addEventListener("pointerdown", onPointerDown);
+    currentMount.addEventListener("pointermove", onPointerMove);
+    currentMount.addEventListener("pointerup", onPointerUp);
+
+    return () => {
+      currentMount.removeEventListener("pointerdown", onPointerDown);
+      currentMount.removeEventListener("pointermove", onPointerMove);
+      currentMount.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [
+    camera,
+    placementPlane,
+    isSceneReady,
+    meshesRef,
+    interactionMode,
+    placementInfo,
+    onSelectObject,
+    onObjectUpdate,
+    mountRef,
+    orbitControls,
+    floorY,
+    isDirectDragging,
+    draggedObjectId,
+    roomBoundaries,
+  ]);
 };
