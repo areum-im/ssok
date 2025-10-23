@@ -7,9 +7,10 @@ import * as THREE from 'three';
 export interface SceneObject {
   id: number;
   modelId: string;
-  position?: { x: number; y: number; z: number };
+  position: { x: number; y: number; z: number }; // [수정] 필수 속성으로 변경
   rotation?: { x: number; y: number; z: number };
   scale?: { x: number; y: number; z: number };
+  dimensions?: { width: number; depth: number; height: number; }; // [추가] 사용자 정의 가구 크기
 }
 
 /** 3D 씬에 추가된 메쉬 객체들을 관리하기 위한 맵 타입 */
