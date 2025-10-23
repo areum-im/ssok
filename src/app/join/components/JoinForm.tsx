@@ -114,7 +114,7 @@ export default function JoinForm() {
               Name
             </label>
             <div className="mt-6">
-              <input
+              <input          
                 id="name"
                 name="name"
                 type="text"
@@ -123,8 +123,7 @@ export default function JoinForm() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="appearance-none block w-full px-3 py-2 border border-border-default rounded-lg shadow-sm placeholder-subtle-dark focus:outline-none focus:ring-ssok-silver focus:border-ssok-silver sm:text-sm bg-surface-dark text-white"
-              />
+               className="block w-full px-4 py-3 bg-[#2d2d2d] border border-border-dark rounded-lg text-text-dark placeholder-subtle-dark focus:outline-none focus:ring-2 focus:ring-ssok-silver focus:border-ssok-silver transition-all"              />
             </div>
           </div>
           <div>
