@@ -104,16 +104,30 @@ export const useEditorState = () => {
   }, []);
 
   const handleSaveLayout = async () => {
-    // [완료] 현재 레이아웃 정보를 백엔드 API로 전송합니다.
+    // 1. 사용자에게 레이아웃 이름을 입력받습니다.
+    const name = window.prompt("저장할 레이아웃의 이름을 입력해주세요.");
+    if (!name) {
+      alert("이름이 입력되지 않아 저장이 취소되었습니다.");
+      return;
+    }
+
+    // 2. 백엔드로 보낼 데이터를 준비합니다.
     const layoutData = {
-      // layoutId: "my-first-layout", // 실제로는 백엔드에서 생성하거나, 기존 ID 사용
       roomDimensions: currentRoomDimensions,
       items: objects,
     };
 
+    // 3. 백엔드 DTO 형식에 맞게 payload를 구성합니다.
+    const payload = {
+      name: name,
+      // layoutData 객체를 JSON 문자열로 변환하여 전달합니다.
+      layoutData: JSON.stringify(layoutData),
+      description: "", // 설명은 일단 빈 문자열로 전달
+    };
+
     try {
-      // [백엔드 연동] TODO: API Endpoint 확정 완료 (/api/v1/layouts)
-      await api.post("/layouts", layoutData);
+      // 4. 수정된 API 경로로 데이터를 전송합니다.
+      await api.post("/api/v1/layouts", payload);
       alert("레이아웃이 성공적으로 저장되었습니다.");
     } catch (error: any) {
       const message =
