@@ -1,36 +1,130 @@
-오늘까지의 작업 총정리:
-
-   * 목표 (Goal):
-       * 방 모델의 바운딩 박스에 의존하지 않고, 고정되고 구성 가능한 객체 배치 영역을 구현하는 것.
-       * 원치 않는 스마트 드래그 로직과 레이캐스터 헬퍼 기능을 제거하는 것.
-       * 간편 모드와 정밀 모드 모두에서 X, Y, Z 축에 대한 일관된 클램핑을 구현하는 것.
-       * NaN 오류 및 객체 사라짐 문제를 해결하는 것.
-
-   * 과거 (Past - 오늘 진행한 작업):
-       * debug.txt와 editor 폴더를 분석했습니다.
-       * useInteractionManager.ts에서 스마트 드래그/레이캐스터 헬퍼 관련 코드를 제거했습니다.
-       * useObjectManager.ts의 파싱 오류를 수정했습니다.
-       * useThreeSetup.ts에서 대칭적인 방 경계 계산 로직을 구현했습니다.
-       * useInteractionManager.ts에서 간편 드래그 모드에 대한 X, Y, Z 클램핑을 구현했습니다.
-       * useInteractionManager.ts에서 정밀 모드(기즈모)에 대한 X, Y, Z 클램핑을 구현했습니다. (렉 문제 해결을 위해     
-         change 이벤트에서 mouseUp으로 이동했다가, 드래그 중 NaN 문제 해결을 위해 다시 change 이벤트로 이동했습니다.)  
-       * usePlacement.ts에서 Y축 클램핑을 구현했습니다.
-       * 상세 로그를 추가하여 NaN 오류의 원인을 디버깅하고 해결했습니다.
-       * 클램핑 로직을 분리하여 테스트하기 위해 room.glb 및 객체 .glb 로딩을 임시로 간단한 박스 지오메트리 생성으로    
-         대체했습니다.
-
-   * 현재 (Present - 현재 상태):
-       * 프로그래밍 방식으로 생성된 대칭적인 방과 박스 객체를 사용하는 환경에서 X, Y, Z 축에 대한 핵심 클램핑 로직이   
-         간편 모드와 정밀 모드 모두에서 완벽하게 작동함을 확인했습니다.
-       * NaN 오류 및 객체 사라짐 문제는 이 통제된 환경에서 해결되었습니다.
-       * 정밀 모드에서 노란색 헬퍼 박스가 객체를 올바르게 따라갑니다.
-       * 정밀 모드에서의 렉 문제는 클램핑 로직을 change 이벤트로 이동하여 해결되었으며, 현재 NaN 오류 없이 작동하고    
-         있습니다.
-
-   * 위치 (Location - 현재 위치 / 다음 단계):
-       * 클램핑 로직 자체는 견고하다는 것을 확인했습니다.
-       * 사용자님께서는 원래 모델(비대칭성, 잘못된 halfSize 계산 등)에 문제가 있다고 판단하여 새로운 3D 모델(방 및     
-         객체)을 찾기로 결정하셨습니다.
-       * 내일의 과제: 올바르게 중앙에 배치되고, 스케일링되며, 정확한 바운딩 박스 정보를 가진 새로운 방 모델 및 객체    
-         모델을 찾거나 생성하는 과정을 지원해 드리겠습니다. 새로운 모델이 확보되면 이를 통합하고 halfSize 및 원점이    
-         올바르게 처리되는지 확인할 것입니다.
+react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: null
+usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} false GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: null
+usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} true GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+useThreeSetup.ts:164 Debug: New room created with dimensions: {width: 3.5, depth: 4.5, height: 2.5}
+useThreeSetup.ts:165 Debug: Calculated roomBoundaries: {"minX":-1.75,"maxX":1.75,"minZ":-2.25,"maxZ":2.25}
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: null
+usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} true GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
+useEditorState.ts:82 enterPlacementMode called with item: {type: 'default', modelId: 'table'}
+useEditorState.ts:84 useEditorState: placementInfo set to: {type: 'default', modelId: 'table'}
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: {type: 'default', modelId: 'table'}
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: {type: 'default', modelId: 'table'}
+usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: {type: 'default', modelId: 'table'}
+usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} true GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
+useEditorState.ts:71 useEditorState: placementInfo set to null after placing object.
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+useObjectManager.ts:117 Debug (useObjectManager): Box size: {"x":1,"y":1,"z":1}
+useObjectManager.ts:119 Debug (useObjectManager): Created Object halfSize: {"x":0.5,"y":0.5,"z":0.5}
+usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: null
+usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} true GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
+useEditorState.ts:127 Attempting to generate floor plan...
+useEditorState.ts:173 Error generating floor plan: Error: Attempting to parse an unsupported color function "lab"
+    at Object.parse (color.ts:15:23)
+    at parse (index.ts:307:38)
+    at new CSSParsedDeclaration (index.ts:155:32)
+    at new ElementContainer (element-container.ts:27:23)
+    at createContainer (node-parser.ts:93:12)
+    at parseTree (node-parser.ts:97:23)
+    at index.ts:127:22
+    at step (tslib.es6.js:102:23)
+    at Object.next (tslib.es6.js:83:53)
+    at fulfilled (tslib.es6.js:73:58)
+error @ intercept-console-error.ts:44
+(anonymous) @ useEditorState.ts:173
+Promise.catch
+handleGenerateFloorPlan @ useEditorState.ts:172
+executeDispatch @ react-dom-client.development.js:16970
+runWithFiberInDEV @ react-dom-client.development.js:871
+processDispatchQueue @ react-dom-client.development.js:17020
+(anonymous) @ react-dom-client.development.js:17621
+batchedUpdates$1 @ react-dom-client.development.js:3311
+dispatchEventForPluginEventSystem @ react-dom-client.development.js:17174
+dispatchEvent @ react-dom-client.development.js:21357
+dispatchDiscreteEvent @ react-dom-client.development.js:21325
+<button>
+exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
+EditorToolbar @ EditorToolbar.tsx:58
+react_stack_bottom_frame @ react-dom-client.development.js:23583
+renderWithHooksAgain @ react-dom-client.development.js:6892
+renderWithHooks @ react-dom-client.development.js:6804
+updateFunctionComponent @ react-dom-client.development.js:9246
+beginWork @ react-dom-client.development.js:10857
+runWithFiberInDEV @ react-dom-client.development.js:871
+performUnitOfWork @ react-dom-client.development.js:15726
+workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
+renderRootConcurrent @ react-dom-client.development.js:15695
+performWorkOnRoot @ react-dom-client.development.js:14989
+performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
+performWorkUntilDeadline @ scheduler.development.js:45
+<EditorToolbar>
+exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
+EditorPage @ page.tsx:52
+react_stack_bottom_frame @ react-dom-client.development.js:23583
+renderWithHooksAgain @ react-dom-client.development.js:6892
+renderWithHooks @ react-dom-client.development.js:6804
+updateFunctionComponent @ react-dom-client.development.js:9246
+beginWork @ react-dom-client.development.js:10857
+runWithFiberInDEV @ react-dom-client.development.js:871
+performUnitOfWork @ react-dom-client.development.js:15726
+workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
+renderRootConcurrent @ react-dom-client.development.js:15695
+performWorkOnRoot @ react-dom-client.development.js:14989
+performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
+performWorkUntilDeadline @ scheduler.development.js:45
+<EditorPage>
+exports.jsx @ react-jsx-runtime.development.js:323
+ClientPageRoot @ client-page.tsx:60
+react_stack_bottom_frame @ react-dom-client.development.js:23583
+renderWithHooksAgain @ react-dom-client.development.js:6892
+renderWithHooks @ react-dom-client.development.js:6804
+updateFunctionComponent @ react-dom-client.development.js:9246
+beginWork @ react-dom-client.development.js:10806
+runWithFiberInDEV @ react-dom-client.development.js:871
+performUnitOfWork @ react-dom-client.development.js:15726
+workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
+renderRootConcurrent @ react-dom-client.development.js:15695
+performWorkOnRoot @ react-dom-client.development.js:14989
+performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
+performWorkUntilDeadline @ scheduler.development.js:45
+"use client"
+Function.all @ VM257 <anonymous>:1
+Function.all @ VM257 <anonymous>:1
+initializeElement @ react-server-dom-turbopack-client.browser.development.js:1332
+"use server"
+ResponseInstance @ react-server-dom-turbopack-client.browser.development.js:2030
+createResponseFromOptions @ react-server-dom-turbopack-client.browser.development.js:3083
+exports.createFromReadableStream @ react-server-dom-turbopack-client.browser.development.js:3460
+__TURBOPACK__module__evaluation__ @ app-index.tsx:156
+(anonymous) @ dev-base.ts:241
+runModuleExecutionHooks @ dev-base.ts:275
+instantiateModule @ dev-base.ts:235
+getOrInstantiateModuleFromParent @ dev-base.ts:162
+commonJsRequire @ runtime-utils.ts:366
+(anonymous) @ app-next-turbopack.ts:11
+(anonymous) @ app-bootstrap.ts:76
+loadScriptsInSequence @ app-bootstrap.ts:22
+appBootstrap @ app-bootstrap.ts:58
+__TURBOPACK__module__evaluation__ @ app-next-turbopack.ts:10
+(anonymous) @ dev-base.ts:241
+runModuleExecutionHooks @ dev-base.ts:275
+instantiateModule @ dev-base.ts:235
+getOrInstantiateRuntimeModule @ dev-base.ts:128
+registerChunk @ runtime-backend-dom.ts:57
+await in registerChunk
+registerChunk @ dev-base.ts:1146
+(anonymous) @ dev-backend-dom.ts:126
+(anonymous) @ dev-backend-dom.ts:126
+editor:1 The resource http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_57d40746._.js was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.
