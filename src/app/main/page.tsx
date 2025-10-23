@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import ClientSideAnimator from "./components/ClientSideAnimator"; // 스크롤 애니메이션을 위한 클라이언트 컴포N넌트
+import MainHero from "./components/MainHero";
 
 /**
  * 메인 페이지 컴포넌트

@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useAuth } from "@/context/AuthContext"; // 우리가 만든 useAuth Hook을 가져옵니다.
 
 export default function Header() {
@@ -25,16 +26,9 @@ export default function Header() {
       <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
         {/* 로고 */}
         <div className="flex items-center gap-3">
-          <svg
-            className="h-8 w-8 text-primary"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path d="M12 2L2 7L12 12L22 7L12 2Z M2 17L12 22L22 17L12 12L2 17Z M2 12L12 17L22 12L12 7L2 12Z"></path>
-          </svg>
-          <Link href="/main" className="text-xl font-bold text-white">
-            SSoK
+          <Link href="/main" className="flex items-center gap-3">
+            <Image src="/boxmodi.svg" alt="SSoK Logo" width={32} height={32} />
+            <span className="text-xl font-bold text-white">SSoK</span>
           </Link>
         </div>
 
