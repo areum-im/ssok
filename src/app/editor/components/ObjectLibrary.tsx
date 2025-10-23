@@ -13,7 +13,7 @@ const FURNITURE_LIST = [
 
 // props의 타입 정의
 interface ObjectLibraryProps {
-  onAddItem: (modelId: string) => void; // onAddItem은 아무 인자도 받지 않고 아무것도 반환 안함
+  onAddItem: (modelId: string) => void; // onAddItem은 modelId를 인자로 받음
 }
 
 export default function ObjectLibrary({ onAddItem }: ObjectLibraryProps) {
