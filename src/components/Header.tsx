@@ -25,9 +25,9 @@ export default function Header() {
     <header className="bg-surface-dark/80 backdrop-blur-sm sticky top-0 z-50 border-b border-border-dark">
       <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
         {/* 로고 */}
-        <div className="flex items-center gap-3">
-          <Link href="/main" className="flex items-center gap-3">
-            <Image src="/boxmodi.svg" alt="SSoK Logo" width={32} height={32} />
+        <div className="flex items-center gap-1">
+          <Link href="/main" className="flex items-center gap-1">
+            <Image src="/boxmodi.svg" alt="SSoK Logo" width={62} height={62} />
             <span className="text-xl font-bold text-white">SSoK</span>
           </Link>
         </div>
