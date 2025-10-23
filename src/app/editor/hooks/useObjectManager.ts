@@ -5,8 +5,6 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { SceneObject, ObjectMeshes } from "../types";
 
-const OBJECT_Y_OFFSET = 0.50; // [수정] 객체의 수직 위치를 조절하는 값 (0.50으로 변경)
-
 /**
  * 씬에 포함된 3D 객체들을 관리(추가, 수정, 삭제, 하이라이트)합니다.
  * @param scene - 3D 장면 객체입니다.
@@ -44,6 +42,10 @@ export const useObjectManager = (
     // 1. 제거된 객체 처리: `meshesRef`에는 있지만 `objects` 배열에는 없는 객체를 씬에서 제거합니다.
     meshesRef.current.forEach((mesh, id) => {
       if (!currentObjectIds.has(id)) {
+        // [수정] 헬퍼가 있으면 헬퍼도 함께 제거
+        if (mesh.userData.helper) {
+          scene.remove(mesh.userData.helper);
+        }
         scene.remove(mesh);
         meshesRef.current.delete(id);
       }
@@ -54,8 +56,7 @@ export const useObjectManager = (
       const existingMesh = meshesRef.current.get(obj.id);
 
       if (existingMesh) {
-        // 이미 씬에 객체가 존재하면 위치만 업데이트합니다.
-        // (주의: 현재는 드래그 중에 부모 컴포넌트의 상태를 업데이트하지 않으므로, 이 코드는 주로 초기 위치 설정에 사용됩니다.)
+        // 이미 씬에 객체가 존재하면 위치, 회전, 크기를 업데이트합니다.
         if (obj.position) {
           existingMesh.position.set(
             obj.position.x,
@@ -63,18 +64,52 @@ export const useObjectManager = (
             obj.position.z
           );
         }
+        if (obj.rotation) {
+          existingMesh.rotation.set(
+            obj.rotation.x,
+            obj.rotation.y,
+            obj.rotation.z
+          );
+        }
+        if (obj.scale) {
+          existingMesh.scale.set(
+            obj.scale.x,
+            obj.scale.y,
+            obj.scale.z
+          );
+        }
+        // [수정] 객체 정보가 변경되었으므로 헬퍼도 업데이트합니다.
+        if (existingMesh.userData.helper) {
+          existingMesh.userData.helper.update();
+        }
       } else {
-        // 새로운 객체: 로드하여 씬에 추가 (GLTFLoader 대신 BoxGeometry로 간단한 박스 생성)
-        const objectWidth = 1; // 객체의 너비
-        const objectDepth = 1; // 객체의 깊이
-        const objectHeight = 1; // 객체의 높이
+        let objectGeometry;
+        let baseSize: THREE.Vector3;
+        // [수정] 사용자 정의 가구와 기본 가구를 분기하여 처리
+        if (obj.dimensions) {
+          // 사용자 정의 가구 (cm -> m 변환)
+          const { width, height, depth } = obj.dimensions;
+          const w = width / 100;
+          const h = height / 100;
+          const d = depth / 100;
+          objectGeometry = new THREE.BoxGeometry(w, h, d);
+          baseSize = new THREE.Vector3(w, h, d);
+        } else {
+          // 기본 가구 (1x1x1 미터)
+          objectGeometry = new THREE.BoxGeometry(1, 1, 1);
+          baseSize = new THREE.Vector3(1, 1, 1);
+        }
 
-        const objectGeometry = new THREE.BoxGeometry(objectWidth, objectHeight, objectDepth);
-        const objectMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 }); // 초록색 박스
+        const objectMaterial = new THREE.MeshStandardMaterial({ color: "#aaaaaa" });
         const model = new THREE.Mesh(objectGeometry, objectMaterial);
 
-        model.userData.id = obj.id; // 객체 ID 저장
-        model.userData.modelId = obj.modelId; // 모델 ID 저장
+        model.userData.id = obj.id; 
+        model.userData.modelId = obj.modelId;
+        model.userData.isCustom = !!obj.dimensions;
+
+        // [완료] 크기 제한 기능을 위해, 객체의 초기 크기(scale 1일 때)를 'baseSize'로 저장합니다.
+        // 이 값은 useInteractionManager에서 크기 조절 시 최대/최소 크기를 계산하는 데 사용됩니다.
+        model.userData.baseSize = baseSize;
 
         // [추가] 객체의 바운딩 박스 크기를 계산하여 userData에 저장
         const box = new THREE.Box3().setFromObject(model);
@@ -83,11 +118,9 @@ export const useObjectManager = (
         model.userData.halfSize = { x: size.x / 2, y: size.y / 2, z: size.z / 2 }; // Y halfSize 추가
         console.log("Debug (useObjectManager): Created Object halfSize:", JSON.stringify(model.userData.halfSize));
 
-        // 위치 설정 (기본값 또는 전달된 값)
+        // 위치 설정 (전달된 값 사용)
         if (obj.position) {
           model.position.set(obj.position.x, obj.position.y, obj.position.z);
-        } else {
-          model.position.set(0, floorY.current + (objectHeight / 2), 0); // 기본 위치 (바닥에 닿도록)
         }
         // TODO: 회전 및 스케일 설정
 
