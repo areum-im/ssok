@@ -1,156 +1,133 @@
-// /src/app/login/components/LoginForm.tsx
-
 "use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
-// 💡 [추가] API 서비스와 타입을 임포트합니다.
 import { login as loginApi } from "@/app/api/authService";
 import { UserLoginRequest } from "@/types";
 
-// 로그인 폼의 모든 UI와 로직을 담고 있는 컴포넌트
 export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("User"); // 로그인 시 역할은 DTO에 포함되지 않으나 UI 상태는 유지
-
-  // useAuth 훅에서 로그인 함수를 가져옵니다. (AuthContext의 상태 업데이트 함수)
+  const [role, setRole] = useState("User");
   const { login } = useAuth();
   const router = useRouter();
 
-  // 💡 [수정] 폼 제출 핸들러를 async 함수로 변경하고 로그인 로직을 구현했습니다.
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     try {
-      // 1. 로그인 요청 데이터 준비
       const loginData: UserLoginRequest = {
         email,
         password,
       };
 
-      // 2. 백엔드 로그인 API 호출 및 응답 (JWT 토큰 획득)
-      const response = await loginApi(loginData); // authService에서 토큰을 localStorage에 자동 저장함
-
-      // 3. AuthContext 상태 업데이트
-      // 응답에서 받은 이메일과 역할을 Context의 login 함수로 전달합니다.
-      // role은 'USER' 또는 'VENDOR' 타입으로 전달합니다.
+      const response = await loginApi(loginData);
       login(response.email, response.role);
-
       alert("로그인 성공!");
-
-      // 4. 리다이렉트 (로그인 성공 후 마이페이지로 이동)
-      // 역할에 따라 다른 페이지로 리다이렉트하는 추가 로직을 넣을 수 있지만, 여기서는 /mypage로 통일합니다.
       router.push("/main");
     } catch (error: any) {
-      // 5. 오류 처리
       const errorMessage =
         error.message ||
-        "로그인에 실패했습니다. 이메일과 비밀번호를 확인해 주세요.";
+        "로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.";
       alert(errorMessage);
       console.error("로그인 실패:", error);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-surface-dark">
-      <div className="max-w-md w-full space-y-8 p-10 bg-surface-base rounded-2xl shadow-2xl">
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-white">
-          Sign in to your account
+    <div className="min-h-screen flex items-center justify-center bg-[#0e0e0e] text-white px-4">
+      <div className="w-full max-w-md bg-[#1b1b1b] p-8 rounded-2xl shadow-2xl border border-[#2a2a2a]">
+        <h2 className="text-center text-3xl font-bold mb-8 text-white">
+          로그인
         </h2>
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {/* Email Input */}
+
+        <form className="space-y-6" onSubmit={handleSubmit}>
+          {/* Role 선택 */}
+          <div>
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              회원 구분
+            </label>
+            <div className="flex bg-[#2a2a2a] rounded-lg p-1">
+              <button
+                type="button"
+                onClick={() => setRole("User")}
+                className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${
+                  role === "User"
+                    ? "bg-amber-600 text-black hover:bg-amber-700"
+                    : "bg-gray-700 text-white hover:bg-gray-500"
+                }`}
+              >
+                개인
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole("Vendor")}
+                className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${
+                  role === "Vendor"
+                    ? "bg-amber-600 text-black hover:bg-amber-700"
+                    : "bg-gray-700 text-white hover:bg-gray-500"
+                }`}
+              >
+                업체
+              </button>
+            </div>
+          </div>
+
+          {/* 이메일 입력 */}
           <div>
             <label
               htmlFor="email"
-              className="block text-sm font-medium text-white"
+              className="block text-sm font-medium text-gray-300 mb-2"
             >
-              Email address
+              이메일
             </label>
-            <div className="mt-1">
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="appearance-none block w-full px-3 py-2 border border-border-default rounded-lg shadow-sm placeholder-subtle-dark focus:outline-none focus:ring-ssok-silver focus:border-ssok-silver sm:text-sm bg-surface-dark text-white"
-              />
-            </div>
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-amber-600"
+            />
           </div>
 
-          {/* Password Input */}
+          {/* 비밀번호 입력 */}
           <div>
             <label
               htmlFor="password"
-              className="block text-sm font-medium text-white"
+              className="block text-sm font-medium text-gray-300 mb-2"
             >
-              Password
+              비밀번호
             </label>
-            <div className="mt-1">
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="appearance-none block w-full px-3 py-2 border border-border-default rounded-lg shadow-sm placeholder-subtle-dark focus:outline-none focus:ring-ssok-silver focus:border-ssok-silver sm:text-sm bg-surface-dark text-white"
-              />
-            </div>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-amber-600"
+            />
           </div>
 
-          {/* Role Selection */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-white">Role</label>
-            <div className="flex space-x-2 p-1 bg-surface-dark rounded-lg shadow-inner">
-              <button
-                type="button"
-                className={`w-1/2 py-2 text-sm font-semibold rounded-md focus:outline-none transition-colors ${
-                  role === "User"
-                    ? "text-white bg-ssok-silver shadow-sm"
-                    : "text-subtle-dark hover:bg-white/5"
-                }`}
-                onClick={() => setRole("User")}
-              >
-                User
-              </button>
-              <button
-                type="button"
-                className={`w-1/2 py-2 text-sm font-semibold rounded-md focus:outline-none transition-colors ${
-                  role === "Vendor"
-                    ? "text-white bg-ssok-silver shadow-sm"
-                    : "text-subtle-dark hover:bg-white/5"
-                }`}
-                onClick={() => setRole("Vendor")}
-              >
-                Vendor
-              </button>
-            </div>
-          </div>
-
-          {/* Login Button */}
-          <div>
-            <button
-              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-bold text-black bg-ssok-silver hover:bg-ssok-dark-silver focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-surface-dark focus:ring-ssok-silver transition-transform transform hover:scale-105"
-              type="submit"
-            >
-              Login
-            </button>
-          </div>
-        </form>
-        <p className="mt-8 text-center text-sm text-subtle-dark">
-          Don't have an account?
-          <Link
-            className="font-medium text-ssok-silver hover:underline ml-1"
-            href="/join"
+          {/* 로그인 버튼 */}
+          <button
+            type="submit"
+            className="w-full py-3 bg-amber-600 text-black font-bold rounded-lg hover:bg-amber-700 transition transform hover:scale-[1.02]"
           >
-            Sign Up
+            로그인
+          </button>
+        </form>
+
+        <p className="mt-8 text-center text-sm text-gray-400">
+          아직 계정이 없으신가요?{" "}
+          <Link href="/join" className="text-amber-600 hover:underline">
+            회원가입
           </Link>
         </p>
       </div>
