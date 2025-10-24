@@ -5,11 +5,13 @@
 
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext"; // 우리가 만든 useAuth Hook을 가져옵니다.
+import React, { memo } from "react"; // React와 memo를 import 합니다.
 
 // 💡 [추가] 기본 프로필 이미지 URL 정의 (AuthContext와 동일하게 설정)
 const DEFAULT_PROFILE_IMAGE_URL = "/images/go.png";
 
-export default function Header() {
+// memo로 컴포넌트를 감싸서 불필요한 리렌더링을 방지합니다.
+const Header = memo(function Header() {
   // 1. useAuth Hook을 호출하여 인증 상태와 함수들을 가져옵니다.
   const { isAuthenticated, user, login, logout } = useAuth();
 
@@ -130,4 +132,6 @@ export default function Header() {
       </nav>
     </header>
   );
-}
+});
+
+export default Header;

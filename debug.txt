@@ -1,228 +1,42 @@
 react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-useThreeSetup.ts:171 Debug: New room created with dimensions: {width: 5, depth: 6, height: 3}
-useThreeSetup.ts:172 Debug: Calculated roomBoundaries: {"minX":-2.5,"maxX":2.5,"minZ":-3,"maxZ":3}
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-useThreeSetup.ts:171 Debug: New room created with dimensions: {width: 5, depth: 6, height: 3}
-useThreeSetup.ts:172 Debug: Calculated roomBoundaries: {"minX":-2.5,"maxX":2.5,"minZ":-3,"maxZ":3}
-useEditorState.ts:82 enterPlacementMode called with item: {type: 'default', modelId: 'table'}
-useEditorState.ts:84 useEditorState: placementInfo set to: {type: 'default', modelId: 'table'}
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: {type: 'default', modelId: 'table'}
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: {type: 'default', modelId: 'table'}
-usePlacement.ts:143 Attempting to load model: /models/table.glb
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: {type: 'default', modelId: 'table'}
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: {type: 'default', modelId: 'table'}
-useEditorState.ts:71 useEditorState: placementInfo set to null after placing object.
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:52 ThreeDCanvas received placementInfo prop: null
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useEditorState.ts:92 enterPlacementMode called with item: {type: 'default', modelId: 'bad'}
+useEditorState.ts:94 useEditorState: placementInfo set to: {type: 'default', modelId: 'bad'}
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+usePlacement.ts:143 Attempting to load model: /models/bad.glb
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useEditorState.ts:81 useEditorState: placementInfo set to null after placing object.
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
 useObjectManager.ts:115 Debug (useObjectManager): Box size: {"x":1,"y":1,"z":1}
 useObjectManager.ts:124 Debug (useObjectManager): Created Object halfSize: {"x":0.5,"y":0.5,"z":0.5}
-useEditorState.ts:129 --- [Debug] Saving Layout: Data to be sent --- {
-  "name": "123",
-  "layoutData": "{\"roomDimensions\":{\"width\":5,\"depth\":6,\"height\":3},\"items\":[{\"id\":1761267672302,\"modelId\":\"table\",\"position\":{\"x\":-1.0244715725322386,\"y\":0.31117361783981323,\"z\":-1.0274414920041952},\"rotation\":{\"x\":0,\"y\":0,\"z\":0},\"scale\":{\"x\":1,\"y\":1,\"z\":1}}]}",
-  "description": ""
-}
-useEditorState.ts:136  POST http://localhost:8080/api/v1/api/v1/layouts 404 (Not Found)
-dispatchXhrRequest @ xhr.js:198
-xhr @ xhr.js:15
-dispatchRequest @ dispatchRequest.js:51
-Promise.then
-_request @ Axios.js:163
-request @ Axios.js:40
-httpMethod @ Axios.js:224
-wrap @ bind.js:5
-handleSaveLayout @ useEditorState.ts:136
-executeDispatch @ react-dom-client.development.js:16970
-runWithFiberInDEV @ react-dom-client.development.js:871
-processDispatchQueue @ react-dom-client.development.js:17020
-(anonymous) @ react-dom-client.development.js:17621
-batchedUpdates$1 @ react-dom-client.development.js:3311
-dispatchEventForPluginEventSystem @ react-dom-client.development.js:17174
-dispatchEvent @ react-dom-client.development.js:21357
-dispatchDiscreteEvent @ react-dom-client.development.js:21325
-<button>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
-EditorToolbar @ EditorToolbar.tsx:52
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10857
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
-renderRootConcurrent @ react-dom-client.development.js:15695
-performWorkOnRoot @ react-dom-client.development.js:14989
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-<EditorToolbar>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
-EditorPage @ page.tsx:55
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10857
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
-renderRootConcurrent @ react-dom-client.development.js:15695
-performWorkOnRoot @ react-dom-client.development.js:14989
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-<EditorPage>
-exports.jsx @ react-jsx-runtime.development.js:323
-ClientPageRoot @ client-page.tsx:60
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10806
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
-renderRootConcurrent @ react-dom-client.development.js:15695
-performWorkOnRoot @ react-dom-client.development.js:14989
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-"use client"
-Function.all @ VM322 <anonymous>:1
-initializeElement @ react-server-dom-turbopack-client.browser.development.js:1332
-(anonymous) @ react-server-dom-turbopack-client.browser.development.js:3055
-initializeModelChunk @ react-server-dom-turbopack-client.browser.development.js:1235
-resolveModelChunk @ react-server-dom-turbopack-client.browser.development.js:1092
-processFullStringRow @ react-server-dom-turbopack-client.browser.development.js:2888
-processFullBinaryRow @ react-server-dom-turbopack-client.browser.development.js:2755
-processBinaryChunk @ react-server-dom-turbopack-client.browser.development.js:2958
-progress @ react-server-dom-turbopack-client.browser.development.js:3222
-"use server"
-ResponseInstance @ react-server-dom-turbopack-client.browser.development.js:2030
-createResponseFromOptions @ react-server-dom-turbopack-client.browser.development.js:3083
-exports.createFromReadableStream @ react-server-dom-turbopack-client.browser.development.js:3460
-createFromNextReadableStream @ fetch-server-response.ts:388
-fetchServerResponse @ fetch-server-response.ts:216
-await in fetchServerResponse
-(anonymous) @ prefetch-cache-utils.ts:323
-task @ promise-queue.ts:33
-processNext @ promise-queue.ts:66
-enqueue @ promise-queue.ts:46
-createLazyPrefetchEntry @ prefetch-cache-utils.ts:322
-getOrCreatePrefetchCacheEntry @ prefetch-cache-utils.ts:227
-navigateReducer @ navigate-reducer.ts:216
-clientReducer @ router-reducer.ts:32
-action @ app-router-instance.ts:221
-runAction @ app-router-instance.ts:108
-dispatchAction @ app-router-instance.ts:173
-dispatch @ app-router-instance.ts:219
-(anonymous) @ use-action-queue.ts:45
-startTransition @ react-dom-client.development.js:7967
-dispatch @ use-action-queue.ts:44
-dispatchAppRouterAction @ use-action-queue.ts:22
-dispatchNavigateAction @ app-router-instance.ts:290
-(anonymous) @ link.tsx:292
-exports.startTransition @ react.development.js:1148
-linkClicked @ link.tsx:291
-onClick @ link.tsx:639
-executeDispatch @ react-dom-client.development.js:16970
-runWithFiberInDEV @ react-dom-client.development.js:871
-processDispatchQueue @ react-dom-client.development.js:17020
-(anonymous) @ react-dom-client.development.js:17621
-batchedUpdates$1 @ react-dom-client.development.js:3311
-dispatchEventForPluginEventSystem @ react-dom-client.development.js:17174
-dispatchEvent @ react-dom-client.development.js:21357
-dispatchDiscreteEvent @ react-dom-client.development.js:21325
-<a>
-exports.jsx @ react-jsx-runtime.development.js:323
-LinkComponent @ link.tsx:726
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10857
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
-renderRootConcurrent @ react-dom-client.development.js:15695
-performWorkOnRoot @ react-dom-client.development.js:14989
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-<LinkComponent>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
-Header @ Header.tsx:49
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10806
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
-renderRootConcurrent @ react-dom-client.development.js:15695
-performWorkOnRoot @ react-dom-client.development.js:14989
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-"use client"
-RootLayout @ RootLayout.tsx:29
-initializeElement @ react-server-dom-turbopack-client.browser.development.js:1333
-(anonymous) @ react-server-dom-turbopack-client.browser.development.js:3055
-initializeModelChunk @ react-server-dom-turbopack-client.browser.development.js:1235
-getOutlinedModel @ react-server-dom-turbopack-client.browser.development.js:1623
-parseModelString @ react-server-dom-turbopack-client.browser.development.js:1982
-(anonymous) @ react-server-dom-turbopack-client.browser.development.js:2985
-initializeModelChunk @ react-server-dom-turbopack-client.browser.development.js:1235
-resolveModelChunk @ react-server-dom-turbopack-client.browser.development.js:1092
-processFullStringRow @ react-server-dom-turbopack-client.browser.development.js:2888
-processFullBinaryRow @ react-server-dom-turbopack-client.browser.development.js:2755
-processBinaryChunk @ react-server-dom-turbopack-client.browser.development.js:2958
-progress @ react-server-dom-turbopack-client.browser.development.js:3222
-<RootLayout>
-RootLayout @ layout.tsx:35
-initializeFakeTask @ react-server-dom-turbopack-client.browser.development.js:2520
-initializeDebugInfo @ react-server-dom-turbopack-client.browser.development.js:2543
-initializeDebugChunk @ react-server-dom-turbopack-client.browser.development.js:1182
-processFullStringRow @ react-server-dom-turbopack-client.browser.development.js:2839
-processFullBinaryRow @ react-server-dom-turbopack-client.browser.development.js:2755
-processBinaryChunk @ react-server-dom-turbopack-client.browser.development.js:2958
-progress @ react-server-dom-turbopack-client.browser.development.js:3222
-<RootLayout>
-initializeFakeTask @ react-server-dom-turbopack-client.browser.development.js:2518
-initializeDebugInfo @ react-server-dom-turbopack-client.browser.development.js:2543
-initializeDebugChunk @ react-server-dom-turbopack-client.browser.development.js:1182
-processFullStringRow @ react-server-dom-turbopack-client.browser.development.js:2839
-processFullBinaryRow @ react-server-dom-turbopack-client.browser.development.js:2755
-processBinaryChunk @ react-server-dom-turbopack-client.browser.development.js:2958
-progress @ react-server-dom-turbopack-client.browser.development.js:3222
-"use server"
-ResponseInstance @ react-server-dom-turbopack-client.browser.development.js:2030
-createResponseFromOptions @ react-server-dom-turbopack-client.browser.development.js:3083
-exports.createFromReadableStream @ react-server-dom-turbopack-client.browser.development.js:3460
-__TURBOPACK__module__evaluation__ @ app-index.tsx:156
-(anonymous) @ dev-base.ts:241
-runModuleExecutionHooks @ dev-base.ts:275
-instantiateModule @ dev-base.ts:235
-getOrInstantiateModuleFromParent @ dev-base.ts:162
-commonJsRequire @ runtime-utils.ts:366
-(anonymous) @ app-next-turbopack.ts:11
-(anonymous) @ app-bootstrap.ts:76
-loadScriptsInSequence @ app-bootstrap.ts:22
-appBootstrap @ app-bootstrap.ts:58
-__TURBOPACK__module__evaluation__ @ app-next-turbopack.ts:10
-(anonymous) @ dev-base.ts:241
-runModuleExecutionHooks @ dev-base.ts:275
-instantiateModule @ dev-base.ts:235
-getOrInstantiateRuntimeModule @ dev-base.ts:128
-registerChunk @ runtime-backend-dom.ts:57
-await in registerChunk
-registerChunk @ dev-base.ts:1146
-(anonymous) @ dev-backend-dom.ts:126
-(anonymous) @ dev-backend-dom.ts:126
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
+useInteractionManager.ts:175 --- [PointerDown] Start --- {interactionMode: 'simple', currentSelectedId: 1761287673598}
+useInteractionManager.ts:206   -> Intersected with background.
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useInteractionManager.ts:175 --- [PointerDown] Start --- {interactionMode: 'simple', currentSelectedId: null}
+useInteractionManager.ts:194   -> Intersected with object: 1761287673598
+useInteractionManager.ts:200   -> Simple mode drag initiated. {newState: {…}}
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
+useInteractionManager.ts:175 --- [PointerDown] Start --- {interactionMode: 'simple', currentSelectedId: 1761287673598}
+useInteractionManager.ts:194   -> Intersected with object: 1761287673598
+useInteractionManager.ts:200   -> Simple mode drag initiated. {newState: {…}}
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: true, orbitControlsEnabled: true}
+useInteractionManager.ts:130   -> Disabling orbit controls
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: true, orbitControlsEnabled: false}
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: true, orbitControlsEnabled: false}
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
+useInteractionManager.ts:175 --- [PointerDown] Start --- {interactionMode: 'simple', currentSelectedId: 1761287673598}
+useInteractionManager.ts:194   -> Intersected with object: 1761287673598
+useInteractionManager.ts:200   -> Simple mode drag initiated. {newState: {…}}
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: true, orbitControlsEnabled: false}
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: false, orbitControlsEnabled: false}
+useInteractionManager.ts:153   -> Enabling orbit controls
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}

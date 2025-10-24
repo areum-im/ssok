@@ -36,166 +36,185 @@ export const useThreeSetup = (
   const placementPlaneRef = useRef<THREE.Plane | null>(null);
   const animationFrameIdRef = useRef<number | null>(null); // 애니메이션 프레임 ID를 ref로 관리
 
-      // --- 1. 최초 한 번만 실행되는 기본 환경 설정 ---
+  // --- 모든 Three.js 로직을 통합한 메인 useEffect ---
+  useEffect(() => {
+    // roomDimensions가 없으면 아무것도 하지 않고, 기존 리소스를 정리하기만 함
+    if (!mountRef.current || !canvasRef.current || !roomDimensions) {
+      // 이전에 생성된 리소스가 있다면 정리
+      if (rendererRef.current) {
+        rendererRef.current.dispose();
+        rendererRef.current = null;
+      }
+      if (sceneRef.current) {
+        sceneRef.current.clear();
+      }
+      setIsSceneReady(false);
+      return;
+    }
 
-      useEffect(() => {
+    const currentMount = mountRef.current;
+    const currentCanvas = canvasRef.current;
 
-        if (!mountRef.current || !canvasRef.current || rendererRef.current) return; // canvasRef.current 체크 추가
+    // --- 1. 기본 환경 설정 ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1a1a);
+    sceneRef.current = scene;
 
-    
-
-        const currentMount = mountRef.current;
-        const currentCanvas = canvasRef.current; // 캔버스 ref 사용
-
-    
-
-        // Scene 설정
-
-        const scene = sceneRef.current;    scene.background = new THREE.Color(0x1a1a1a);
-    placementPlaneRef.current = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-
-    // Camera 설정
     const camera = new THREE.PerspectiveCamera(
       75,
       currentMount.clientWidth / currentMount.clientHeight,
       0.1,
       1000
     );
-    camera.position.set(0, 8, 10); // 카메라 위치 조정
+    camera.position.set(0, 8, 10);
     cameraRef.current = camera;
 
-    // Renderer 설정
-    const renderer = new THREE.WebGLRenderer({ 
-      canvas: currentCanvas, // React가 렌더링한 canvas 요소 사용
-      antialias: true, 
-      preserveDrawingBuffer: true 
+    const renderer = new THREE.WebGLRenderer({
+      canvas: currentCanvas,
+      antialias: true,
+      preserveDrawingBuffer: true,
     });
     renderer.setSize(currentMount.clientWidth, currentMount.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
-    // currentMount.appendChild(renderer.domElement); // 불필요하므로 삭제
     rendererRef.current = renderer;
 
-    // 조명(Lights) 설정
     scene.add(new THREE.AmbientLight(0xffffff, 0.5));
     const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
     directionalLight.position.set(5, 5, 5);
     scene.add(directionalLight);
 
-    // 바닥 그리드(Grid) 설정
-    const gridHelper = new THREE.GridHelper(20, 20, 0x888888, 0x444444); // 그리드 크기 확장
+    const gridHelper = new THREE.GridHelper(20, 20, 0x888888, 0x444444);
     scene.add(gridHelper);
 
-    // OrbitControls (카메라 궤도 컨트롤) 설정
-    const orbitControls = new OrbitControls(camera, renderer.domElement);
-    orbitControls.target.set(0, 0, 0);
-    orbitControlsRef.current = orbitControls;
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0, 0);
+    orbitControlsRef.current = controls;
 
-    // 씬이 준비되었음을 알림
-    setIsSceneReady(true);
+    placementPlaneRef.current = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-    // [수정] ResizeObserver를 사용하여 캔버스 크기 변경을 감지합니다.
-    const resizeObserver = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (entry && cameraRef.current && rendererRef.current) {
-        const { width, height } = entry.contentRect;
-        // 너비나 높이가 0이면 리사이즈를 스킵하여 불필요한 계산을 막고 잠재적 오류를 방지합니다.
-        if (width === 0 || height === 0) {
-          return;
-        }
-        cameraRef.current.aspect = width / height;
-        cameraRef.current.updateProjectionMatrix();
-        rendererRef.current.setSize(width, height);
-      }
-    });
+    // --- 2. 방 생성 ---
+    const { width, height, depth } = roomDimensions;
+    const roomGeometry = new THREE.BoxGeometry(width, height, depth);
+    const roomMaterial = new THREE.MeshStandardMaterial({ color: 0x808080, side: THREE.BackSide });
+    const room = new THREE.Mesh(roomGeometry, roomMaterial);
+    room.position.y = height / 2;
+    scene.add(room);
+    roomMeshRef.current = room;
 
-    resizeObserver.observe(currentMount);
-
-    // 클린업 함수
-    return () => {
-      if (animationFrameIdRef.current) {
-        cancelAnimationFrame(animationFrameIdRef.current);
-      }
-      resizeObserver.disconnect(); // [수정] Observer 연결 해제
-      // DOM을 직접 조작하지 않으므로, renderer.domElement 제거 로직은 필요 없음
-      orbitControls.dispose();
+    const roomBox = new THREE.Box3().setFromObject(room);
+    const roomCenter = new THREE.Vector3();
+    roomBox.getCenter(roomCenter);
+    const roomSize = new THREE.Vector3();
+    roomBox.getSize(roomSize);
+    roomBoundariesRef.current = {
+      minX: roomCenter.x - roomSize.x / 2,
+      maxX: roomCenter.x + roomSize.x / 2,
+      minZ: roomCenter.z - roomSize.z / 2,
+      maxZ: roomCenter.z + roomSize.z / 2,
     };
-  }, []);
-
-  // --- 2. roomDimensions가 변경될 때마다 실행되는 방 생성/제거 및 애니메이션 시작 로직 ---
-  useEffect(() => {
-    if (!isSceneReady || !rendererRef.current || !cameraRef.current || !orbitControlsRef.current) return;
-
-    const scene = sceneRef.current;
-    const renderer = rendererRef.current;
-    const camera = cameraRef.current;
-    const orbitControls = orbitControlsRef.current;
-
-    // 기존 방이 있으면 제거
-    if (roomMeshRef.current) {
-      scene.remove(roomMeshRef.current);
-      roomMeshRef.current = null;
-    }
-
-    // roomDimensions가 유효한 경우에만 새 방을 생성하고 애니메이션 시작
-    if (roomDimensions) {
-      const { width, height, depth } = roomDimensions;
-      const roomGeometry = new THREE.BoxGeometry(width, height, depth);
-      const roomMaterial = new THREE.MeshStandardMaterial({ color: 0x808080, side: THREE.BackSide });
-      const room = new THREE.Mesh(roomGeometry, roomMaterial);
-      room.position.y = height / 2; // 바닥이 Y=0에 오도록 조정
-      scene.add(room);
-      roomMeshRef.current = room;
-
-      // 새 방의 경계를 계산하여 저장
-      const roomBox = new THREE.Box3().setFromObject(room);
-      const roomCenter = new THREE.Vector3();
-      roomBox.getCenter(roomCenter);
-      const roomSize = new THREE.Vector3();
-      roomBox.getSize(roomSize);
-
-      const innerHalfSizeX = roomSize.x / 2;
-      const innerHalfSizeZ = roomSize.z / 2;
-
-      roomBoundariesRef.current = {
-        minX: roomCenter.x - innerHalfSizeX,
-        maxX: roomCenter.x + innerHalfSizeX,
-        minZ: roomCenter.z - innerHalfSizeZ,
-        maxZ: roomCenter.z + innerHalfSizeZ,
-      };
-      
-      // 천장 높이 업데이트
-      setCeilingHeight(height);
-
-      console.log("Debug: New room created with dimensions:", roomDimensions);
-      console.log("Debug: Calculated roomBoundaries:", JSON.stringify(roomBoundariesRef.current));
-
-      // 애니메이션 루프 시작
-      const animate = () => {
-        animationFrameIdRef.current = requestAnimationFrame(animate);
-        orbitControls.update();
-        renderer.render(scene, camera);
-      };
-      
-      // 이전에 실행중인 애니메이션이 있다면 취소
-      if (animationFrameIdRef.current) {
-        cancelAnimationFrame(animationFrameIdRef.current);
-      }
-      animate();
-
-    } else {
-      // 방 정보가 없으면 경계도 null로 설정
-      roomBoundariesRef.current = null;
-    }
-
-    // 바닥 높이와 배치 평면 위치 설정 (Y=0)
+    setCeilingHeight(height);
     floorYRef.current = 0;
     if (placementPlaneRef.current) {
       placementPlaneRef.current.constant = 0;
     }
 
-  }, [roomDimensions, isSceneReady]);
+    // --- 3. 애니메이션 및 리사이즈 핸들러 ---
+    const animate = () => {
+      animationFrameIdRef.current = requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry && cameraRef.current && rendererRef.current) {
+        const { width, height } = entry.contentRect;
+        if (width === 0 || height === 0) return;
+        cameraRef.current.aspect = width / height;
+        cameraRef.current.updateProjectionMatrix();
+        rendererRef.current.setSize(width, height);
+      }
+    });
+    resizeObserver.observe(currentMount);
+
+    setIsSceneReady(true);
+
+    // --- 4. 클린업 함수 ---
+    return () => {
+      console.log("%c[Cleanup] Disposing Three.js scene...", "background: #ff0000; color: #ffffff;");
+      if (animationFrameIdRef.current) {
+        cancelAnimationFrame(animationFrameIdRef.current);
+      }
+      resizeObserver.disconnect();
+      controls.dispose();
+      renderer.dispose();
+      scene.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          if (Array.isArray(object.material)) {
+            object.material.forEach(material => material.dispose());
+          } else {
+            object.material.dispose();
+          }
+        }
+      });
+      scene.clear();
+      rendererRef.current = null;
+      orbitControlsRef.current = null;
+      cameraRef.current = null;
+    };
+  }, [roomDimensions]); // roomDimensions가 변경될 때마다 모든 것을 새로 설정
+
+  // [추가] 평면도 캡처를 위한 함수
+  const getTopDownCapture = (): string | null => {
+    if (!rendererRef.current || !sceneRef.current || !cameraRef.current || !roomDimensions) {
+      alert("씬 또는 방 정보가 준비되지 않았습니다.");
+      return null;
+    }
+
+    const renderer = rendererRef.current;
+    const scene = sceneRef.current;
+    const camera = cameraRef.current;
+
+    // 1. 현재 카메라 상태 저장
+    const original = {
+      position: camera.position.clone(),
+      rotation: camera.rotation.clone(),
+    };
+
+    // 2. 평면도용 Orthographic 카메라 생성 및 설정
+    const { width, depth } = roomDimensions;
+    const aspect = width / depth;
+    const viewSize = depth; // 방의 깊이를 기준으로 view 크기 설정
+    const orthoCamera = new THREE.OrthographicCamera(
+      (-aspect * viewSize) / 2,
+      (aspect * viewSize) / 2,
+      viewSize / 2,
+      -viewSize / 2,
+      0.1,
+      1000
+    );
+    orthoCamera.position.set(0, 10, 0); // 방의 중앙 위에서 아래를 보도록 설정
+    orthoCamera.lookAt(0, 0, 0);
+
+    // 3. 임시 카메라로 1회 렌더링
+    renderer.render(scene, orthoCamera);
+
+    // 4. 캔버스에서 이미지 데이터 추출
+    const imgData = renderer.domElement.toDataURL("image/png");
+
+    // 5. 원래 카메라로 복귀 및 재 렌더링 (사용자 뷰 복원)
+    camera.position.copy(original.position);
+    camera.rotation.copy(original.rotation);
+    camera.updateProjectionMatrix();
+    // 복원된 카메라로 다시 렌더링해야 사용자 화면이 원래대로 돌아옵니다.
+    // animate 함수가 다음 프레임에 어차피 렌더링하므로 명시적 호출은 생략 가능
+
+    return imgData;
+  };
 
   return {
     scene: sceneRef.current,
@@ -207,5 +226,6 @@ export const useThreeSetup = (
     roomBoundaries: roomBoundariesRef.current,
     isSceneReady,
     ceilingHeight, // [수정] 상태로 관리되는 천장 높이 반환
+    getTopDownCapture, // [추가]
   };
 };
