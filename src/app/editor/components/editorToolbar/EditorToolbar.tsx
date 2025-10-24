@@ -36,7 +36,7 @@ export default function EditorToolbar({ onSave, onSaveAsPNG, onSaveAsPDF, intera
 
         {/* 정밀 모드일 때만 기즈모 조작 버튼 표시 */}
         {interactionMode === 'precision' && (
-<<<<<<< HEAD:src/app/editor/components/EditorToolbar.tsx
+
           <div className="flex items-center bg-gray-700 rounded-lg p-1">
             <button onClick={() => setGizmoMode('translate')} className={`p-2 rounded-md ${gizmoMode === 'translate' ? 'bg-gray-600' : ''} hover:bg-gray-500`}>
               <span className="material-symbols-outlined">open_with</span>
@@ -46,17 +46,7 @@ export default function EditorToolbar({ onSave, onSaveAsPNG, onSaveAsPDF, intera
             </button>
             <button onClick={() => setGizmoMode('scale')} className={`p-2 rounded-md ${gizmoMode === 'scale' ? 'bg-gray-600' : ''} hover:bg-gray-500`}>
               <span className="material-symbols-outlined">zoom_in_map</span>
-=======
-          <div className="flex items-center bg-gray-700 rounded-lg p-1 space-x-1">
-            <button onClick={() => setGizmoMode('translate')} className={`px-3 py-1 text-sm rounded-md ${gizmoMode === 'translate' ? 'bg-blue-600' : ''} hover:bg-blue-700 flex items-center gap-1`}>
-              <span className="material-symbols-outlined text-base">open_with</span> 이동
-            </button>
-            <button onClick={() => setGizmoMode('rotate')} className={`px-3 py-1 text-sm rounded-md ${gizmoMode === 'rotate' ? 'bg-blue-600' : ''} hover:bg-blue-700 flex items-center gap-1`}>
-              <span className="material-symbols-outlined text-base">replay</span> 회전
-            </button>
-            <button onClick={() => setGizmoMode('scale')} className={`px-3 py-1 text-sm rounded-md ${gizmoMode === 'scale' ? 'bg-blue-600' : ''} hover:bg-blue-700 flex items-center gap-1`}>
-              <span className="material-symbols-outlined text-base">zoom_in_map</span> 크기
->>>>>>> dev:src/app/editor/components/editorToolbar/EditorToolbar.tsx
+
             </button>
           </div>
         )}
@@ -68,19 +58,17 @@ export default function EditorToolbar({ onSave, onSaveAsPNG, onSaveAsPDF, intera
           레이아웃 저장
         </button>
         <button
-<<<<<<< HEAD:src/app/editor/components/EditorToolbar.tsx
-          onClick={onGenerateFloorPlan}
-          className="px-4 py-2 bg-amber-600 rounded text-black font-bold hover:bg-amber-700"
-=======
+
+
           onClick={onSaveAsPNG}
-          className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
+          className="px-4 py-2 bg-amber-600 rounded hover:bg-amber-700"
         >
           PNG 저장
         </button>
         <button
           onClick={onSaveAsPDF}
-          className="px-4 py-2 bg-purple-600 rounded hover:bg-purple-700"
->>>>>>> dev:src/app/editor/components/editorToolbar/EditorToolbar.tsx
+          className="px-4 py-2 bg-amber-600 rounded hover:bg-amber-700"
+
         >
           PDF 저장
         </button>
