@@ -1,0 +1,43 @@
+// src/app/editor/utils/exportUtils.ts
+
+import jsPDF from 'jspdf';
+
+/**
+ * Base64 이미지 데이터를 받아 PNG 파일로 다운로드하는 함수
+ * @param imageData 캡처된 이미지의 Data URL
+ */
+export const saveAsPNG = (imageData: string) => {
+  const link = document.createElement('a');
+  link.href = imageData;
+  link.download = 'ssok-floor-plan.png';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  alert('평면도가 PNG 파일로 저장되었습니다.');
+};
+
+/**
+ * Base64 이미지 데이터를 받아 PDF 파일로 다운로드하는 함수
+ * @param imageData 캡처된 이미지의 Data URL
+ */
+export const saveAsPDF = (imageData: string) => {
+  try {
+    const img = new Image();
+    img.onload = () => {
+      const pdf = new jsPDF({
+        orientation: img.width > img.height ? 'landscape' : 'portrait',
+        unit: 'px',
+        format: [img.width, img.height],
+      });
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      pdf.addImage(imageData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.save('ssok-floor-plan.pdf');
+      alert('평면도가 PDF 파일로 저장되었습니다.');
+    };
+    img.src = imageData;
+  } catch (error) {
+    console.error('PDF 생성 중 오류 발생:', error);
+    alert('PDF 생성 중 오류가 발생했습니다.');
+  }
+};

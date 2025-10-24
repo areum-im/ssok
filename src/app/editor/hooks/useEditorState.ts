@@ -3,11 +3,8 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { RoomData } from "../components/RoomCard";
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
-
 import { CustomFurnitureData } from "../components/CustomFurnitureModal";
-import { SceneObject } from "../types"; // [수정]
+import { SceneObject } from "@/types"; // [수정]
 
 import { api } from "../../api/authConfig"; // [추가]
 
@@ -36,6 +33,14 @@ export const useEditorState = () => {
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
   const [myFurniture, setMyFurniture] = useState<CustomFurnitureData[]>([]);
 
+  const updateObjectProperties = (id: number, newProps: Partial<SceneObject>) => {
+    setObjects((currentObjects) =>
+      currentObjects.map((obj) =>
+        obj.id === id ? { ...obj, ...newProps } : obj
+      )
+    );
+  };
+
   // --- 핸들러 함수들 ---
   const handleSelectRoom = (dimensions: RoomData["dimensions"]) => {
     setCurrentRoomDimensions(dimensions);
@@ -57,10 +62,15 @@ export const useEditorState = () => {
   ) => {
     if (!info) return;
 
+    // [수정] 객체의 높이를 계산하여 바닥에 정확히 놓이도록 y 위치를 보정합니다.
+    // 커스텀 가구는 입력된 높이를, 기본 가구는 기본 높이(1)를 기준으로 계산합니다.
+    const objectHeight = info.type === 'custom' ? info.data.height / 100 : 1.0;
+    const correctedPosition = { ...position, y: objectHeight / 2 };
+
     const newObject: SceneObject = {
       id: Date.now(),
       modelId: info.type === "default" ? info.modelId : info.data.name,
-      position,
+      position: correctedPosition, // 보정된 위치 사용
       rotation: { x: 0, y: 0, z: 0 },
       scale: { x: 1, y: 1, z: 1 },
       dimensions: info.type === "custom" ? info.data : undefined,
@@ -85,16 +95,6 @@ export const useEditorState = () => {
     setSelectedObjectId(null);
   };
 
-  const updateObjectProperties = useCallback(
-    (id: number, newProps: Partial<SceneObject>) => {
-      setObjects((currentObjects) =>
-        currentObjects.map((obj) =>
-          obj.id === id ? { ...obj, ...newProps } : obj
-        )
-      );
-    },
-    []
-  );
 
   const deleteObject = useCallback((id: number) => {
     setObjects((currentObjects) =>
@@ -104,16 +104,36 @@ export const useEditorState = () => {
   }, []);
 
   const handleSaveLayout = async () => {
-    // [완료] 현재 레이아웃 정보를 백엔드 API로 전송합니다.
+    // 1. 사용자에게 레이아웃 이름을 입력받습니다.
+    const name = window.prompt("저장할 레이아웃의 이름을 입력해주세요.");
+    if (!name) {
+      alert("이름이 입력되지 않아 저장이 취소되었습니다.");
+      return;
+    }
+
+    // 2. 백엔드로 보낼 데이터를 준비합니다.
     const layoutData = {
-      // layoutId: "my-first-layout", // 실제로는 백엔드에서 생성하거나, 기존 ID 사용
       roomDimensions: currentRoomDimensions,
       items: objects,
     };
 
+    // 3. 백엔드 DTO 형식에 맞게 payload를 구성합니다.
+    const payload = {
+      name: name,
+      // layoutData 객체를 JSON 문자열로 변환하여 전달합니다.
+      layoutData: JSON.stringify(layoutData),
+      description: "", // 설명은 일단 빈 문자열로 전달
+    };
+
+    // [디버깅] 백엔드로 전송할 데이터 구조를 콘솔에서 확인합니다.
+    console.log(
+      "--- [Debug] Saving Layout: Data to be sent ---",
+      JSON.stringify(payload, null, 2)
+    );
+
     try {
-      // [백엔드 연동] TODO: API Endpoint 확정 완료 (/api/v1/layouts)
-      await api.post("/layouts", layoutData);
+      // 4. 수정된 API 경로로 데이터를 전송합니다.
+      await api.post("/layouts", payload);
       alert("레이아웃이 성공적으로 저장되었습니다.");
     } catch (error: any) {
       const message =
@@ -121,58 +141,6 @@ export const useEditorState = () => {
       alert(`저장 실패: ${message}`);
       console.error("Failed to save layout:", error);
     }
-  };
-
-  const handleGenerateFloorPlan = () => {
-    console.log("Attempting to generate floor plan...");
-    // 1. 캡처할 DOM 요소 가져오기
-    const captureElement = document.getElementById('floorplan-capture-area');
-
-    if (!captureElement) {
-      console.error("Capture element not found!");
-      alert("평면도 생성에 필요한 요소를 찾지 못했습니다.");
-      return;
-    }
-
-    // 2. html2canvas를 사용하여 요소 캡처
-    html2canvas(captureElement, {
-      useCORS: true, // 외부 이미지가 있다면 CORS 이슈 방지
-      scale: 2, // 캡처 해상도를 2배로 높여 품질 개선
-      backgroundColor: '#1a1a1a', // Tailwind CSS 파싱 오류를 우회하기 위해 명시적 배경색 설정
-      onclone: (document) => {
-        // 캔버스 캡처 시 일시적으로 디버그 오버레이를 숨깁니다.
-        const debugOverlay = document.querySelector('.absolute.top-2.left-2');
-        if (debugOverlay) {
-          (debugOverlay as HTMLElement).style.display = 'none';
-        }
-      }
-    }).then(canvas => {
-      console.log("Canvas captured successfully.");
-      // 3. 캡처된 캔버스를 이미지 데이터로 변환
-      const imgData = canvas.toDataURL('image/png');
-
-      // 4. jsPDF를 사용하여 PDF 생성
-      // PDF 페이지 크기를 캡처된 이미지의 가로/세로 비율에 맞춥니다.
-      const pdf = new jsPDF({
-        orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
-        unit: 'px',
-        format: [canvas.width, canvas.height]
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-
-      // 5. PDF 다운로드
-      pdf.save('ssok-floor-plan.pdf');
-      console.log("PDF generated and download initiated.");
-      alert("평면도가 성공적으로 생성되어 다운로드를 시작합니다.");
-
-    }).catch(error => {
-      console.error("Error generating floor plan:", error);
-      alert("평면도 생성 중 오류가 발생했습니다.");
-    });
   };
 
   // --- 부가 효과 (Side Effects) ---
@@ -228,6 +196,5 @@ export const useEditorState = () => {
     updateObjectProperties,
     deleteObject,
     handleSaveLayout,
-    handleGenerateFloorPlan,
   };
 };

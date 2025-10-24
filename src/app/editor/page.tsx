@@ -1,79 +1,104 @@
 // src/app/editor/page.tsx
 "use client";
 
-import React from "react";
-import EditorToolbar from "./components/EditorToolbar";
-import ObjectLibrary from "./components/ObjectLibrary";
-import ThreeDCanvas from "./components/ThreeDCanvas";
-import PropertiesPanel from "./components/PropertiesPanel";
+import React, { useRef } from "react";
+import EditorToolbar from "./components/editorToolbar/EditorToolbar";
+import ObjectLibrary from "./components/objectLibrary/ObjectLibrary";
+import ThreeDCanvas from "./components/threeDCanvas/ThreeDCanvas";
+import PropertiesPanel from "./components/propertiesPanel/PropertiesPanel";
 import RoomSelectionModal from "./components/RoomSelectionModal";
 import CustomFurnitureModal from "./components/CustomFurnitureModal";
-import { useEditorState, SceneObject } from "./hooks/useEditorState"; // [수정]
-import { CustomFurnitureData } from "./components/CustomFurnitureModal"; // [추가]
+import { useEditorState } from "./hooks/useEditorState";
+import { saveAsPNG, saveAsPDF } from "./utils/exportUtils";
 
 export default function EditorPage() {
-  // [수정] 모든 상태와 핸들러를 useEditorState 훅에서 가져옵니다.
+  // 캡처 함수를 자식 컴포넌트로부터 받아오기 위한 ref
+  const captureApiRef = useRef<{ getTopDownCapture: () => string | null; }>({ getTopDownCapture: () => null });
+
+  // 1. 에디터의 전반적인 상태를 관리하는 훅
   const {
     objects,
     selectedObjectId,
-    placementInfo, // [수정]
+    placementInfo,
     interactionMode,
     isRoomSelectionModalOpen,
     currentRoomDimensions,
-    isCustomModalOpen, 
-    myFurniture, 
-    gizmoMode, // [추가]
+    isCustomModalOpen,
+    myFurniture,
+    gizmoMode,
     selectedObject,
     setInteractionMode,
-    setGizmoMode, // [추가]
+    setGizmoMode,
     setSelectedObjectId,
-    setPlacementInfo, // [추가]
+    setPlacementInfo,
     handleSelectRoom,
-    openCustomModal, 
-    closeCustomModal, 
-    addCustomFurniture, 
+    openCustomModal,
+    closeCustomModal,
+    addCustomFurniture,
     placeObject,
     enterPlacementMode,
-    updateObjectProperties, // [수정]
+    updateObjectProperties,
     deleteObject,
     handleSaveLayout,
-    handleGenerateFloorPlan,
   } = useEditorState();
+
+  // 2. 평면도 저장 핸들러 (지휘자 역할)
+  const handleSaveAsPNG = () => {
+    const imgData = captureApiRef.current.getTopDownCapture();
+    if (imgData) {
+      saveAsPNG(imgData);
+    }
+  };
+
+  const handleSaveAsPDF = () => {
+    const imgData = captureApiRef.current.getTopDownCapture();
+    if (imgData) {
+      saveAsPDF(imgData);
+    }
+  };
 
   return (
     <div className="flex flex-col h-screen bg-background-dark text-white">
-      {isRoomSelectionModalOpen && <RoomSelectionModal onSelectRoom={handleSelectRoom} />}
-      <CustomFurnitureModal 
+      {/* 모달 컴포넌트 */}
+      {isRoomSelectionModalOpen && !currentRoomDimensions && (
+        <RoomSelectionModal onSelectRoom={handleSelectRoom} />
+      )}
+      <CustomFurnitureModal
         isOpen={isCustomModalOpen}
         onClose={closeCustomModal}
         onAdd={addCustomFurniture}
       />
 
-      <EditorToolbar 
-        onSave={handleSaveLayout} 
-        onGenerateFloorPlan={handleGenerateFloorPlan}
-        interactionMode={interactionMode} 
-        setInteractionMode={setInteractionMode} 
-        gizmoMode={gizmoMode} 
-        setGizmoMode={setGizmoMode} 
+      {/* 상단 툴바 */}
+      <EditorToolbar
+        onSave={handleSaveLayout}
+        onSaveAsPNG={handleSaveAsPNG}
+        onSaveAsPDF={handleSaveAsPDF}
+        interactionMode={interactionMode}
+        setInteractionMode={setInteractionMode}
+        gizmoMode={gizmoMode}
+        setGizmoMode={setGizmoMode}
       />
+
+      {/* 메인 콘텐츠 영역 */}
       <div className="flex flex-1 overflow-hidden">
-        <ObjectLibrary 
+        <ObjectLibrary
           myFurniture={myFurniture}
-          onAddItem={enterPlacementMode} 
+          onAddItem={enterPlacementMode}
           onOpenCustomModal={openCustomModal}
         />
         <ThreeDCanvas
+          captureApiRef={captureApiRef} // [수정]
           roomDimensions={currentRoomDimensions}
           objects={objects}
           selectedObjectId={selectedObjectId}
           onSelectObject={setSelectedObjectId}
-          onObjectUpdate={updateObjectProperties} // [수정]
-          placementInfo={placementInfo} 
+          onObjectUpdate={updateObjectProperties}
+          placementInfo={placementInfo}
           onPlaceObject={placeObject}
-          onCancelPlacement={() => setPlacementInfo(null)} 
+          onCancelPlacement={() => setPlacementInfo(null)}
           interactionMode={interactionMode}
-          gizmoMode={gizmoMode} 
+          gizmoMode={gizmoMode}
         />
         <PropertiesPanel
           selectedObject={selectedObject}

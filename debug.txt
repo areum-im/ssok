@@ -1,130 +1,42 @@
 react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: null
-usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} false GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: null
-usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} true GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-useThreeSetup.ts:164 Debug: New room created with dimensions: {width: 3.5, depth: 4.5, height: 2.5}
-useThreeSetup.ts:165 Debug: Calculated roomBoundaries: {"minX":-1.75,"maxX":1.75,"minZ":-2.25,"maxZ":2.25}
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: null
-usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} true GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
-useEditorState.ts:82 enterPlacementMode called with item: {type: 'default', modelId: 'table'}
-useEditorState.ts:84 useEditorState: placementInfo set to: {type: 'default', modelId: 'table'}
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: {type: 'default', modelId: 'table'}
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: {type: 'default', modelId: 'table'}
-usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: {type: 'default', modelId: 'table'}
-usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} true GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
-useEditorState.ts:71 useEditorState: placementInfo set to null after placing object.
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-useObjectManager.ts:117 Debug (useObjectManager): Box size: {"x":1,"y":1,"z":1}
-useObjectManager.ts:119 Debug (useObjectManager): Created Object halfSize: {"x":0.5,"y":0.5,"z":0.5}
-usePlacement.ts:52 usePlacement useEffect triggered. Current placementInfo: null
-usePlacement.ts:53 usePlacement: scene, isSceneReady, loaderRef.current: Scene {isObject3D: true, uuid: 'd2bf6fa1-61db-42e0-97dd-b3ad8ded4a8a', name: '', type: 'Scene', parent: null, …} true GLTFLoader {manager: LoadingManager, crossOrigin: 'anonymous', withCredentials: false, path: '', resourcePath: '', …}
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-ThreeDCanvas.tsx:49 ThreeDCanvas received placementInfo prop: null
-useEditorState.ts:127 Attempting to generate floor plan...
-useEditorState.ts:173 Error generating floor plan: Error: Attempting to parse an unsupported color function "lab"
-    at Object.parse (color.ts:15:23)
-    at parse (index.ts:307:38)
-    at new CSSParsedDeclaration (index.ts:155:32)
-    at new ElementContainer (element-container.ts:27:23)
-    at createContainer (node-parser.ts:93:12)
-    at parseTree (node-parser.ts:97:23)
-    at index.ts:127:22
-    at step (tslib.es6.js:102:23)
-    at Object.next (tslib.es6.js:83:53)
-    at fulfilled (tslib.es6.js:73:58)
-error @ intercept-console-error.ts:44
-(anonymous) @ useEditorState.ts:173
-Promise.catch
-handleGenerateFloorPlan @ useEditorState.ts:172
-executeDispatch @ react-dom-client.development.js:16970
-runWithFiberInDEV @ react-dom-client.development.js:871
-processDispatchQueue @ react-dom-client.development.js:17020
-(anonymous) @ react-dom-client.development.js:17621
-batchedUpdates$1 @ react-dom-client.development.js:3311
-dispatchEventForPluginEventSystem @ react-dom-client.development.js:17174
-dispatchEvent @ react-dom-client.development.js:21357
-dispatchDiscreteEvent @ react-dom-client.development.js:21325
-<button>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
-EditorToolbar @ EditorToolbar.tsx:58
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10857
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
-renderRootConcurrent @ react-dom-client.development.js:15695
-performWorkOnRoot @ react-dom-client.development.js:14989
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-<EditorToolbar>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
-EditorPage @ page.tsx:52
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10857
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
-renderRootConcurrent @ react-dom-client.development.js:15695
-performWorkOnRoot @ react-dom-client.development.js:14989
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-<EditorPage>
-exports.jsx @ react-jsx-runtime.development.js:323
-ClientPageRoot @ client-page.tsx:60
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10806
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopConcurrentByScheduler @ react-dom-client.development.js:15720
-renderRootConcurrent @ react-dom-client.development.js:15695
-performWorkOnRoot @ react-dom-client.development.js:14989
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-"use client"
-Function.all @ VM257 <anonymous>:1
-Function.all @ VM257 <anonymous>:1
-initializeElement @ react-server-dom-turbopack-client.browser.development.js:1332
-"use server"
-ResponseInstance @ react-server-dom-turbopack-client.browser.development.js:2030
-createResponseFromOptions @ react-server-dom-turbopack-client.browser.development.js:3083
-exports.createFromReadableStream @ react-server-dom-turbopack-client.browser.development.js:3460
-__TURBOPACK__module__evaluation__ @ app-index.tsx:156
-(anonymous) @ dev-base.ts:241
-runModuleExecutionHooks @ dev-base.ts:275
-instantiateModule @ dev-base.ts:235
-getOrInstantiateModuleFromParent @ dev-base.ts:162
-commonJsRequire @ runtime-utils.ts:366
-(anonymous) @ app-next-turbopack.ts:11
-(anonymous) @ app-bootstrap.ts:76
-loadScriptsInSequence @ app-bootstrap.ts:22
-appBootstrap @ app-bootstrap.ts:58
-__TURBOPACK__module__evaluation__ @ app-next-turbopack.ts:10
-(anonymous) @ dev-base.ts:241
-runModuleExecutionHooks @ dev-base.ts:275
-instantiateModule @ dev-base.ts:235
-getOrInstantiateRuntimeModule @ dev-base.ts:128
-registerChunk @ runtime-backend-dom.ts:57
-await in registerChunk
-registerChunk @ dev-base.ts:1146
-(anonymous) @ dev-backend-dom.ts:126
-(anonymous) @ dev-backend-dom.ts:126
-editor:1 The resource http://localhost:3000/_next/static/chunks/%5Bturbopack%5D_browser_dev_hmr-client_hmr-client_ts_57d40746._.js was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useEditorState.ts:92 enterPlacementMode called with item: {type: 'default', modelId: 'bad'}
+useEditorState.ts:94 useEditorState: placementInfo set to: {type: 'default', modelId: 'bad'}
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+usePlacement.ts:143 Attempting to load model: /models/bad.glb
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useEditorState.ts:81 useEditorState: placementInfo set to null after placing object.
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useObjectManager.ts:115 Debug (useObjectManager): Box size: {"x":1,"y":1,"z":1}
+useObjectManager.ts:124 Debug (useObjectManager): Created Object halfSize: {"x":0.5,"y":0.5,"z":0.5}
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
+useInteractionManager.ts:175 --- [PointerDown] Start --- {interactionMode: 'simple', currentSelectedId: 1761287673598}
+useInteractionManager.ts:206   -> Intersected with background.
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: null}
+useInteractionManager.ts:175 --- [PointerDown] Start --- {interactionMode: 'simple', currentSelectedId: null}
+useInteractionManager.ts:194   -> Intersected with object: 1761287673598
+useInteractionManager.ts:200   -> Simple mode drag initiated. {newState: {…}}
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
+useInteractionManager.ts:175 --- [PointerDown] Start --- {interactionMode: 'simple', currentSelectedId: 1761287673598}
+useInteractionManager.ts:194   -> Intersected with object: 1761287673598
+useInteractionManager.ts:200   -> Simple mode drag initiated. {newState: {…}}
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: true, orbitControlsEnabled: true}
+useInteractionManager.ts:130   -> Disabling orbit controls
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: true, orbitControlsEnabled: false}
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: true, orbitControlsEnabled: false}
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
+useInteractionManager.ts:175 --- [PointerDown] Start --- {interactionMode: 'simple', currentSelectedId: 1761287673598}
+useInteractionManager.ts:194   -> Intersected with object: 1761287673598
+useInteractionManager.ts:200   -> Simple mode drag initiated. {newState: {…}}
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: true, orbitControlsEnabled: false}
+useInteractionManager.ts:126 [PointerMove] {isDragging: true, objectId: 1761287673598, isOverSelectedObject: false, orbitControlsEnabled: false}
+useInteractionManager.ts:153   -> Enabling orbit controls
+useInteractionManager.ts:221 --- useEffect CLEANUP ---
+useInteractionManager.ts:68 --- useEffect RUNNING --- {interactionMode: 'simple', selectedObjectId: 1761287673598}
