@@ -29,8 +29,8 @@ const MOCK_PARTNERS: Partner[] = [
     id: 'deundeun-moving',
     category: '포장이사 전문',
     name: '든든 무빙',
-    description: '서울/경기 전 지역. 합리적인 가격과 꼼꼼한 마무리를 약속합니다.',
-    longDescription: '든든 무빙은 10년 경력의 포장이사 전문 팀으로 구성되어 있습니다. 고객님의 소중한 자산을 안전하게 운반하며, 가구 배치부터 마무리 청소까지 원스톱 서비스를 제공합니다.',
+    description: '서울/경기 전 지역, 합리적인 가격과 꼼꼼한 마무리를 약속',
+    longDescription: '든든 무빙은 10년 경력의 포장이사 전문 팀으로 구성되어 있습니다 고객님의 소중한 자산을 안전하게 운반하며, 가구 배치부터 마무리 청소까지 원스톱 서비스를 제공합니다',
     mainImageUrl: '/images/sok-partner-01.png', // [교체 필요]
     logoUrl: '/images/sok-partner-logo-01.png', // [교체 필요]
   },
@@ -38,26 +38,26 @@ const MOCK_PARTNERS: Partner[] = [
     id: 'swift-yongdal',
     category: '원룸/용달이사',
     name: '신속 용달',
-    description: '1인 가구, 학생 이사에 최적화된 빠르고 경제적인 솔루션.',
-    longDescription: '신속 용달은 1인 가구 및 소형 이사를 전문으로 합니다. 불필요한 포장 비용을 줄이고, 고객님이 원하는 시간에 정확히 맞춰 운송 서비스를 제공합니다.',
+    description: '1인 가구, 학생 이사에 최적화된 빠르고 경제적인 솔루션',
+    longDescription: '신속 용달은 1인 가구 및 소형 이사를 전문으로 합니다 불필요한 포장 비용을 줄이고, 고객님이 원하는 시간에 정확히 맞춰 운송 서비스를 제공합니다',
     mainImageUrl: '/images/sok-partner-02.png', // [교체 필요]
     logoUrl: '/images/sok-partner-logo-02.png', // [교체 필요]
   },
   {
     id: 'perfect-cleaning',
-    category: '입주 청소',
-    name: '퍼펙트 클리닝',
-    description: '이사 전후, 보이지 않는 곳까지 완벽하게 케어하는 입주 청소 전문.',
-    longDescription: '새로운 시작을 위한 완벽한 준비. 퍼펙트 클리닝은 친환경 약품과 전문 장비를 사용하여 신축 아파트, 빌라 등 입주 전 공간을 쾌적하게 만듭니다.',
+    category: '부산지역 이사',
+    name: '짐싸',
+    description: '이사 전후, 보이지 않는 곳까지 완벽하게 케어',
+    longDescription: '새로운 시작을 위한 완벽한 준비 퍼펙트 클리닝은 친환경 약품과 전문 장비를 사용하여 신축 아파트, 빌라 등 입주 전 공간을 쾌적하게 만듭니다',
     mainImageUrl: '/images/sok-partner-03.png', // [교체 필요]
     logoUrl: '/images/sok-partner-logo-03.png', // [교체 필요]
   },
   {
     id: 'sok-interior',
-    category: '간편 인테리어',
-    name: 'SSoK 인테리어',
-    description: '도배, 장판, 조명 교체. 이사와 함께 합리적인 가격으로 시공하세요.',
-    longDescription: 'SSoK 인테리어는 도배, 장판, 조명, 필름 시공 등 부분 인테리어를 전문으로 합니다. 이사 일정에 맞춰 불필요한 공백 없이 원스톱으로 진행해 드립니다.',
+    category: '업체이사 전문',
+    name: 'SSoK 이사',
+    description: '도배, 장판, 조명 교체 이사와 함께 합리적인 가격으로 시공',
+    longDescription: 'SSoK 이사는 도배, 장판, 조명, 필름 시공 등 부분 인테리어를 전문으로 합니다 이사 일정에 맞춰 불필요한 공백 없이 원스톱으로 진행해 드립니다',
     mainImageUrl: '/images/sok-partner-04.png', // [교체 필요]
     logoUrl: '/images/sok-partner-logo-04.png', // [교체 필요]
   },
@@ -129,7 +129,7 @@ const PartnerSection = () => {
               >
                 {/* 3-1. 텍스트 영역 */}
                 <div>
-                  <span className="text-sm font-medium text-primary">{partner.category}</span>
+                  <span className="text-sm font-medium text-amber-600">{partner.category}</span>
                   <h3 className="text-2xl font-bold mt-2">{partner.name}</h3>
                   <p className="text-muted-dark mt-2 text-sm">{partner.description}</p>
                 </div>
