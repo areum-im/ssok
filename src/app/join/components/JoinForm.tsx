@@ -9,18 +9,13 @@ import { UserSignUpRequest } from "@/types";
 export default function JoinForm() {
   const [role, setRole] = useState<"User" | "Vendor">("User");
 
-  // 공통 상태
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // User 전용
-  const [name, setName] = useState("");
-
-  // Vendor 전용
   const [companyName, setCompanyName] = useState("");
-  const [businessRegistrationNumber, setBusinessRegistrationNumber] =
-    useState("");
+  const [businessRegistrationNumber, setBusinessRegistrationNumber] = useState("");
   const [serviceAreas, setServiceAreas] = useState("");
   const [customArea, setCustomArea] = useState("");
 
@@ -29,13 +24,13 @@ export default function JoinForm() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (password !== confirmPassword) {
+      alert("비밀번호가 일치하지 않습니다.");
+      return;
+    }
+
     try {
       const roleType = role.toUpperCase() as "USER" | "VENDOR";
-
-      if (password !== confirmPassword) {
-        alert("비밀번호가 일치하지 않습니다.");
-        return;
-      }
 
       let userData: UserSignUpRequest;
 
@@ -56,8 +51,7 @@ export default function JoinForm() {
           return;
         }
 
-        const region =
-          serviceAreas === "직접입력" ? customArea : serviceAreas;
+        const region = serviceAreas === "직접입력" ? customArea : serviceAreas;
 
         userData = {
           email,
@@ -72,9 +66,9 @@ export default function JoinForm() {
       }
 
       const response = await signUp(userData);
-      console.log("회원가입 성공 응답:", response);
+      console.log("회원가입 성공:", response);
 
-      alert("회원가입이 완료되었습니다! 로그인 페이지로 이동합니다.");
+      alert("회원가입이 완료되었습니다!");
       router.push("/login");
     } catch (error) {
       alert(`회원가입 실패: ${(error as Error).message}`);
@@ -83,56 +77,51 @@ export default function JoinForm() {
   };
 
   return (
-    <div className="flex items-center justify-center py-12">
-      <div className="w-full max-w-md bg-surface-dark p-8 rounded-xl shadow-2xl border border-border-dark">
-        {/* 제목 */}
+    <div className="flex items-center justify-center min-h-screen bg-[#0e0e0e] text-white">
+      <div className="w-full max-w-md bg-[#1b1b1b] p-8 rounded-2xl shadow-2xl border border-[#2a2a2a]">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-white">Create your account</h2>
-          <p className="text-subtle-dark mt-2">
-            Choose your account type and fill in your details.
+          <h2 className="text-3xl font-bold text-white">회원 가입</h2>
+          <p className="text-gray-400 mt-2 text-sm">
+            회원 유형을 선택하신 후 정보를 입력해주세요.
           </p>
         </div>
 
-        {/* 폼 시작 */}
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* ✅ 역할 선택 (이메일 위로 이동) */}
+          {/* 회원 구분 */}
           <div>
-            <label className="block text-sm font-medium text-subtle-dark mb-2">
-              Account Type
+            <label className="block text-sm font-medium text-gray-300 mb-2">
+              회원 구분
             </label>
-            <div className="flex bg-[#2d2d2d] rounded-lg p-1 border border-border-dark">
+            <div className="flex bg-[#2a2a2a] rounded-lg p-1">
               <button
                 type="button"
-                className={`w-1/2 py-2 text-sm font-semibold rounded-md ${
+                className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${
                   role === "User"
-                    ? "text-white bg-ssok-silver"
-                    : "text-subtle-dark hover:bg-white/5"
+                    ? "bg-amber-600 text-black hover:bg-amber-700"
+                    : "bg-gray-700 text-white hover:bg-gray-500"
                 }`}
                 onClick={() => setRole("User")}
               >
-                User
+                개인
               </button>
               <button
                 type="button"
-                className={`w-1/2 py-2 text-sm font-semibold rounded-md ${
+                className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${
                   role === "Vendor"
-                    ? "text-white bg-ssok-silver"
-                    : "text-subtle-dark hover:bg-white/5"
+                    ? "bg-amber-600 text-black hover:bg-amber-700"
+                    : "bg-gray-700 text-white hover:bg-gray-500"
                 }`}
                 onClick={() => setRole("Vendor")}
               >
-                Vendor
+                업체
               </button>
             </div>
           </div>
 
-          {/* Email */}
+          {/* 이메일 */}
           <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-subtle-dark mb-2"
-            >
-              Email
+            <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-2">
+              이메일
             </label>
             <input
               id="email"
@@ -141,18 +130,15 @@ export default function JoinForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="block w-full px-4 py-3 bg-[#2d2d2d] border rounded-lg text-text-dark focus:ring-2 focus:ring-ssok-silver"
+              className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-amber-600"
             />
           </div>
 
-          {/* ✅ USER 이름 (이메일 바로 아래) */}
+          {/* 이름 */}
           {role === "User" && (
             <div>
-              <label
-                htmlFor="name"
-                className="block text-sm font-medium text-subtle-dark mb-2"
-              >
-                Name
+              <label htmlFor="name" className="block text-sm font-medium text-gray-300 mb-2">
+                이름
               </label>
               <input
                 id="name"
@@ -161,18 +147,15 @@ export default function JoinForm() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="block w-full px-4 py-3 bg-[#2d2d2d] border rounded-lg text-text-dark focus:ring-2 focus:ring-ssok-silver"
+                className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-amber-600"
               />
             </div>
           )}
 
-          {/* Password */}
+          {/* 비밀번호 */}
           <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-subtle-dark mb-2"
-            >
-              Password
+            <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-2">
+              비밀번호
             </label>
             <input
               id="password"
@@ -181,17 +164,14 @@ export default function JoinForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="block w-full px-4 py-3 bg-[#2d2d2d] border rounded-lg text-text-dark focus:ring-2 focus:ring-ssok-silver"
+              className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 focus:ring-2 focus:ring-amber-600"
             />
           </div>
 
-          {/* Confirm Password */}
+          {/* 비밀번호 확인 */}
           <div>
-            <label
-              htmlFor="confirmPassword"
-              className="block text-sm font-medium text-subtle-dark mb-2"
-            >
-              Confirm Password
+            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-300 mb-2">
+              비밀번호 확인
             </label>
             <input
               id="confirmPassword"
@@ -200,55 +180,45 @@ export default function JoinForm() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="••••••••"
-              className="block w-full px-4 py-3 bg-[#2d2d2d] border rounded-lg text-text-dark focus:ring-2 focus:ring-ssok-silver"
+              className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 focus:ring-2 focus:ring-amber-600"
             />
           </div>
 
-          {/* ✅ Vendor 입력 필드 */}
+          {/* 업체 전용 필드 */}
           {role === "Vendor" && (
-            <div className="space-y-4 border-t border-border-dark pt-4">
-              <h3 className="text-lg font-semibold text-white">
-                Business Information
-              </h3>
+            <div className="space-y-4 border-t border-[#3a3a3a] pt-4">
+              <h3 className="text-lg font-semibold text-white">업체 정보</h3>
 
               <div>
-                <label className="block text-sm text-subtle-dark mb-2">
-                  Company Name
-                </label>
+                <label className="block text-sm text-gray-300 mb-2">상호명</label>
                 <input
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="예: 디자인스튜디오 소크"
-                  className="block w-full px-4 py-3 bg-[#2d2d2d] border rounded-lg text-text-dark focus:ring-2 focus:ring-ssok-silver"
+                  className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-amber-600"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-subtle-dark mb-2">
-                  Business Registration Number
-                </label>
+                <label className="block text-sm text-gray-300 mb-2">사업자 등록번호</label>
                 <input
                   type="text"
                   value={businessRegistrationNumber}
-                  onChange={(e) =>
-                    setBusinessRegistrationNumber(e.target.value)
-                  }
+                  onChange={(e) => setBusinessRegistrationNumber(e.target.value)}
                   placeholder="예: 123-45-67890"
-                  className="block w-full px-4 py-3 bg-[#2d2d2d] border rounded-lg text-text-dark focus:ring-2 focus:ring-ssok-silver"
+                  className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-amber-600"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-subtle-dark mb-2">
-                  Major Service Areas
-                </label>
+                <label className="block text-sm text-gray-300 mb-2">서비스 지역</label>
                 <select
                   value={serviceAreas}
                   onChange={(e) => setServiceAreas(e.target.value)}
-                  className="block w-full px-4 py-3 bg-[#2d2d2d] border rounded-lg text-text-dark focus:ring-2 focus:ring-ssok-silver"
+                  className="block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 focus:ring-2 focus:ring-amber-600"
                 >
                   <option value="">지역을 선택하세요</option>
                   <option value="서울">서울</option>
@@ -264,31 +234,26 @@ export default function JoinForm() {
                     value={customArea}
                     onChange={(e) => setCustomArea(e.target.value)}
                     placeholder="직접 지역을 입력하세요"
-                    className="mt-2 block w-full px-4 py-3 bg-[#2d2d2d] border rounded-lg text-text-dark focus:ring-2 focus:ring-ssok-silver"
+                    className="mt-2 block w-full px-4 py-3 bg-[#2a2a2a] border border-[#3a3a3a] rounded-lg text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-amber-600"
                   />
                 )}
               </div>
             </div>
           )}
 
-          {/* 제출 버튼 */}
-          <div>
-            <button
-              type="submit"
-              className="w-full py-3 rounded-lg font-bold bg-ssok-silver text-black hover:bg-ssok-dark-silver transition-transform transform hover:scale-105"
-            >
-              Sign Up
-            </button>
-          </div>
+          {/* 회원가입 버튼 */}
+          <button
+            type="submit"
+            className="w-full py-3 bg-amber-600 text-black font-bold rounded-lg hover:bg-amber-700 transition transform hover:scale-[1.02]"
+          >
+            회원가입하기
+          </button>
         </form>
 
-        <p className="mt-8 text-center text-sm text-subtle-dark">
-          Already have an account?{" "}
-          <Link
-            href="/login"
-            className="font-medium text-ssok-silver hover:underline"
-          >
-            Sign In
+        <p className="mt-8 text-center text-sm text-gray-400">
+          이미 계정이 있으신가요?{" "}
+          <Link href="/login" className="text-amber-600 hover:underline">
+            로그인
           </Link>
         </p>
       </div>
