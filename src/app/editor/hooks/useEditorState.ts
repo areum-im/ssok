@@ -125,9 +125,15 @@ export const useEditorState = () => {
       description: "", // 설명은 일단 빈 문자열로 전달
     };
 
+    // [디버깅] 백엔드로 전송할 데이터 구조를 콘솔에서 확인합니다.
+    console.log(
+      "--- [Debug] Saving Layout: Data to be sent ---",
+      JSON.stringify(payload, null, 2)
+    );
+
     try {
       // 4. 수정된 API 경로로 데이터를 전송합니다.
-      await api.post("/api/v1/layouts", payload);
+      await api.post("/layouts", payload);
       alert("레이아웃이 성공적으로 저장되었습니다.");
     } catch (error: any) {
       const message =
