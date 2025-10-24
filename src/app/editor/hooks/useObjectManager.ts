@@ -80,70 +80,73 @@ export const useObjectManager = (
           existingMesh.userData.helper.update();
         }
       } else {
-        let objectGeometry;
-        let baseSize: THREE.Vector3;
-        // [수정] 사용자 정의 가구와 기본 가구를 분기하여 처리
-        if (obj.dimensions) {
-          // 사용자 정의 가구 (cm -> m 변환)
-          const { width, height, depth } = obj.dimensions;
-          const w = width / 100;
-          const h = height / 100;
-          const d = depth / 100;
-          objectGeometry = new THREE.BoxGeometry(w, h, d);
-          baseSize = new THREE.Vector3(w, h, d);
-        } else {
-          // 기본 가구 (1x1x1 미터)
-          objectGeometry = new THREE.BoxGeometry(1, 1, 1);
-          baseSize = new THREE.Vector3(1, 1, 1);
-        }
+        const modelPath = `/models/${obj.modelId}.glb`;
+        loader.load(
+          modelPath,
+          (gltf) => {
+            const model = gltf.scene;
 
-        const objectMaterial = new THREE.MeshStandardMaterial({
-          color: "#aaaaaa",
-        });
-        const model = new THREE.Mesh(objectGeometry, objectMaterial);
+            // 모델의 원래 중심을 계산하고 모델의 피봇을 바닥 중앙으로 재설정
+            const box = new THREE.Box3().setFromObject(model);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
 
-        model.userData.id = obj.id;
-        model.userData.modelId = obj.modelId;
-        model.userData.isCustom = !!obj.dimensions;
+            // 크기 정규화 (가장 긴 축을 1미터로 맞춤)
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const scaleFactor = 1 / maxDim;
+            model.scale.set(scaleFactor, scaleFactor, scaleFactor);
 
-        // [완료] 크기 제한 기능을 위해, 객체의 초기 크기(scale 1일 때)를 'baseSize'로 저장합니다.
-        // 이 값은 useInteractionManager에서 크기 조절 시 최대/최소 크기를 계산하는 데 사용됩니다.
-        model.userData.baseSize = baseSize;
+            // 재조정된 박스 기준으로 다시 계산
+            const scaledBox = new THREE.Box3().setFromObject(model);
+            const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+            const scaledSize = scaledBox.getSize(new THREE.Vector3());
 
-        // [추가] 객체의 바운딩 박스 크기를 계산하여 userData에 저장
-        const box = new THREE.Box3().setFromObject(model);
-        const size = box.getSize(new THREE.Vector3());
-        console.log(
-          "Debug (useObjectManager): Box size:",
-          JSON.stringify(size)
+            model.position.x -= scaledCenter.x;
+            model.position.y -= scaledCenter.y;
+            model.position.y += scaledSize.y / 2;
+            model.position.z -= scaledCenter.z;
+
+            // 사용자가 지정한 위치/회전/크기 적용
+            if (obj.position) model.position.add(new THREE.Vector3(obj.position.x, obj.position.y, obj.position.z));
+            if (obj.rotation) model.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);
+            // obj.scale은 사용자 조작 후의 값이므로 초기 로드 시에는 적용하지 않음
+
+            // 상호작용에 필요한 메타데이터 저장
+            model.userData.id = obj.id;
+            model.userData.modelId = obj.modelId;
+
+            // 최종 박스를 다시 계산하여 클램핑에 사용될 크기 정보 저장
+            const finalBox = new THREE.Box3().setFromObject(model);
+            const baseSize = finalBox.getSize(new THREE.Vector3());
+            model.userData.baseSize = baseSize;
+            model.userData.halfSize = baseSize.clone().multiplyScalar(0.5);
+
+            // 씬과 참조에 추가
+            scene.add(model);
+            meshesRef.current.set(obj.id, model);
+
+            // 헬퍼 생성 및 추가
+            const helper = new THREE.BoxHelper(model, 0xffff00);
+            helper.visible = (selectedObjectId === obj.id && interactionMode === 'precision');
+            scene.add(helper);
+            model.userData.helper = helper;
+          },
+          undefined,
+          (error) => {
+            console.error(`'${modelPath}' 모델을 불러오는 데 실패했습니다:`, error);
+            // 로드 실패 시 대체용 박스 생성
+            const fallbackGeometry = new THREE.BoxGeometry(1, 1, 1);
+            const fallbackMaterial = new THREE.MeshStandardMaterial({ color: "red" });
+            const fallbackModel = new THREE.Mesh(fallbackGeometry, fallbackMaterial);
+            fallbackModel.userData.id = obj.id;
+            if (obj.position) fallbackModel.position.set(obj.position.x, obj.position.y, obj.position.z);
+            scene.add(fallbackModel);
+            meshesRef.current.set(obj.id, fallbackModel);
+          }
         );
-        model.userData.halfSize = {
-          x: size.x / 2,
-          y: size.y / 2,
-          z: size.z / 2,
-        }; // Y halfSize 추가
-        console.log(
-          "Debug (useObjectManager): Created Object halfSize:",
-          JSON.stringify(model.userData.halfSize)
-        );
-
-        // 위치 설정 (전달된 값 사용)
-        if (obj.position) {
-          model.position.set(obj.position.x, obj.position.y, obj.position.z);
-        }
-        // TODO: 회전 및 스케일 설정
-
-        scene.add(model);
-        meshesRef.current.set(obj.id, model);
-
-        // [추가] 객체 선택 시 표시될 헬퍼 (노란색 박스) 생성
-        const helper = new THREE.BoxHelper(model, 0xffff00); // 노란색
-        helper.visible = false; // 기본적으로 숨김
-        scene.add(helper);
-        model.userData.helper = helper;
       }
     });
-  }, [objects, scene, isSceneReady, floorY]);
+  }, [objects, scene, isSceneReady, floorY, interactionMode, selectedObjectId]); // 의존성 배열 업데이트
 
   // 선택된 객체가 변경될 때 하이라이트 효과를 적용하고 헬퍼의 가시성을 조절합니다.
   useEffect(() => {
@@ -155,13 +158,13 @@ export const useObjectManager = (
         mesh.userData.helper.visible = isSelected && interactionMode === 'precision';
       }
 
-      // 재질 색상을 변경하여 선택 상태를 표시합니다.
+      // [수정] 재질 색상을 덮어쓰는 대신 emissive 속성으로 하이라이트
       mesh.traverse((child) => {
         if (
           child instanceof THREE.Mesh &&
           child.material instanceof THREE.MeshStandardMaterial
         ) {
-          child.material.color.set(isSelected ? "#ff0000" : "#aaaaaa");
+          child.material.emissive.set(isSelected ? 0xffff00 : 0x000000);
         }
       });
     });
