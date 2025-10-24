@@ -2,18 +2,19 @@
 
 import React, { useRef, useEffect } from "react";
 import { SceneObject } from "@/types";
-import { useThreeSetup } from "../hooks/useThreeSetup";
-import { useObjectManager } from "../hooks/useObjectManager";
-import { usePlacement } from "../hooks/usePlacement";
-import { useInteractionManager } from "../hooks/useInteractionManager";
-import { RoomData } from "./RoomCard";
+import { useThreeSetup } from "../../hooks/useThreeSetup";
+import { useObjectManager } from "../../hooks/useObjectManager";
+import { usePlacement } from "../../hooks/usePlacement";
+import { useInteractionManager } from "../../hooks/useInteractionManager";
+import { RoomData } from "../RoomCard";
 import * as THREE from "three";
 export type ObjectMeshes = Map<number, THREE.Object3D>;
 
-import { PlacementInfo } from "../hooks/useEditorState";
+import { PlacementInfo } from "../../hooks/useEditorState";
 
 // ThreeDCanvas 컴포넌트가 받을 props 타입을 정의합니다.
 interface ThreeDCanvasProps {
+  captureApiRef: React.MutableRefObject<{ getTopDownCapture: () => string | null; }>; // [추가]
   roomDimensions: RoomData["dimensions"] | null;
   objects: SceneObject[];
   selectedObjectId: number | null;
@@ -35,7 +36,7 @@ interface ThreeDCanvasProps {
  */
 export default function ThreeDCanvas(props: ThreeDCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null); // 1. canvas를 위한 ref 생성
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // 1. 기본 3D 환경(씬, 카메라, 렌더러 등)을 설정합니다.
   const {
@@ -48,19 +49,25 @@ export default function ThreeDCanvas(props: ThreeDCanvasProps) {
     roomBoundaries,
     isSceneReady,
     ceilingHeight,
-  } = useThreeSetup(mountRef, canvasRef, props.roomDimensions); // 3. useThreeSetup에 canvasRef 전달
-  console.log("ThreeDCanvas received placementInfo prop:", props.placementInfo); // [추가] ThreeDCanvas에서 받은 placementInfo 확인
+    getTopDownCapture,
+  } = useThreeSetup(mountRef, canvasRef, props.roomDimensions);
 
-  // 2. 씬의 3D 객체들을 관리합니다. (추가, 삭제, 하이라이트 등)
-  const meshesRef = useObjectManager(
+  // [추가] captureApiRef에 캡처 함수를 할당합니다.
+  if (props.captureApiRef) {
+    props.captureApiRef.current = { getTopDownCapture };
+  }
+
+  // 2. 씬의 3D 객체들을 관리합니다.
+  const { meshesRef, selectedMesh } = useObjectManager(
     scene,
     props.objects,
     props.selectedObjectId,
     floorY,
-    isSceneReady
+    isSceneReady,
+    props.interactionMode
   );
 
-  // 3. 새로운 객체를 씬에 배치하는 로직을 관리합니다. (미리보기, 위치 선정 등)
+  // 3. 새로운 객체를 씬에 배치하는 로직을 관리합니다.
   usePlacement({
     scene,
     camera,
@@ -89,21 +96,21 @@ export default function ThreeDCanvas(props: ThreeDCanvasProps) {
     gizmoMode: props.gizmoMode,
     placementInfo: props.placementInfo,
     selectedObjectId: props.selectedObjectId,
+    selectedMesh, // [추가]
     onSelectObject: props.onSelectObject,
-    onObjectUpdate: props.onObjectUpdate, // [수정]
+    onObjectUpdate: props.onObjectUpdate, // [추가] 누락된 prop을 다시 추가합니다.
     mountRef,
     roomBoundaries,
     ceilingHeight,
+    roomDimensions: props.roomDimensions, // [추가]
   });
 
   return (
     <div
-      id="floorplan-capture-area" // 캡처할 영역으로 지정
       ref={mountRef}
       className="flex-1 bg-gray-800 relative flex items-center justify-center"
     >
-      {/* 2. canvas 요소를 JSX에 직접 렌더링 */}
-      <canvas ref={canvasRef} className="w-full h-full" />
+      <canvas id="floorplan-capture-area" ref={canvasRef} className="w-full h-full" />
 
       {/* 캔버스 위 UI 요소가 필요하다면 여기에 추가할 수 있습니다. */}
       {/* [추가] 디버그 정보 오버레이 */}

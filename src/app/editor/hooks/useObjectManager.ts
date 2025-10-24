@@ -19,7 +19,8 @@ export const useObjectManager = (
   objects: SceneObject[],
   selectedObjectId: number | null,
   floorY: React.RefObject<number>,
-  isSceneReady: boolean
+  isSceneReady: boolean,
+  interactionMode: "simple" | "precision" // [추가]
 ) => {
   const loaderRef = useRef<GLTFLoader | null>(null);
   const meshesRef = useRef<ObjectMeshes>(new Map());
@@ -144,21 +145,31 @@ export const useObjectManager = (
     });
   }, [objects, scene, isSceneReady, floorY]);
 
-  // 선택된 객체가 변경될 때 하이라이트 효과(색상 변경)를 적용합니다.
+  // 선택된 객체가 변경될 때 하이라이트 효과를 적용하고 헬퍼의 가시성을 조절합니다.
   useEffect(() => {
     meshesRef.current.forEach((mesh, id) => {
       const isSelected = id === selectedObjectId;
+
+      // [수정] 정밀 모드에서 선택되었을 때만 박스를 표시합니다.
+      if (mesh.userData.helper) {
+        mesh.userData.helper.visible = isSelected && interactionMode === 'precision';
+      }
+
+      // 재질 색상을 변경하여 선택 상태를 표시합니다.
       mesh.traverse((child) => {
         if (
           child instanceof THREE.Mesh &&
           child.material instanceof THREE.MeshStandardMaterial
         ) {
-          // 선택 여부에 따라 색상을 변경합니다.
           child.material.color.set(isSelected ? "#ff0000" : "#aaaaaa");
         }
       });
     });
-  }, [selectedObjectId]);
+  }, [selectedObjectId, interactionMode]);
 
-  return meshesRef;
+  // [수정] 훅이 meshesRef와 함께 현재 선택된 메쉬(selectedMesh)도 반환하도록 변경합니다.
+  const selectedMesh =
+    selectedObjectId !== null ? meshesRef.current.get(selectedObjectId) || null : null;
+
+  return { meshesRef, selectedMesh };
 };

@@ -74,6 +74,7 @@ public class SecurityConfig {
             .requestMatchers("/error").permitAll()
             .requestMatchers("/api/v1/users/signup", "/api/v1/users/login", "/api/public/**","/swagger-ui/**","/v3/api-docs/**").permitAll()
 
+
             // 파트너(VENDOR) 전용 경로: ROLE_VENDOR 권한만 허용
             .requestMatchers("/api/v1/vendors/**") .hasRole("VENDOR")
 
