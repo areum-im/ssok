@@ -29,7 +29,7 @@ export default function ObjectLibrary({ myFurniture, onAddItem, onOpenCustomModa
       <div className="px-4 py-2">
         <button 
           onClick={onOpenCustomModal}
-          className="w-full py-2 px-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+          className="w-full py-2 px-4 bg-amber-600 rounded text-black font-bold hover:bg-amber-700 transition-colors flex items-center justify-center gap-2"
         >
           <span className="material-symbols-outlined">add</span>
           내 가구 추가하기

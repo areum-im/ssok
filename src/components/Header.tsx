@@ -4,6 +4,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useAuth } from "@/context/AuthContext"; // 우리가 만든 useAuth Hook을 가져옵니다.
 import React, { memo } from "react"; // React와 memo를 import 합니다.
 
@@ -32,17 +33,10 @@ const Header = memo(function Header() {
     <header className="bg-surface-dark/80 backdrop-blur-sm sticky top-0 z-50 border-b border-border-dark">
       <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
         {/* 로고 */}
-        <div className="flex items-center gap-3">
-          <svg
-            className="h-8 w-8 text-primary"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path d="M12 2L2 7L12 12L22 7L12 2Z M2 17L12 22L22 17L12 12L2 17Z M2 12L12 17L22 12L12 7L2 12Z"></path>
-          </svg>
-          <Link href="/main" className="text-xl font-bold text-white">
-            SSoK
+        <div className="flex items-center gap-1">
+          <Link href="/main" className="flex items-center gap-1">
+            <Image src="/boxmodi.svg" alt="SSoK Logo" width={62} height={62} />
+            <span className="text-xl font-bold text-white">SSoK</span>
           </Link>
         </div>
 
@@ -90,7 +84,7 @@ const Header = memo(function Header() {
             // 3-2. 로그아웃 했을 때 보여줄 UI
             <>
               <Link
-                className="px-4 py-2 text-sm font-bold bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors"
+                className="px-4 py-2 text-sm font-bold bg-amber-600 text-black rounded-lg hover:bg-amber-700 transition-colors"
                 href="/join"
               >
                 Sign Up
@@ -104,7 +98,7 @@ const Header = memo(function Header() {
               {/* 임시 로그인 버튼 */}
               <button
                 onClick={handleSimulateLogin}
-                className="px-4 py-2 text-sm font-bold bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                className="px-4 py-2 text-sm font-bold bg-amber-600 text-black rounded-lg hover:bg-amber-700 transition-colors"
               >
                 Simulate Login
               </button>
