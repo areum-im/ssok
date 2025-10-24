@@ -8,33 +8,32 @@ import ThreeDCanvas from "./components/ThreeDCanvas";
 import PropertiesPanel from "./components/PropertiesPanel";
 import RoomSelectionModal from "./components/RoomSelectionModal";
 import CustomFurnitureModal from "./components/CustomFurnitureModal";
-import { useEditorState, SceneObject } from "./hooks/useEditorState"; // [수정]
-import { CustomFurnitureData } from "./components/CustomFurnitureModal"; // [추가]
+import { useEditorState } from "./hooks/useEditorState"; // 필요한 상태/핸들러만 구조 분해하여 사용
 
 export default function EditorPage() {
-  // [수정] 모든 상태와 핸들러를 useEditorState 훅에서 가져옵니다.
+  // 모든 상태와 핸들러를 useEditorState 훅에서 구조 분해하여 가져옵니다.
   const {
     objects,
     selectedObjectId,
-    placementInfo, // [수정]
+    placementInfo,
     interactionMode,
     isRoomSelectionModalOpen,
     currentRoomDimensions,
-    isCustomModalOpen, 
-    myFurniture, 
-    gizmoMode, // [추가]
+    isCustomModalOpen,
+    myFurniture,
+    gizmoMode,
     selectedObject,
     setInteractionMode,
-    setGizmoMode, // [추가]
+    setGizmoMode,
     setSelectedObjectId,
-    setPlacementInfo, // [추가]
+    setPlacementInfo, // 배치 모드 해제를 위해 필요
     handleSelectRoom,
-    openCustomModal, 
-    closeCustomModal, 
-    addCustomFurniture, 
+    openCustomModal,
+    closeCustomModal,
+    addCustomFurniture,
     placeObject,
     enterPlacementMode,
-    updateObjectProperties, // [수정]
+    updateObjectProperties,
     deleteObject,
     handleSaveLayout,
     handleGenerateFloorPlan,
@@ -42,25 +41,31 @@ export default function EditorPage() {
 
   return (
     <div className="flex flex-col h-screen bg-background-dark text-white">
-      {isRoomSelectionModalOpen && <RoomSelectionModal onSelectRoom={handleSelectRoom} />}
-      <CustomFurnitureModal 
+      {/* 1. 모달 컴포넌트 */}
+      {isRoomSelectionModalOpen && (
+        <RoomSelectionModal onSelectRoom={handleSelectRoom} />
+      )}
+      <CustomFurnitureModal
         isOpen={isCustomModalOpen}
         onClose={closeCustomModal}
         onAdd={addCustomFurniture}
       />
 
-      <EditorToolbar 
-        onSave={handleSaveLayout} 
+      {/* 2. 상단 툴바 */}
+      <EditorToolbar
+        onSave={handleSaveLayout}
         onGenerateFloorPlan={handleGenerateFloorPlan}
-        interactionMode={interactionMode} 
-        setInteractionMode={setInteractionMode} 
-        gizmoMode={gizmoMode} 
-        setGizmoMode={setGizmoMode} 
+        interactionMode={interactionMode}
+        setInteractionMode={setInteractionMode}
+        gizmoMode={gizmoMode}
+        setGizmoMode={setGizmoMode}
       />
+
+      {/* 3. 메인 콘텐츠 영역 (라이브러리 + 3D 캔버스 + 속성 패널) */}
       <div className="flex flex-1 overflow-hidden">
-        <ObjectLibrary 
+        <ObjectLibrary
           myFurniture={myFurniture}
-          onAddItem={enterPlacementMode} 
+          onAddItem={enterPlacementMode}
           onOpenCustomModal={openCustomModal}
         />
         <ThreeDCanvas
@@ -68,12 +73,13 @@ export default function EditorPage() {
           objects={objects}
           selectedObjectId={selectedObjectId}
           onSelectObject={setSelectedObjectId}
-          onObjectUpdate={updateObjectProperties} // [수정]
-          placementInfo={placementInfo} 
+          onObjectUpdate={updateObjectProperties}
+          placementInfo={placementInfo}
           onPlaceObject={placeObject}
-          onCancelPlacement={() => setPlacementInfo(null)} 
+          // 배치 취소 시 setPlacementInfo(null) 호출
+          onCancelPlacement={() => setPlacementInfo(null)}
           interactionMode={interactionMode}
-          gizmoMode={gizmoMode} 
+          gizmoMode={gizmoMode}
         />
         <PropertiesPanel
           selectedObject={selectedObject}

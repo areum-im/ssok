@@ -1,8 +1,13 @@
+// /src/components/Header.tsx
+
 // Context를 사용하려면 클라이언트 컴포넌트여야 합니다.
 "use client";
 
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext"; // 우리가 만든 useAuth Hook을 가져옵니다.
+
+// 💡 [추가] 기본 프로필 이미지 URL 정의 (AuthContext와 동일하게 설정)
+const DEFAULT_PROFILE_IMAGE_URL = "/images/go.png";
 
 export default function Header() {
   // 1. useAuth Hook을 호출하여 인증 상태와 함수들을 가져옵니다.
@@ -10,15 +15,16 @@ export default function Header() {
 
   // 2. (임시) 테스트를 위한 가상 로그인 함수
   const handleSimulateLogin = () => {
-    // 실제로는 로그인 폼에서 받아올 사용자 정보를 가상으로 만듭니다.
-    const mockUser = {
-      name: "Sarah",
-      email: "sarah@example.com",
-      profileImageUrl:
-        "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=2340&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    };
-    login(mockUser); // AuthContext의 login 함수를 호출하여 상태를 변경합니다.
+    // 💡 [수정] AuthContext의 login 함수 시그니처 (email, role)에 맞춰 호출합니다.
+    const mockUserEmail = "mock@user.com";
+    const mockUserRole = "USER"; // 또는 "VENDOR"
+
+    // AuthContext의 login 함수를 호출하여 상태를 변경합니다.
+    login(mockUserEmail, mockUserRole);
   };
+
+  // 💡 [추가] 실제 사용자 프로필 이미지 URL을 결정하는 변수
+  const profileImage = user?.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL;
 
   return (
     <header className="bg-surface-dark/80 backdrop-blur-sm sticky top-0 z-50 border-b border-border-dark">
@@ -66,9 +72,10 @@ export default function Header() {
             // 3-1. 로그인 했을 때 보여줄 UI
             <>
               <span className="text-sm text-white">Welcome, {user.name}!</span>
+              {/* 💡 [수정] profileImage 변수를 사용하여 배경 이미지를 설정합니다. */}
               <div
                 className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-primary"
-                style={{ backgroundImage: `url(${user.profileImageUrl})` }}
+                style={{ backgroundImage: `url(${profileImage})` }}
               ></div>
               <button
                 onClick={logout}
@@ -87,7 +94,7 @@ export default function Header() {
                 Sign Up
               </Link>
               <Link
-                className="px-4 py-2 text-sm font-bold bg-[#374151] text-white rounded-lg hover:bg-[#4b5563] transition-colors"
+                className="px-4 py-2 text-sm font-bold bg-[#374151] text-white rounded-lg hover:bg-[#4B5563] transition-colors"
                 href="/login"
               >
                 Login

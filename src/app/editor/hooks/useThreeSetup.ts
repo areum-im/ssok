@@ -14,6 +14,7 @@ import { RoomData } from "../components/RoomCard";
  */
 export const useThreeSetup = (
   mountRef: React.RefObject<HTMLDivElement | null>,
+  canvasRef: React.RefObject<HTMLCanvasElement | null>, // canvasRef 인자 추가
   roomDimensions: RoomData['dimensions'] | null
 ) => {
   const [isSceneReady, setIsSceneReady] = useState(false);
@@ -24,7 +25,7 @@ export const useThreeSetup = (
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const orbitControlsRef = useRef<OrbitControls | null>(null);
-  const roomMeshRef = useRef<THREE.Mesh | null>(null); // [추가] 방 메쉬를 ref로 관리
+  const roomMeshRef = useRef<THREE.Mesh | null>(null);
   const floorYRef = useRef(0);
   const roomBoundariesRef = useRef<{
     minX: number;
@@ -33,16 +34,18 @@ export const useThreeSetup = (
     maxZ: number;
   } | null>(null);
   const placementPlaneRef = useRef<THREE.Plane | null>(null);
+  const animationFrameIdRef = useRef<number | null>(null); // 애니메이션 프레임 ID를 ref로 관리
 
       // --- 1. 최초 한 번만 실행되는 기본 환경 설정 ---
 
       useEffect(() => {
 
-        if (!mountRef.current || rendererRef.current) return; // 이미 설정되었다면 중복 실행 방지
+        if (!mountRef.current || !canvasRef.current || rendererRef.current) return; // canvasRef.current 체크 추가
 
     
 
         const currentMount = mountRef.current;
+        const currentCanvas = canvasRef.current; // 캔버스 ref 사용
 
     
 
@@ -62,12 +65,16 @@ export const useThreeSetup = (
     cameraRef.current = camera;
 
     // Renderer 설정
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({ 
+      canvas: currentCanvas, // React가 렌더링한 canvas 요소 사용
+      antialias: true, 
+      preserveDrawingBuffer: true 
+    });
     renderer.setSize(currentMount.clientWidth, currentMount.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
-    currentMount.appendChild(renderer.domElement);
+    // currentMount.appendChild(renderer.domElement); // 불필요하므로 삭제
     rendererRef.current = renderer;
 
     // 조명(Lights) 설정
@@ -88,21 +95,15 @@ export const useThreeSetup = (
     // 씬이 준비되었음을 알림
     setIsSceneReady(true);
 
-    // 애니메이션 루프 설정
-    let animationFrameId: number;
-    const animate = () => {
-      animationFrameId = requestAnimationFrame(animate);
-      if (!rendererRef.current || !cameraRef.current) return;
-      orbitControls.update();
-      rendererRef.current.render(sceneRef.current, cameraRef.current);
-    };
-    animate();
-
     // [수정] ResizeObserver를 사용하여 캔버스 크기 변경을 감지합니다.
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry && cameraRef.current && rendererRef.current) {
         const { width, height } = entry.contentRect;
+        // 너비나 높이가 0이면 리사이즈를 스킵하여 불필요한 계산을 막고 잠재적 오류를 방지합니다.
+        if (width === 0 || height === 0) {
+          return;
+        }
         cameraRef.current.aspect = width / height;
         cameraRef.current.updateProjectionMatrix();
         rendererRef.current.setSize(width, height);
@@ -113,25 +114,31 @@ export const useThreeSetup = (
 
     // 클린업 함수
     return () => {
-      cancelAnimationFrame(animationFrameId);
-      resizeObserver.disconnect(); // [수정] Observer 연결 해제
-      if (renderer.domElement.parentElement) {
-        renderer.domElement.parentElement.removeChild(renderer.domElement);
+      if (animationFrameIdRef.current) {
+        cancelAnimationFrame(animationFrameIdRef.current);
       }
+      resizeObserver.disconnect(); // [수정] Observer 연결 해제
+      // DOM을 직접 조작하지 않으므로, renderer.domElement 제거 로직은 필요 없음
       orbitControls.dispose();
     };
-  }, [mountRef]);
+  }, []);
 
-  // --- 2. roomDimensions가 변경될 때마다 실행되는 방 생성/제거 로직 ---
+  // --- 2. roomDimensions가 변경될 때마다 실행되는 방 생성/제거 및 애니메이션 시작 로직 ---
   useEffect(() => {
+    if (!isSceneReady || !rendererRef.current || !cameraRef.current || !orbitControlsRef.current) return;
+
     const scene = sceneRef.current;
+    const renderer = rendererRef.current;
+    const camera = cameraRef.current;
+    const orbitControls = orbitControlsRef.current;
+
     // 기존 방이 있으면 제거
     if (roomMeshRef.current) {
       scene.remove(roomMeshRef.current);
       roomMeshRef.current = null;
     }
 
-    // roomDimensions가 유효한 경우에만 새 방을 생성
+    // roomDimensions가 유효한 경우에만 새 방을 생성하고 애니메이션 시작
     if (roomDimensions) {
       const { width, height, depth } = roomDimensions;
       const roomGeometry = new THREE.BoxGeometry(width, height, depth);
@@ -164,6 +171,19 @@ export const useThreeSetup = (
       console.log("Debug: New room created with dimensions:", roomDimensions);
       console.log("Debug: Calculated roomBoundaries:", JSON.stringify(roomBoundariesRef.current));
 
+      // 애니메이션 루프 시작
+      const animate = () => {
+        animationFrameIdRef.current = requestAnimationFrame(animate);
+        orbitControls.update();
+        renderer.render(scene, camera);
+      };
+      
+      // 이전에 실행중인 애니메이션이 있다면 취소
+      if (animationFrameIdRef.current) {
+        cancelAnimationFrame(animationFrameIdRef.current);
+      }
+      animate();
+
     } else {
       // 방 정보가 없으면 경계도 null로 설정
       roomBoundariesRef.current = null;
@@ -175,7 +195,7 @@ export const useThreeSetup = (
       placementPlaneRef.current.constant = 0;
     }
 
-  }, [roomDimensions]);
+  }, [roomDimensions, isSceneReady]);
 
   return {
     scene: sceneRef.current,
