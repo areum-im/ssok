@@ -75,7 +75,7 @@ export default function Header() {
             // 3-2. 로그아웃 했을 때 보여줄 UI
             <>
               <Link
-                className="px-4 py-2 text-sm font-bold bg-primary text-black rounded-lg hover:bg-primary/90 transition-colors"
+                className="px-4 py-2 text-sm font-bold bg-amber-600 text-black rounded-lg hover:bg-amber-700 transition-colors"
                 href="/join"
               >
                 Sign Up
@@ -89,7 +89,7 @@ export default function Header() {
               {/* 임시 로그인 버튼 */}
               <button
                 onClick={handleSimulateLogin}
-                className="px-4 py-2 text-sm font-bold bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors"
+                className="px-4 py-2 text-sm font-bold bg-amber-600 text-black rounded-lg hover:bg-amber-700 transition-colors"
               >
                 Simulate Login
               </button>

@@ -88,7 +88,7 @@ const FeatureSection = () => {
     <section className="py-20 md:py-32 bg-background-dark text-white">
       {/* 섹션 제목 (동일) */}
       <h2 className="text-4xl md:text-5xl font-bold text-center">
-        보다 자세히 들여다보기.
+        보다 자세히 들여다보기
       </h2>
 
       {/* 콘텐츠 영역 (그리드 레이아웃) (동일) */}

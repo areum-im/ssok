@@ -56,13 +56,13 @@ const ValuePropsSection = () => {
         <h2 className="text-4xl md:text-5xl font-bold text-center max-w-3xl mx-auto">
           당신의 이사 준비,
           <br />
-          SSoK으로 완벽하게 업그레이드.
+          SSoK으로 완벽하게 업그레이드
         </h2>
 
         {/* 2. 부가 설명 (Apple의 "M5 칩이 탑재된..." 부분) */}
         <p className="text-center text-lg text-muted-dark mt-8 max-w-2xl mx-auto">
-          기존의 복잡한 이사 준비 방식은 잊으세요.
-          SSoK이 제공하는 4가지 핵심 가치가 어떻게 당신의 경험을 바꾸는지 확인해 보세요.
+          기존의 복잡한 이사 준비 방식은 잊으세요
+          SSoK이 제공하는 4가지 핵심 가치가 어떻게 당신의 경험을 바꾸는지 확인해 보세요
         </p>
         
         {/* 3. 핵심 가치 카드 그리드 */}

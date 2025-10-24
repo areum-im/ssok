@@ -99,10 +99,10 @@ const PartnerSection = () => {
           <h2 className="text-4xl md:text-5xl font-bold text-left mb-6">
             SSoK과 함께하는
             <br />
-            최고의 파트너사.
+            최고의 파트너사
           </h2>
           {/* 부제목 링크 (Image 1 참고) */}
-          <Link href="/partners" className="text-lg text-primary hover:underline">
+          <Link href="/partners" className="text-lg text-amber-600 hover:underline">
               모든 파트너 살펴보기 {'>'}
           </Link>
 

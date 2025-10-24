@@ -61,8 +61,10 @@ const MainHero = () => {
           {/* 4-1. 좌측 텍스트 영역 (프로젝트 슬로건) */}
           <div className="max-w-md"> {/* 텍스트가 너무 길어지는 것을 방지 */}
             {/* MVP 슬로건 (기획서 1번 항목) */}
-            <h1 className="text-4xl md:text-5xl font-bold font-display tracking-tight mt-2">
-              3D로 배치하고, 2D 도면으로 빠르고 정확한 견적을 받으세요.
+            <h1 className="text-4xl md:text-4.7xl font-bold font-display tracking-tight mt-2">
+              3D로 배치하고, 
+              <br />2D 도면으로 빠르고 
+              <br />정확한 견적을 받으세요
             </h1>
             {/* 서브 텍스트 (Apple의 '출시일 추후 공개' 부분과 유사하게) */}
             <p className="text-lg text-muted-dark mt-4">
@@ -83,7 +85,7 @@ const MainHero = () => {
                 hover:bg-primary/90: 마우스 올렸을 때 살짝 투명도(90%) 적용
                 transition-colors: 색상 변경 시 부드러운 애니메이션 효과
               */}
-              <button className="bg-primary text-background-dark font-bold py-3 px-6 rounded-full text-base hover:bg-primary/90 transition-colors">
+              <button className="bg-amber-600 text-background-dark font-bold py-3 px-6 rounded-full text-base hover:bg-amber-700 transition-colors">
                 {/* 핵심 CTA 버튼 텍스트 (기획서 4-2-2 항목) */}
                 내 공간 만들러 가기
               </button>
