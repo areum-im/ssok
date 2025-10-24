@@ -43,7 +43,7 @@ const Header = memo(function Header() {
         {/* 네비게이션 링크 */}
         <div className="hidden md:flex items-center gap-8">
           <Link
-            className="text-sm font-medium text-gray-300 hover:text-primary transition-colors"
+            className="text-sm font-medium text-gray-300 hover:text-amber-600 transition-colors"
             href="/editor"
           >
             3D Space Design

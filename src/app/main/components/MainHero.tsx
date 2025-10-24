@@ -62,9 +62,9 @@ const MainHero = () => {
           <div className="max-w-md"> {/* 텍스트가 너무 길어지는 것을 방지 */}
             {/* MVP 슬로건 (기획서 1번 항목) */}
             <h1 className="text-4xl md:text-4.7xl font-bold font-display tracking-tight mt-2">
-              3D로 배치하고, 
-              <br />2D 도면으로 빠르고 
-              <br />정확한 견적을 받으세요
+             3D 공간 배치부터 
+             <br/>파트너 견적까지, 
+             <br/>단 하나의 플랫폼에서
             </h1>
             {/* 서브 텍스트 (Apple의 '출시일 추후 공개' 부분과 유사하게) */}
             <p className="text-lg text-muted-dark mt-4">
