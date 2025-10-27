@@ -1,6 +1,6 @@
 
 
-import { CustomFurnitureData } from "./CustomFurnitureModal";
+import { CustomFurnitureData } from "../CustomFurnitureModal";
 
 // [ 1. 앞으로 백엔드에서 받아올 가구 목록 데이터의 예시(mock)를 만듭니다 ]
 const FURNITURE_LIST = [
