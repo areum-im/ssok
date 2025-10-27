@@ -10,7 +10,7 @@ import { UserLoginRequest } from "@/types";
 export default function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("User");
+  const [role, setRole] = useState<"USER" | "VENDOR">("USER");
   const { login } = useAuth();
   const router = useRouter();
 
@@ -18,12 +18,19 @@ export default function LoginForm() {
     event.preventDefault();
 
     try {
-      const loginData: UserLoginRequest = {
+      const loginData = {
         email,
         password,
       };
 
       const response = await loginApi(loginData);
+      
+      // 서버에서 반환된 role과 UI에서 선택한 role이 일치하는지 확인
+      if (response.role !== role) {
+        alert(`이 계정은 ${response.role === "USER" ? "개인" : "업체"} 회원입니다. 올바른 회원 구분을 선택해주세요.`);
+        return;
+      }
+      
       login(response.email, response.role);
       alert("로그인 성공!");
       router.push("/main");
@@ -52,9 +59,9 @@ export default function LoginForm() {
             <div className="flex bg-[#2a2a2a] rounded-lg p-1">
               <button
                 type="button"
-                onClick={() => setRole("User")}
+                onClick={() => setRole("USER")}
                 className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${
-                  role === "User"
+                  role === "USER"
                     ? "bg-amber-600 text-black hover:bg-amber-700"
                     : "bg-gray-700 text-white hover:bg-gray-500"
                 }`}
@@ -63,9 +70,9 @@ export default function LoginForm() {
               </button>
               <button
                 type="button"
-                onClick={() => setRole("Vendor")}
+                onClick={() => setRole("VENDOR")}
                 className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${
-                  role === "Vendor"
+                  role === "VENDOR"
                     ? "bg-amber-600 text-black hover:bg-amber-700"
                     : "bg-gray-700 text-white hover:bg-gray-500"
                 }`}
@@ -124,7 +131,24 @@ export default function LoginForm() {
           </button>
         </form>
 
-        <p className="mt-8 text-center text-sm text-gray-400">
+        {/* 아이디/비밀번호 찾기 */}
+        <div className="mt-6 flex justify-center items-center gap-3 text-sm">
+          <Link 
+            href="/find-email" 
+            className="text-amber-600 hover:underline"
+          >
+            아이디 찾기
+          </Link>
+          <span className="text-gray-600">|</span>
+          <Link 
+            href="/forgot-password" 
+            className="text-amber-600 hover:underline"
+          >
+            비밀번호 찾기
+          </Link>
+        </div>
+
+        <p className="mt-4 text-center text-sm text-gray-400">
           아직 계정이 없으신가요?{" "}
           <Link href="/join" className="text-amber-600 hover:underline">
             회원가입
