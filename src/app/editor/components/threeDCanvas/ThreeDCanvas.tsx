@@ -58,13 +58,15 @@ export default function ThreeDCanvas({
     isSceneReady,
     ceilingHeight,
     getTopDownCapture,
+    getCurrentViewCapture, // [추가]
   } = useThreeSetup(mountRef, canvasRef, roomDimensions);
 
   useEffect(() => {
     if (captureApiRef.current) {
       captureApiRef.current.getTopDownCapture = getTopDownCapture;
+      captureApiRef.current.getCurrentViewCapture = getCurrentViewCapture; // [추가]
     }
-  }, [getTopDownCapture, captureApiRef]);
+  }, [getTopDownCapture, getCurrentViewCapture, captureApiRef]);
 
   const { meshesRef, selectedMesh } = useObjectManager(
     scene,
@@ -94,6 +96,7 @@ export default function ThreeDCanvas({
     placementPlane: placementPlane.current,
     floorY,
     isSceneReady,
+    objects, // [추가]
     meshesRef,
     placementInfo,
     selectedObjectId,

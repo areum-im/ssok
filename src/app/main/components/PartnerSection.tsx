@@ -3,11 +3,11 @@
 // 섹션 4
 
 // 'useState'는 모달이 열렸는지, 어떤 파트너가 선택됐는지 '기억'하기 위해 필요합니다.
-import { use, useState } from 'react';
+import { use, useState } from "react";
 // <a> 태그 대신 사용하며, 페이지 새로고침 없이 /partners/id 페이지로 이동시킵니다.
-import Link from 'next/link';
+import Link from "next/link";
 // <img> 태그 대신 사용하며, 이미지를 최적화합니다.
-import Image from 'next/image';
+import Image from "next/image";
 
 // [중요] 파트너 데이터 타입 정의 (TypeScript)
 // 백엔드 API에서 받아올 데이터의 형식을 미리 정의하는 것입니다.
@@ -26,43 +26,46 @@ interface Partner {
 // 나중에는 이 데이터를 API 호출로 대체해야 합니다.
 const MOCK_PARTNERS: Partner[] = [
   {
-    id: 'deundeun-moving',
-    category: '포장이사 전문',
-    name: '든든 무빙',
-    description: '서울/경기 전 지역, 합리적인 가격과 꼼꼼한 마무리를 약속',
-    longDescription: '든든 무빙은 10년 경력의 포장이사 전문 팀으로 구성되어 있습니다 고객님의 소중한 자산을 안전하게 운반하며, 가구 배치부터 마무리 청소까지 원스톱 서비스를 제공합니다',
-    mainImageUrl: '/images/sok-partner-01.png', // [교체 필요]
-    logoUrl: '/images/sok-partner-logo-01.png', // [교체 필요]
+    id: "deundeun-moving",
+    category: "포장이사 전문",
+    name: "아정당 이사",
+    description: "서울/경기 전 지역, 합리적인 가격과 꼼꼼한 마무리를 약속",
+    longDescription:
+      "든든 무빙은 10년 경력의 포장이사 전문 팀으로 구성되어 있습니다 고객님의 소중한 자산을 안전하게 운반하며, 가구 배치부터 마무리 청소까지 원스톱 서비스를 제공합니다",
+    mainImageUrl: "/ajd.svg", // [교체 필요]
+    logoUrl: "/images/sok-partner-logo-01.png", // [교체 필요]
   },
   {
-    id: 'swift-yongdal',
-    category: '원룸/용달이사',
-    name: '신속 용달',
-    description: '1인 가구, 학생 이사에 최적화된 빠르고 경제적인 솔루션',
-    longDescription: '신속 용달은 1인 가구 및 소형 이사를 전문으로 합니다 불필요한 포장 비용을 줄이고, 고객님이 원하는 시간에 정확히 맞춰 운송 서비스를 제공합니다',
-    mainImageUrl: '/images/sok-partner-02.png', // [교체 필요]
-    logoUrl: '/images/sok-partner-logo-02.png', // [교체 필요]
+    id: "swift-yongdal",
+    category: "원룸/용달이사",
+    name: "24번가",
+    description: "1인 가구, 학생 이사에 최적화된 빠르고 경제적인 솔루션",
+    longDescription:
+      "신속 용달은 1인 가구 및 소형 이사를 전문으로 합니다 불필요한 포장 비용을 줄이고, 고객님이 원하는 시간에 정확히 맞춰 운송 서비스를 제공합니다",
+    mainImageUrl: "/24.svg", // [교체 필요]
+    logoUrl: "/images/sok-partner-logo-02.png", // [교체 필요]
   },
   {
-    id: 'perfect-cleaning',
-    category: '부산지역 이사',
-    name: '짐싸',
-    description: '이사 전후, 보이지 않는 곳까지 완벽하게 케어',
-    longDescription: '새로운 시작을 위한 완벽한 준비 퍼펙트 클리닝은 친환경 약품과 전문 장비를 사용하여 신축 아파트, 빌라 등 입주 전 공간을 쾌적하게 만듭니다',
-    mainImageUrl: '/images/sok-partner-03.png', // [교체 필요]
-    logoUrl: '/images/sok-partner-logo-03.png', // [교체 필요]
+    id: "perfect-cleaning",
+    category: "부산지역 이사",
+    name: "이사스토리",
+    description: "이사 전후, 보이지 않는 곳까지 완벽하게 케어",
+    longDescription:
+      "새로운 시작을 위한 완벽한 준비 퍼펙트 클리닝은 친환경 약품과 전문 장비를 사용하여 신축 아파트, 빌라 등 입주 전 공간을 쾌적하게 만듭니다",
+    mainImageUrl: "/movestory.svg", // [교체 필요]
+    logoUrl: "/images/sok-partner-logo-03.png", // [교체 필요]
   },
   {
-    id: 'sok-interior',
-    category: '업체이사 전문',
-    name: 'SSoK 이사',
-    description: '도배, 장판, 조명 교체 이사와 함께 합리적인 가격으로 시공',
-    longDescription: 'SSoK 이사는 도배, 장판, 조명, 필름 시공 등 부분 인테리어를 전문으로 합니다 이사 일정에 맞춰 불필요한 공백 없이 원스톱으로 진행해 드립니다',
-    mainImageUrl: '/images/sok-partner-04.png', // [교체 필요]
-    logoUrl: '/images/sok-partner-logo-04.png', // [교체 필요]
+    id: "sok-interior",
+    category: "업체이사 전문",
+    name: "KGB 이사",
+    description: "도배, 장판, 조명 교체 이사와 함께 합리적인 가격으로 시공",
+    longDescription:
+      "SSoK 이사는 도배, 장판, 조명, 필름 시공 등 부분 인테리어를 전문으로 합니다 이사 일정에 맞춰 불필요한 공백 없이 원스톱으로 진행해 드립니다",
+    mainImageUrl: "/kgb24.svg", // [교체 필요]
+    logoUrl: "/images/sok-partner-logo-04.png", // [교체 필요]
   },
 ];
-
 
 /**
  * 메인 페이지 네 번째 섹션 (파트너 업체 소개)
@@ -86,7 +89,7 @@ const PartnerSection = () => {
 
   return (
     // [React Fragment]
-    // <section>과 <Modal>은 형제 레벨이므로, 
+    // <section>과 <Modal>은 형제 레벨이므로,
     // 이 두 컴포넌트를 감싸는 부모 태그(<>)가 필요합니다.
     <>
       {/* ============================================================
@@ -102,8 +105,11 @@ const PartnerSection = () => {
             최고의 파트너사
           </h2>
           {/* 부제목 링크 (Image 1 참고) */}
-          <Link href="/partners" className="text-lg text-amber-600 hover:underline">
-              모든 파트너 살펴보기 {'>'}
+          <Link
+            href="/partner"
+            className="text-lg text-amber-600 hover:underline"
+          >
+            모든 파트너 살펴보기 {">"}
           </Link>
 
           {/* 2. 파트너 카드 그리드 */}
@@ -114,11 +120,10 @@ const PartnerSection = () => {
             - gap-8: 카드 사이의 간격
           */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mt-12">
-            
             {/* MOCK_PARTNERS 배열을 순회(map)하며 카드를 동적으로 생성 */}
             {MOCK_PARTNERS.map((partner) => (
               // 3. 개별 파트너 카드
-              <div 
+              <div
                 key={partner.id} // React가 각 항목을 구분하기 위한 고유 key
                 // [카드 스타일]
                 // relative: 내부의 [+] 버튼을 'absolute'로 배치하기 위한 기준점
@@ -129,9 +134,13 @@ const PartnerSection = () => {
               >
                 {/* 3-1. 텍스트 영역 */}
                 <div>
-                  <span className="text-sm font-medium text-amber-600">{partner.category}</span>
+                  <span className="text-sm font-medium text-amber-600">
+                    {partner.category}
+                  </span>
                   <h3 className="text-2xl font-bold mt-2">{partner.name}</h3>
-                  <p className="text-muted-dark mt-2 text-sm">{partner.description}</p>
+                  <p className="text-muted-dark mt-2 text-sm">
+                    {partner.description}
+                  </p>
                 </div>
 
                 {/* 3-2. 이미지 영역 */}
@@ -139,12 +148,12 @@ const PartnerSection = () => {
                   flex items-end: 이미지를 그 '남은 공간'의 맨 아래쪽에 배치
                   이 트릭으로 카드 높이가 달라도 이미지는 항상 하단에 정렬됩니다.
                 */}
-                <div className="flex-grow flex items-end mt-4">
+                <div className="flex-grow flex items-center mt-8">
                   <Image
                     src={partner.mainImageUrl}
                     alt={partner.name}
-                    width={400}
-                    height={300}
+                    width={450}
+                    height={330}
                     className="w-full h-auto rounded-lg object-cover"
                   />
                 </div>
@@ -162,7 +171,9 @@ const PartnerSection = () => {
                   aria-label={`${partner.name} 상세 정보 보기`}
                 >
                   {/* Material Icons 사용 (html 파일에 폰트 링크가 이미 있음) */}
-                  <span className="material-symbols-outlined text-white">add</span>
+                  <span className="material-symbols-outlined text-white">
+                    add
+                  </span>
                 </button>
               </div>
             ))}
@@ -182,7 +193,7 @@ const PartnerSection = () => {
         // bg-black/80: 80% 투명도의 검은 배경
         // [핵심] backdrop-blur-md: 요청하신대로 뒷 배경을 '블러' 처리합니다.
         // onClick={handleCloseModal}: 배경 클릭 시 모달 닫기
-        <div 
+        <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-300"
           onClick={handleCloseModal}
         >
@@ -202,21 +213,25 @@ const PartnerSection = () => {
               className="absolute top-4 right-4 p-2 rounded-full bg-gray-600/80 hover:bg-gray-500 transition-colors"
               aria-label="모달 닫기"
             >
-              <span className="material-symbols-outlined text-white">close</span>
+              <span className="material-symbols-outlined text-white">
+                close
+              </span>
             </button>
 
             {/* 4. 모달 콘텐츠 (selectedPartner 데이터로 채움) */}
             {/* (Image 2 참고) 로고 대신 텍스트 카테고리 사용 */}
-            <span className="text-sm font-medium text-primary">{selectedPartner.category}</span>
+            <span className="text-sm font-medium text-primary">
+              {selectedPartner.category}
+            </span>
             <h2 className="text-4xl font-bold mt-2">
               {/* "자신에게 알맞은 결제 옵션." 대신 파트너 이름 사용 */}
               {selectedPartner.name}
             </h2>
-            
+
             <p className="text-lg text-muted-dark mt-6">
               {selectedPartner.longDescription}
             </p>
-            
+
             {/* 5. '더 알아보기' 링크 (Image 2 참고) */}
             {/* 이 링크는 해당 파트너의 전용 상세 페이지로 이동시킵니다. */}
             <Link href={`/partners/${selectedPartner.id}`} passHref>
@@ -229,7 +244,6 @@ const PartnerSection = () => {
                 </span>
               </a>
             </Link>
-
           </div>
         </div>
       )}

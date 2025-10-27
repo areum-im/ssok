@@ -8,7 +8,7 @@ import Image from "next/image";
 import { useAuth } from "@/context/AuthContext"; // 우리가 만든 useAuth Hook을 가져옵니다.
 import React, { memo } from "react"; // React와 memo를 import 합니다.
 
-// 💡 [추가] 기본 프로필 이미지 URL 정의 (AuthContext와 동일하게 설정)
+// 기본 프로필 이미지 URL 정의
 const DEFAULT_PROFILE_IMAGE_URL = "/images/go.png";
 
 // memo로 컴포넌트를 감싸서 불필요한 리렌더링을 방지합니다.
@@ -18,15 +18,12 @@ const Header = memo(function Header() {
 
   // 2. (임시) 테스트를 위한 가상 로그인 함수
   const handleSimulateLogin = () => {
-    // 💡 [수정] AuthContext의 login 함수 시그니처 (email, role)에 맞춰 호출합니다.
     const mockUserEmail = "mock@user.com";
-    const mockUserRole = "USER"; // 또는 "VENDOR"
-
-    // AuthContext의 login 함수를 호출하여 상태를 변경합니다.
+    const mockUserRole = "USER"; 
     login(mockUserEmail, mockUserRole);
   };
 
-  // 💡 [추가] 실제 사용자 프로필 이미지 URL을 결정하는 변수
+  // 실제 사용자 프로필 이미지 URL을 결정하는 변수
   const profileImage = user?.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL;
 
   return (
@@ -46,63 +43,97 @@ const Header = memo(function Header() {
             className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
             href="/editor"
           >
-            3D Space Design
+            3D 배치도 만들기
           </Link>
           <Link
             className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
             href="/request"
           >
-            Get Moving Quotes
+            이사 견적 받기
+          </Link>
+          <Link
+            className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
+            href="/partner"
+          >
+            파트너 업체 보기
           </Link>
           <Link
             className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
             href="/review"
           >
-            Reviews
+            이용후기
           </Link>
         </div>
 
         {/* 3. 로그인 상태에 따라 다른 UI를 렌더링 (조건부 렌더링) */}
         <div className="hidden md:flex items-center gap-4">
           {isAuthenticated && user ? (
-            // 3-1. 로그인 했을 때 보여줄 UI
+            // ----------------------------------------------------
+            // 💡 [수정 1] 로그인 했을 때 UI (마이페이지 아이콘 + 로그아웃 텍스트)
+            // ----------------------------------------------------
             <>
-              <span className="text-sm text-white">Welcome, {user.name}!</span>
-              {/* 💡 [수정] profileImage 변수를 사용하여 배경 이미지를 설정합니다. */}
-              <div
-                className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-primary"
-                style={{ backgroundImage: `url(${profileImage})` }}
-              ></div>
+              {/* "마이페이지(아이콘)" 요청을 기존 프로필 이미지로 대체하고 /mypage로 링크합니다. */}
+              <Link href="/mypage" passHref>
+                <div
+                  className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-primary hover:opacity-80 transition-opacity cursor-pointer"
+                  style={{ backgroundImage: `url(${profileImage})` }}
+                  title="마이페이지로 이동" // 마우스를 올렸을 때 툴팁 추가
+                ></div>
+              </Link>
+
+              {/* "Logout" 버튼을 "로그아웃" 텍스트 버튼으로 변경합니다. */}
               <button
                 onClick={logout}
-                className="px-4 py-2 text-sm font-bold bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                // 다른 네비게이션 링크와 스타일을 통일합니다.
+                className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
               >
-                Logout
+                로그아웃
               </button>
             </>
           ) : (
-            // 3-2. 로그아웃 했을 때 보여줄 UI
+            // ----------------------------------------------------
+            // 💡 [수정 2] 로그아웃 했을 때 UI ("로그인 | 회원가입")
+            // ----------------------------------------------------
             <>
+              {/* "Login" 버튼을 "로그인" 텍스트 링크로 변경합니다. */}
               <Link
-                className="px-4 py-2 text-sm font-bold bg-amber-600 text-black rounded-lg hover:bg-amber-700 transition-colors"
-                href="/join"
-              >
-                Sign Up
-              </Link>
-              <Link
-                className="px-4 py-2 text-sm font-bold bg-[#374151] text-white rounded-lg hover:bg-[#4B5563] transition-colors"
+                // 다른 네비게이션 링크와 스타일을 통일합니다.
+                className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
                 href="/login"
               >
-                Login
+                로그인
               </Link>
-              {/* 임시 로그인 버튼 */}
+
+              {/* " | " 구분자를 추가합니다. */}
+              <span className="text-gray-600">|</span>
+
+              {/* "Sign Up" 버튼을 "회원가입" 텍스트 링크로 변경합니다. */}
+              <Link
+                // 다른 네비게이션 링크와 스타일을 통일합니다.
+                className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
+                href="/join"
+              >
+                회원가입
+              </Link>
+              <Link
+                // 다른 네비게이션 링크와 스타일을 통일합니다.
+                className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
+                href="/join"
+              >
+                회원가입
+              </Link>
+
+              {/* "Simulate Login" 버튼은 테스트를 위해 남겨두되, 
+                다른 링크들과 섞이지 않도록 다른 색상 (예: 녹색)으로 구분합니다.
+              */}
               <button
                 onClick={handleSimulateLogin}
-                className="px-4 py-2 text-sm font-bold bg-amber-600 text-black rounded-lg hover:bg-amber-700 transition-colors"
+                className="px-4 py-2 text-sm font-bold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
               >
                 Simulate Login
               </button>
             </>
+            // ----------------------------------------------------
           )}
         </div>
 

@@ -3,9 +3,10 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { ObjectMeshes } from "@/types";
+import { ObjectMeshes, SceneObject } from "@/types"; // SceneObject 추가
 import { PlacementInfo } from "./useEditorState";
 
+// props에 objects 추가
 interface UseInteractionManagerProps {
   scene: THREE.Scene | null;
   camera: THREE.PerspectiveCamera | null;
@@ -14,6 +15,7 @@ interface UseInteractionManagerProps {
   placementPlane: THREE.Plane | null;
   floorY: React.RefObject<number>;
   isSceneReady: boolean;
+  objects: SceneObject[]; // [추가]
   meshesRef: React.RefObject<ObjectMeshes>;
   placementInfo: PlacementInfo;
   selectedObjectId: number | null;
@@ -50,6 +52,7 @@ export const useInteractionManager = ({
   placementPlane,
   floorY,
   isSceneReady,
+  objects, // [추가]
   meshesRef,
   placementInfo,
   selectedObjectId,
@@ -103,8 +106,7 @@ export const useInteractionManager = ({
     };
     
     const handleHoverMove = (event: PointerEvent) => {
-      if (dragState.current.isDragging) return; // [핵심 수정] 드래그 중에는 호버 감지 안함
-
+      if (dragState.current.isDragging) return;
       const rect = currentCanvas.getBoundingClientRect();
       mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -128,13 +130,42 @@ export const useInteractionManager = ({
       const intersectPoint = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(placementPlane!, intersectPoint)) {
         const draggedMesh = meshesRef.current.get(dragState.current.objectId!);
-        if (draggedMesh) {
+        const draggedObjectData = objects.find(obj => obj.id === dragState.current.objectId);
+        if (draggedMesh && draggedObjectData) {
           draggedMesh.position.x = intersectPoint.x;
           draggedMesh.position.z = intersectPoint.z;
-          const aabb = new THREE.Box3().setFromObject(draggedMesh);
-          if (aabb.min.y < floorY.current) {
-            draggedMesh.position.y += floorY.current - aabb.min.y;
-          }
+
+          // --- 최종 상호작용 로직 ---
+          let highestY = floorY.current;
+          const draggedBox = new THREE.Box3().setFromObject(draggedMesh);
+          let shouldStack = true;
+
+          meshesRef.current.forEach(otherMesh => {
+            if (otherMesh.userData.id === draggedMesh.userData.id) return;
+            const otherObjectData = objects.find(obj => obj.id === otherMesh.userData.id);
+            if (!otherObjectData) return;
+
+            const otherBox = new THREE.Box3().setFromObject(otherMesh);
+            
+            if (draggedBox.min.x < otherBox.max.x && draggedBox.max.x > otherBox.min.x &&
+                draggedBox.min.z < otherBox.max.z && draggedBox.max.z > otherBox.min.z) {
+              
+              // 규칙 확인: nestable 객체가 surface를 만나면 쌓기 로직 무시
+              if (draggedObjectData.nestable && otherObjectData.surface) {
+                shouldStack = false;
+              }
+              
+              if (shouldStack) {
+                highestY = Math.max(highestY, otherBox.max.y);
+              }
+            }
+          });
+
+          // 정밀 높이 보정
+          const offset = highestY - draggedBox.min.y;
+          draggedMesh.position.y += offset;
+          // --- 최종 상호작용 로직 끝 ---
+
           if (roomBoundaries) {
             const correctedAabb = new THREE.Box3().setFromObject(draggedMesh);
             if (correctedAabb.min.x < roomBoundaries.minX) draggedMesh.position.x += roomBoundaries.minX - correctedAabb.min.x;
@@ -266,5 +297,6 @@ export const useInteractionManager = ({
     isSceneReady, camera, renderer, scene, canvasRef, orbitControls,
     placementPlane, meshesRef, selectedMesh, hoveredObjectId,
     onObjectUpdate, onSelectObject, setHoveredObjectId, placementInfo, onDragStart, onDragEnd,
+    objects, // [추가]
   ]);
 };
