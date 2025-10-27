@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 
 // 3D 디자인 목록을 표시하는 UI 컴포넌트입니다.
 
@@ -23,14 +24,21 @@ export default function DesignList({ designs }: DesignListProps) {
     <section className="mb-12">
       <div className="mb-6 flex items-center justify-between">
         <h2 className="text-2xl font-bold tracking-tight text-white">Your 3D Space Designs</h2>
-        <button className="flex items-center gap-2 rounded bg-ssok-silver px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-90">
-          New Design
-        </button>
+        <Link 
+          href="/designs"
+          className="flex items-center gap-2 rounded bg-ssok-silver px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-90"
+        >
+          View All
+        </Link>
       </div>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {/* 부모로부터 받은 designs 배열을 map 함수로 순회하며 각 디자인을 카드로 렌더링합니다. */}
         {designs.map((design) => (
-          <div key={design.id} className="group relative overflow-hidden rounded-lg aspect-video">
+          <Link 
+            key={design.id} 
+            href={`/designs/${design.id}`}
+            className="group relative overflow-hidden rounded-lg aspect-video cursor-pointer"
+          >
             <Image
               src={design.imageUrl}
               alt={design.title}
@@ -43,7 +51,7 @@ export default function DesignList({ designs }: DesignListProps) {
               <h3 className="font-bold text-white">{design.title}</h3>
               <p className="text-sm text-white/80">Last updated: {design.lastUpdated}</p>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
     </section>
