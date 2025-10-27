@@ -6,6 +6,7 @@ import com.ssok.movequote.ssok.dto.EstimateRequestSaveRequest;
 import com.ssok.movequote.ssok.service.EstimateRequestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -31,7 +32,7 @@ public class EstimateRequestController {
     // @Valid 검증 후, 인증된 사용자 ID와 요청 데이터를 서비스에 전달
     EstimateRequestResponse response = estimateRequestService.createRequest(request, user.getId());
 
-    return ResponseEntity.ok(response);
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
   /**

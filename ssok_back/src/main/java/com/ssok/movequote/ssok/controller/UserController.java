@@ -4,10 +4,12 @@ import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.UserLoginRequest;
 import com.ssok.movequote.ssok.dto.UserLoginResponse;
 import com.ssok.movequote.ssok.dto.UserSignUpRequest;
+import com.ssok.movequote.ssok.dto.UserSignupResponse;
 import com.ssok.movequote.ssok.security.JwtTokenProvider;
 import com.ssok.movequote.ssok.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager; // 👈 import 추가
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken; // 👈 import 추가
@@ -29,9 +31,16 @@ public class UserController {
    * POST /api/v1/users/signup : 회원가입 엔드포인트
    */
   @PostMapping("/signup")
-  public ResponseEntity<User> signUp(@Valid @RequestBody UserSignUpRequest request) {
+  // 🚨 반환 타입을 UserSignupResponse로 변경
+  public ResponseEntity<UserSignupResponse> signUp(@Valid @RequestBody UserSignUpRequest request) {
+
     User newUser = userService.signUp(request);
-    return ResponseEntity.ok(newUser);
+
+    // 1. 도메인 객체(User)를 안전한 응답 DTO로 변환
+    UserSignupResponse response = UserSignupResponse.of(newUser);
+
+    // 2. RESTful 표준에 따라 201 Created 상태 코드와 함께 반환
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
   /**

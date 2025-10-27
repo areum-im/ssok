@@ -4,11 +4,13 @@
 import React from "react";
 import { CustomFurnitureData } from "../CustomFurnitureModal";
 
+
 // [추가] defaultScale 속성을 포함하도록 타입 정의 확장
 interface Furniture {
   id: string;
   name: string;
   defaultScale?: number; // 현실 세계에서의 크기(미터 단위, 가장 긴 축 기준)
+
 }
 
 interface ObjectLibraryProps {

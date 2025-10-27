@@ -1,6 +1,7 @@
 package com.ssok.movequote.ssok.dto;
 
 import com.ssok.movequote.ssok.domain.EstimateRequest;
+import com.ssok.movequote.ssok.domain.embeddable.BuildingInfo;
 import lombok.Builder;
 import lombok.Data;
 
@@ -21,6 +22,8 @@ public class EstimateRequestResponse {
   private String volumeInfo;
   private EstimateRequest.Status status; // 견적 요청 상태 (Enum)
   private LocalDateTime requestedAt;
+  private BuildingInfo fromBuildingInfo;
+  private BuildingInfo toBuildingInfo;
 
   // EstimateRequest 도메인 객체를 Response DTO로 변환
   public static EstimateRequestResponse of(EstimateRequest request) {
@@ -35,6 +38,8 @@ public class EstimateRequestResponse {
         .volumeInfo(request.getVolumeInfo())
         .status(request.getStatus())
         .requestedAt(request.getRequestedAt())
+        .fromBuildingInfo(request.getFromBuildingInfo())
+        .fromBuildingInfo(request.getToBuildingInfo())
         .build();
   }
 }
