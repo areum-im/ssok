@@ -17,6 +17,8 @@ public class LayoutResponse {
   private String layoutData; // 3D JSON 데이터
   private LocalDateTime createdAt;
   private LocalDateTime updatedAt;
+  private String floorPlanImageURL;
+  private String threeDViewImageURL;
 
   // Layout 도메인 객체를 Response DTO로 변환하는 정적 팩토리 메서드
   public static LayoutResponse of(Layout layout) {

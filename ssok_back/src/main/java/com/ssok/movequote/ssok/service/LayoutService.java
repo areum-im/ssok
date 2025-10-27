@@ -35,6 +35,8 @@ public class LayoutService {
         .name(request.getName())
         .description(request.getDescription())
         .layoutData(request.getLayoutData())
+        .floorPlanImageURL(request.getFloorPlanImageURL())
+        .ThreeDViewImageUrl(request.getThreeDViewImageURL())
 //        .createdAt(LocalDateTime.now())
 //        .updatedAt(LocalDateTime.now())
         .build();

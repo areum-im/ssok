@@ -16,4 +16,9 @@ public class LayoutSaveRequest {
 
   // 사용자의 메모/설명 (선택 사항)
   private String description;
+
+
+  // 추가된 필드 : 평면도 및 3D 뷰 이미지 URL
+  private String floorPlanImageURL;
+  private String threeDViewImageURL;
 }
