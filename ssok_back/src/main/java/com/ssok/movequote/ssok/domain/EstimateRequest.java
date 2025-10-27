@@ -1,5 +1,6 @@
 package com.ssok.movequote.ssok.domain;
 
+import com.ssok.movequote.ssok.domain.embeddable.BuildingInfo;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
@@ -35,6 +36,10 @@ public class EstimateRequest {
   private String volumeInfo; // 짐량 정보
 
   private Status status; // 견적 요청의 현재 상태
+
+  private BuildingInfo fromBuildingInfo; // 이사 출발하는 곳 건물 정보
+
+  private BuildingInfo toBuildingInfo; // 이사 가는 곳 건물 정보
 
   @CreatedDate
   private LocalDateTime requestedAt; // 요청 생성 시간
