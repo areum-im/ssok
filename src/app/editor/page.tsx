@@ -12,25 +12,24 @@ import { useEditorState } from "./hooks/useEditorState";
 import { saveAsPNG, saveAsPDF } from "./utils/exportUtils";
 
 export default function EditorPage() {
-  // 캡처 함수를 자식 컴포넌트로부터 받아오기 위한 ref
   const captureApiRef = useRef<{ getTopDownCapture: () => string | null; }>({ getTopDownCapture: () => null });
 
-  // 1. 에디터의 전반적인 상태를 관리하는 훅
   const {
     objects,
     selectedObjectId,
+    hoveredObjectId,
     placementInfo,
-    interactionMode,
     isRoomSelectionModalOpen,
     currentRoomDimensions,
     isCustomModalOpen,
     myFurniture,
-    gizmoMode,
+    isDragging,
     selectedObject,
-    setInteractionMode,
-    setGizmoMode,
     setSelectedObjectId,
+    setHoveredObjectId,
     setPlacementInfo,
+    onDragStart,
+    onDragEnd,
     handleSelectRoom,
     openCustomModal,
     closeCustomModal,
@@ -42,7 +41,6 @@ export default function EditorPage() {
     handleSaveLayout,
   } = useEditorState();
 
-  // 2. 평면도 저장 핸들러 (지휘자 역할)
   const handleSaveAsPNG = () => {
     const imgData = captureApiRef.current.getTopDownCapture();
     if (imgData) {
@@ -59,7 +57,6 @@ export default function EditorPage() {
 
   return (
     <div className="flex flex-col h-screen bg-background-dark text-white">
-      {/* 모달 컴포넌트 */}
       {isRoomSelectionModalOpen && !currentRoomDimensions && (
         <RoomSelectionModal onSelectRoom={handleSelectRoom} />
       )}
@@ -69,18 +66,12 @@ export default function EditorPage() {
         onAdd={addCustomFurniture}
       />
 
-      {/* 상단 툴바 */}
       <EditorToolbar
         onSave={handleSaveLayout}
         onSaveAsPNG={handleSaveAsPNG}
         onSaveAsPDF={handleSaveAsPDF}
-        interactionMode={interactionMode}
-        setInteractionMode={setInteractionMode}
-        gizmoMode={gizmoMode}
-        setGizmoMode={setGizmoMode}
       />
 
-      {/* 메인 콘텐츠 영역 */}
       <div className="flex flex-1 overflow-hidden">
         <ObjectLibrary
           myFurniture={myFurniture}
@@ -88,17 +79,20 @@ export default function EditorPage() {
           onOpenCustomModal={openCustomModal}
         />
         <ThreeDCanvas
-          captureApiRef={captureApiRef} // [수정]
+          captureApiRef={captureApiRef}
           roomDimensions={currentRoomDimensions}
           objects={objects}
           selectedObjectId={selectedObjectId}
+          hoveredObjectId={hoveredObjectId}
+          isDragging={isDragging}
           onSelectObject={setSelectedObjectId}
+          setHoveredObjectId={setHoveredObjectId}
           onObjectUpdate={updateObjectProperties}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
           placementInfo={placementInfo}
           onPlaceObject={placeObject}
           onCancelPlacement={() => setPlacementInfo(null)}
-          interactionMode={interactionMode}
-          gizmoMode={gizmoMode}
         />
         <PropertiesPanel
           selectedObject={selectedObject}
