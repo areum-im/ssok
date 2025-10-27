@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import { Space_Grotesk, Cinzel_Decorative } from "next/font/google";
 import "./globals.css";
 import RootLayoutComponent from "@/components/RootLayout";
@@ -10,6 +11,11 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   weight: ["400", "500", "700"],
 });
+
+// const inter = Inter({
+//   subsets: ["latin"],
+//   variable: "--font-inter",
+// });  
 
 const cinzel = Cinzel_Decorative({
   variable: "--font-cinzel-decorative",
