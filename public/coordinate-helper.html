@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>평면도 좌표 추출 도우미</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        h1, h2 {
+            color: #333;
+        }
+        #controls, #output {
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #fff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            width: 80%;
+            max-width: 800px;
+        }
+        #image-container {
+            margin-top: 20px;
+            border: 2px dashed #ccc;
+            position: relative; /* 점을 올바르게 표시하기 위해 필요 */
+            cursor: crosshair;
+            max-width: 800px;
+            overflow: auto; /* 이미지가 클 경우 스크롤 */
+        }
+        #floor-plan {
+            display: block;
+            max-width: 100%;
+        }
+        .dot {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background-color: red;
+            border-radius: 50%;
+            transform: translate(-50%, -50%); /* 중앙 정렬 */
+            pointer-events: none; /* 점이 클릭을 방해하지 않도록 */
+        }
+        #coordinates-list {
+            list-style-type: none;
+            padding: 0;
+            white-space: pre-wrap; /* 줄바꿈을 위해 */
+            word-break: break-all;
+        }
+        #coordinates-list li {
+            margin-bottom: 5px;
+            font-family: monospace;
+        }
+        button {
+            padding: 8px 15px;
+            border: none;
+            background-color: #007bff;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>평면도 좌표 추출 도우미</h1>
+
+    <div id="controls">
+        <h2>1. 평면도 이미지 선택</h2>
+        <input type="file" id="image-loader" accept="image/*">
+    </div>
+
+    <div id="output">
+        <h2>2. 좌표 확인 및 복사</h2>
+        <p>이미지를 클릭하여 좌표를 기록하세요. Three.js 좌표계에 맞게 Y가 Z로 변환되고, 중앙점(0,0) 기준으로 자동 변환됩니다.</p>
+        <p><strong>현재 마우스 위치 (X, Z):</strong> <span id="current-coords">N/A</span></p>
+        <ul id="coordinates-list"></ul>
+        <button id="copy-btn">JSON 배열 복사</button>
+        <button id="reset-btn">초기화</button>
+    </div>
+
+    <div id="image-container">
+        <img id="floor-plan" src="" alt="평면도를 여기에 올려주세요.">
+    </div>
+
+    <script>
+        const imageLoader = document.getElementById('image-loader');
+        const floorPlan = document.getElementById('floor-plan');
+        const imageContainer = document.getElementById('image-container');
+        const coordinatesList = document.getElementById('coordinates-list');
+        const currentCoordsSpan = document.getElementById('current-coords');
+        const copyBtn = document.getElementById('copy-btn');
+        const resetBtn = document.getElementById('reset-btn');
+
+        let points = [];
+        let imageWidth = 0;
+        let imageHeight = 0;
+
+        imageLoader.addEventListener('change', (e) => {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                floorPlan.src = event.target.result;
+                floorPlan.onload = () => {
+                    imageWidth = floorPlan.width;
+                    imageHeight = floorPlan.height;
+                    reset();
+                }
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        });
+
+        imageContainer.addEventListener('mousemove', (e) => {
+            if (!floorPlan.src) return;
+            const rect = floorPlan.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Three.js 좌표계로 변환
+            const threeX = (x - imageWidth / 2) / 100; // 100px = 1m 로 가정
+            const threeZ = (y - imageHeight / 2) / 100;
+
+            currentCoordsSpan.textContent = `${threeX.toFixed(2)}, ${threeZ.toFixed(2)}`;
+        });
+
+        imageContainer.addEventListener('click', (e) => {
+            if (!floorPlan.src) return;
+            const rect = floorPlan.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            // Three.js 좌표계로 변환
+            const threeX = parseFloat((x - imageWidth / 2) / 100);
+            const threeZ = parseFloat((y - imageHeight / 2) / 100);
+
+            points.push([threeX, threeZ]);
+            renderPoints();
+            
+            // 점 표시
+            const dot = document.createElement('div');
+            dot.className = 'dot';
+            dot.style.left = `${x}px`;
+            dot.style.top = `${y}px`;
+            imageContainer.appendChild(dot);
+        });
+
+        function renderPoints() {
+            coordinatesList.innerHTML = '';
+            const li = document.createElement('li');
+            li.textContent = JSON.stringify(points, null, 2);
+            coordinatesList.appendChild(li);
+        }
+        
+        function reset() {
+            points = [];
+            coordinatesList.innerHTML = '';
+            // 모든 점 삭제
+            const dots = imageContainer.querySelectorAll('.dot');
+            dots.forEach(dot => dot.remove());
+        }
+
+        copyBtn.addEventListener('click', () => {
+            if (points.length === 0) {
+                alert('복사할 좌표가 없습니다.');
+                return;
+            }
+            const jsonString = JSON.stringify(points, null, 2);
+            navigator.clipboard.writeText(jsonString).then(() => {
+                alert('좌표 배열이 클립보드에 복사되었습니다!');
+            }, (err) => {
+                alert('복사에 실패했습니다.');
+                console.error('Could not copy text: ', err);
+            });
+        });
+
+        resetBtn.addEventListener('click', () => {
+            if (confirm('정말로 모든 좌표를 초기화하시겠습니까?')) {
+                reset();
+            }
+        });
+
+    </script>
+</body>
+</html>
