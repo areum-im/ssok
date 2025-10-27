@@ -29,13 +29,6 @@ public class Layout {
 
   private String description;
 
-  // 2D 평면도 캡처 이미지 URL
-  private String floorPlanImageURL;
-
-  // 3D 뷰 캡처 이미지의 URL
-  private String ThreeDViewImageUrl;
-
-
   @CreatedDate
   private LocalDateTime createdAt;
 
