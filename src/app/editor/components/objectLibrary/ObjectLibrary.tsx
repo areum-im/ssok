@@ -2,15 +2,22 @@
 "use client";
 
 import React from "react";
-import { CustomFurnitureData } from "../CustomFurnitureModal";
 
-
-// [추가] defaultScale 속성을 포함하도록 타입 정의 확장
+// [수정] 물리적 특성을 포함하도록 타입 정의 확장
 interface Furniture {
   id: string;
   name: string;
-  defaultScale?: number; // 현실 세계에서의 크기(미터 단위, 가장 긴 축 기준)
+  defaultScale?: number;
+  stackable?: boolean;
+  surface?: boolean;
+  nestable?: boolean;
+}
 
+interface CustomFurnitureData {
+  name: string;
+  width: number;
+  depth: number;
+  height: number;
 }
 
 interface ObjectLibraryProps {
@@ -18,18 +25,21 @@ interface ObjectLibraryProps {
   onAddItem: (item: {
     type: "default";
     modelId: string;
-    defaultScale: number; // [추가]
+    defaultScale: number;
+    stackable?: boolean;
+    surface?: boolean;
+    nestable?: boolean;
   }) => void;
   onOpenCustomModal: () => void;
 }
 
-// [백엔드 연동] TODO: 이 목록은 DB에서 불러와야 합니다.
-// [수정] defaultScale 속성 추가
+// [수정] 물리적 특성(stackable, surface, nestable) 추가
 const defaultFurniture: Furniture[] = [
-  { id: "bed", name: "침대", defaultScale: 2.5 },
-  { id: "chair", name: "의자", defaultScale: 1.0 },
-  { id: "table", name: "테이블", defaultScale: 2.0 },
-  { id: "laptop", name: "노트북", defaultScale: 1.0 },
+  { id: "bed", name: "침대", defaultScale: 2.2, surface: true },
+  { id: "chair", name: "의자", defaultScale: 1.2, nestable: true },
+  { id: "table", name: "테이블", defaultScale: 1.7, surface: true },
+  { id: "laptop", name: "노트북", defaultScale: 0.8, stackable: true },
+  { id: "refrigerator", name: "냉장고", defaultScale: 2.0, surface: true },
 ];
 
 export default function ObjectLibrary({
@@ -41,8 +51,10 @@ export default function ObjectLibrary({
     onAddItem({
       type: "default",
       modelId: item.id,
-      // defaultScale이 정의되지 않은 경우를 대비해 기본값 1.0을 사용
       defaultScale: item.defaultScale || 1.0,
+      stackable: item.stackable,
+      surface: item.surface,
+      nestable: item.nestable,
     });
   };
 
@@ -64,12 +76,10 @@ export default function ObjectLibrary({
       <hr className="my-4 border-gray-600" />
 
       <h2 className="text-lg font-bold mb-4">내 가구</h2>
-      {/* '내 가구' 기능은 다음 단계에서 구현 예정 */}
       <ul>
         {myFurniture.map((item, index) => (
           <li
             key={index}
-            // onClick={() => onAddItem({ type: 'custom', data: item })}
             className="cursor-pointer p-2 hover:bg-gray-700 rounded"
           >
             {item.name}
