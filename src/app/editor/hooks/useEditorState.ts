@@ -9,8 +9,16 @@ import { SceneObject } from "@/types";
 import { api } from "../../api/authConfig";
 import { NormalizedModel } from "./useModelLoader";
 
+// [수정] 물리적 특성 추가
 export type PlacementInfo =
-  | { type: "default"; modelId: string; defaultScale: number }
+  | {
+      type: "default";
+      modelId: string;
+      defaultScale: number;
+      stackable?: boolean;
+      surface?: boolean;
+      nestable?: boolean;
+    }
   | { type: "custom"; data: CustomFurnitureData }
   | null;
 
@@ -59,6 +67,10 @@ export const useEditorState = () => {
       position: { x: position.x, y: correctedY, z: position.z },
       rotation: { x: rotation.x, y: rotation.y, z: rotation.z },
       scale: { x: model.scene.scale.x, y: model.scene.scale.y, z: model.scene.scale.z },
+      // [수정] 물리적 특성 저장
+      stackable: placementInfo.stackable,
+      surface: placementInfo.surface,
+      nestable: placementInfo.nestable,
       dimensions: undefined,
     };
     setObjects((prevObjects) => [...prevObjects, newObject]);
@@ -68,7 +80,14 @@ export const useEditorState = () => {
 
   const enterPlacementMode = (
     item:
-      | { type: "default"; modelId: string; defaultScale: number }
+      | {
+          type: "default";
+          modelId: string;
+          defaultScale: number;
+          stackable?: boolean;
+          surface?: boolean;
+          nestable?: boolean;
+        }
       | { type: "custom"; data: CustomFurnitureData }
   ) => {
     setPlacementInfo(item);
@@ -79,6 +98,11 @@ export const useEditorState = () => {
     setObjects((currentObjects) =>
       currentObjects.filter((obj) => obj.id !== id)
     );
+    setSelectedObjectId(null);
+  }, []);
+
+  const clearAllObjects = useCallback(() => {
+    setObjects([]);
     setSelectedObjectId(null);
   }, []);
 
@@ -151,6 +175,7 @@ export const useEditorState = () => {
     enterPlacementMode,
     updateObjectProperties,
     deleteObject,
+    clearAllObjects, // [추가]
     handleSaveLayout,
   };
 };

@@ -67,8 +67,14 @@ export interface SceneObject {
   position: { x: number; y: number; z: number };
   rotation: { x: number; y: number; z: number };
   scale: { x: number; y: number; z: number };
-  // 💡 [추가] 사용자 정의 가구의 크기를 저장합니다.
-  dimensions?: { width: number; depth: number; height: number };
+  stackable?: boolean; // [추가]
+  surface?: boolean;   // [추가]
+  nestable?: boolean;  // [추가]
+  dimensions?: {
+    width: number;
+    depth: number;
+    height: number;
+  };
 }
 
 /** [요청] POST /api/v1/layouts - 레이아웃 저장 요청 */

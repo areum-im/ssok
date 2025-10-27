@@ -6,14 +6,14 @@ import jsPDF from 'jspdf';
  * Base64 이미지 데이터를 받아 PNG 파일로 다운로드하는 함수
  * @param imageData 캡처된 이미지의 Data URL
  */
-export const saveAsPNG = (imageData: string) => {
+export const saveAsPNG = (imageData: string, filename = 'ssok-floor-plan.png') => {
   const link = document.createElement('a');
   link.href = imageData;
-  link.download = 'ssok-floor-plan.png';
+  link.download = filename; // [수정]
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  alert('평면도가 PNG 파일로 저장되었습니다.');
+  alert(`평면도가 ${filename} 파일로 저장되었습니다.`);
 };
 
 /**
@@ -24,6 +24,7 @@ export const saveAsPDF = (imageData: string) => {
   try {
     const img = new Image();
     img.onload = () => {
+      // [수정] 이미지 크기에 맞는 커스텀 용지 사용
       const pdf = new jsPDF({
         orientation: img.width > img.height ? 'landscape' : 'portrait',
         unit: 'px',
