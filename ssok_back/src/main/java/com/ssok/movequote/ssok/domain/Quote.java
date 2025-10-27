@@ -3,6 +3,7 @@
 package com.ssok.movequote.ssok.domain;
 
 import lombok.*;
+import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -26,6 +27,7 @@ public class Quote {
   private Long quotePrice; // 제시 금액
   private String vendorMessage; // 파트너가 고객에게 전달하는 메시지
 
+  @CreatedDate
   private LocalDateTime quotedAt; // 견적 제출 시간
 
 }

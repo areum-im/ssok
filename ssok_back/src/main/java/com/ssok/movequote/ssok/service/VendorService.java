@@ -60,11 +60,12 @@ public class VendorService {
         .vendorId(vendorId)
         .quotePrice(request.getQuotePrice())
         .vendorMessage(request.getVendorMessage())
-        .quotedAt(LocalDateTime.now())
         .build();
 
     quoteRepository.save(quote);
 
+    estimateRequest.setStatus(EstimateRequest.Status.IN_PROGRESS); // IN_PROGRESS로 상태 변경
+    estimateRequestRepository.save(estimateRequest); // DB에 상태 변경 내용 반영
     // 4. (추가 로직) 견적이 제출되면, 해당 파트너에게 이메일/알림을 보내거나 견적 요청 상태를 업데이트하는 로직이 추가될 수 있습니다.
   }
 }

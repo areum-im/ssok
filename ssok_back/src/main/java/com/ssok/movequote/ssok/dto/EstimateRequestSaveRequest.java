@@ -1,5 +1,6 @@
 package com.ssok.movequote.ssok.dto;
 
+import com.ssok.movequote.ssok.domain.embeddable.BuildingInfo;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -32,4 +33,12 @@ public class EstimateRequestSaveRequest {
 
   // 선택: 짐량 정보 (추후 상세화 예정 - MVP에서는 단순 텍스트로 시작)
   private String volumeInfo;
+
+  // 필수:출발지 건물 정보
+  @NotNull(message = "출발지 건물 정보는 필수입니다.")
+  private BuildingInfo fromBuildingInfo;
+
+  // 필수: 도착지 건물 정보
+  @NotNull(message = "도착지 건물 정보는 필수입니다.")
+  private BuildingInfo toBuildingInfo;
 }

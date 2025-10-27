@@ -2,6 +2,8 @@
 package com.ssok.movequote.ssok.dto;
 
 import com.ssok.movequote.ssok.domain.EstimateRequest;
+// 💡 추가: BuildingInfo 임포트
+import com.ssok.movequote.ssok.domain.embeddable.BuildingInfo;
 import lombok.Builder;
 import lombok.Data;
 
@@ -20,6 +22,10 @@ public class VendorEstimateListResponse {
   private String fromAddress;
   private String toAddress;
 
+  // 💡 추가: 출발지/도착지 건물 정보
+  private BuildingInfo fromBuildingInfo;
+  private BuildingInfo toBuildingInfo;
+
   // 상태 및 시간
   private EstimateRequest.Status status;
   private LocalDateTime requestedAt;
@@ -35,6 +41,9 @@ public class VendorEstimateListResponse {
         .moveDate(request.getMoveDate())
         .fromAddress(request.getFromAddress())
         .toAddress(request.getToAddress())
+        // 💡 추가: 빌더에 건물 정보 추가
+        .fromBuildingInfo(request.getFromBuildingInfo())
+        .toBuildingInfo(request.getToBuildingInfo())
         .status(request.getStatus())
         .requestedAt(request.getRequestedAt())
         .volumeInfo(request.getVolumeInfo())

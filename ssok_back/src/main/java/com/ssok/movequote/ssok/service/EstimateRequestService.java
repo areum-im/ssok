@@ -43,6 +43,8 @@ public class EstimateRequestService {
         .toAddress(request.getToAddress())
         .additionalRequests(request.getAdditionalRequests())
         .volumeInfo(request.getVolumeInfo())
+        .fromBuildingInfo(request.getFromBuildingInfo())
+        .toBuildingInfo(request.getToBuildingInfo())
         .status(EstimateRequest.Status.REQUESTED)
 //        .requestedAt(LocalDateTime.now()) 수동 설정 제거
         .build();
