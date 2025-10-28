@@ -215,7 +215,7 @@ const PartnerSection = () => {
             {/* [ 🛠️ 수정 ] 기존 1단 레이아웃에 새 콘텐츠를 적용 */}
             <div>
               {/* 1. 카테고리 (이전과 동일) */}
-              <span className="text-sm font-medium text-primary">
+              <span className="text-sm font-medium text-amber-600">
                 {selectedPartner.category}
               </span>
 
@@ -223,7 +223,7 @@ const PartnerSection = () => {
               <div className="flex items-center gap-3 mt-2">
                 <h2 className="text-4xl font-bold">{selectedPartner.name}</h2>
                 {selectedPartner.isVerified && (
-                  <span className="flex items-center gap-1 bg-blue-500/20 text-blue-300 text-xs font-bold px-3 py-1 rounded-full">
+                  <span className="flex items-center gap-1 bg-amber-700 text-white text-xs font-bold px-3 py-1 rounded-full">
                     <span className="material-symbols-outlined text-sm">
                       verified
                     </span>
@@ -266,17 +266,27 @@ const PartnerSection = () => {
               {/* 6. 더 알아보기 (이전과 동일) */}
               <Link
                 href={`/partners/${selectedPartner.id}`}
-                className="inline-flex items-center text-primary text-lg mt-8 hover:underline"
+                // [ 🛠️ 수정 1 ]
+                // 'group' 클래스를 부모인 <Link> 태그에 추가합니다.
+                //
+                className="inline-flex items-center text-primary text-lg mt-8 hover:underline group"
               >
                 더 알아보기
                 <Image
                   src="/next.svg"
-                  alt=""
-                  width={24}
-                  height={24}
-                  className={`transition-transform duration-300 ${
-                    isActive ? "rotate-45" : "rotate-0"
-                  }`}
+                  alt="" // 링크 텍스트가 이미 있으므로 alt는 비워둡니다.
+                  width={20}
+                  height={20}
+                  className={`
+                    ml-1 transition-transform duration-300
+                    ${
+                      /* 
+                         isActive 변수 대신, 'group'에 'hover'하면
+                         x축으로 1단위(0.25rem) 이동하도록 변경합니다.
+                    */ ""
+                    }
+                    group-hover:translate-x-1
+                  `}
                 />
               </Link>
             </div>
