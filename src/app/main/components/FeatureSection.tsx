@@ -2,12 +2,14 @@
 // 섹션 2
 "use client";
 
+// [추가] Framer Motion에서 필요한 컴포넌트들을 가져옵니다.
+import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
-// [데이터] SSoK 3D 에디터의 6가지 핵심 기능을 정의합니다.
-// (지난번에 제안해 드린 아이디어를 기반으로 구성)
+// [데이터] SSoK 3D 에디터의 6가지 핵심 기능을 정의합니다. (데이터는 동일)
 const FEATURES = [
+  // ... (데이터 생략) ...
   {
     id: "easy_drag_drop",
     name: "간편한 드래그 앤 드롭",
@@ -56,33 +58,48 @@ const FEATURES = [
 ];
 
 /**
+ * [수정] 설명 영역의 애니메이션 상태를 미리 정의합니다. (Variants)
+ * Framer Motion에서 자주 사용하는 패턴입니다.
+ */
+const descriptionVariants = {
+  // 'open' (열릴 때) 상태: 불투명도 1, 높이 자동
+  open: {
+    opacity: 1,
+    transition: {
+      duration: 0.3, // 0.3초 동안,
+      delay: 0.4, // 0.4초 뒤에 나타나기 (카드가 먼저 넓어질 시간)
+    },
+  },
+  // 'collapsed'일 땐 opacity만 제어
+  collapsed: {
+    opacity: 0,
+    transition: {
+      duration: 0.1, // 0.4초만에 사라지기
+    },
+  },
+};
+
+/**
  * 메인 페이지 두 번째 섹션 (제품/서비스 상세 기능 소개)
- * [수정됨] 클릭 시 버튼 자체가 '설명 박스'로 확장되는 UI로 변경
+ * [수정됨] Framer Motion을 사용하여 레이아웃 애니메이션 구현
  */
 const FeatureSection = () => {
+  // [동일] 상태 로직은 기존과 같습니다.
   const [activeFeatureId, setActiveFeatureId] = useState<string | null>(
     FEATURES[0].id
   );
 
-  // [추가] 각 기능 항목의 DOM요소를 저장하기 위한 변수
-  const featureRefs = useRef<(HTMLDivElement | null)[]>([]);
+  // [제거] ref와 useEffect 스크롤 로직은 Framer Motion의 layout 애니메이션과
+  // 충돌할 수 있으므로 일단 제거하여 애니메이션에 집중합니다.
+  // const featureRefs = useRef...
+  // useEffect(...
 
-  useEffect(() => {
-    const activeIndex = FEATURES.findIndex((f) => f.id === activeFeatureId);
-    if (activeIndex !== -1 && featureRefs.current[activeIndex]) {
-      featureRefs.current[activeIndex]?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      });
-    }
-  }, [activeFeatureId]);
-
-  // [수정] 토글(toggle) 대신 '선택(select)' 함수
+  // [동일] 핸들러 함수
   const handleSelectFeature = (featureId: string) => {
-    setActiveFeatureId((prevId) => (prevId === featureId ? null : featureId)); // 클릭된 ID로 활성 상태를 변경
+    setActiveFeatureId((prevId) => (prevId === featureId ? null : featureId));
   };
 
-  // [수정] 이제 activeFeatureId는 'null'이 될 수 없으므로 '!'를 제거합니다.
+  // [동일] 활성 데이터 찾기
   const activeFeatureData = FEATURES.find((f) => f.id === activeFeatureId);
 
   return (
@@ -92,8 +109,8 @@ const FeatureSection = () => {
         보다 자세히 들여다보기
       </h2>
 
-      {/* 콘텐츠 영역 (그리드 레이아웃) (동일) */}
-      <div className="container mx-auto mt-16 grid grid-cols-1 md:grid-cols-3 gap-12 items-center px-6">
+      {/* 콘텐츠 영역 (동일) */}
+      <div className="container mx-auto mt-16 grid grid-cols-1 md:grid-cols-3 gap-12 items-start px-6">
         {/* =======================================================
            [수정됨] 왼쪽: 기능 목록
            =======================================================
@@ -101,68 +118,107 @@ const FeatureSection = () => {
         <nav className="flex flex-col items-center md:items-start gap-3 w-full">
           {FEATURES.map((feature, index) => {
             const isActive = activeFeatureId === feature.id;
+
             return (
-              // [구조 변경] 항상 하나의 div로 감싸서 레이아웃 안정성 확보
-              <div
+              // [수정] 1. <div>를 <motion.div>로 변경합니다.
+              // [수정] 2. 'layout' prop을 추가합니다.
+              // ★★★ 이게 마법입니다 ★★★
+              // 이 prop 하나로 Framer Motion이 '너비'와 '높이' 변경을
+              // 자동으로 감지하고 부드럽게 애니메이션 처리합니다.
+              <motion.div
                 key={feature.id}
-                ref={(el) => (featureRefs.current[index] = el)} 
-                className="w-full max-w-xs md:max-w-none bg-surface-dark/80 rounded-2xl 
-      transition-all duration-300"
+                layout // <-- 핵심 기능!
+                transition={{ type: "tween", duration: 0.4, ease: "easeInOut" }} // 애니메이션 속도/느낌 조절
+                // [수정] Tailwind 클래스로 너비를 직접 제어합니다.
+                // layout prop이 이 클래스 변경을 감지하고 애니메이션을 실행합니다.
+                className={`bg-surface-dark/80 rounded-2xl overflow-hidden
+                           ${
+                             isActive
+                               ? "w-full max-w-xs md:max-w-none" // [활성] 넓은 카드
+                               : "w-72" // [비활성] '작은 알약' (288px)
+                           }`}
               >
-                {/* 항상 보이는 버튼 영역 */}
+                {/* 버튼 영역 (동일) */}
                 <button
                   onClick={() => handleSelectFeature(feature.id)}
-                  className="group flex items-center gap-4 text-lg font-medium w-full 
-      justify-start px-5 py-4"
+                  className="group flex items-center gap-4 text-lg font-medium 
+                             w-full justify-start px-5 py-4"
                 >
                   <Image
-                    src="/add.svg"
+                    src="/circle.svg"
                     alt=""
                     width={24}
                     height={24}
-                    // [추가] 활성화 시 + 아이콘이 45도 회전하는 애니메이션
                     className={`transition-transform duration-300 ${
                       isActive ? "rotate-45" : "rotate-0"
                     }`}
                   />
-                  <span className={isActive ? "text-white" : "text-gray-300"}>
+                  {/* [수정] 비활성일 때 텍스트를 ... 처리 (truncate) */}
+                  <span
+                    className={`${
+                      isActive ? "text-white" : "text-gray-300"
+                    } whitespace-nowrap  
+                    `}
+                  >
                     {feature.name}
                   </span>
                 </button>
 
-                {/* [구조 변경] 설명 영역을 항상 DOM에 유지하되, CSS로 숨기거나 보여줌 */}
-                <div
-                  // [추가] max-height를 이용한 부드러운 펼치기/접기 애니메이션
-                  className={`transition-all duration-500 ease-in-out overflow-hidden ${
-                    isActive ? "max-h-96" : "max-h-0"
-                  }`}
-                >
-                  <div className="px-5 pb-5">
-                    <p className="text-muted-dark text-sm">
-                      {feature.modal.description}
-                    </p>
-                  </div>
-                </div>
-              </div>
+                {/* [수정] 3. 설명 영역을 <AnimatePresence>로 감쌉니다. */}
+                {/* 'AnimatePresence'는 자식 컴포넌트가 DOM에서
+                    사라질 때(unmount) 애니메이션을 실행할 수 있게 해줍니다. */}
+                <AnimatePresence>
+                  {isActive && (
+                    // [수정] 4. 설명 영역 래퍼를 <motion.div>로 만듭니다.
+                    // 'AnimatePresence'의 자식은 'key'가 필수입니다.
+                    <motion.div
+                      key="description" // 자식 컴포넌트의 key
+                      variants={descriptionVariants} // 위에서 정의한 variants
+                      initial="collapsed" // 초기 상태
+                      animate="open" // 활성 상태
+                      exit="collapsed" // 사라질 때 상태
+                    >
+                      <div className="px-5 pb-5">
+                        <p className="text-muted-dark text-sm">
+                          {feature.modal.description}
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
             );
           })}
         </nav>
 
         {/* =======================================================
-           [수정됨] 오른쪽: 메인 이미지 영역 - activeFeatureData가 있을 때만 렌더링
+           오른쪽: 메인 이미지 영역 (Framer Motion으로 교체)
            =======================================================
         */}
         <div className="relative w-full md:col-span-2 mt-8 md:mt-0 min-h-[400px]">
-          {activeFeatureData && (
-            <Image
-              key={activeFeatureData.id}
-              src={activeFeatureData.modal.image}
-              alt={activeFeatureData.name}
-              width={1200}
-              height={800}
-              className="w-full h-auto rounded-lg animate-fade-in-up" // (code.html) 애니메이션 적용
-            />
-          )}
+          {/* [수정] 이미지 전환도 AnimatePresence로 부드럽게 만듭니다. */}
+          <AnimatePresence mode="wait">
+            {/* activeFeatureData가 바뀔 때마다 'key'가 바뀌면서
+                이전 이미지는 'exit' 애니메이션, 새 이미지는 'initial/animate' 실행 */}
+            {activeFeatureData && (
+              <motion.div
+                key={activeFeatureData.id} // <-- key가 바뀌는 것이 중요!
+                initial={{ opacity: 0, y: 20 }} // 처음엔 투명하고 살짝 아래에
+                animate={{ opacity: 1, y: 0 }} // 불투명해지며 제자리로
+                exit={{ opacity: 0, y: -20 }} // 사라질 땐 투명해지며 위로
+                transition={{ duration: 0.3 }}
+                className="absolute w-full" // 이미지가 겹치지 않도록 absolute
+              >
+                <Image
+                  src={activeFeatureData.modal.image}
+                  alt={activeFeatureData.name}
+                  width={1200}
+                  height={800}
+                  className="w-full h-auto rounded-lg"
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
     </section>

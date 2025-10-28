@@ -72,8 +72,8 @@ const Header = memo(function Header() {
             // 💡 [수정 1] 로그인 했을 때 UI (마이페이지 아이콘 + 로그아웃 텍스트)
             // ----------------------------------------------------
             <>
-              {/* "마이페이지(아이콘)" 요청을 기존 프로필 이미지로 대체하고 /mypage로 링크합니다. */}
-              <Link href="/mypage" passHref>
+              {/* "마이페이지(아이콘)" 요청을 기존 프로필 이미지로 대체하고 /userMyPage로 링크합니다. */}
+              <Link href="/userMyPage" passHref>
                 <div
                   className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-amber-600 hover:opacity-80 transition-opacity cursor-pointer"
                   style={{ backgroundImage: `url(${profileImage})` }}
