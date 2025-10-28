@@ -14,7 +14,7 @@ public class LayoutResponse {
   private String userId;
   private String name;
   private String description;
-  private String layoutData; // 3D JSON 데이터
+//  private String layoutData; // 3D JSON 데이터
   private LocalDateTime createdAt;
   private LocalDateTime updatedAt;
 
@@ -25,7 +25,7 @@ public class LayoutResponse {
         .userId(layout.getUserId())
         .name(layout.getName())
         .description(layout.getDescription())
-        .layoutData(layout.getLayoutData())
+//        .layoutData(layout.getLayoutData())
         .createdAt(layout.getCreatedAt())
         .updatedAt(layout.getUpdatedAt())
         .build();
