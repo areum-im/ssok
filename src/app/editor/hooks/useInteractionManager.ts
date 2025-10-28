@@ -3,46 +3,42 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { ObjectMeshes, SceneObject } from "@/types"; // SceneObject 추가
+import { ObjectMeshes, SceneObject } from "@/types";
 import { PlacementInfo } from "./useEditorState";
 
-// props에 objects 추가
+// ... (interface UseInteractionManagerProps remains the same)
 interface UseInteractionManagerProps {
-  scene: THREE.Scene | null;
-  camera: THREE.PerspectiveCamera | null;
-  renderer: THREE.WebGLRenderer | null;
-  orbitControls: OrbitControls | null;
-  placementPlane: THREE.Plane | null;
-  floorY: React.RefObject<number>;
-  isSceneReady: boolean;
-  objects: SceneObject[]; // [추가]
-  meshesRef: React.RefObject<ObjectMeshes>;
-  placementInfo: PlacementInfo;
-  selectedObjectId: number | null;
-  selectedMesh: THREE.Object3D | null;
-  hoveredObjectId: number | null;
-  onSelectObject: (id: number | null) => void;
-  setHoveredObjectId: (id: number | null) => void;
-  onObjectUpdate: (
-    id: number,
-    newProps: Partial<{
-      position: THREE.Vector3;
-      rotation: THREE.Euler;
-      scale: THREE.Vector3;
-    }>
-  ) => void;
-  onDragStart: () => void;
-  onDragEnd: () => void;
-  mountRef: React.RefObject<HTMLDivElement | null>;
-  canvasRef: React.RefObject<HTMLCanvasElement | null>;
-  roomBoundaries: {
-    minX: number;
-    maxX: number;
-    minZ: number;
-    maxZ: number;
-  } | null;
-  ceilingHeight: number;
-}
+    scene: THREE.Scene | null;
+    camera: THREE.PerspectiveCamera | null;
+    renderer: THREE.WebGLRenderer | null;
+    orbitControls: OrbitControls | null;
+    placementPlane: THREE.Plane | null;
+    floorY: React.RefObject<number>;
+    floorMesh: React.RefObject<THREE.Mesh | null>;
+    isSceneReady: boolean;
+    objects: SceneObject[];
+    meshesRef: React.RefObject<ObjectMeshes>;
+    wallMeshes: THREE.Mesh[];
+    placementInfo: PlacementInfo;
+    selectedObjectId: number | null;
+    selectedMesh: THREE.Object3D | null;
+    hoveredObjectId: number | null;
+    onSelectObject: (id: number | null) => void;
+    setHoveredObjectId: (id: number | null) => void;
+    onObjectUpdate: (
+      id: number,
+      newProps: Partial<{
+        position: THREE.Vector3;
+        rotation: THREE.Euler;
+        scale: THREE.Vector3;
+      }>
+    ) => void;
+    onDragStart: () => void;
+    onDragEnd: () => void;
+    mountRef: React.RefObject<HTMLDivElement | null>;
+    canvasRef: React.RefObject<HTMLCanvasElement | null>;
+    ceilingHeight: number;
+  }
 
 export const useInteractionManager = ({
   scene,
@@ -51,9 +47,11 @@ export const useInteractionManager = ({
   orbitControls,
   placementPlane,
   floorY,
+  floorMesh,
   isSceneReady,
-  objects, // [추가]
+  objects,
   meshesRef,
+  wallMeshes,
   placementInfo,
   selectedObjectId,
   selectedMesh,
@@ -65,12 +63,26 @@ export const useInteractionManager = ({
   onDragEnd,
   mountRef,
   canvasRef,
-  roomBoundaries,
   ceilingHeight,
 }: UseInteractionManagerProps) => {
-  const dragState = useRef({ isDragging: false, objectId: null as number | null });
+  const dragState = useRef({ 
+    isDragging: false, 
+    objectId: null as number | null,
+  });
   const rotationGuideRef = useRef<THREE.Mesh | null>(null);
   const rotationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const checkCollision = (targetMesh: THREE.Object3D): THREE.Box3 | null => {
+    if (!targetMesh || wallMeshes.length === 0) return null;
+    const targetBox = new THREE.Box3().setFromObject(targetMesh);
+    for (const wallMesh of wallMeshes) {
+      const wallBox = new THREE.Box3().setFromObject(wallMesh);
+      if (targetBox.intersectsBox(wallBox)) {
+        return wallBox;
+      }
+    }
+    return null;
+  };
 
   useEffect(() => {
     if (!isSceneReady || !camera || !renderer || !scene || !canvasRef.current || !orbitControls) return;
@@ -132,10 +144,11 @@ export const useInteractionManager = ({
         const draggedMesh = meshesRef.current.get(dragState.current.objectId!);
         const draggedObjectData = objects.find(obj => obj.id === dragState.current.objectId);
         if (draggedMesh && draggedObjectData) {
+          
+          const previousPosition = draggedMesh.position.clone();
           draggedMesh.position.x = intersectPoint.x;
           draggedMesh.position.z = intersectPoint.z;
 
-          // --- 최종 상호작용 로직 ---
           let highestY = floorY.current;
           const draggedBox = new THREE.Box3().setFromObject(draggedMesh);
           let shouldStack = true;
@@ -144,34 +157,50 @@ export const useInteractionManager = ({
             if (otherMesh.userData.id === draggedMesh.userData.id) return;
             const otherObjectData = objects.find(obj => obj.id === otherMesh.userData.id);
             if (!otherObjectData) return;
-
             const otherBox = new THREE.Box3().setFromObject(otherMesh);
-            
-            if (draggedBox.min.x < otherBox.max.x && draggedBox.max.x > otherBox.min.x &&
-                draggedBox.min.z < otherBox.max.z && draggedBox.max.z > otherBox.min.z) {
-              
-              // 규칙 확인: nestable 객체가 surface를 만나면 쌓기 로직 무시
+            if (draggedBox.intersectsBox(otherBox)) {
               if (draggedObjectData.nestable && otherObjectData.surface) {
                 shouldStack = false;
               }
-              
               if (shouldStack) {
                 highestY = Math.max(highestY, otherBox.max.y);
               }
             }
           });
 
-          // 정밀 높이 보정
-          const offset = highestY - draggedBox.min.y;
+          const Z_FIGHTING_OFFSET = 0.0001;
+          const offset = highestY - new THREE.Box3().setFromObject(draggedMesh).min.y + Z_FIGHTING_OFFSET;
           draggedMesh.position.y += offset;
-          // --- 최종 상호작용 로직 끝 ---
 
-          if (roomBoundaries) {
-            const correctedAabb = new THREE.Box3().setFromObject(draggedMesh);
-            if (correctedAabb.min.x < roomBoundaries.minX) draggedMesh.position.x += roomBoundaries.minX - correctedAabb.min.x;
-            if (correctedAabb.max.x > roomBoundaries.maxX) draggedMesh.position.x -= correctedAabb.max.x - roomBoundaries.maxX;
-            if (correctedAabb.min.z < roomBoundaries.minZ) draggedMesh.position.z += roomBoundaries.minZ - correctedAabb.min.z;
-            if (correctedAabb.max.z > roomBoundaries.maxZ) draggedMesh.position.z -= correctedAabb.max.z - roomBoundaries.maxZ;
+          // [수정] 충돌 반응(슬라이딩) 로직
+          const wallBox = checkCollision(draggedMesh);
+          if (wallBox) {
+            const draggedBox = new THREE.Box3().setFromObject(draggedMesh);
+            const penetration = new THREE.Vector3();
+            penetration.x = Math.min(draggedBox.max.x, wallBox.max.x) - Math.max(draggedBox.min.x, wallBox.min.x);
+            penetration.z = Math.min(draggedBox.max.z, wallBox.max.z) - Math.max(draggedBox.min.z, wallBox.min.z);
+
+            const moveDirection = new THREE.Vector3().subVectors(draggedMesh.position, previousPosition);
+
+            if (penetration.x < penetration.z) {
+              draggedMesh.position.x = previousPosition.x;
+              if (moveDirection.x > 0) {
+                 draggedMesh.position.x = wallBox.min.x - (draggedBox.max.x - draggedBox.min.x) / 2;
+              } else {
+                 draggedMesh.position.x = wallBox.max.x + (draggedBox.max.x - draggedBox.min.x) / 2;
+              }
+            } else {
+              draggedMesh.position.z = previousPosition.z;
+               if (moveDirection.z > 0) {
+                 draggedMesh.position.z = wallBox.min.z - (draggedBox.max.z - draggedBox.min.z) / 2;
+              } else {
+                 draggedMesh.position.z = wallBox.max.z + (draggedBox.max.z - draggedBox.min.z) / 2;
+              }
+            }
+          }
+          
+          if (draggedMesh.userData.helper) {
+            draggedMesh.userData.helper.update();
           }
         }
       }
@@ -202,9 +231,22 @@ export const useInteractionManager = ({
       mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(mouse, camera);
-      const intersects = raycaster.intersectObjects(Array.from(meshesRef.current.values()), true);
+      
+      const allClickable = [...Array.from(meshesRef.current.values())];
+      if (floorMesh.current) {
+        allClickable.push(floorMesh.current);
+      }
+      const intersects = raycaster.intersectObjects(allClickable, true);
+
       if (intersects.length > 0) {
-        const topLevelParent = findTopLevelParent(intersects[0].object);
+        const firstHit = intersects[0].object;
+        
+        if (floorMesh.current && (firstHit === floorMesh.current || floorMesh.current.children.includes(firstHit))) {
+          onSelectObject(null);
+          return;
+        }
+
+        const topLevelParent = findTopLevelParent(firstHit);
         if (topLevelParent?.userData.id) {
           onSelectObject(topLevelParent.userData.id);
           if (orbitControls) orbitControls.enabled = false;
@@ -222,40 +264,25 @@ export const useInteractionManager = ({
     const handleWheel = (event: WheelEvent) => {
       if (selectedObjectId !== null && selectedObjectId === hoveredObjectId) {
         const selectedMesh = meshesRef.current.get(selectedObjectId);
-        if (!selectedMesh || !roomBoundaries) return;
+        if (!selectedMesh) return;
 
         event.preventDefault();
 
+        const originalRotationY = selectedMesh.rotation.y;
         const rotationAmount = Math.PI / 4 * (event.deltaY > 0 ? -1 : 1);
-
-        const dummy = selectedMesh.clone();
-        dummy.rotation.y += rotationAmount;
-        dummy.updateMatrixWorld();
-
-        const rotatedBox = new THREE.Box3().setFromObject(dummy);
-
-        let dx = 0;
-        let dz = 0;
-
-        if (rotatedBox.min.x < roomBoundaries.minX) {
-          dx = roomBoundaries.minX - rotatedBox.min.x;
-        } else if (rotatedBox.max.x > roomBoundaries.maxX) {
-          dx = roomBoundaries.maxX - rotatedBox.max.x;
-        }
-
-        if (rotatedBox.min.z < roomBoundaries.minZ) {
-          dz = roomBoundaries.minZ - rotatedBox.min.z;
-        } else if (rotatedBox.max.z > roomBoundaries.maxZ) {
-          dz = roomBoundaries.maxZ - rotatedBox.max.z;
-        }
-
         selectedMesh.rotation.y += rotationAmount;
-        selectedMesh.position.x += dx;
-        selectedMesh.position.z += dz;
+
+        if (checkCollision(selectedMesh)) {
+          selectedMesh.rotation.y = originalRotationY;
+          return;
+        }
 
         if (rotationGuideRef.current) {
           rotationGuideRef.current.position.copy(selectedMesh.position);
           rotationGuideRef.current.rotation.y = selectedMesh.rotation.y;
+        }
+        if (selectedMesh.userData.helper) {
+          selectedMesh.userData.helper.update();
         }
 
         if (rotationTimeoutRef.current) {
@@ -264,7 +291,6 @@ export const useInteractionManager = ({
 
         rotationTimeoutRef.current = setTimeout(() => {
           onObjectUpdateRef.current(selectedMesh.userData.id, {
-            position: selectedMesh.position,
             rotation: selectedMesh.rotation,
           });
         }, 150);
@@ -297,6 +323,6 @@ export const useInteractionManager = ({
     isSceneReady, camera, renderer, scene, canvasRef, orbitControls,
     placementPlane, meshesRef, selectedMesh, hoveredObjectId,
     onObjectUpdate, onSelectObject, setHoveredObjectId, placementInfo, onDragStart, onDragEnd,
-    objects, // [추가]
+    objects, wallMeshes, floorMesh,
   ]);
 };

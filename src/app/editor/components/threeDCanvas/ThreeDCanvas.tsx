@@ -1,18 +1,19 @@
 // src/app/editor/components/threeDCanvas/ThreeDCanvas.tsx
 "use client";
 
-import React, { useRef, useEffect, forwardRef, useImperativeHandle } from "react";
+import React, { useRef, useEffect } from "react";
+import * as THREE from 'three'; // [추가]
 import { SceneObject } from "@/types";
-import { RoomData } from "../RoomSelectionModal";
 import { useThreeSetup } from "../../hooks/useThreeSetup";
 import { useObjectManager } from "../../hooks/useObjectManager";
 import { useInteractionManager } from "../../hooks/useInteractionManager";
 import { PlacementInfo } from "../../hooks/useEditorState";
-import { usePlacementManager } from "../../hooks/usePlacementManager"; // [추가]
-import { NormalizedModel } from "../../hooks/useModelLoader"; // [추가]
+import { usePlacementManager } from "../../hooks/usePlacementManager";
+import { NormalizedModel } from "../../hooks/useModelLoader";
 
 interface ThreeDCanvasProps {
-  roomDimensions: RoomData["dimensions"] | null;
+  layoutId: string | null;
+  layouts: any; // [추가]
   objects: SceneObject[];
   selectedObjectId: number | null;
   hoveredObjectId: number | null;
@@ -25,11 +26,12 @@ interface ThreeDCanvasProps {
   placementInfo: PlacementInfo;
   onPlaceObject: (position: THREE.Vector3, rotation: THREE.Euler, model: NormalizedModel) => void;
   onCancelPlacement: () => void;
-  captureApiRef: React.RefObject<{ getTopDownCapture: () => string | null; }>;
+  captureApiRef: React.RefObject<{ getTopDownCapture: () => string | null; getCurrentViewCapture: () => string | null; }>;
 }
 
 export default function ThreeDCanvas({
-  roomDimensions,
+  layoutId,
+  layouts, // [추가]
   objects,
   selectedObjectId,
   hoveredObjectId,
@@ -54,17 +56,18 @@ export default function ThreeDCanvas({
     orbitControls,
     placementPlane,
     floorY,
-    roomBoundaries,
+    floorMesh,
+    wallMeshes,
     isSceneReady,
     ceilingHeight,
     getTopDownCapture,
-    getCurrentViewCapture, // [추가]
-  } = useThreeSetup(mountRef, canvasRef, roomDimensions);
+    getCurrentViewCapture,
+  } = useThreeSetup(mountRef, canvasRef, layoutId, layouts); // [수정]
 
   useEffect(() => {
     if (captureApiRef.current) {
       captureApiRef.current.getTopDownCapture = getTopDownCapture;
-      captureApiRef.current.getCurrentViewCapture = getCurrentViewCapture; // [추가]
+      captureApiRef.current.getCurrentViewCapture = getCurrentViewCapture;
     }
   }, [getTopDownCapture, getCurrentViewCapture, captureApiRef]);
 
@@ -81,11 +84,11 @@ export default function ThreeDCanvas({
     scene,
     camera,
     placementPlane: placementPlane.current,
+    wallMeshes,
     placementInfo,
     onPlaceObject,
     onCancelPlacement,
     mountRef,
-    roomBoundaries,
   });
 
   useInteractionManager({
@@ -95,9 +98,11 @@ export default function ThreeDCanvas({
     orbitControls,
     placementPlane: placementPlane.current,
     floorY,
+    floorMesh,
     isSceneReady,
-    objects, // [추가]
+    objects,
     meshesRef,
+    wallMeshes,
     placementInfo,
     selectedObjectId,
     selectedMesh,
@@ -109,7 +114,6 @@ export default function ThreeDCanvas({
     onDragEnd,
     mountRef,
     canvasRef,
-    roomBoundaries,
     ceilingHeight,
   });
 

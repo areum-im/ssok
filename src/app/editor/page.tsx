@@ -9,7 +9,7 @@ import RoomSelectionModal from "./components/RoomSelectionModal";
 import CustomFurnitureModal from "./components/CustomFurnitureModal";
 import { useEditorState } from "./hooks/useEditorState";
 import { saveAsPNG } from "./utils/exportUtils";
-import { saveCaptures } from "../api/captureService"; // [수정]
+import { saveCaptures } from "../api/captureService";
 
 export default function EditorPage() {
   const captureApiRef = useRef<{ 
@@ -23,11 +23,12 @@ export default function EditorPage() {
     hoveredObjectId,
     placementInfo,
     isRoomSelectionModalOpen,
-    currentRoomDimensions,
+    currentLayoutId,
     isCustomModalOpen,
     myFurniture,
     isDragging,
     selectedObject,
+    layouts, // [추가]
     setSelectedObjectId,
     setHoveredObjectId,
     setPlacementInfo,
@@ -42,22 +43,19 @@ export default function EditorPage() {
     updateObjectProperties,
     deleteObject,
     clearAllObjects,
-    handleSaveLayout, // TODO: 이 함수와 layoutId 연동 필요
+    handleSaveLayout,
+    handleDxfLoad,
   } = useEditorState();
 
-  // [수정] 캡처 저장 핸들러 (이름 변경)
   const handleSaveCaptures = async () => {
     const imageData2d = captureApiRef.current.getTopDownCapture();
     const imageData3d = captureApiRef.current.getCurrentViewCapture();
 
     if (imageData2d && imageData3d) {
       try {
-        // TODO: 현재 layoutId가 없으므로 임시 ID를 사용합니다.
-        // '레이아웃 저장' 기능과 연동하여, 저장 후 반환받은 실제 layoutId를 사용해야 합니다.
         const layoutId = "temp-layout-id"; 
         await saveCaptures(layoutId, imageData2d, imageData3d);
         alert('평면도와 3D 뷰가 마이페이지에 성공적으로 저장되었습니다.');
-        // TODO: 저장 후 마이페이지로 이동하거나, UI에 저장 완료 피드백을 주는 로직 추가
       } catch (error) {
         alert('마이페이지 저장에 실패했습니다.');
       }
@@ -66,15 +64,13 @@ export default function EditorPage() {
     }
   };
 
-  // 로컬 PNG 다운로드 핸들러 (이름 변경)
   const handleDownloadTopDownView = () => {
     const imgData = captureApiRef.current.getTopDownCapture();
     if (imgData) {
-      saveAsPNG(imgData); // 기본 파일 이름 사용
+      saveAsPNG(imgData);
     }
   };
 
-  // [추가] 3D 뷰 로컬 다운로드 핸들러
   const handleDownload3DView = () => {
     const imgData = captureApiRef.current.getCurrentViewCapture();
     if (imgData) {
@@ -84,8 +80,8 @@ export default function EditorPage() {
 
   return (
     <div className="flex flex-col h-screen bg-background-dark text-white">
-      {isRoomSelectionModalOpen && !currentRoomDimensions && (
-        <RoomSelectionModal onSelectRoom={handleSelectRoom} />
+      {isRoomSelectionModalOpen && (
+        <RoomSelectionModal onSelectRoom={handleSelectRoom} layouts={layouts} />
       )}
       <CustomFurnitureModal
         isOpen={isCustomModalOpen}
@@ -96,9 +92,10 @@ export default function EditorPage() {
       <EditorToolbar
         onSaveLayout={handleSaveLayout}
         onSaveCaptures={handleSaveCaptures}
-        onDownloadTopDownView={handleDownloadTopDownView} // [수정]
-        onDownload3DView={handleDownload3DView}       // [추가]
+        onDownloadTopDownView={handleDownloadTopDownView}
+        onDownload3DView={handleDownload3DView}
         onClearAll={clearAllObjects}
+        onLoadDxf={handleDxfLoad}
       />
 
       <div className="flex flex-1 overflow-hidden">
@@ -109,7 +106,8 @@ export default function EditorPage() {
         />
         <ThreeDCanvas
           captureApiRef={captureApiRef}
-          roomDimensions={currentRoomDimensions}
+          layoutId={currentLayoutId}
+          layouts={layouts}
           objects={objects}
           selectedObjectId={selectedObjectId}
           hoveredObjectId={hoveredObjectId}
