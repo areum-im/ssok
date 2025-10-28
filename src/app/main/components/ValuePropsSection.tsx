@@ -13,28 +13,28 @@ const SOK_PROPS = [
     title: '설치 없는 간편한 3D 배치',
     description: '전문가가 아니어도 괜찮아요. 웹 브라우저에서 바로 가구를 드래그 앤 드롭하세요.',
     // (html 파일) Material Icons 폰트가 로드되어 있어야 보입니다.
-    icon: 'view_in_ar', // 3D/AR 관련 아이콘
+    icon: '', // 3D/AR 관련 아이콘
     color: 'text-primary', // (html 파일) SSoK 메인 오렌지색
   },
   {
     id: 'accurate_2d',
     title: '정확한 2D 도면 자동 생성',
     description: '완성된 3D 배치는 견적 요청에 최적화된 2D 도면(PDF)으로 즉시 변환됩니다.',
-    icon: 'picture_as_pdf', // PDF 아이콘
+    icon: '', // PDF 아이콘
     color: 'text-blue-400', // 시각적 구분을 위한 포인트 컬러
   },
   {
     id: 'compare_estimate',
     title: '실시간 견적 비교',
     description: '여러 업체에 전화할 필요 없이, 내 도면을 본 파트너들의 견적을 한눈에 비교하세요.',
-    icon: 'price_check', // 가격/견적 관련 아이콘
+    icon: '', // 가격/견적 관련 아이콘
     color: 'text-green-400', // 시각적 구분을 위한 포인트 컬러
   },
   {
     id: 'verified_partner',
     title: '검증된 파트너 리뷰',
     description: 'SSoK이 직접 검증한 파트너사의 실제 리뷰와 포트폴리오를 확인하고 선택하세요.',
-    icon: 'verified_user', // 방패/인증/신뢰 아이콘
+    icon: '', // 방패/인증/신뢰 아이콘
     color: 'text-yellow-400', // 시각적 구분을 위한 포인트 컬러
   },
 ];

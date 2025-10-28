@@ -16,7 +16,7 @@ const FEATURES = [
     modal: {
       description:
         "전문 3D 프로그램을 배울 필요가 없습니다. 원하는 가구를 마우스로 끌어다 놓기만 하면(Drag & Drop) 배치가 직관적으로 완성됩니다.",
-      image: "/images/features/feature-drag-drop.png", // [교체 필요]
+      image: "/video/ozip.gif", // [교체 필요]
     },
   },
   {
@@ -25,7 +25,7 @@ const FEATURES = [
     modal: {
       description:
         "시작할 때 방의 실제 가로/세로 크기를 입력하세요. 모든 가구가 정확한 실측 비율로 배치되어, 이사 후 가구가 안 들어가는 불상사를 미리 막아줍니다.",
-      image: "/images/features/feature-size.png", // [교체 필요]
+      image: "/realsize.svg", // [교체 필요]
     },
   },
   {
