@@ -19,7 +19,7 @@ const Header = memo(function Header() {
   // 2. (임시) 테스트를 위한 가상 로그인 함수
   const handleSimulateLogin = () => {
     const mockUserEmail = "mock@user.com";
-    const mockUserRole = "USER"; 
+    const mockUserRole = "USER";
     login(mockUserEmail, mockUserRole);
   };
 
@@ -52,8 +52,8 @@ const Header = memo(function Header() {
             이사 견적 받기
           </Link>
           <Link
-            className="text-sm font-medium text-gray-300 hover:text-amber-600 transition-colors"
-            href="/partner"
+            className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
+            href="/partners"
           >
             파트너 업체 보기
           </Link>

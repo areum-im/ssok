@@ -35,6 +35,9 @@ export const useObjectManager = (
         if (obj.position) existingMesh.position.set(obj.position.x, obj.position.y, obj.position.z);
         if (obj.rotation) existingMesh.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);
         if (obj.scale) existingMesh.scale.set(obj.scale.x, obj.scale.y, obj.scale.z);
+        if (existingMesh.userData.helper) {
+          existingMesh.userData.helper.update();
+        }
       } else {
         getModel(obj.modelId)
           .then(normalizedModel => {
@@ -51,6 +54,12 @@ export const useObjectManager = (
 
             scene.add(model);
             meshesRef.current.set(obj.id, model);
+
+            // [핵심 수정] BoxHelper 생성 로직 복원
+            const helper = new THREE.BoxHelper(model, 0xffff00);
+            helper.visible = false;
+            scene.add(helper);
+            model.userData.helper = helper;
           })
           .catch(error => {
             console.error(`'${obj.modelId}' 모델 로딩 실패:`, error);
@@ -70,6 +79,11 @@ export const useObjectManager = (
     meshesRef.current.forEach((mesh, id) => {
       const isSelected = id === selectedObjectId;
       const isHovered = id === hoveredObjectId;
+
+      // [핵심 수정] BoxHelper 가시성 제어
+      if (mesh.userData.helper) {
+        mesh.userData.helper.visible = isSelected;
+      }
 
       mesh.traverse((child) => {
         if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
