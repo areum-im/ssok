@@ -172,31 +172,12 @@ export const useInteractionManager = ({
           const offset = highestY - new THREE.Box3().setFromObject(draggedMesh).min.y + Z_FIGHTING_OFFSET;
           draggedMesh.position.y += offset;
 
-          // [수정] 충돌 반응(슬라이딩) 로직
+          // 충돌 체크 및 복구 (간단하고 안정적)
           const wallBox = checkCollision(draggedMesh);
           if (wallBox) {
-            const draggedBox = new THREE.Box3().setFromObject(draggedMesh);
-            const penetration = new THREE.Vector3();
-            penetration.x = Math.min(draggedBox.max.x, wallBox.max.x) - Math.max(draggedBox.min.x, wallBox.min.x);
-            penetration.z = Math.min(draggedBox.max.z, wallBox.max.z) - Math.max(draggedBox.min.z, wallBox.min.z);
-
-            const moveDirection = new THREE.Vector3().subVectors(draggedMesh.position, previousPosition);
-
-            if (penetration.x < penetration.z) {
-              draggedMesh.position.x = previousPosition.x;
-              if (moveDirection.x > 0) {
-                 draggedMesh.position.x = wallBox.min.x - (draggedBox.max.x - draggedBox.min.x) / 2;
-              } else {
-                 draggedMesh.position.x = wallBox.max.x + (draggedBox.max.x - draggedBox.min.x) / 2;
-              }
-            } else {
-              draggedMesh.position.z = previousPosition.z;
-               if (moveDirection.z > 0) {
-                 draggedMesh.position.z = wallBox.min.z - (draggedBox.max.z - draggedBox.min.z) / 2;
-              } else {
-                 draggedMesh.position.z = wallBox.max.z + (draggedBox.max.z - draggedBox.min.z) / 2;
-              }
-            }
+            // 충돌 발견 시 이전 위치로 즉시 복구
+            draggedMesh.position.x = previousPosition.x;
+            draggedMesh.position.z = previousPosition.z;
           }
           
           if (draggedMesh.userData.helper) {
