@@ -110,4 +110,32 @@ public class LayoutService {
     layoutRepository.delete(layout);
   }
 
+  /**
+   * 3D 배치 데이터를 수정합니다.
+   * @param layoutId 수정할 레이아웃 ID
+   * @param request 수정 요청 데이터
+   * @param userId 현재 인증된 사용자 ID
+   * @return 수정된 Layout의 응답 DTO
+   */
+  @Transactional
+  public LayoutResponse updateLayout(String layoutId, LayoutSaveRequest request, String userId) {
+    Layout existingLayout = layoutRepository.findById(layoutId)
+        .orElseThrow(() -> new NoSuchElementException("수정할 레이아웃을 찾을 수 없습니다: " + layoutId));
+
+    // 인가(Authorization) 검증: 레이아웃의 주인과 요청자가 일치하는지 확인합니다.
+    if (!existingLayout.getUserId().equals(userId)) {
+      throw new AccessDeniedException("해당 레이아웃을 수정할 권한이 없습니다.");
+    }
+
+    existingLayout.setName(request.getName());
+    existingLayout.setDescription(request.getDescription());
+    existingLayout.setLayoutData(request.getLayoutData());
+    existingLayout.setThumbnailImage(request.getThumbnailImage());
+    existingLayout.setRoomLayoutId(request.getRoomLayoutId());
+
+    Layout updatedLayout = layoutRepository.save(existingLayout);
+
+    return LayoutResponse.of(updatedLayout);
+  }
+
 }

@@ -73,4 +73,19 @@ public class LayoutController {
     // 삭제 성공 시 HTTP 204 No Content 반환
     return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
   }
+
+  /**
+   * PUT /api/v1/layouts/{id} : 3D 배치도 수정
+   * @AuthenticationPrincipal을 사용하여 JWT에서 추출된 사용자 정보를 가져옵니다.
+   */
+  @PutMapping("/{id}")
+  public ResponseEntity<LayoutResponse> updateLayout(
+      @PathVariable String id,
+      @Valid @RequestBody LayoutSaveRequest request,
+      @AuthenticationPrincipal User user) {
+
+    LayoutResponse response = layoutService.updateLayout(id, request, user.getId());
+
+    return ResponseEntity.ok(response);
+  }
 }

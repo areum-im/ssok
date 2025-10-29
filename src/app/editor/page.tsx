@@ -22,6 +22,9 @@ export default function EditorPage() {
   const searchParams = useSearchParams();
   const layoutIdFromUrl = searchParams.get('layoutId');
 
+  // HW가 추가 - 레이아웃 로딩 중복 방지용 ref
+  const hasLoadedLayoutRef = useRef(false);
+
   const {
     objects,
     selectedObjectId,
@@ -52,11 +55,12 @@ export default function EditorPage() {
     handleDxfLoad,
     handleSaveToMyPage, // HW가 추가
     loadLayoutById, // HW가 추가
-  } = useEditorState();
+  } = useEditorState(layoutIdFromUrl);
 
-  // HW가 추가 - URL에 layoutId가 있으면 해당 레이아웃 불러오기
+  // HW가 추가 - URL에 layoutId가 있으면 해당 레이아웃 불러오기 (중복 방지)
   useEffect(() => {
-    if (layoutIdFromUrl) {
+    if (layoutIdFromUrl && !hasLoadedLayoutRef.current) {
+      hasLoadedLayoutRef.current = true;
       loadLayoutById(layoutIdFromUrl);
     }
   }, [layoutIdFromUrl, loadLayoutById]);
