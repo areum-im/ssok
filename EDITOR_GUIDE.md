@@ -348,6 +348,7 @@ walls.forEach(wall => {
     new THREE.BoxGeometry(length, ceilingHeight, 0.1),
     new THREE.MeshStandardMaterial({ color: 0xcccccc })
   );
+  
 
   wallMesh.position.set((x1 + x2) / 2, ceilingHeight / 2, (z1 + z2) / 2);
   wallMesh.rotation.y = angle;
