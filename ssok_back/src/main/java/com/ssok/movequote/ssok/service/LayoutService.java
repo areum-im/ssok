@@ -35,6 +35,8 @@ public class LayoutService {
         .name(request.getName())
         .description(request.getDescription())
         .layoutData(request.getLayoutData())
+        .thumbnailImage(request.getThumbnailImage()) // HW가 추가
+        .roomLayoutId(request.getRoomLayoutId()) // HW가 추가
 //        .createdAt(LocalDateTime.now())
 //        .updatedAt(LocalDateTime.now())
         .build();

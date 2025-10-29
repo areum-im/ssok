@@ -42,16 +42,37 @@ export async function getLayouts(): Promise<LayoutResponse[]> {
   }
 }
 
-// layout 관련은 여기서 처리하세요
-// 필요하다면 ID로 조회, 삭제 등 다른 함수를 추가할 수 있습니다.
-/*
+/**
+ * [DELETE /api/v1/layouts/:id] 특정 레이아웃을 삭제합니다. (HW가 추가)
+ * @param id 삭제할 레이아웃 ID
+ */
+export async function deleteLayout(id: string): Promise<void> {
+  try {
+    await api.delete(`/layouts/${id}`);
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "레이아웃 삭제 중 오류가 발생했습니다.";
+    console.error("Delete Layout Error:", error);
+    throw new Error(message);
+  }
+}
+
+/**
+ * [GET /api/v1/layouts/:id] 특정 레이아웃을 조회합니다. (HW가 추가)
+ * @param id 조회할 레이아웃 ID
+ * @returns 조회된 LayoutResponse 객체
+ */
 export async function getLayoutById(id: string): Promise<LayoutResponse> {
   try {
     const response = await api.get<LayoutResponse>(`/layouts/${id}`);
     return response.data;
   } catch (error: any) {
-    // ... 오류 처리
-    throw new Error("레이아웃 조회 중 오류가 발생했습니다.");
+    const message =
+      error.response?.data?.message || "레이아웃 조회 중 오류가 발생했습니다.";
+    console.error("Get Layout By ID Error:", error);
+    throw new Error(message);
   }
 }
-*/
+
+// layout 관련은 여기서 처리하세요
+// 필요하다면 다른 함수를 추가할 수 있습니다.

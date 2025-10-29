@@ -9,6 +9,7 @@ import { SceneObject } from "@/types";
 import { api } from "../../api/authConfig";
 import { NormalizedModel } from "./useModelLoader";
 import roomLayouts from "@/data/roomLayouts.json";
+import { getLayoutById } from "@/app/api/layoutService"; // HW가 추가
 
 export type PlacementInfo =
   | {
@@ -108,6 +109,76 @@ export const useEditorState = () => {
   const handleSaveLayout = async () => {
     // ... (save logic remains the same)
   };
+
+  // HW가 추가 - "마이페이지에 저장" 기능 (JSON + 썸네일 이미지)
+  const handleSaveToMyPage = async (thumbnailImage: string | null) => {
+    try {
+      const layoutName = window.prompt("레이아웃 이름을 입력하세요:", "나의 배치도");
+      if (!layoutName) return;
+
+      const layoutData = JSON.stringify(objects);
+
+      // HW가 추가 - 디버깅 로그
+      console.log('썸네일 이미지:', thumbnailImage ? '있음' : 'null');
+      console.log('썸네일 크기:', thumbnailImage?.length);
+
+      const requestBody = {
+        name: layoutName,
+        layoutData: layoutData,
+        description: null,
+        thumbnailImage: thumbnailImage, // Base64 PNG 썸네일
+        roomLayoutId: currentLayoutId, // HW가 추가 - 작업공간 ID 저장
+      };
+
+      const response = await api.post("/layouts", requestBody, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.status === 200 || response.status === 201) {
+        alert("마이페이지에 저장되었습니다!");
+      }
+    } catch (error) {
+      console.error("마이페이지 저장 실패:", error);
+      alert("저장에 실패했습니다. 다시 시도해주세요.");
+    }
+  };
+
+  // HW가 수정 - 저장된 레이아웃 불러오기 기능 (roomLayoutId 복원 추가)
+  const loadLayoutById = useCallback(async (layoutId: string) => {
+    try {
+      const layoutResponse = await getLayoutById(layoutId);
+
+      // layoutData는 JSON string이므로 파싱
+      const loadedObjects: SceneObject[] = JSON.parse(layoutResponse.layoutData);
+      setObjects(loadedObjects);
+
+      // HW가 추가 - roomLayoutId 복원 (문제 2 해결)
+      if (layoutResponse.roomLayoutId) {
+        setCurrentLayoutId(layoutResponse.roomLayoutId);
+        console.log('작업공간 복원:', layoutResponse.roomLayoutId);
+      } else {
+        // roomLayoutId 없으면 기본 작업공간 설정 (첫 번째 방)
+        const firstLayoutId = Object.keys(layouts)[0];
+        if (firstLayoutId) {
+          setCurrentLayoutId(firstLayoutId);
+          console.log('기본 작업공간 설정:', firstLayoutId);
+        }
+      }
+
+      // HW가 수정 - alert를 먼저 실행 (문제 4 해결)
+      alert(`"${layoutResponse.name}" 레이아웃을 불러왔습니다.`);
+
+      // 그 다음 모달 닫기
+      setIsRoomSelectionModalOpen(false);
+
+      console.log(`레이아웃 "${layoutResponse.name}" 불러오기 완료`);
+    } catch (error) {
+      console.error('레이아웃 불러오기 실패:', error);
+      alert('레이아웃을 불러오는데 실패했습니다.');
+    }
+  }, [layouts]);
 
   // [수정] DXF 파싱 로직 전체 교체
   const handleDxfLoad = (fileContent: string) => {
@@ -255,5 +326,7 @@ export const useEditorState = () => {
     clearAllObjects,
     handleSaveLayout,
     handleDxfLoad,
+    handleSaveToMyPage, // HW가 추가
+    loadLayoutById, // HW가 추가
   };
 };

@@ -164,9 +164,56 @@ export const useThreeSetup = (
     }
   }, [layoutId, layouts, drawLayout]);
 
-  // 캡처 함수 등은 변경 없음
-  const getTopDownCapture = (): string | null => { return null };
-  const getCurrentViewCapture = (): string | null => { return null };
+  // HW가 수정 - 실제 캡처 함수 구현
+  const getTopDownCapture = (): string | null => {
+    if (!rendererRef.current || !sceneRef.current) {
+      console.warn('Renderer or Scene not ready');
+      return null;
+    }
+
+    try {
+      // 평면도용 카메라 생성 (위에서 내려다보는 시점)
+      const topDownCamera = new THREE.OrthographicCamera(
+        -10, 10,  // left, right
+        10, -10,  // top, bottom
+        0.1, 100  // near, far
+      );
+      topDownCamera.position.set(0, 20, 0);
+      topDownCamera.lookAt(0, 0, 0);
+      topDownCamera.updateProjectionMatrix();
+
+      // 현재 씬을 평면도 카메라로 렌더링
+      rendererRef.current.render(sceneRef.current, topDownCamera);
+      const imageData = rendererRef.current.domElement.toDataURL('image/png');
+
+      // 원래 카메라로 다시 렌더링 (뷰 복원)
+      if (cameraRef.current) {
+        rendererRef.current.render(sceneRef.current, cameraRef.current);
+      }
+
+      return imageData;
+    } catch (error) {
+      console.error('평면도 캡처 실패:', error);
+      return null;
+    }
+  };
+
+  const getCurrentViewCapture = (): string | null => {
+    if (!rendererRef.current || !sceneRef.current || !cameraRef.current) {
+      console.warn('Renderer, Scene, or Camera not ready');
+      return null;
+    }
+
+    try {
+      // 현재 뷰를 그대로 캡처
+      rendererRef.current.render(sceneRef.current, cameraRef.current);
+      const imageData = rendererRef.current.domElement.toDataURL('image/png');
+      return imageData;
+    } catch (error) {
+      console.error('현재 뷰 캡처 실패:', error);
+      return null;
+    }
+  };
 
   return {
     scene: sceneRef.current,
