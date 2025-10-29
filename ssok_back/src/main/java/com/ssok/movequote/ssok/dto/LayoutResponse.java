@@ -15,6 +15,8 @@ public class LayoutResponse {
   private String name;
   private String description;
   private String layoutData; // 3D JSON 데이터
+  private String thumbnailImage; // HW 추가 - 썸네일 이미지
+  private String roomLayoutId; // HW 추가 - 작업공간 ID
   private LocalDateTime createdAt;
   private LocalDateTime updatedAt;
 
@@ -26,6 +28,8 @@ public class LayoutResponse {
         .name(layout.getName())
         .description(layout.getDescription())
         .layoutData(layout.getLayoutData())
+        .thumbnailImage(layout.getThumbnailImage())
+        .roomLayoutId(layout.getRoomLayoutId())
         .createdAt(layout.getCreatedAt())
         .updatedAt(layout.getUpdatedAt())
         .build();
