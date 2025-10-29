@@ -1,9 +1,12 @@
 # SSoK 시스템 아키텍처 문서
 
+새우
+
 > 생성일: 2025-10-28
 > 프로젝트: SSoK (3D 배치 기반 이사 견적 플랫폼 MVP)
 
 ## 목차
+
 1. [시스템 개요](#시스템-개요)
 2. [전체 아키텍처](#전체-아키텍처)
 3. [프론트엔드 아키텍처](#프론트엔드-아키텍처)
@@ -18,12 +21,14 @@
 ## 시스템 개요
 
 ### 아키텍처 패턴
+
 - **프론트엔드:** SPA (Single Page Application) with SSR (Server-Side Rendering)
 - **백엔드:** RESTful API (Layered Architecture)
 - **데이터베이스:** NoSQL (Document-Oriented)
 - **인증:** JWT 기반 Stateless 인증
 
 ### 핵심 원칙
+
 1. **관심사의 분리** - 프론트/백/DB 완전 분리
 2. **확장 가능성** - 모듈화된 구조로 기능 추가 용이
 3. **보안 우선** - JWT 인증, HTTPS, CORS 설정
@@ -86,17 +91,17 @@
 
 ### 기술 스택 맵핑
 
-| 계층 | 기술 | 역할 |
-|------|------|------|
-| **Presentation** | Next.js 15, React 19, Tailwind CSS | UI 렌더링, 라우팅 |
-| **3D Rendering** | Three.js 0.180 | 3D 씬 렌더링, 객체 조작 |
-| **Client Logic** | TypeScript, React Hooks | 상태 관리, 비즈니스 로직 |
-| **API Communication** | Axios | HTTP 요청, JWT 관리 |
-| **API Gateway** | Spring Boot 3.5.6 | RESTful API 엔드포인트 |
-| **Security** | Spring Security 6.x, JWT | 인증/인가 |
-| **Business Logic** | Java 17, Spring Service | 비즈니스 규칙 처리 |
-| **Data Access** | Spring Data MongoDB | CRUD 연산 |
-| **Database** | MongoDB 6.0/7.0 | 문서 저장 |
+| 계층                  | 기술                               | 역할                     |
+| --------------------- | ---------------------------------- | ------------------------ |
+| **Presentation**      | Next.js 15, React 19, Tailwind CSS | UI 렌더링, 라우팅        |
+| **3D Rendering**      | Three.js 0.180                     | 3D 씬 렌더링, 객체 조작  |
+| **Client Logic**      | TypeScript, React Hooks            | 상태 관리, 비즈니스 로직 |
+| **API Communication** | Axios                              | HTTP 요청, JWT 관리      |
+| **API Gateway**       | Spring Boot 3.5.6                  | RESTful API 엔드포인트   |
+| **Security**          | Spring Security 6.x, JWT           | 인증/인가                |
+| **Business Logic**    | Java 17, Spring Service            | 비즈니스 규칙 처리       |
+| **Data Access**       | Spring Data MongoDB                | CRUD 연산                |
+| **Database**          | MongoDB 6.0/7.0                    | 문서 저장                |
 
 ---
 
@@ -174,6 +179,7 @@ src/
 4. **메모이제이션:** `useMemo`, `useCallback` (성능 최적화)
 
 **예시: useEditorState.ts**
+
 ```tsx
 export const useEditorState = () => {
   const [objects, setObjects] = useState<SceneObject[]>([]);
@@ -191,6 +197,7 @@ export const useEditorState = () => {
 ```
 
 **장점:**
+
 - 간단하고 학습 곡선이 낮음
 - 불필요한 보일러플레이트 없음
 - Next.js와 완벽하게 통합
@@ -318,6 +325,7 @@ public class LayoutController {
 ```
 
 **장점:**
+
 - 불변성 보장 (final)
 - 테스트 용이 (Mock 주입 가능)
 - 순환 참조 방지
@@ -528,6 +536,7 @@ passwordEncoder.matches(rawPassword, encodedPassword);
 ```
 
 **실행 방법:**
+
 ```bash
 # 프론트엔드
 cd C:\workspace\ssok
@@ -567,6 +576,7 @@ mongod --dbpath C:\data\db  # localhost:27017
 ```
 
 **배포 체크리스트:**
+
 - [ ] 환경 변수 설정 (JWT Secret, MongoDB URI)
 - [ ] HTTPS 인증서 (Let's Encrypt)
 - [ ] CORS 설정 (프론트엔드 도메인 허용)
@@ -580,12 +590,14 @@ mongod --dbpath C:\data\db  # localhost:27017
 ### 1. 성능 최적화
 
 #### 프론트엔드
+
 - **Three.js LOD (Level of Detail):** 카메라 거리에 따라 저해상도 모델 표시
 - **Lazy Loading:** Next.js의 `next/dynamic`으로 컴포넌트 지연 로딩
 - **이미지 최적화:** `next/image`로 자동 압축 및 WebP 변환
 - **Code Splitting:** 페이지별 자동 번들 분리
 
 #### 백엔드
+
 - **MongoDB 인덱싱:** `@Indexed(unique = true)` 사용
 - **Pagination:** 레이아웃 목록 조회 시 페이지네이션 추가
 - **Caching:** Redis로 자주 조회되는 데이터 캐싱
@@ -593,6 +605,7 @@ mongod --dbpath C:\data\db  # localhost:27017
 ### 2. 확장 가능한 기능
 
 #### 추가 예정 기능
+
 1. **실시간 견적 채팅** - WebSocket 또는 Socket.IO
 2. **이미지 업로드** - AWS S3 연동
 3. **결제 시스템** - PG사 연동 (Iamport, Toss Payments)
@@ -600,6 +613,7 @@ mongod --dbpath C:\data\db  # localhost:27017
 5. **다중 선택** - Shift + 클릭으로 여러 객체 선택
 
 #### 아키텍처 변경
+
 - **Microservices:** 견적, 결제, 알림 서비스 분리
 - **Message Queue:** RabbitMQ 또는 Kafka로 비동기 처리
 - **API Gateway:** Spring Cloud Gateway 도입
@@ -618,6 +632,7 @@ mongod --dbpath C:\data\db  # localhost:27017
 ### MongoDB Collections
 
 #### users
+
 ```json
 {
   "_id": ObjectId("507f1f77bcf86cd799439011"),
@@ -634,6 +649,7 @@ mongod --dbpath C:\data\db  # localhost:27017
 ```
 
 #### layouts
+
 ```json
 {
   "_id": ObjectId("507f1f77bcf86cd799439012"),
@@ -647,6 +663,7 @@ mongod --dbpath C:\data\db  # localhost:27017
 ```
 
 #### estimate_requests
+
 ```json
 {
   "_id": ObjectId("507f1f77bcf86cd799439020"),
