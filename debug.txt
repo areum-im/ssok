@@ -1,22 +1,48 @@
-DXF 도면 기반 3D 룸 생성 시스템 MVP 개발 완료
-
-**주요 기능 (Key Features)**
-
-*   **DXF 파일 직접 임포트:**
-    *   에디터 상단의 'DXF 불러오기' 버튼을 통해 사용자가 자신의 캐드(`.dxf`) 파일을 직접 업로드하여 3D 룸을 즉시 생성할 수 있습니다.
-
-*   **사용자 축척 조절 기능:**
-    *   파일 업로드 시, 도면의 단위(mm, cm, m 등)에 맞는 정확한 크기 변환을 위해 사용자에게 직접 축척(Scale) 값을 입력받는 확인 창을 제공합니다. 이를 통해 어떤 단위의 도면이든 정확한 스케일로 렌더링할 수 있습니다.
-
-*   **지능형 파싱 및 렌더링:**
-    *   `dxf-parser` 라이브러리를 사용하여, 도면 파일 내의 `LWPOLYLINE`(연결된 선)과 `LINE`(단일 선) 데이터를 모두 인식하고 추출합니다.
-    *   추출된 모든 벽 좌표의 중심점을 자동으로 계산하여, 3D 씬의 원점(0,0)에 도면이 안정적으로 중앙 정렬되도록 구현했습니다.
-
-**구조 및 기술적 개선 (Architecture & Tech)**
-
-*   **`useThreeSetup` 훅 안정화 리팩토링:**
-    *   기존의 복잡하고 오류가 많았던 `useEffect` 로직을 대대적으로 재구성했습니다.
-    *   이제 3D 씬의 기본 골격(카메라, 조명, 렌더러 등)은 최초 한 번만 생성되고, DXF 파일을 불러오는 등 레이아웃이 변경될 때는 **내용물('벽'과 '바닥')만 교체**하는 방식으로 변경하여, 런타임 오류 가능성을 원천적으로 차단하고 안정성을 극대화했습니다.
-
-*   **데이터 처리 파이프라인 확립:**
-    *   **`EditorToolbar` (UI) → `useEditorState` (파일 읽기 및 파싱) → `useThreeSetup` (3D 렌더링)** 으로 이어지는 명확한 데이터 처리 파이프라인을 구축하여, 향후 기능 확장이 용이한 구조를 마련했습니다.
+react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 121ms
+useEditorState.ts:66 [DEBUG] placeObject - position: Vector3 rotation: Euler scale: Vector3
+useEditorState.ts:42 [DEBUG] updateObjectProperties - id: 1761716005446, newProps: Object
+useEditorState.ts:294 ✅ [useEditorState] DXF로부터 변환된 최종 레이아웃: {name: 'DXF 도면', area: 0, floorPoints: Array(4), walls: Array(25)}
+useEditorState.ts:66 [DEBUG] placeObject - position: Vector3 {x: -0.3841400947059759, y: 0, z: 3.3021789060042845} rotation: Euler {isEuler: true, _x: 0, _y: 0, _z: 0, _order: 'XYZ'} scale: Vector3 {x: 0.006058437439431151, y: 0.006058437439431151, z: 0.006058437439431151}
+useEditorState.ts:42 [DEBUG] updateObjectProperties - id: 1761716168837, newProps: {position: Vector3, rotation: Euler, scale: Vector3}
+useEditorState.ts:66 [DEBUG] placeObject - position: Vector3 {x: -0.9255408661743596, y: 0, z: 3.775931102872203} rotation: Euler {isEuler: true, _x: 0, _y: 0, _z: 0, _order: 'XYZ'} scale: Vector3 {x: 0.9295944695459458, y: 0.9295944695459458, z: 0.9295944695459458}
+useEditorState.ts:42 [DEBUG] updateObjectProperties - id: 1761716171797, newProps: {position: Vector3, rotation: Euler, scale: Vector3}
+page.tsx:125 압축 전 크기: 77378
+page.tsx:127 압축 후 크기: 6619
+useEditorState.ts:126 썸네일 이미지: 있음
+useEditorState.ts:127 썸네일 크기: 6619
+useEditorState.ts:142  PUT http://localhost:8080/api/v1/layouts/dxf_1761716167275 500 (Internal Server Error)
+dispatchXhrRequest @ xhr.js:198
+xhr @ xhr.js:15
+dispatchRequest @ dispatchRequest.js:51
+Promise.then
+_request @ Axios.js:163
+request @ Axios.js:40
+httpMethod @ Axios.js:224
+wrap @ bind.js:5
+handleSaveToMyPage @ useEditorState.ts:142
+handleSaveToMyPageWithCapture @ page.tsx:133
+await in handleSaveToMyPageWithCapture
+executeDispatch @ react-dom-client.development.js:16970
+runWithFiberInDEV @ react-dom-client.development.js:871
+processDispatchQueue @ react-dom-client.development.js:17020
+(anonymous) @ react-dom-client.development.js:17621
+batchedUpdates$1 @ react-dom-client.development.js:3311
+dispatchEventForPluginEventSystem @ react-dom-client.development.js:17174
+dispatchEvent @ react-dom-client.development.js:21357
+dispatchDiscreteEvent @ react-dom-client.development.js:21325
+useEditorState.ts:164 마이페이지 저장 실패: AxiosError {message: 'Request failed with status code 500', name: 'AxiosError', code: 'ERR_BAD_RESPONSE', config: {…}, request: XMLHttpRequest, …}
+error @ intercept-console-error.ts:44
+handleSaveToMyPage @ useEditorState.ts:164
+await in handleSaveToMyPage
+handleSaveToMyPageWithCapture @ page.tsx:133
+await in handleSaveToMyPageWithCapture
+executeDispatch @ react-dom-client.development.js:16970
+runWithFiberInDEV @ react-dom-client.development.js:871
+processDispatchQueue @ react-dom-client.development.js:17020
+(anonymous) @ react-dom-client.development.js:17621
+batchedUpdates$1 @ react-dom-client.development.js:3311
+dispatchEventForPluginEventSystem @ react-dom-client.development.js:17174
+dispatchEvent @ react-dom-client.development.js:21357
+dispatchDiscreteEvent @ react-dom-client.development.js:21325

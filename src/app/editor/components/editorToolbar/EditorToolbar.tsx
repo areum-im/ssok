@@ -8,17 +8,23 @@ interface EditorToolbarProps {
   onSaveCaptures: () => void;
   onDownloadTopDownView: () => void;
   onDownload3DView: () => void;
+  onDownloadTopDownViewPDF: () => void; // HW가 추가
+  onDownload3DViewPDF: () => void; // HW가 추가
   onClearAll: () => void;
   onLoadDxf: (fileContent: string) => void; // [추가]
+  onSaveToMyPage: () => void; // HW가 추가 - 마이페이지에 저장
 }
 
-export default function EditorToolbar({ 
-  onSaveLayout, 
-  onSaveCaptures, 
-  onDownloadTopDownView, 
-  onDownload3DView, 
+export default function EditorToolbar({
+  onSaveLayout,
+  onSaveCaptures,
+  onDownloadTopDownView,
+  onDownload3DView,
+  onDownloadTopDownViewPDF, // HW가 추가
+  onDownload3DViewPDF, // HW가 추가
   onClearAll,
-  onLoadDxf // [추가]
+  onLoadDxf, // [추가]
+  onSaveToMyPage // HW가 추가
 }: EditorToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null); // [추가]
 
@@ -66,17 +72,30 @@ export default function EditorToolbar({
         >
           DXF 불러오기
         </button>
+        {/* HW가 수정 - PNG/PDF 분리 */}
         <button
           onClick={onDownloadTopDownView}
-          className="px-4 py-2 bg-amber-600 rounded hover:bg-amber-700"
+          className="px-3 py-2 bg-amber-600 rounded hover:bg-amber-700 text-sm"
         >
-          평면도 다운로드
+          평면도 PNG
+        </button>
+        <button
+          onClick={onDownloadTopDownViewPDF}
+          className="px-3 py-2 bg-amber-700 rounded hover:bg-amber-800 text-sm"
+        >
+          평면도 PDF
         </button>
         <button
           onClick={onDownload3DView}
-          className="px-4 py-2 bg-amber-600 rounded hover:bg-amber-700"
+          className="px-3 py-2 bg-amber-600 rounded hover:bg-amber-700 text-sm"
         >
-          3D 뷰 다운로드
+          3D 뷰 PNG
+        </button>
+        <button
+          onClick={onDownload3DViewPDF}
+          className="px-3 py-2 bg-amber-700 rounded hover:bg-amber-800 text-sm"
+        >
+          3D 뷰 PDF
         </button>
         <button
           onClick={onSaveCaptures}
@@ -89,6 +108,13 @@ export default function EditorToolbar({
           className="px-4 py-2 bg-blue-600 rounded text-white font-bold hover:bg-blue-700"
         >
           레이아웃 저장
+        </button>
+        {/* HW가 추가 - 마이페이지에 저장 버튼 (userMyPage 스타일 적용) */}
+        <button
+          onClick={onSaveToMyPage}
+          className="px-4 py-2 bg-ssok-silver rounded text-white font-bold hover:opacity-90 border border-ssok-silver/50"
+        >
+          마이페이지에 저장
         </button>
         <button
           onClick={handleClearAll}

@@ -8,14 +8,10 @@ import DesignList from './components/DesignList';
 import QuoteList from './components/QuoteList';
 import FavoriteList from './components/favoriteList'
 import ProfileEdit from './components/profileEdit';
+import { getLayouts } from '@/app/api/layoutService'; // HW가 추가
+import { LayoutResponse } from '@/types'; // HW가 추가
 
-// 데이터 타입 정의
-interface Design {
-  id: number;
-  title: string;
-  lastUpdated: string;
-  imageUrl: string;
-}
+// 데이터 타입 정의 (Design 타입은 LayoutResponse로 대체됨 - HW가 수정)
 
 interface Quote {
   id: string;
@@ -34,29 +30,33 @@ interface Favorite {
 // 사용자 마이페이지 (페이지 컴포넌트)
 export default function UserMyPage() {
   const { user, isAuthenticated } = useAuth();
-  const [designs, setDesigns] = useState<Design[]>([]);
+  const [designs, setDesigns] = useState<LayoutResponse[]>([]); // HW가 수정 - Design[] → LayoutResponse[]
+  const [isLoadingDesigns, setIsLoadingDesigns] = useState(true); // HW가 추가
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
 
-  useEffect(() => {
-    // [백엔드 연동] TODO: 마이페이지 데이터 API 호출
-    // ------------------------------------------------------------------
-    // 1. 사용자가 로그인한 상태인지 확인합니다. (isAuthenticated === true)
-    // 2. 로그인 상태라면, 백엔드에 현재 사용자의 데이터를 요청합니다.
-    //    (예: GET /api/users/me/designs, GET /api/users/me/quotes, GET /api/users/me/favorites)
-    //    요청 시, AuthContext에서 관리하던 인증 토큰을 헤더에 담아 보냅니다.
-    // 3. 백엔드로부터 받은 디자인 목록, 견적 목록, 찜 목록 데이터로
-    //    setDesigns, setQuotes, setFavorites 함수를 호출하여 상태를 업데이트합니다.
-    // ------------------------------------------------------------------
+  // HW가 추가 - 레이아웃 데이터 불러오기 함수 (재사용 가능)
+  const fetchDesigns = async () => {
+    try {
+      setIsLoadingDesigns(true);
+      const layoutData = await getLayouts();
+      setDesigns(layoutData);
+    } catch (error) {
+      console.error('레이아웃 불러오기 실패:', error);
+      setDesigns([]);
+    } finally {
+      setIsLoadingDesigns(false);
+    }
+  };
 
+  useEffect(() => {
+    // HW가 수정 - 실제 백엔드 API 호출로 변경
     if (isAuthenticated) {
-      // 현재는 가상(Mock) 데이터를 사용하여 상태를 업데이트합니다.
-      const mockDesigns = [
-        { id: 1, title: 'Living Room Concept', lastUpdated: '2 days ago', imageUrl: 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?q=80&w=2187&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D' },
-        { id: 2, title: 'Downtown Apartment', lastUpdated: '1 week ago', imageUrl: 'https://images.unsplash.com/photo-1554995207-c18c203602cb?q=80&w=2340&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D' },
-        { id: 3, title: 'Minimalist Bedroom', lastUpdated: '3 weeks ago', imageUrl: 'https://images.unsplash.com/photo-1571508601936-6ca847b47ae4?q=80&w=2187&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D' },
-      ];
+      // 레이아웃 데이터 불러오기 (HW가 추가)
+      fetchDesigns();
+
+      // 견적 및 찜 목록은 여전히 Mock 데이터 사용 (TODO: 추후 백엔드 연동)
       const mockQuotes = [
         { id: '#12345', date: '2024-01-15', status: 'In Progress' },
         { id: '#67890', date: '2024-02-20', status: 'Confirmed' },
@@ -68,7 +68,6 @@ export default function UserMyPage() {
         { id: 3, title: 'Industrial Pendant Light', category: 'Lighting', imageUrl: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?q=80&w=2340&auto=format&fit=crop', addedDate: '2024-10-15' },
         { id: 4, title: 'Velvet Accent Chair', category: 'Furniture', imageUrl: 'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?q=80&w=2574&auto=format&fit=crop', addedDate: '2024-10-10' },
       ];
-      setDesigns(mockDesigns);
       setQuotes(mockQuotes);
       setFavorites(mockFavorites);
     }
@@ -115,8 +114,12 @@ export default function UserMyPage() {
         />
       )}
 
-      {/* 디자인 목록 */}
-      <DesignList designs={designs} />
+      {/* 디자인 목록 - HW가 수정 */}
+      <DesignList
+        designs={designs}
+        isLoading={isLoadingDesigns}
+        onRefresh={fetchDesigns}
+      />
 
       {/* 찜 목록 */}
       <FavoriteList 

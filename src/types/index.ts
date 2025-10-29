@@ -85,6 +85,10 @@ export interface LayoutSaveRequest {
   layoutData: string;
   /** 사용자의 메모/설명 (선택 사항) */
   description?: string | null;
+  /** 썸네일 이미지 (Base64 PNG, 선택 사항) - HW가 추가 */
+  thumbnailImage?: string | null;
+  /** 작업공간(room) ID (선택 사항) - HW가 추가 */
+  roomLayoutId?: string | null;
 }
 
 /** [응답] GET/POST /api/v1/layouts - 레이아웃 조회/저장 응답 */
@@ -94,6 +98,10 @@ export interface LayoutResponse {
   name: string;
   description: string | null;
   layoutData: string;
+  /** 썸네일 이미지 (Base64 PNG) - HW가 추가 */
+  thumbnailImage?: string | null;
+  /** 작업공간(room) ID - HW가 추가 */
+  roomLayoutId?: string | null;
   /** 백엔드의 LocalDateTime -> ISO Date String */
   createdAt: string;
   /** 백엔드의 LocalDateTime -> ISO Date String */
