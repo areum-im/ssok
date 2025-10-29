@@ -89,6 +89,7 @@ export default function ThreeDCanvas({
     onPlaceObject,
     onCancelPlacement,
     mountRef,
+    roomBoundaries, // HW 추가
   });
 
   useInteractionManager({

@@ -14,6 +14,7 @@ interface UsePlacementManagerProps {
   onPlaceObject: (position: THREE.Vector3, rotation: THREE.Euler, model: NormalizedModel) => void;
   onCancelPlacement: () => void;
   mountRef: React.RefObject<HTMLDivElement | null>;
+  roomBoundaries: { minX: number; maxX: number; minZ: number; maxZ: number } | null; // HW 추가
 }
 
 export const usePlacementManager = ({
@@ -25,6 +26,7 @@ export const usePlacementManager = ({
   onPlaceObject,
   onCancelPlacement,
   mountRef,
+  roomBoundaries, // HW 추가
 }: UsePlacementManagerProps) => {
   const { getModel } = useModelLoader();
   const previewMeshRef = useRef<THREE.Group | null>(null);
@@ -105,19 +107,83 @@ export const usePlacementManager = ({
     };
 
     const handlePointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
-      if (previewMeshRef.current?.visible) {
-        // [수정] 충돌 상태에서는 배치하지 않음
-        if (checkCollision(previewMeshRef.current)) {
+      console.log('🖱️ [usePlacementManager] handlePointerDown 실행됨');
+
+      if (event.button !== 0) {
+        console.log('❌ [usePlacementManager] 왼쪽 버튼 아님 - return');
+        return;
+      }
+
+      if (!previewMeshRef.current?.visible) {
+        console.log('❌ [usePlacementManager] previewMesh 보이지 않음 - return');
+        return;
+      }
+
+      console.log('✅ [usePlacementManager] previewMesh 보임');
+
+      // HW 수정: 벽 충돌 체크
+      if (checkCollision(previewMeshRef.current)) {
+        console.log('❌ [usePlacementManager] 벽 충돌 감지 - return');
+        return;
+      }
+
+      console.log('✅ [usePlacementManager] 벽 충돌 없음');
+
+      // HW 추가: 방 경계 체크
+      if (roomBoundaries) {
+        const position = lastKnownPosition.current;
+        const box = new THREE.Box3().setFromObject(previewMeshRef.current);
+        const size = box.getSize(new THREE.Vector3());
+        const halfSizeX = size.x / 2;
+        const halfSizeZ = size.z / 2;
+
+        const isInsideRoom =
+          position.x - halfSizeX >= roomBoundaries.minX &&
+          position.x + halfSizeX <= roomBoundaries.maxX &&
+          position.z - halfSizeZ >= roomBoundaries.minZ &&
+          position.z + halfSizeZ <= roomBoundaries.maxZ;
+
+        console.log('📊 [PlacementCheck] 방 경계 체크:', {
+          position: { x: position.x.toFixed(2), z: position.z.toFixed(2) },
+          roomBoundaries: {
+            minX: roomBoundaries.minX.toFixed(2),
+            maxX: roomBoundaries.maxX.toFixed(2),
+            minZ: roomBoundaries.minZ.toFixed(2),
+            maxZ: roomBoundaries.maxZ.toFixed(2),
+          },
+          halfSize: { x: halfSizeX.toFixed(2), z: halfSizeZ.toFixed(2) },
+          isInsideRoom: isInsideRoom,
+        });
+
+        if (!isInsideRoom) {
+          console.log('❌ [usePlacementManager] 방 밖 클릭 감지! 객체 생성 차단');
+          // 빨간색 깜빡임
+          previewMeshRef.current.traverse((child) => {
+            if (child instanceof THREE.Mesh && child.material) {
+              const material = child.material as THREE.Material & { color?: THREE.Color };
+              if (material.color) {
+                const originalColor = material.color.getHex();
+                material.color.setHex(0xff0000);
+                setTimeout(() => {
+                  material.color.setHex(originalColor);
+                }, 300);
+              }
+            }
+          });
+          // 메시지 흔들림
+          window.dispatchEvent(new CustomEvent('placementOutsideRoom'));
           return;
         }
-        const modelToPlace: NormalizedModel = {
-          scene: previewMeshRef.current,
-          baseSize: previewMeshRef.current.userData.baseSize as THREE.Vector3,
-        };
-        const finalRotation = new THREE.Euler(0, 0, 0);
-        onPlaceObject(lastKnownPosition.current, finalRotation, modelToPlace);
+
+        console.log('✅ [usePlacementManager] 방 안 클릭 - 객체 생성 진행');
       }
+
+      const modelToPlace: NormalizedModel = {
+        scene: previewMeshRef.current,
+        baseSize: previewMeshRef.current.userData.baseSize as THREE.Vector3,
+      };
+      const finalRotation = new THREE.Euler(0, 0, 0);
+      onPlaceObject(lastKnownPosition.current, finalRotation, modelToPlace);
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -135,5 +201,5 @@ export const usePlacementManager = ({
       currentMount.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [placementInfo, camera, placementPlane, onPlaceObject, onCancelPlacement, mountRef, wallMeshes]); // [수정]
+  }, [placementInfo, camera, placementPlane, onPlaceObject, onCancelPlacement, mountRef, wallMeshes, roomBoundaries]); // HW 수정
 };
