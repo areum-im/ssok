@@ -7,6 +7,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.GrantedAuthority;
+
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -19,6 +21,14 @@ import java.util.List;
 @AllArgsConstructor
 
 public class User implements UserDetails {
+
+  public static class VendorBookmark {
+    private String vendorId;      // 찜한 파트너(Vendor)의 User ID
+    private LocalDateTime bookmarkedAt; // 찜한 시간 (저장 시간)
+  }
+
+
+
   @Id
   private String id; // MongoDB의 ObjectId
 
@@ -28,12 +38,16 @@ public class User implements UserDetails {
   private String password; // 비밀번호
   private String name;  //이름
   private String contact; //연락
+  private String address; //주소
+  private String profileImageUrl; // 프로필 이미지 주소
+  private List<VendorBookmark> vendorBookmarks;
   private Role role; // enum으로 사용자 역할 구분 (User 또는 Vendor(공급업체 입니다))
 
   // ============== 파트너 전용 회원 정보=====================
   private String companyName; // 상호명
   private String businessRegistrationNumber; // 사업자 등록 번호
   private String businessLicenseUrl; // 사업자 등록증 사본 URL
+  private String vendorImageUrl;
   private List<String> serviceAreas; // 주요 서비스 지역
 
   // =======================================================
