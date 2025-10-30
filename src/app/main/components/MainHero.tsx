@@ -16,7 +16,7 @@ const MainHero = () => {
         - (이래야 -z-10으로 맨 뒤로 보내는 의도가 명확해집니다)
       */}
       <video
-        src="/video/3D.mp4"
+        src="/video/3dMove.mp4"
         className="absolute top-0 left-0 w-full h-full object-cover -z-10"
         autoPlay
         loop
