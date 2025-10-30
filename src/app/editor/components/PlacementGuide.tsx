@@ -27,20 +27,20 @@ export default function PlacementGuide({ isVisible }: PlacementGuideProps) {
   return (
     <div
       className={`
-        fixed top-36 left-1/2 -translate-x-1/2 z-50
+        fixed top-20 sm:top-28 lg:top-36 left-1/2 -translate-x-1/2 z-50
         bg-gradient-to-r from-blue-500 to-blue-600
-        text-white px-6 py-3 rounded-lg shadow-2xl
-        font-semibold text-lg
+        text-white px-4 sm:px-6 py-2 sm:py-3 rounded-lg shadow-2xl
+        font-semibold text-sm sm:text-base lg:text-lg
         animate-fade-in-down
         pointer-events-none
         ${shake ? 'animate-shake' : ''}
       `}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-3">
         {/* 아이콘 */}
         <div className="flex-shrink-0">
           <svg
-            className="w-6 h-6"
+            className="w-5 h-5 sm:w-6 sm:h-6"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -59,7 +59,7 @@ export default function PlacementGuide({ isVisible }: PlacementGuideProps) {
         <span>방 안에 배치하세요</span>
 
         {/* ESC 힌트 */}
-        <span className="text-xs text-blue-200 ml-2 border border-blue-300 px-2 py-0.5 rounded">
+        <span className="text-xs text-blue-200 sm:ml-2 border border-blue-300 px-2 py-0.5 rounded whitespace-nowrap">
           ESC로 취소
         </span>
       </div>
