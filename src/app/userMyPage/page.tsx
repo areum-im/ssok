@@ -1,24 +1,18 @@
 // 이 페이지는 사용자 데이터에 따라 동적으로 내용이 바뀌므로 클라이언트 컴포넌트로 선언합니다.
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import DesignList from './components/DesignList';
 import QuoteList from './components/QuoteList';
-import FavoriteList from './components/favoriteList'
+import FavoriteList from './components/favoriteList';
 import ProfileEdit from './components/profileEdit';
-import { getLayouts } from '@/app/api/layoutService'; // HW가 추가
-import { LayoutResponse } from '@/types'; // HW가 추가
+import { getLayouts } from '@/app/api/layoutService';
+import { getMyEstimateRequests } from '@/app/api/requestService'; // 견적 요청 목록 API 임포트
+import { LayoutResponse, EstimateRequestResponse } from '@/types'; // 타입 임포트
 
-// 데이터 타입 정의 (Design 타입은 LayoutResponse로 대체됨 - HW가 수정)
-
-interface Quote {
-  id: string;
-  date: string;
-  status: string;
-}
-
+// Favorite 타입 정의 (추후 백엔드 연동 시 types/index.ts로 이동)
 interface Favorite {
   id: number;
   title: string;
@@ -30,14 +24,22 @@ interface Favorite {
 // 사용자 마이페이지 (페이지 컴포넌트)
 export default function UserMyPage() {
   const { user, isAuthenticated } = useAuth();
-  const [designs, setDesigns] = useState<LayoutResponse[]>([]); // HW가 수정 - Design[] → LayoutResponse[]
-  const [isLoadingDesigns, setIsLoadingDesigns] = useState(true); // HW가 추가
-  const [quotes, setQuotes] = useState<Quote[]>([]);
+  
+  // 3D 디자인(레이아웃) 상태
+  const [designs, setDesigns] = useState<LayoutResponse[]>([]);
+  const [isLoadingDesigns, setIsLoadingDesigns] = useState(true);
+
+  // 견적 요청 목록 상태
+  const [quotes, setQuotes] = useState<EstimateRequestResponse[]>([]);
+  const [isLoadingQuotes, setIsLoadingQuotes] = useState(true);
+
+  // 찜 목록 상태 (여전히 Mock 데이터 사용)
   const [favorites, setFavorites] = useState<Favorite[]>([]);
+  
   const [isEditingProfile, setIsEditingProfile] = useState(false);
 
-  // HW가 추가 - 레이아웃 데이터 불러오기 함수 (재사용 가능)
-  const fetchDesigns = async () => {
+  // 레이아웃 데이터 불러오기 함수
+  const fetchDesigns = useCallback(async () => {
     try {
       setIsLoadingDesigns(true);
       const layoutData = await getLayouts();
@@ -48,35 +50,40 @@ export default function UserMyPage() {
     } finally {
       setIsLoadingDesigns(false);
     }
-  };
+  }, []);
+
+  // 견적 요청 목록 데이터 불러오기 함수
+  const fetchQuotes = useCallback(async () => {
+    try {
+      setIsLoadingQuotes(true);
+      const quoteData = await getMyEstimateRequests();
+      setQuotes(quoteData);
+    } catch (error) {
+      console.error('내 견적 요청 목록 불러오기 실패:', error);
+      setQuotes([]);
+    } finally {
+      setIsLoadingQuotes(false);
+    }
+  }, []);
 
   useEffect(() => {
-    // HW가 수정 - 실제 백엔드 API 호출로 변경
     if (isAuthenticated) {
-      // 레이아웃 데이터 불러오기 (HW가 추가)
+      // 데이터 병렬로 불러오기
       fetchDesigns();
+      fetchQuotes();
 
-      // 견적 및 찜 목록은 여전히 Mock 데이터 사용 (TODO: 추후 백엔드 연동)
-      const mockQuotes = [
-        { id: '#12345', date: '2024-01-15', status: 'In Progress' },
-        { id: '#67890', date: '2024-02-20', status: 'Confirmed' },
-        { id: '#11223', date: '2024-03-25', status: 'Completed' },
-      ];
+      // 찜 목록은 여전히 Mock 데이터 사용 (TODO: 추후 백엔드 연동)
       const mockFavorites = [
         { id: 1, title: 'Modern Sofa Set', category: 'Furniture', imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=2340&auto=format&fit=crop', addedDate: '2024-10-20' },
         { id: 2, title: 'Scandinavian Dining Table', category: 'Furniture', imageUrl: 'https://images.unsplash.com/photo-1617806118233-18e1de247200?q=80&w=2532&auto=format&fit=crop', addedDate: '2024-10-18' },
-        { id: 3, title: 'Industrial Pendant Light', category: 'Lighting', imageUrl: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?q=80&w=2340&auto=format&fit=crop', addedDate: '2024-10-15' },
-        { id: 4, title: 'Velvet Accent Chair', category: 'Furniture', imageUrl: 'https://images.unsplash.com/photo-1567538096630-e0c55bd6374c?q=80&w=2574&auto=format&fit=crop', addedDate: '2024-10-10' },
       ];
-      setQuotes(mockQuotes);
       setFavorites(mockFavorites);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, fetchDesigns, fetchQuotes]);
 
   // 찜 목록에서 아이템 제거 핸들러
   const handleRemoveFavorite = (id: number) => {
-    // [백엔드 연동] TODO: 찜 목록 삭제 API 호출
-    // DELETE /api/users/me/favorites/:id
+    // [백엔드 연동] TODO: 찜 목록 삭제 API 호출 (DELETE /api/users/me/favorites/:id)
     setFavorites(favorites.filter(fav => fav.id !== id));
   };
 
@@ -114,7 +121,7 @@ export default function UserMyPage() {
         />
       )}
 
-      {/* 디자인 목록 - HW가 수정 */}
+      {/* 3D 디자인 목록 */}
       <DesignList
         designs={designs}
         isLoading={isLoadingDesigns}
@@ -127,8 +134,11 @@ export default function UserMyPage() {
         onRemove={handleRemoveFavorite}
       />
 
-      {/* 견적 목록 */}
-      <QuoteList quotes={quotes} />
+      {/* 견적 요청 목록 */}
+      <QuoteList 
+        quotes={quotes} 
+        isLoading={isLoadingQuotes}
+      />
     </div>
   );
 }
