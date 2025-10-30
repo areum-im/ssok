@@ -1,14 +1,9 @@
-// src/app/request/page.tsx
-'use client';
+import PersonalInfoForm from "./components/PersonalInfoForm";
 
-import React, { useState } from 'react';
-import Link from 'next/link';
-import PersonalInfoForm from './components/PersonalInfoForm';
-
-export default function RequestPage() {
+export default function RegisterPage() {
   return (
-    <main className="flex-grow container mx-auto px-6 py-16 flex justify-center items-center">
+    <div className="min-h-screen bg-[#0b0b0d] flex items-center justify-center text-gray-100 px-4">
       <PersonalInfoForm />
-    </main>
+    </div>
   );
 }
