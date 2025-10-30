@@ -119,6 +119,16 @@ export const useEditorState = (initialLayoutId: string | null) => {
 
   // HW가 추가 - "마이페이지에 저장" 기능 (JSON + 썸네일 이미지)
   const handleSaveToMyPage = async (thumbnailImage: string | null) => {
+    // 🔐 로그인 체크 추가
+    const token = typeof window !== 'undefined' ? localStorage.getItem("jwtToken") : null;
+    console.log('🔐 [저장] JWT 토큰 상태:', token ? '있음' : '없음');
+
+    if (!token) {
+      alert("로그인이 필요합니다. 로그인 페이지로 이동합니다.");
+      router.push("/login");
+      return;
+    }
+
     try {
       const layoutName = window.prompt("레이아웃 이름을 입력하세요:", "나의 배치도");
       if (!layoutName) return;
@@ -157,20 +167,32 @@ export const useEditorState = (initialLayoutId: string | null) => {
             "Content-Type": "application/json",
           },
         });
-        successMessage = "마이페이지에 저장되었습니다!";
+        const newLayoutId = response.data.id;
+        successMessage = `마이페이지에 저장되었습니다!\n\n견적 요청 시 다음 ID를 사용하세요:\n${newLayoutId}`;
 
         // HW 추가: 새로 저장된 레이아웃 ID 저장 (다음 저장 시 UPDATE 가능)
-        setSavedLayoutId(response.data.id);
-        console.log('새 레이아웃 저장 완료:', response.data.id);
+        setSavedLayoutId(newLayoutId);
+        console.log('새 레이아웃 저장 완료:', newLayoutId);
       }
 
       if (response.status === 200 || response.status === 201) {
         alert(successMessage);
         router.push("/userMyPage"); // HW가 추가
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("마이페이지 저장 실패:", error);
-      alert("저장에 실패했습니다. 다시 시도해주세요.");
+
+      // 401 에러(인증 실패) 특별 처리
+      if (error.response?.status === 401) {
+        alert("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
+        localStorage.removeItem("jwtToken");
+        router.push("/login");
+        return;
+      }
+
+      // 다른 에러는 상세 메시지 표시
+      const errorMessage = error.response?.data?.message || "저장에 실패했습니다. 다시 시도해주세요.";
+      alert(errorMessage);
     }
   };
 

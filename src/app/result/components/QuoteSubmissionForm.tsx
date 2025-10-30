@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 
 interface QuoteSubmissionFormProps {
-  onSubmitQuote: (amount: string, notes: string) => void;
+  onSubmitQuote: (amount: number, notes: string) => void;
 }
 
 export default function QuoteSubmissionForm({ onSubmitQuote }: QuoteSubmissionFormProps) {
@@ -13,8 +13,17 @@ export default function QuoteSubmissionForm({ onSubmitQuote }: QuoteSubmissionFo
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    onSubmitQuote(quoteAmount, quoteNotes);
+    onSubmitQuote(parseFloat(quoteAmount) || 0, quoteNotes);
   };
+
+  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // 허용된 숫자 형식(소수점 포함) 또는 빈 문자열만 허용하는 정규식
+    if (value === '' || /^[0-9]*\.?[0-9]*$/.test(value)) {
+        setQuoteAmount(value);
+    }
+  };
+
 
   return (
     <section className="bg-panel-light dark:bg-panel-dark p-6 rounded-lg border border-border-light dark:border-border-dark">
@@ -31,9 +40,9 @@ export default function QuoteSubmissionForm({ onSubmitQuote }: QuoteSubmissionFo
               id="quote-amount"
               name="quote-amount"
               placeholder="0.00"
-              type="text"
+              type="text" // type="text"를 유지하여 사용자가 소수점을 쉽게 입력하게 함
               value={quoteAmount}
-              onChange={(e) => setQuoteAmount(e.target.value)}
+              onChange={handleAmountChange}
             />
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
               <span className="text-muted-light dark:text-muted-dark sm:text-sm" id="currency-usd">USD</span>
@@ -48,7 +57,7 @@ export default function QuoteSubmissionForm({ onSubmitQuote }: QuoteSubmissionFo
               id="quote-notes"
               name="quote-notes"
               placeholder="Add any additional details or conditions for your quote."
-              rows="3"
+              rows={3}
               value={quoteNotes}
               onChange={(e) => setQuoteNotes(e.target.value)}
             ></textarea>

@@ -33,6 +33,8 @@ const config: Config = {
         'fade-in-up': 'fade-in-up 1s ease-out forwards',
         'fade-in-left': 'fade-in-left 1s ease-out forwards',
         'fade-in-right': 'fade-in-right 1s ease-out forwards',
+        'fade-in-down': 'fade-in-down 0.3s ease-out', // HW 추가
+        shake: 'shake 0.5s ease-in-out', // HW 추가
       },
       keyframes: {
         'grid-pan': {
@@ -54,6 +56,23 @@ const config: Config = {
         'fade-in-right': {
           '0%': { opacity: '0', transform: 'translateX(20px)' },
           '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        // HW 추가: 배치 가이드 애니메이션
+        'fade-in-down': {
+          '0%': {
+            opacity: '0',
+            transform: 'translateY(-10px)',
+          },
+          '100%': {
+            opacity: '1',
+            transform: 'translateY(0)',
+          },
+        },
+        shake: {
+          '0%, 100%': { transform: 'translateX(0)' },
+          '25%': { transform: 'translateX(-10px)' },
+          '50%': { transform: 'translateX(10px)' },
+          '75%': { transform: 'translateX(-10px)' },
         },
       },
     },

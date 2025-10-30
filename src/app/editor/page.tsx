@@ -8,6 +8,7 @@ import ThreeDCanvas from "./components/threeDCanvas/ThreeDCanvas";
 import PropertiesPanel from "./components/propertiesPanel/PropertiesPanel";
 import RoomSelectionModal from "./components/RoomSelectionModal";
 import CustomFurnitureModal from "./components/CustomFurnitureModal";
+import PlacementGuide from "./components/PlacementGuide"; // HW 추가
 import { useEditorState } from "./hooks/useEditorState";
 import { saveAsPNG, saveAsPDF, compressThumbnail } from "./utils/exportUtils"; // HW가 수정
 import { saveCaptures } from "../api/captureService";
@@ -147,6 +148,9 @@ export default function EditorPage() {
         onClose={closeCustomModal}
         onAdd={addCustomFurniture}
       />
+
+      {/* HW 추가: 배치 안내 메시지 */}
+      <PlacementGuide isVisible={!!placementInfo} />
 
       <EditorToolbar
         onSaveLayout={handleSaveLayout}

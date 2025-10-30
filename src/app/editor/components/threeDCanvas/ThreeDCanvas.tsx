@@ -62,6 +62,7 @@ export default function ThreeDCanvas({
     ceilingHeight,
     getTopDownCapture,
     getCurrentViewCapture,
+    roomBoundaries, // HW 추가
   } = useThreeSetup(mountRef, canvasRef, layoutId, layouts); // [수정]
 
   useEffect(() => {
@@ -89,6 +90,7 @@ export default function ThreeDCanvas({
     onPlaceObject,
     onCancelPlacement,
     mountRef,
+    roomBoundaries, // HW 추가
   });
 
   useInteractionManager({

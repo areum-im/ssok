@@ -84,6 +84,35 @@ export const useInteractionManager = ({
     return null;
   };
 
+  // HW 추가: 안전한 위치 계산 (벽 통과 방지)
+  const getSafePosition = (
+    from: THREE.Vector3,
+    to: THREE.Vector3,
+    targetMesh: THREE.Object3D
+  ): THREE.Vector3 => {
+    if (wallMeshes.length === 0) return to.clone();
+
+    const direction = new THREE.Vector3().subVectors(to, from);
+    const distance = direction.length();
+
+    if (distance < 0.0001) return from.clone(); // 거의 같은 위치면 이동 안 함
+
+    direction.normalize();
+    const raycaster = new THREE.Raycaster(from, direction, 0, distance);
+
+    // 벽과의 교차점 체크
+    const intersects = raycaster.intersectObjects(wallMeshes, true);
+
+    if (intersects.length > 0) {
+      // 벽과 교차하면 벽 바로 앞까지만 이동 (안전 마진 0.15 추가)
+      const safeDistance = Math.max(0, intersects[0].distance - 0.15);
+      return from.clone().add(direction.multiplyScalar(safeDistance));
+    }
+
+    // 교차 없으면 목표 위치 반환
+    return to.clone();
+  };
+
   useEffect(() => {
     if (!isSceneReady || !camera || !renderer || !scene || !canvasRef.current || !orbitControls) return;
 
@@ -144,10 +173,19 @@ export const useInteractionManager = ({
         const draggedMesh = meshesRef.current.get(dragState.current.objectId!);
         const draggedObjectData = objects.find(obj => obj.id === dragState.current.objectId);
         if (draggedMesh && draggedObjectData) {
-          
+
           const previousPosition = draggedMesh.position.clone();
-          draggedMesh.position.x = intersectPoint.x;
-          draggedMesh.position.z = intersectPoint.z;
+
+          // HW 수정: 안전한 위치 계산 (벽 통과 방지)
+          const targetPosition = new THREE.Vector3(intersectPoint.x, draggedMesh.position.y, intersectPoint.z);
+          const safePosition = getSafePosition(
+            new THREE.Vector3(previousPosition.x, 0, previousPosition.z),
+            new THREE.Vector3(targetPosition.x, 0, targetPosition.z),
+            draggedMesh
+          );
+
+          draggedMesh.position.x = safePosition.x;
+          draggedMesh.position.z = safePosition.z;
 
           let highestY = floorY.current;
           const draggedBox = new THREE.Box3().setFromObject(draggedMesh);
@@ -172,7 +210,8 @@ export const useInteractionManager = ({
           const offset = highestY - new THREE.Box3().setFromObject(draggedMesh).min.y + Z_FIGHTING_OFFSET;
           draggedMesh.position.y += offset;
 
-          // 충돌 체크 및 복구 (간단하고 안정적)
+          // HW 수정: 최종 안전 체크 (백업 안전장치)
+          // getSafePosition이 대부분 막지만, 혹시 모를 경우를 대비한 이중 체크
           const wallBox = checkCollision(draggedMesh);
           if (wallBox) {
             // 충돌 발견 시 이전 위치로 즉시 복구

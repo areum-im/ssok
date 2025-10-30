@@ -30,6 +30,7 @@ export const useThreeSetup = (
   const contentGroupRef = useRef(new THREE.Group());
   const wallMeshesRef = useRef<THREE.Mesh[]>([]);
   const floorMeshRef = useRef<THREE.Mesh | null>(null);
+  const roomBoundariesRef = useRef<{ minX: number; maxX: number; minZ: number; maxZ: number } | null>(null); // HW 추가
 
   // 헬퍼
   const placementPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
@@ -55,6 +56,17 @@ export const useThreeSetup = (
       else floorShape.lineTo(x, z);
     });
     const floorGeometry = new THREE.ShapeGeometry(floorShape);
+
+    // HW 추가: floorPoints에서 방 경계 계산
+    const xCoords = layout.floorPoints.map(p => p[0]);
+    const zCoords = layout.floorPoints.map(p => p[1]);
+    roomBoundariesRef.current = {
+      minX: Math.min(...xCoords),
+      maxX: Math.max(...xCoords),
+      minZ: Math.min(...zCoords),
+      maxZ: Math.max(...zCoords),
+    };
+    console.log('🏠 [useThreeSetup] roomBoundaries 계산 완료:', roomBoundariesRef.current);
     const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
     floorMesh.rotation.x = -Math.PI / 2;
     contentGroupRef.current.add(floorMesh);
@@ -228,5 +240,6 @@ export const useThreeSetup = (
     ceilingHeight,
     getTopDownCapture,
     getCurrentViewCapture,
+    roomBoundaries: roomBoundariesRef.current, // HW 추가
   };
 };
