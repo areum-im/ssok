@@ -49,6 +49,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 // ----------------------------------------------------------------------------------
 
   /**
+   * ID로 조회했으나 리소스를 찾지 못했을 때 발생하는 예외 (Optional.orElseThrow)
+   */
+  @ExceptionHandler(NoSuchElementException.class)
+public ResponseEntity<ErrorResponse> handleNoSuchElementException(NoSuchElementException ex) {
+  log.warn("404 Not Found 발생: {}", ex.getMessage());
+
+  ErrorResponse response = new ErrorResponse(
+      HttpStatus.NOT_FOUND,
+      "요청한 리소스를 찾을 수 없습니다.", // 일반적인 메시지
+      ex.getMessage() // 구체적인 오류 메시지 (로그용)
+  );
+
+  return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+}
+  /**
    * 리소스를 찾을 수 없는 예외를 처리합니다.
    * (예: 존재하지 않는 레이아웃 ID로 조회 시도)
    */
