@@ -1,48 +1,22 @@
-react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
-turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
-report-hmr-latency.ts:26 [Fast Refresh] done in 121ms
-useEditorState.ts:66 [DEBUG] placeObject - position: Vector3 rotation: Euler scale: Vector3
-useEditorState.ts:42 [DEBUG] updateObjectProperties - id: 1761716005446, newProps: Object
-useEditorState.ts:294 ✅ [useEditorState] DXF로부터 변환된 최종 레이아웃: {name: 'DXF 도면', area: 0, floorPoints: Array(4), walls: Array(25)}
-useEditorState.ts:66 [DEBUG] placeObject - position: Vector3 {x: -0.3841400947059759, y: 0, z: 3.3021789060042845} rotation: Euler {isEuler: true, _x: 0, _y: 0, _z: 0, _order: 'XYZ'} scale: Vector3 {x: 0.006058437439431151, y: 0.006058437439431151, z: 0.006058437439431151}
-useEditorState.ts:42 [DEBUG] updateObjectProperties - id: 1761716168837, newProps: {position: Vector3, rotation: Euler, scale: Vector3}
-useEditorState.ts:66 [DEBUG] placeObject - position: Vector3 {x: -0.9255408661743596, y: 0, z: 3.775931102872203} rotation: Euler {isEuler: true, _x: 0, _y: 0, _z: 0, _order: 'XYZ'} scale: Vector3 {x: 0.9295944695459458, y: 0.9295944695459458, z: 0.9295944695459458}
-useEditorState.ts:42 [DEBUG] updateObjectProperties - id: 1761716171797, newProps: {position: Vector3, rotation: Euler, scale: Vector3}
-page.tsx:125 압축 전 크기: 77378
-page.tsx:127 압축 후 크기: 6619
-useEditorState.ts:126 썸네일 이미지: 있음
-useEditorState.ts:127 썸네일 크기: 6619
-useEditorState.ts:142  PUT http://localhost:8080/api/v1/layouts/dxf_1761716167275 500 (Internal Server Error)
-dispatchXhrRequest @ xhr.js:198
-xhr @ xhr.js:15
-dispatchRequest @ dispatchRequest.js:51
-Promise.then
-_request @ Axios.js:163
-request @ Axios.js:40
-httpMethod @ Axios.js:224
-wrap @ bind.js:5
-handleSaveToMyPage @ useEditorState.ts:142
-handleSaveToMyPageWithCapture @ page.tsx:133
-await in handleSaveToMyPageWithCapture
-executeDispatch @ react-dom-client.development.js:16970
-runWithFiberInDEV @ react-dom-client.development.js:871
-processDispatchQueue @ react-dom-client.development.js:17020
-(anonymous) @ react-dom-client.development.js:17621
-batchedUpdates$1 @ react-dom-client.development.js:3311
-dispatchEventForPluginEventSystem @ react-dom-client.development.js:17174
-dispatchEvent @ react-dom-client.development.js:21357
-dispatchDiscreteEvent @ react-dom-client.development.js:21325
-useEditorState.ts:164 마이페이지 저장 실패: AxiosError {message: 'Request failed with status code 500', name: 'AxiosError', code: 'ERR_BAD_RESPONSE', config: {…}, request: XMLHttpRequest, …}
-error @ intercept-console-error.ts:44
-handleSaveToMyPage @ useEditorState.ts:164
-await in handleSaveToMyPage
-handleSaveToMyPageWithCapture @ page.tsx:133
-await in handleSaveToMyPageWithCapture
-executeDispatch @ react-dom-client.development.js:16970
-runWithFiberInDEV @ react-dom-client.development.js:871
-processDispatchQueue @ react-dom-client.development.js:17020
-(anonymous) @ react-dom-client.development.js:17621
-batchedUpdates$1 @ react-dom-client.development.js:3311
-dispatchEventForPluginEventSystem @ react-dom-client.development.js:17174
-dispatchEvent @ react-dom-client.development.js:21357
-dispatchDiscreteEvent @ react-dom-client.development.js:21325
+{
+    "layoutId": "1761719739871",
+    "moveDate": "11111-01-01",
+    "fromAddress": "1",
+    "toAddress": "1",
+    "additionalRequests": null,
+    "volumeInfo": "111",
+    "fromBuildingInfo": {
+        "floor": 1,
+        "isElevatorAvailable": false,
+        "buildingType": "아파트",
+        "isParkingAvailable": false,
+        "requiredStairsWork": false
+    },
+    "toBuildingInfo": {
+        "floor": 1,
+        "isElevatorAvailable": false,
+        "buildingType": "아파트",
+        "isParkingAvailable": false,
+        "requiredStairsWork": false
+    }
+}
