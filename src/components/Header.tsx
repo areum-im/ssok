@@ -27,38 +27,38 @@ const Header = memo(function Header() {
   const profileImage = user?.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL;
 
   return (
-    <header className="bg-surface-dark/80 backdrop-blur-sm sticky top-0 z-50 border-b border-border-dark">
+    <header className="bg-[#f7ede6] backdrop-blur-sm sticky top-0 z-50 border-b border-border-light dark:border-border-dark px-4">
       <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
         {/* 로고 */}
         <div className="flex items-center gap-1">
           <Link href="/main" className="flex items-center gap-1">
             <Image src="/boxmodi.svg" alt="SSoK Logo" width={62} height={62} />
-            <span className="text-xl font-bold text-white">SSoK</span>
+            <span className="text-xl font-bold text-black">SSoK</span>
           </Link>
         </div>
 
         {/* 네비게이션 링크 */}
         <div className="hidden md:flex items-center gap-8">
           <Link
-            className="text-sm font-medium text-gray-300 hover:text-amber-600 transition-colors"
+            className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
             href="/editor"
           >
             3D 배치도 만들기
           </Link>
           <Link
-            className="text-sm font-medium text-gray-300 hover:text-amber-600 transition-colors"
+            className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
             href="/request"
           >
             이사 견적 받기
           </Link>
           <Link
-            className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
+            className="text-sm font-medium text-black hover:text-amber-500 transition-colors"
             href="/partners"
           >
             파트너 업체 보기
           </Link>
           <Link
-            className="text-sm font-medium text-gray-300 hover:text-amber-600 transition-colors"
+            className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
             href="/review"
           >
             이용후기
@@ -85,7 +85,7 @@ const Header = memo(function Header() {
               <button
                 onClick={logout}
                 // 다른 네비게이션 링크와 스타일을 통일합니다.
-                className="text-sm font-medium text-gray-300 hover:text-amber-600 transition-colors"
+                className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
               >
                 <Image src="/exit.svg" alt="로그아웃" width={34} height={34} />
               </button>
@@ -98,7 +98,7 @@ const Header = memo(function Header() {
               {/* "Login" 버튼을 "로그인" 텍스트 링크로 변경합니다. */}
               <Link
                 // 다른 네비게이션 링크와 스타일을 통일합니다.
-                className="text-sm font-medium text-gray-300 hover:text-amber-600 transition-colors"
+                className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
                 href="/login"
               >
                 로그인

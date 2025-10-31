@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
-import { Space_Grotesk, Cinzel_Decorative } from "next/font/google";
+// import { Inter } from "next/font/google";
+import { Space_Grotesk, Cinzel_Decorative} from "next/font/google";
 import "./globals.css";
 import RootLayoutComponent from "@/components/RootLayout";
 import { AuthProvider } from "@/context/AuthContext"; // AuthProvider를 가져옵니다.

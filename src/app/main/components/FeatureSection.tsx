@@ -103,7 +103,7 @@ const FeatureSection = () => {
   const activeFeatureData = FEATURES.find((f) => f.id === activeFeatureId);
 
   return (
-    <section className="py-20 md:py-32 bg-background-dark text-white">
+    <section className="py-20 md:py-32 bg- text-black">
       {/* 섹션 제목 (동일) */}
       <h2 className="text-4xl md:text-5xl font-bold text-center">
         보다 자세히 들여다보기

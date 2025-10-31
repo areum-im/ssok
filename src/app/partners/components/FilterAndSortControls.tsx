@@ -73,7 +73,7 @@ export const FilterAndSortControls: React.FC<FilterControlsProps> = ({
 
   return (
     <div className="relative bg-surface-dark/80 shadow-2xl border border-gray-700/50 space-y-6">
-      <h2 className="text-2xl font-extrabold text-white border-b border-gray-700/50 pb-3">
+      <h2 className="text-2xl font-bold text-white border-b border-gray-700/50 pb-3">
         파트너 검색 조건
       </h2>
 
