@@ -5,8 +5,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
-import { buildings, roads, trees, vehicles, streetLights } from '../data/cityMapData';
-import type { BuildingData } from '../data/cityMapData';
+import { buildings, roads, trees, vehicles, streetLights, backgroundBuildings, snowDecorations, streetDecorations } from '../data/cityMapData';
+import type { BuildingData, ModelData } from '../data/cityMapData';
 
 interface UseCitySceneProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
@@ -47,8 +47,8 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
 
     // Scene
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87ceeb);
-    scene.fog = new THREE.Fog(0x87ceeb, 50, 200);
+    scene.background = new THREE.Color(0xa8d8ea); // 따뜻한 하늘색 배경 (낮 분위기)
+    scene.fog = new THREE.Fog(0xa8d8ea, 30, 120); // 안개 효과 - 더 넓은 범위
 
     // Camera
     // ⚙️ 카메라 줌 조정 가이드:
@@ -61,7 +61,7 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
       0.1,
       1000
     );
-    camera.position.set(25, 35, 25); // 4x4 도로 그리드에 맞춰 조정
+    camera.position.set(6, 10, 6); // 매우 가까이 확대 - 2칸 정도만 보이게, 건물 실제 느낌
     camera.lookAt(0, 0, 0);
 
     // Renderer
@@ -73,10 +73,10 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
     container.appendChild(renderer.domElement);
 
     // Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8); // 따뜻한 낮 조명
     scene.add(ambientLight);
 
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    const directionalLight = new THREE.DirectionalLight(0xfff4e6, 1.0); // 따뜻한 색조, 더 밝게
     directionalLight.position.set(50, 100, 50);
     directionalLight.castShadow = true;
     directionalLight.shadow.camera.left = -100;
@@ -88,25 +88,26 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
     directionalLight.shadow.mapSize.height = 2048;
     scene.add(directionalLight);
 
-    // Ground
-    // ⚙️ 바닥 크기 조정: 도시 맵 크기에 맞춰 설정 (현재 블록 범위: -18 ~ 18)
-    const groundGeometry = new THREE.PlaneGeometry(80, 80);
-    const groundMaterial = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    // 🌿 Ground (바닥 평면) - 도시 주변 잔디
+    // ⚙️ 바닥 크기: 200x200 (카메라를 멀리 당겨도 배경이 보임)
+    const groundGeometry = new THREE.PlaneGeometry(200, 200);
+    const groundMaterial = new THREE.MeshStandardMaterial({
+      color: 0x9ed99c,    // 연한 초록색 잔디 (낮 분위기)
+      roughness: 0.8,     // 부드러운 질감
+      metalness: 0.0      // 금속성 없음
+    });
     const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = 0;
-    ground.receiveShadow = true;
+    ground.rotation.x = -Math.PI / 2; // 수평으로 회전
+    ground.position.y = -0.01;        // 도로보다 약간 아래
+    ground.receiveShadow = true;      // 그림자 받기
     scene.add(ground);
 
     // Controls
-    // ⚙️ 줌 거리 조정: 사용자가 얼마나 가까이/멀리 볼 수 있는지 제한
-    // - minDistance: 최소 줌인 거리 (작을수록 더 가까이)
-    // - maxDistance: 최대 줌아웃 거리 (클수록 더 멀리)
+    // ⚙️ 카메라 제어: 줌 비활성화, 이동/회전만 가능
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
-    controls.minDistance = 10; // 최소 줌인 거리
-    controls.maxDistance = 60; // 4x4 도로 그리드를 위한 최대 줌아웃 거리
+    controls.enableZoom = false; // 줌 완전 비활성화 - 현재 거리 고정
     controls.maxPolarAngle = Math.PI / 2.2;
     controls.target.set(0, 0, 0);
 
@@ -137,8 +138,61 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
 
     // Load models
     const loader = new GLTFLoader();
+
+    // ✨ 최적화: 공통 모델 로딩 함수 - 중복 코드 제거
+    const loadModelArray = (
+      modelArray: (ModelData | BuildingData)[],
+      scene: THREE.Scene,
+      loader: GLTFLoader,
+      updateProgress: () => void,
+      isClickableBuilding: boolean = false
+    ): Promise<void>[] => {
+      return modelArray.map((item) => {
+        return new Promise<void>((resolve) => {
+          loader.load(
+            item.modelPath,
+            (gltf) => {
+              const model = gltf.scene;
+              model.position.set(...item.position);
+              model.rotation.set(...item.rotation);
+              model.scale.set(...item.scale);
+
+              model.traverse((child) => {
+                if (child instanceof THREE.Mesh) {
+                  child.castShadow = true;
+                  child.receiveShadow = true;
+
+                  // 클릭 가능한 건물인 경우 데이터 저장
+                  if (isClickableBuilding && 'clickable' in item && item.clickable) {
+                    child.userData.building = item;
+                    buildingMeshesRef.current.set(child, item as BuildingData);
+                  }
+                }
+              });
+
+              scene.add(model);
+              updateProgress();
+              resolve();
+            },
+            undefined,
+            () => {
+              updateProgress();
+              resolve();
+            }
+          );
+        });
+      });
+    };
+
     const totalItems =
-      buildings.length + roads.length + trees.length + vehicles.length + streetLights.length;
+      buildings.length +
+      roads.length +
+      trees.length +
+      vehicles.length +
+      streetLights.length +
+      backgroundBuildings.length +
+      snowDecorations.length +
+      streetDecorations.length;
     let loadedItems = 0;
 
     setLoadingProgress({ loaded: 0, total: totalItems, percentage: 0 });
@@ -149,160 +203,17 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
       setLoadingProgress({ loaded: loadedItems, total: totalItems, percentage });
     };
 
-    const loadPromises: Promise<void>[] = [];
-
-    // Load buildings
-    buildings.forEach((building) => {
-      const promise = new Promise<void>((resolve, reject) => {
-        loader.load(
-          building.modelPath,
-          (gltf) => {
-            const model = gltf.scene;
-            model.position.set(...building.position);
-            model.rotation.set(...building.rotation);
-            model.scale.set(...building.scale);
-            model.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-                if (building.clickable) {
-                  child.userData.building = building;
-                  buildingMeshesRef.current.set(child, building);
-                }
-              }
-            });
-            scene.add(model);
-            updateProgress();
-            resolve();
-          },
-          undefined,
-          (err) => {
-            console.error(`Failed to load building: ${building.modelPath}`, err);
-            updateProgress();
-            resolve(); // Continue even if one fails
-          }
-        );
-      });
-      loadPromises.push(promise);
-    });
-
-    // Load roads
-    roads.forEach((road) => {
-      const promise = new Promise<void>((resolve) => {
-        loader.load(
-          road.modelPath,
-          (gltf) => {
-            const model = gltf.scene;
-            model.position.set(...road.position);
-            model.rotation.set(...road.rotation);
-            model.scale.set(...road.scale);
-            model.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                child.receiveShadow = true;
-              }
-            });
-            scene.add(model);
-            updateProgress();
-            resolve();
-          },
-          undefined,
-          () => {
-            updateProgress();
-            resolve();
-          }
-        );
-      });
-      loadPromises.push(promise);
-    });
-
-    // Load trees
-    trees.forEach((tree) => {
-      const promise = new Promise<void>((resolve) => {
-        loader.load(
-          tree.modelPath,
-          (gltf) => {
-            const model = gltf.scene;
-            model.position.set(...tree.position);
-            model.rotation.set(...tree.rotation);
-            model.scale.set(...tree.scale);
-            model.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-              }
-            });
-            scene.add(model);
-            updateProgress();
-            resolve();
-          },
-          undefined,
-          () => {
-            updateProgress();
-            resolve();
-          }
-        );
-      });
-      loadPromises.push(promise);
-    });
-
-    // Load vehicles
-    vehicles.forEach((vehicle) => {
-      const promise = new Promise<void>((resolve) => {
-        loader.load(
-          vehicle.modelPath,
-          (gltf) => {
-            const model = gltf.scene;
-            model.position.set(...vehicle.position);
-            model.rotation.set(...vehicle.rotation);
-            model.scale.set(...vehicle.scale);
-            model.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                child.castShadow = true;
-                child.receiveShadow = true;
-              }
-            });
-            scene.add(model);
-            updateProgress();
-            resolve();
-          },
-          undefined,
-          () => {
-            updateProgress();
-            resolve();
-          }
-        );
-      });
-      loadPromises.push(promise);
-    });
-
-    // Load street lights
-    streetLights.forEach((light) => {
-      const promise = new Promise<void>((resolve) => {
-        loader.load(
-          light.modelPath,
-          (gltf) => {
-            const model = gltf.scene;
-            model.position.set(...light.position);
-            model.rotation.set(...light.rotation);
-            model.scale.set(...light.scale);
-            model.traverse((child) => {
-              if (child instanceof THREE.Mesh) {
-                child.castShadow = true;
-              }
-            });
-            scene.add(model);
-            updateProgress();
-            resolve();
-          },
-          undefined,
-          () => {
-            updateProgress();
-            resolve();
-          }
-        );
-      });
-      loadPromises.push(promise);
-    });
+    // ✨ 최적화: 모든 모델을 공통 함수로 로드 (중복 제거)
+    const loadPromises: Promise<void>[] = [
+      ...loadModelArray(buildings, scene, loader, updateProgress, true),
+      ...loadModelArray(roads, scene, loader, updateProgress),
+      ...loadModelArray(trees, scene, loader, updateProgress),
+      ...loadModelArray(vehicles, scene, loader, updateProgress),
+      ...loadModelArray(streetLights, scene, loader, updateProgress),
+      ...loadModelArray(backgroundBuildings, scene, loader, updateProgress),
+      ...loadModelArray(snowDecorations, scene, loader, updateProgress),
+      ...loadModelArray(streetDecorations, scene, loader, updateProgress),
+    ];
 
     // Wait for all models to load
     Promise.all(loadPromises)
