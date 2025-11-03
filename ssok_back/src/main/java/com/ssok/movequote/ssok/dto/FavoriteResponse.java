@@ -1,33 +1,35 @@
-// src/main/java/com/ssok.movequote.ssok.dto/FavoriteResponse.java
-
 package com.ssok.movequote.ssok.dto;
 
-import com.ssok.movequote.ssok.domain.Favorite;
+import com.ssok.movequote.ssok.domain.Partner;
 import lombok.Builder;
 import lombok.Data;
 
-import java.time.LocalDateTime;
+import java.util.List;
 
+/**
+ * 즐겨찾기 목록 조회 시 응답 DTO
+ */
 @Data
 @Builder
 public class FavoriteResponse {
 
-  private String favoriteId;
-  private String vendorId; // 찜한 파트너의 ID
+    private String partnerId; // 파트너 ID
+    private String name; // 업체명
+    private String profileImageUrl; // 프로필 이미지
+    private double rating; // 평균 별점
+    private long reviewCount; // 리뷰 개수
+    private String description; // 업체 소개
+    private List<String> services; // 제공 서비스 목록
 
-  // 💡 실제 구현 시 여기에 파트너의 추가 정보가 매핑되어야 합니다. (예: vendorName, companyName 등)
-  private String companyName; // 파트너의 상호명 (예시)
-
-  private LocalDateTime favoritedAt;
-
-  // Favorite 도메인 객체를 Response DTO로 변환
-  public static FavoriteResponse of(Favorite favorite) {
-    return FavoriteResponse.builder()
-        .favoriteId(favorite.getId())
-        .vendorId(favorite.getVendorId())
-        .favoritedAt(favorite.getFavoritedAt())
-        // 🚨 실제 서비스에서는 User/Vendor Repository를 통해 vendorId로 상세 정보를 조회해야 합니다.
-        .companyName("")
-        .build();
-  }
+    public static FavoriteResponse of(Partner partner) {
+        return FavoriteResponse.builder()
+                .partnerId(partner.getId())
+                .name(partner.getName())
+                .profileImageUrl(partner.getProfileImageUrl())
+                .rating(partner.getRating())
+                .reviewCount(partner.getReviewCount())
+                .description(partner.getDescription())
+                .services(partner.getServices())
+                .build();
+    }
 }

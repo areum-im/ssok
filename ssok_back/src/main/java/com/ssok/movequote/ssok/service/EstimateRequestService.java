@@ -1,11 +1,14 @@
 package com.ssok.movequote.ssok.service;
 
 import com.ssok.movequote.ssok.domain.EstimateRequest;
+import com.ssok.movequote.ssok.domain.Notification;
+import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.Quote;
 import com.ssok.movequote.ssok.dto.EstimateRequestResponse;
 import com.ssok.movequote.ssok.dto.EstimateRequestSaveRequest;
 import com.ssok.movequote.ssok.repository.EstimateRequestRepository;
 import com.ssok.movequote.ssok.repository.LayoutRepository;
+import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.QuoteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -25,6 +28,8 @@ public class EstimateRequestService {
   private final EstimateRequestRepository estimateRequestRepository;
   private final LayoutRepository layoutRepository;
   private final QuoteRepository quoteRepository;
+  private final NotificationService notificationService; // 💡 알림 서비스 주입
+  private final PartnerRepository partnerRepository; // 💡 파트너 리포지토리 주입
 
   // --------------------------------------------------------------------------
   // 1. 견적 요청 생성 및 조회
@@ -67,11 +72,38 @@ public class EstimateRequestService {
 
     // 4. (TODO: Layout ID 유효성 검증 등 추가 검증 로직)
 
-    // 5. 저장 및 응답 DTO 반환
+    // 5. 저장
     EstimateRequest savedRequest = estimateRequestRepository.save(estimateRequest);
 
-    // 💡 (TODO: 파트너 알림 로직)
+    // 6. 💡 [알림 생성] 요청 방식에 따라 파트너에게 알림 전송
+    if (method == EstimateRequest.RequestMethod.DIRECT) {
+      // 지정된 파트너에게만 알림
+      String message = "회원님을 지목한 새로운 견적 요청이 도착했습니다.";
+      finalVendorIds.forEach(vendorId ->
+          notificationService.createNotification(
+              vendorId,
+              Notification.RecipientRole.VENDOR,
+              Notification.NotificationType.DESIGNATED_REQUEST,
+              message,
+              savedRequest.getId()
+          )
+      );
+    } else if (method == EstimateRequest.RequestMethod.AUCTION) {
+      // 모든 파트너에게 알림 (운영 시에는 지역/카테고리 기반 필터링 추천)
+      String message = "새로운 공개 견적 요청이 등록되었습니다.";
+      List<Partner> allPartners = partnerRepository.findAll();
+      allPartners.forEach(partner ->
+          notificationService.createNotification(
+              partner.getId(),
+              Notification.RecipientRole.VENDOR,
+              Notification.NotificationType.NEW_ESTIMATE_REQUEST,
+              message,
+              savedRequest.getId()
+          )
+      );
+    }
 
+    // 7. 응답 DTO 반환
     return EstimateRequestResponse.of(savedRequest);
   }
 
@@ -193,5 +225,15 @@ public class EstimateRequestService {
     request.setFinalVendorId(selectedQuote.getVendorId());
 
     estimateRequestRepository.save(request);
+
+    // 💡 [알림 생성] 견적이 채택된 파트너에게 알림 전송
+    String message = "회원님의 견적이 채택되었습니다! 고객과 상세 일정을 조율하세요.";
+    notificationService.createNotification(
+        selectedQuote.getVendorId(),
+        Notification.RecipientRole.VENDOR,
+        Notification.NotificationType.QUOTE_SUCCESS,
+        message,
+        request.getId()
+    );
   }
 }

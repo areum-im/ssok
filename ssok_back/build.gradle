@@ -44,6 +44,8 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	// Springdoc OpenAPI (Swagger) 의존성 추가
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.5.0'
+	// 💡 Spring WebSocket 및 STOMP 기능을 사용하기 위한 필수 의존성 추가
+	implementation 'org.springframework.boot:spring-boot-starter-websocket'
 }
 
 tasks.named('test') {
