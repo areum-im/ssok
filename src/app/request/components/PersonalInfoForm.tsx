@@ -377,12 +377,23 @@ const PersonalInfoForm: React.FC = () => {
         additionalRequests: formData.additionalRequests || null,
       };
 
-      await submitEstimateRequest(requestData);
+      // [백엔드 연동] TODO: submitEstimateRequest가 { success: boolean, requestId: string } 형태의 객체를 반환한다고 가정합니다.
+      // 실제 백엔드 API의 응답 형식에 맞춰 이 부분을 수정해야 합니다.
+      const response = await submitEstimateRequest(requestData);
 
-      alert(
-        "✔️ 견적 요청이 성공적으로 제출되었습니다! 결과 페이지로 이동합니다."
-      );
-      router.push("/resultList");
+          // 응답이 성공적이고, 새로운 견적 ID가 반환되었는지 확인합니다.
+          // 백엔드 명세에 따르면 응답 객체에는 'id' 필드가 포함되어야 합니다.
+          if (response && response.id) {
+            alert(
+              "✔️ 견적 요청이 접수되었습니다. 다음 단계로 진행합니다."
+            );
+            // 새로 생성된 견적 ID와 함께 견적 방식 선택 페이지로 이동합니다.
+            router.push(`/request/selectmethod?requestId=${response.id}`);
+          } else {
+            // 예외 처리: 응답은 성공했지만, 예상치 못한 형식일 경우
+            console.error("API 응답 형식이 올바르지 않습니다:", response);
+            throw new Error("API 응답에서 견적 ID를 찾을 수 없습니다.");
+          }
     } catch (error) {
       console.error("견적 요청 제출 실패:", error);
       setValidationError(
