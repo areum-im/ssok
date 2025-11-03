@@ -32,9 +32,9 @@ public class VendorController {
    * SecurityConfig에서 ROLE_VENDOR 권한이 검증됩니다.
    */
   @GetMapping("/estimates")
-  public ResponseEntity<List<VendorEstimateListResponse>> getOpenEstimates() {
+  public ResponseEntity<List<VendorEstimateListResponse>> getOpenEstimates(@AuthenticationPrincipal User vendor) {
 
-    List<VendorEstimateListResponse> responses = vendorService.getOpenEstimates();
+    List<VendorEstimateListResponse> responses = vendorService.getOpenEstimates(vendor.getId());
 
     return ResponseEntity.ok(responses);
   }

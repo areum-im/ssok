@@ -10,17 +10,17 @@ import com.ssok.movequote.ssok.repository.QuoteRepository;
 import com.ssok.movequote.ssok.repository.UserRepository;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.ReviewRepository; // 💡 ReviewRepository import 추가
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.Map; // 💡 리뷰 통계를 위한 Map import
+import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
 @Service
@@ -33,22 +33,26 @@ public class VendorService {
   private final UserRepository userRepository;
   private final PartnerRepository partnerRepository;
   private final ReviewRepository reviewRepository; // 💡 ReviewRepository 주입 추가
+  private final NotificationService notificationService; // 💡 알림 서비스 주입
 
   // --------------------------------------------------------------------------
   // 1. 견적 요청 및 제출 (기존 로직 유지)
   // --------------------------------------------------------------------------
 
   /**
-   * 파트너에게 공개되는 '요청됨(REQUESTED)' 상태의 견적 요청 목록을 조회합니다.
+   * [수정] 파트너에게 공개되는 '요청됨(REQUESTED)' 상태의 견적 요청 목록을 조회합니다.
+   * 💡 AUCTION 방식이거나, 자신에게 온 DIRECT 요청만 필터링합니다.
    */
   @Transactional(readOnly = true)
-  public List<VendorEstimateListResponse> getOpenEstimates() {
+  public List<VendorEstimateListResponse> getOpenEstimates(String vendorId) {
 
-    // 상태가 REQUESTED인 모든 견적 요청을 조회
-    List<EstimateRequest> requests = estimateRequestRepository.findAllByStatusOrderByRequestedAtDesc(
-        EstimateRequest.Status.REQUESTED
-    );
+    // 1. 파트너가 응답 가능한 모든 요청을 조회 (AUCTION or DIRECT to me)
+    List<EstimateRequest> requests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
 
+    // 2. (선택적 최적화) 이미 견적을 제출한 요청은 제외
+    // 이 로직은 현재는 없지만, 추가하면 사용성이 개선됩니다.
+
+    // 3. DTO로 변환하여 반환
     return requests.stream()
         .map(VendorEstimateListResponse::of)
         .collect(Collectors.toList());
@@ -90,6 +94,16 @@ public class VendorService {
       // DB 상태 변경이 필요할 때만 저장 메서드 호출
       estimateRequestRepository.save(estimateRequest);
     }
+
+    // 5. 💡 [알림 생성] 견적 요청을 올린 고객에게 알림 전송
+    String message = "새로운 견적이 도착했습니다. 지금 확인해보세요!";
+    notificationService.createNotification(
+        estimateRequest.getUserId(),
+        Notification.RecipientRole.USER,
+        Notification.NotificationType.NEW_QUOTE_ARRIVED,
+        message,
+        estimateRequest.getId()
+    );
   }
 
   // --------------------------------------------------------------------------
@@ -283,32 +297,7 @@ public class VendorService {
   }
 
 
-  /**
-   * 💡 특정 파트너가 응답할 수 있는 (AUCTION 또는 자신에게 DIRECT로 온) 요청 목록을 조회합니다.
-   * (단, 이미 견적을 제출한 요청은 제외)
-   *
-   * @param vendorId 현재 로그인한 파트너 ID
-   * @return 응답 가능한 견적 요청 목록 (최신순)
-   */
-  @Transactional(readOnly = true)
-  public List<EstimateRequest> getAvailableEstimateRequests(String vendorId) {
 
-    // 1. 현재 파트너가 이미 견적을 제출한 견적 요청 ID 목록을 조회합니다.
-    List<String> submittedRequestIds = quoteRepository.findDistinctEstimateRequestIdsByVendorId(vendorId).stream()
-        .map(QuoteRepository.QuoteProjection::getEstimateRequestId)
-        .collect(Collectors.toList());
-
-    // 2. 파트너가 응답 가능한 상태 (예: REQUESTED 상태)를 가정
-    EstimateRequest.Status openStatus = EstimateRequest.Status.REQUESTED;
-
-    // 3. Repository 쿼리 호출: (AUCTION or DIRECT to Vendor) AND (ID NOT IN submittedRequestIds)
-    return estimateRequestRepository.findAllByStatusAndRequestMethodOrStatusAndRequestMethodAndDesignatedVendorIdsContainsAndIdNotInOrderByRequestedAtDesc(
-        openStatus, EstimateRequest.RequestMethod.AUCTION,  // 1. AUCTION: 상태가 openStatus인 경우
-        openStatus, EstimateRequest.RequestMethod.DIRECT,  // 2. DIRECT: 상태가 openStatus이고
-        vendorId, //         targetedVendorIds에 vendorId가 포함된 경우
-        submittedRequestIds // 3. 이미 견적을 제출한 목록은 제외
-    );
-  }
 
 
 }

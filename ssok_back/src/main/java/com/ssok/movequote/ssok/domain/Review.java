@@ -7,6 +7,7 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Document(collection = "reviews")
 @Getter
@@ -26,6 +27,8 @@ public class Review {
   private String projectName;       // 프로젝트 이름 (요청 제목 등)
   private String content;           // 리뷰 내용
   private int rating;               // 별점 (1~5)
+
+  private List<String> imageUrls;     // 리뷰 이미지 URL 목록
 
   @CreatedDate
   private LocalDateTime createdAt;
