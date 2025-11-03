@@ -185,7 +185,7 @@ public class VendorService {
     // 3. 견적 관련 건수 조회 (핵심 수정)
     int openEstimateCount = (int) estimateRequestRepository.countByFinalVendorIdAndStatus(
         vendorId,
-        EstimateRequest.Status.COMPLETED
+        EstimateRequest.Status.REQUESTED
     );
 
     // 내가 제출한 총 견적 건수 (QuoteRepository에 countAllByVendorId가 있다고 가정)
@@ -260,6 +260,7 @@ public class VendorService {
    * @param vendorId 조회할 파트너 ID (Partner 도메인의 ID와 동일)
    * @return PartnerDetailResponse DTO
    */
+
   @Transactional(readOnly = true)
   public PartnerDetailResponse getPartnerDetail(String vendorId) { // 💡 vendorId 사용 통일
 
@@ -280,4 +281,5 @@ public class VendorService {
     // 5. 모든 데이터를 취합하여 DTO로 변환
     return PartnerDetailResponse.of(partner, portfolios, recentReviews, ratingDistribution);
   }
+
 }
