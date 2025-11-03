@@ -52,4 +52,45 @@ public interface EstimateRequestRepository extends MongoRepository<EstimateReque
    */
   long countByFinalVendorIdAndStatus(String finalVendorId, EstimateRequest.Status status);
 
+  // =======================================================
+  // 💡 [추가] 파트너가 응답 가능한 견적 요청 목록 조회 (AUCTION + DIRECT 필터링)
+  // =======================================================
+
+  /**
+   * 💡 현재 파트너(vendorId)가 응답할 수 있는 견적 요청 목록을 조회합니다. (포트폴리오 요청 제외)
+   * 조건:
+   * 1. 요청 상태(status)가 요청됨(REQUESTED) 상태이며,
+   * 2. 요청 방식(requestMethod)이 AUCTION 방식 이거나,
+   * 3. 요청 방식(requestMethod)이 DIRECT 방식이며, targetedVendorIds에 해당 파트너 ID가 포함된 경우.
+   *
+   * @param status1, status2 요청 상태 (일반적으로 EstimateRequest.Status.REQUESTED)
+   * @param auctionMethod EstimateRequest.RequestMethod.AUCTION
+   * @param directMethod EstimateRequest.RequestMethod.DIRECT
+   * @param vendorId 현재 파트너 ID
+   * @return 조건에 맞는 견적 요청 목록 (최신순)
+   */
+// =======================================================
+  // 💡 [수정] 파트너가 응답 가능한 견적 요청 목록 조회 (제출 제외 조건 추가)
+  // =======================================================
+
+  /**
+   * 💡 현재 파트너(vendorId)가 응답할 수 있는 견적 요청 목록을 조회합니다.
+   * 조건: (AUCTION 이거나 DIRECT to Vendor) AND (견적 요청 ID가 이미 제출된 목록에 포함되지 않음)
+   *
+   * @param status1, status2 요청 상태 (EstimateRequest.Status.REQUESTED)
+   * @param auctionMethod EstimateRequest.RequestMethod.AUCTION
+   * @param directMethod EstimateRequest.RequestMethod.DIRECT
+   * @param vendorId 현재 파트너 ID (DIRECT 요청 필터링에 사용)
+   * @param excludedIds 이미 해당 파트너가 견적을 제출한 견적 요청 ID 목록 (제외 조건)
+   * @return 조건에 맞는 견적 요청 목록 (최신순)
+   */
+  // EstimateRequestRepository.java (수정 후 - OK)
+  List<EstimateRequest> findAllByStatusAndRequestMethodOrStatusAndRequestMethodAndDesignatedVendorIdsContainsAndIdNotInOrderByRequestedAtDesc(
+      EstimateRequest.Status status1,
+      EstimateRequest.RequestMethod method1,
+      EstimateRequest.Status status2,
+      EstimateRequest.RequestMethod method2,
+      String designatedVendorId, // <-- 인자 이름도 맞춰주면 좋습니다.
+      List<String> ids
+  );
 }

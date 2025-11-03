@@ -1,15 +1,28 @@
 package com.ssok.movequote.ssok.dto;
 
+import com.ssok.movequote.ssok.domain.EstimateRequest;
 import com.ssok.movequote.ssok.domain.embeddable.BuildingInfo;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.springframework.format.annotation.DateTimeFormat;
-
+import jakarta.validation.constraints.*;
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 public class EstimateRequestSaveRequest {
+
+  // =======================================================
+  // 💡 [추가된 핵심 필드] 요청 방식 및 파트너 지정
+  // =======================================================
+  @NotNull(message = "요청 방식은 필수 입력 항목입니다.")
+  private EstimateRequest.RequestMethod requestMethod; // 💡 도메인의 Enum 사용
+
+  // NOTE: DIRECT 방식일 경우에만 유효성 검증 로직이 필요.
+  // Controller/Service 레벨에서 requestMethod가 DIRECT일 경우, List<String>의 size를 체크하는 로직이 추가되어야 합니다.
+  @Size(max = 10, message = "지정 파트너는 최대 10개까지 선택할 수 있습니다.")
+  private List<String> designatedVendorIds; // 💡 지정된 파트너 ID 목록
 
   // 필수: 어떤 배치도를 기반으로 견적을 요청하는지 연결
   @NotBlank(message = "레이아웃 ID는 필수입니다.")

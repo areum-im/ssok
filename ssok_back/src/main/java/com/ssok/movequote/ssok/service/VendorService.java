@@ -282,4 +282,33 @@ public class VendorService {
     return PartnerDetailResponse.of(partner, portfolios, recentReviews, ratingDistribution);
   }
 
+
+  /**
+   * 💡 특정 파트너가 응답할 수 있는 (AUCTION 또는 자신에게 DIRECT로 온) 요청 목록을 조회합니다.
+   * (단, 이미 견적을 제출한 요청은 제외)
+   *
+   * @param vendorId 현재 로그인한 파트너 ID
+   * @return 응답 가능한 견적 요청 목록 (최신순)
+   */
+  @Transactional(readOnly = true)
+  public List<EstimateRequest> getAvailableEstimateRequests(String vendorId) {
+
+    // 1. 현재 파트너가 이미 견적을 제출한 견적 요청 ID 목록을 조회합니다.
+    List<String> submittedRequestIds = quoteRepository.findDistinctEstimateRequestIdsByVendorId(vendorId).stream()
+        .map(QuoteRepository.QuoteProjection::getEstimateRequestId)
+        .collect(Collectors.toList());
+
+    // 2. 파트너가 응답 가능한 상태 (예: REQUESTED 상태)를 가정
+    EstimateRequest.Status openStatus = EstimateRequest.Status.REQUESTED;
+
+    // 3. Repository 쿼리 호출: (AUCTION or DIRECT to Vendor) AND (ID NOT IN submittedRequestIds)
+    return estimateRequestRepository.findAllByStatusAndRequestMethodOrStatusAndRequestMethodAndDesignatedVendorIdsContainsAndIdNotInOrderByRequestedAtDesc(
+        openStatus, EstimateRequest.RequestMethod.AUCTION,  // 1. AUCTION: 상태가 openStatus인 경우
+        openStatus, EstimateRequest.RequestMethod.DIRECT,  // 2. DIRECT: 상태가 openStatus이고
+        vendorId, //         targetedVendorIds에 vendorId가 포함된 경우
+        submittedRequestIds // 3. 이미 견적을 제출한 목록은 제외
+    );
+  }
+
+
 }
