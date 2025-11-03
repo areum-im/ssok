@@ -36,7 +36,7 @@ public class EstimateRequestController {
       @Valid @RequestBody EstimateRequestSaveRequest request,
       @AuthenticationPrincipal User user) {
 
-    EstimateRequestResponse response = estimateRequestService.createRequest(request, user.getId());
+    EstimateRequestResponse response = estimateRequestService.createEstimateRequest(request, user.getId());
 
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
@@ -76,9 +76,12 @@ public class EstimateRequestController {
    * POST /api/v1/estimates/{id}/cancel : 견적 요청을 취소합니다.
    * Status가 SELECTED나 CANCELED가 아닌 경우에만 취소가 가능합니다.
    */
-  @PostMapping("/{id}/cancel")
+  /**
+   * PATCH /api/v1/estimates/{id}/cancel : 견적 요청을 취소합니다. (HTTP Method 변경: POST -> PATCH)
+   */
+  @PatchMapping("/{id}/cancel") // 💡 PATCH로 변경
   public ResponseEntity<Void> cancelRequest(
-      @PathVariable String id,
+      @PathVariable String id, // 💡 PathVariable 이름 통일을 위해 id 사용
       @AuthenticationPrincipal User user) {
 
     estimateRequestService.cancelRequest(id, user.getId());
@@ -88,17 +91,17 @@ public class EstimateRequestController {
   }
 
   /**
-   * POST /api/v1/estimates/{requestId}/select/{quoteId} : 특정 견적을 선택(낙찰)합니다.
-   * 견적 요청 상태를 SELECTED로 변경하고, 최종 낙찰 정보를 기록합니다.
+   * PATCH /api/v1/estimates/{id}/select/{quoteId} : 특정 견적을 선택(낙찰)합니다. (HTTP Method 변경: POST -> PATCH)
    */
-  @PostMapping("/{requestId}/select/{quoteId}")
+  @PatchMapping("/{id}/select/{quoteId}") // 💡 PATCH로 변경 및 PathVariable 이름 통일
   public ResponseEntity<Void> selectQuote(
-      @PathVariable String requestId,
+      @PathVariable String id, // 💡 PathVariable 이름 통일을 위해 id 사용
       @PathVariable String quoteId,
       @AuthenticationPrincipal User user) {
 
-    estimateRequestService.selectQuote(requestId, quoteId, user.getId());
+    // Service 메서드에는 'requestId'가 아닌 'id'를 전달하도록 수정
+    estimateRequestService.selectQuote(id, quoteId, user.getId());
 
-    return ResponseEntity.ok().build(); // 200 OK
+    return ResponseEntity.noContent().build(); // 💡 204 No Content로 변경
   }
 }
