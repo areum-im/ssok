@@ -90,7 +90,7 @@ export default function PartnersPage() {
 
   // --- 메인 렌더링 (단일 뷰) ---
   return (
-    <div className="min-h-screen bg-[#fff7e8] text-black">
+    <div className="min-h-screen bg-[#f5ebe4] text-black">
       <section className="p-4 sm:p-8 max-w-7xl mx-auto">
         {/* 1-1. 헤더 */}
         <PartnerListHeader />
