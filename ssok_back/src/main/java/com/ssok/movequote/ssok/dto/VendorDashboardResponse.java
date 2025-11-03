@@ -14,6 +14,11 @@ public class VendorDashboardResponse {
 
   private String vendorId;
   private String vendorName; // 파트너 상호명 또는 이름
+
+  // 💡 [추가] 평점 및 리뷰 지표
+  private double averageRating;     // 평균 평점 (Partner.rating 사용)
+  private long reviewCount;         // 총 리뷰 개수 (Partner.reviewCount 사용)
+
   private int openEstimateCount; // 응답 가능한 현재 '요청됨(REQUESTED)' 상태의 견적 요청 건수
   private int submittedQuoteCount; // 내가 제출한 견적 건수 (선택된 견적 제외)
   private int portfolioCount; // 등록된 포트폴리오 총 개수

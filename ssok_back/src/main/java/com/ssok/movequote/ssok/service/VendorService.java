@@ -1,18 +1,18 @@
 package com.ssok.movequote.ssok.service;
 
-import com.ssok.movequote.ssok.domain.EstimateRequest;
-import com.ssok.movequote.ssok.domain.Portfolio;
-import com.ssok.movequote.ssok.domain.Quote;
-import com.ssok.movequote.ssok.domain.User;
-import com.ssok.movequote.ssok.dto.PortfolioResponse;
-import com.ssok.movequote.ssok.dto.PortfolioSaveRequest;
-import com.ssok.movequote.ssok.dto.VendorDashboardResponse;
-import com.ssok.movequote.ssok.dto.VendorEstimateListResponse;
-import com.ssok.movequote.ssok.dto.VendorQuoteSubmitRequest;
+import com.ssok.movequote.ssok.domain.*;
+import com.ssok.movequote.ssok.dto.*;
+import com.ssok.movequote.ssok.dto.PartnerResponse;
+import com.ssok.movequote.ssok.dto.PartnerDetailResponse; // 💡 상세 DTO import 추가
 import com.ssok.movequote.ssok.repository.EstimateRequestRepository;
 import com.ssok.movequote.ssok.repository.PortfolioRepository;
 import com.ssok.movequote.ssok.repository.QuoteRepository;
 import com.ssok.movequote.ssok.repository.UserRepository;
+import com.ssok.movequote.ssok.repository.PartnerRepository;
+import com.ssok.movequote.ssok.repository.ReviewRepository; // 💡 ReviewRepository import 추가
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Map; // 💡 리뷰 통계를 위한 Map import
 import java.util.stream.Collectors;
 
 @Service
@@ -28,11 +29,13 @@ public class VendorService {
 
   private final EstimateRequestRepository estimateRequestRepository;
   private final QuoteRepository quoteRepository;
-  private final PortfolioRepository portfolioRepository; // 👈 추가된 Repository
-  private final UserRepository userRepository; // 👈 추가된 Repository
+  private final PortfolioRepository portfolioRepository;
+  private final UserRepository userRepository;
+  private final PartnerRepository partnerRepository;
+  private final ReviewRepository reviewRepository; // 💡 ReviewRepository 주입 추가
 
   // --------------------------------------------------------------------------
-  // 1. 견적 요청 및 제출 (기존 로직 유지 및 개선)
+  // 1. 견적 요청 및 제출 (기존 로직 유지)
   // --------------------------------------------------------------------------
 
   /**
@@ -56,12 +59,14 @@ public class VendorService {
    * @param request 견적 제출 DTO
    * @param vendorId 현재 인증된 파트너 ID
    */
+// VendorService.java 내 submitQuote 메서드 수정
   @Transactional
   public void submitQuote(VendorQuoteSubmitRequest request, String vendorId) {
 
     // 1. 견적 요청 존재 확인
     EstimateRequest estimateRequest = estimateRequestRepository.findById(request.getRequestId())
-        .orElseThrow(() -> new NoSuchElementException("요청 ID를 찾을 수 없습니다: " + request.getRequestId()));
+        // 에러 메시지 개선: 불필요한 request.getRequestId() 노출 제거
+        .orElseThrow(() -> new NoSuchElementException("요청된 견적 요청을 찾을 수 없습니다."));
 
     // 2. 이미 견적을 제출했는지 확인 (중복 제출 방지)
     if (quoteRepository.findByEstimateRequestIdAndVendorId(estimateRequest.getId(), vendorId).isPresent()) {
@@ -79,116 +84,202 @@ public class VendorService {
 
     quoteRepository.save(quote);
 
-    // 4. 견적 요청 상태 업데이트 (견적이 하나라도 달리면 IN_PROGRESS로 변경)
+    // 4. 견적 요청 상태 업데이트 (중복 저장 방지 로직 추가)
     if (estimateRequest.getStatus() == EstimateRequest.Status.REQUESTED) {
       estimateRequest.setStatus(EstimateRequest.Status.IN_PROGRESS);
-      estimateRequestRepository.save(estimateRequest); // DB에 상태 변경 내용 반영
+      // DB 상태 변경이 필요할 때만 저장 메서드 호출
+      estimateRequestRepository.save(estimateRequest);
     }
   }
 
   // --------------------------------------------------------------------------
-  // 2. 포트폴리오 관리 (새로 추가된 로직)
+  // 2. 포트폴리오 관리 (누락된 구현부 완성)
   // --------------------------------------------------------------------------
 
   /**
-   * 파트너의 포트폴리오를 저장합니다.
-   * @param request 저장 요청 DTO
+   * [완성] 새로운 포트폴리오를 저장합니다.
+   *
+   * @param request 포트폴리오 저장 요청 DTO
    * @param vendorId 현재 인증된 파트너 ID
-   * @return 저장된 포트폴리오 응답 DTO
-   */
-  /**
-   * 파트너의 포트폴리오를 저장합니다.
-   * @param request 저장 요청 DTO (imageUrls가 List<String>으로 변경됨을 가정)
-   * @param vendorId 현재 인증된 파트너 ID
-   * @return 저장된 포트폴리오 응답 DTO
+   * @return 저장된 포트폴리오의 응답 DTO
    */
   @Transactional
   public PortfolioResponse savePortfolio(PortfolioSaveRequest request, String vendorId) {
 
-    // 1. 포트폴리오 객체 생성
+    // 1. DTO를 Domain 객체로 변환
     Portfolio portfolio = Portfolio.builder()
-        .vendorId(vendorId) // 인증된 파트너 ID
+        .vendorId(vendorId) // 인증된 파트너 ID 사용
         .title(request.getTitle())
         .description(request.getDescription())
-        .imageUrls(request.getImageUrls()) // 👈 List<String> 형태로 사용하도록 수정
-        .createdAt(LocalDateTime.now())
+        .imageUrls(request.getImageUrls())
         .build();
 
-    // 2. DB 저장 및 Response DTO 반환
+    // 2. Repository 저장
     Portfolio savedPortfolio = portfolioRepository.save(portfolio);
+
+    // 3. 응답 DTO로 변환 후 반환
     return PortfolioResponse.of(savedPortfolio);
   }
 
   /**
-   * 특정 포트폴리오 상세 정보를 조회합니다.
+   * [완성] 특정 포트폴리오의 상세 정보를 조회합니다.
+   *
+   * @param portfolioId 조회할 포트폴리오 ID
+   * @return 포트폴리오 상세 응답 DTO
    */
   @Transactional(readOnly = true)
   public PortfolioResponse getPortfolioDetail(String portfolioId) {
-    Portfolio portfolio = portfolioRepository.findById(portfolioId)
-        .orElseThrow(() -> new NoSuchElementException("포트폴리오를 찾을 수 없습니다: " + portfolioId));
 
+    // 1. ID로 조회 (404 처리)
+    Portfolio portfolio = portfolioRepository.findById(portfolioId)
+        .orElseThrow(() -> new NoSuchElementException("포트폴리오 ID를 찾을 수 없습니다: " + portfolioId));
+
+    // 2. 응답 DTO로 변환 후 반환
     return PortfolioResponse.of(portfolio);
   }
 
   /**
-   * 특정 파트너의 모든 포트폴리오 목록을 조회합니다.
+   * [완성] 특정 파트너가 등록한 모든 포트폴리오 목록을 조회합니다.
+   *
+   * @param vendorId 조회할 파트너 ID
+   * @return 포트폴리오 목록 응답 DTO
    */
   @Transactional(readOnly = true)
   public List<PortfolioResponse> getMyPortfolios(String vendorId) {
-    // Repository에 findAllByVendorIdOrderByCreatedAtDesc 메서드가 있다고 가정
+
+    // 1. vendorId로 최신순 정렬하여 모든 포트폴리오 조회 (Repository의 쿼리 메서드 사용)
     List<Portfolio> portfolios = portfolioRepository.findAllByVendorIdOrderByCreatedAtDesc(vendorId);
 
+    // 2. Domain 목록을 Response DTO 목록으로 변환
     return portfolios.stream()
         .map(PortfolioResponse::of)
         .collect(Collectors.toList());
   }
 
   // --------------------------------------------------------------------------
-  // 3. 파트너 대시보드 요약 정보 조회 (새로 추가된 로직)
+  // 7. 💡 [추가] 파트너 대시보드 요약 정보 조회
   // --------------------------------------------------------------------------
 
   /**
-   * 파트너 대시보드에 필요한 요약 정보를 조회합니다.
-   * @param vendorId 현재 인증된 파트너 ID
+   * 파트너 대시보드에 필요한 핵심 요약 정보를 조회합니다.
+   *
+   * @param vendorId 현재 로그인한 파트너 ID
+   * @return VendorDashboardResponse DTO
    */
   @Transactional(readOnly = true)
   public VendorDashboardResponse getDashboardSummary(String vendorId) {
 
-    // 1. 파트너 기본 정보 조회 (User 도메인에 상호명이 있다고 가정)
-    User vendor = userRepository.findById(vendorId)
-        .orElseThrow(() -> new NoSuchElementException("파트너 정보를 찾을 수 없습니다: " + vendorId));
+    // 1. 파트너 기본 정보 및 평점/리뷰 정보 조회 (404 처리 포함)
+    Partner partner = partnerRepository.findById(vendorId)
+        .orElseThrow(() -> new NoSuchElementException("파트너 ID를 찾을 수 없습니다: " + vendorId));
 
-    // 2. 통계 정보 조회 (추가된 Repository count 메서드 사용)
-    // 현재 '요청됨' 상태의 전체 견적 요청 건수
-    long openEstimateCount = estimateRequestRepository
-        .countAllByStatus(EstimateRequest.Status.REQUESTED);
+    // 2. 포트폴리오 개수 및 최근 목록 조회
+    int portfolioCount = (int) portfolioRepository.countAllByVendorId(vendorId);
 
-    // 내가 제출한 견적 총 건수
-    long submittedQuoteCount = quoteRepository
-        .countAllByVendorId(vendorId);
-
-    // 등록된 포트폴리오 총 개수
-    long portfolioCount = portfolioRepository
-        .countAllByVendorId(vendorId);
-
-    // 3. 최근 포트폴리오 목록 조회 (최신 3개만)
-    // findAllByVendorIdOrderByCreatedAtDesc(String vendorId, Pageable pageable)를 사용해야 효율적이나,
-    // 단순 구현을 위해 전체를 가져와 limit 하는 방식으로 가정합니다.
-    List<Portfolio> allPortfolios = portfolioRepository.findAllByVendorIdOrderByCreatedAtDesc(vendorId);
-
-    List<PortfolioResponse> recentPortfolios = allPortfolios.stream()
-        .limit(3)
+    List<PortfolioResponse> recentPortfolios = portfolioRepository
+        .findAllByVendorIdOrderByCreatedAtDesc(vendorId).stream()
+        .limit(3) // 최근 3개만 표시
         .map(PortfolioResponse::of)
         .collect(Collectors.toList());
 
-    // 4. 응답 DTO 빌드
+    // 3. 견적 관련 건수 조회 (핵심 수정)
+    int openEstimateCount = (int) estimateRequestRepository.countByFinalVendorIdAndStatus(
+        vendorId,
+        EstimateRequest.Status.REQUESTED
+    );
+
+    // 내가 제출한 총 견적 건수 (QuoteRepository에 countAllByVendorId가 있다고 가정)
+    int submittedQuoteCount = (int) quoteRepository.countAllByVendorId(vendorId);
+
+    // 4. VendorDashboardResponse DTO 생성 및 반환
     return VendorDashboardResponse.builder()
-        .vendorId(vendorId)
-        .vendorName(vendor.getCompanyName()) // User 도메인의 companyName 사용 가정
-        .openEstimateCount((int) openEstimateCount)
-        .submittedQuoteCount((int) submittedQuoteCount)
-        .portfolioCount((int) portfolioCount)
+        .vendorId(partner.getId())
+        .vendorName(partner.getName())
+
+        // 💡 평점 및 리뷰 지표
+        .averageRating(partner.getRating())
+        .reviewCount(partner.getReviewCount())
+
+        // 💡 통계 지표
+        .portfolioCount(portfolioCount)
+        .submittedQuoteCount(submittedQuoteCount)
+        .openEstimateCount(openEstimateCount)
         .recentPortfolios(recentPortfolios)
         .build();
   }
+
+  // --------------------------------------------------------------------------
+  // 4. 일반 사용자용 파트너 검색 목록 조회 (기존 로직 유지)
+  // --------------------------------------------------------------------------
+
+  /**
+   * 일반 사용자에게 제공되는 파트너 목록을 동적 필터링, 검색, 정렬하여 조회합니다.
+   */
+  @Transactional(readOnly = true)
+  public List<PartnerResponse> getFilteredAndSortedPartners(
+      String category, String region, String search, String sortKey, int page, int size) {
+
+    // 1. 정렬 기준 설정: 프론트엔드에서 넘어온 sortKey를 기반으로 Sort 객체 생성
+    Sort sort = Sort.by(Sort.Direction.DESC, sortKey.toLowerCase());
+
+    // 2. Pageable 객체 생성 (커스텀 쿼리에서 정렬과 페이지네이션 정보를 사용)
+    Pageable pageable = PageRequest.of(page, size, sort);
+
+    // 3. Repository의 동적 쿼리 호출
+    List<Partner> partners = partnerRepository.findPartnersByCriteria(
+        category, region, search, pageable);
+
+    // 4. Domain 객체를 Response DTO로 변환
+    return partners.stream()
+        .map(PartnerResponse::of)
+        .collect(Collectors.toList());
+  }
+
+  // --------------------------------------------------------------------------
+  // 5. 필터링 조건에 맞는 전체 파트너 수 조회 (기존 로직 유지)
+  // --------------------------------------------------------------------------
+
+  /**
+   * 일반 사용자에게 제공되는 파트너 중, 필터링 조건에 맞는 전체 개수를 조회합니다.
+   */
+  @Transactional(readOnly = true)
+  public long getTotalPartnerCount(
+      String category, String region, String search) {
+
+    // Repository의 countPartnersByCriteria 메서드를 호출하여 개수를 조회합니다.
+    return partnerRepository.countPartnersByCriteria(category, region, search);
+  }
+
+  // --------------------------------------------------------------------------
+  // 6. 💡 [추가] 파트너 상세 정보 조회 (vendorId 사용)
+  // --------------------------------------------------------------------------
+
+  /**
+   * 특정 파트너의 상세 정보(기본 정보, 포트폴리오, 리뷰 요약 및 통계)를 조회합니다.
+   *
+   * @param vendorId 조회할 파트너 ID (Partner 도메인의 ID와 동일)
+   * @return PartnerDetailResponse DTO
+   */
+
+  @Transactional(readOnly = true)
+  public PartnerDetailResponse getPartnerDetail(String vendorId) { // 💡 vendorId 사용 통일
+
+    // 1. 파트너 기본 정보 조회 (404 처리)
+    Partner partner = partnerRepository.findById(vendorId)
+        .orElseThrow(() -> new NoSuchElementException("파트너 ID를 찾을 수 없습니다: " + vendorId));
+
+    // 2. 파트너의 포트폴리오 목록 조회
+    List<Portfolio> portfolios = portfolioRepository.findAllByVendorIdOrderByCreatedAtDesc(vendorId);
+
+    // 3. 최신 리뷰 목록 조회 (최대 5개 제한)
+    List<Review> reviews = reviewRepository.findAllByVendorIdOrderByCreatedAtDesc(vendorId);
+    List<Review> recentReviews = reviews.stream().limit(5).collect(Collectors.toList());
+
+    // 4. 리뷰 평점 분포 통계 조회 (ReviewRepositoryCustom의 Aggregation 사용)
+    Map<Integer, Long> ratingDistribution = reviewRepository.getRatingDistributionByVendorId(vendorId);
+
+    // 5. 모든 데이터를 취합하여 DTO로 변환
+    return PartnerDetailResponse.of(partner, portfolios, recentReviews, ratingDistribution);
+  }
+
 }
