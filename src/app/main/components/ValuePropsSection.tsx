@@ -48,7 +48,7 @@ const ValuePropsSection = () => {
     // 1. 섹션 전체 컨테이너
     // bg-background-dark: (html 파일) 다크모드 배경색
     // py-20 md:py-32: 섹션의 상하 여백
-    <section className="py-20 md:py-32 bg-background-dark text-white">
+    <section className="py-20 md:py-32 bg-[#f5ebe4] text-[#212121]">
       <div className="container mx-auto px-6">
 
         {/* 1. 메인 헤드라인 (Apple의 "업그레이드하기..." 부분) */}
@@ -82,7 +82,7 @@ const ValuePropsSection = () => {
               // rounded-2xl: 둥근 모서리
               // p-8: 내부 여백
               // transition-all hover:scale-[1.02]: 마우스 오버 시 살짝 커지는 효과
-              className="bg-surface-dark/80 rounded-2xl p-8 transition-all hover:scale-[1.02] shadow-lg"
+              className="bg-surface-[#ffffff] rounded-2xl p-8 transition-all hover:scale-[1.02] shadow-lg"
             >
               {/* 4-1. 아이콘 */}
               <span className={`material-symbols-outlined text-5xl ${prop.color}`}>

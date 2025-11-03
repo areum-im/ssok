@@ -132,7 +132,7 @@ const PartnerSection = () => {
         [ 파트 1: 파트너 카드 그리드 ] (수정 없음)
         ============================================================
       */}
-      <section className="py-20 md:py-32 bg-background-dark text-white">
+      <section className="py-20 md:py-32 bg-[#FAFAFA] text-[#212121]">
         {/* ... (카드 그리드 코드는 기존과 동일) ... */}
         {/* ... (생략) ... */}
         <div className="container mx-auto px-6">
@@ -143,7 +143,7 @@ const PartnerSection = () => {
           </h2>
           <Link
             href="/partners"
-            className="text-lg text-amber-600 hover:underline"
+            className="text-lg text-[#5D5753] hover:underline"
           >
             모든 파트너 살펴보기 {">"}
           </Link>
@@ -152,7 +152,7 @@ const PartnerSection = () => {
             {MOCK_PARTNERS.map((partner) => (
               <div
                 key={partner.id}
-                className="relative bg-surface-dark/80 rounded-2xl shadow-lg p-6 flex flex-col min-h-[450px]"
+                className="relative bg-surface-white rounded-2xl shadow-2xl p-6 flex flex-col min-h-[450px]"
               >
                 <div>
                   <span className="text-sm font-medium text-amber-600">

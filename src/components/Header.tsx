@@ -27,38 +27,38 @@ const Header = memo(function Header() {
   const profileImage = user?.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL;
 
   return (
-    <header className="bg-[#f7ede6] backdrop-blur-sm sticky top-0 z-50 border-b border-border-light dark:border-border-dark px-4">
+    <header className="bg-[#f5ebe4] backdrop-blur-sm sticky top-0 z-50 border-b border-border-light dark:border-border-dark px-4">
       <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
         {/* 로고 */}
         <div className="flex items-center gap-1">
           <Link href="/main" className="flex items-center gap-1">
             <Image src="/boxmodi.svg" alt="SSoK Logo" width={62} height={62} />
-            <span className="text-xl font-bold text-black">SSoK</span>
+            <span className="text-xl font-bold text-[#212121]">SSoK</span>
           </Link>
         </div>
 
         {/* 네비게이션 링크 */}
         <div className="hidden md:flex items-center gap-8">
           <Link
-            className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
+            className="text-sm font-medium text-[#5D5753] hover:text-amber-600 transition-colors"
             href="/editor"
           >
             3D 배치도 만들기
           </Link>
           <Link
-            className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
+            className="text-sm font-medium text-[#5D5753] hover:text-amber-600 transition-colors"
             href="/request"
           >
             이사 견적 받기
           </Link>
           <Link
-            className="text-sm font-medium text-black hover:text-amber-500 transition-colors"
+            className="text-sm font-medium text-[#5D5753] hover:text-amber-500 transition-colors"
             href="/partners"
           >
             파트너 업체 보기
           </Link>
           <Link
-            className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
+            className="text-sm font-medium text-[#5D5753] hover:text-amber-600 transition-colors"
             href="/review"
           >
             이용후기
@@ -75,7 +75,7 @@ const Header = memo(function Header() {
               {/* "마이페이지(아이콘)" 요청을 기존 프로필 이미지로 대체하고 /userMyPage로 링크합니다. */}
               <Link href="/userMyPage" passHref>
                 <div
-                  className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-amber-600 hover:opacity-80 transition-opacity cursor-pointer"
+                  className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-[#5f00c7] hover:opacity-80 transition-opacity cursor-pointer"
                   style={{ backgroundImage: `url(${profileImage})` }}
                   title="마이페이지로 이동" // 마우스를 올렸을 때 툴팁 추가
                 ></div>

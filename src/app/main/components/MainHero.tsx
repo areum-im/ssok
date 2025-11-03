@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import Button from "@/components/Button";
+
 
 
 const MainHero = () => {
   return (
     // 1. 섹션 전체 컨테이너
     // (변경 없음)
-    <section className="relative h-screen w-full overflow-hidden bg-[#f7ede6]">
+    <section className="relative h-screen w-full overflow-hidden bg-[#f5ebe4]">
       
       {/*
         [구조 변경]
@@ -40,24 +42,34 @@ const MainHero = () => {
           
           {/* 4-1. 좌측 텍스트 영역 */}
           <div className="max-w-md">
-            <h1 className="text-5xl md:text-4.7xl text-black font-bold font-display text-center tracking-tight mt-2">
+            <h1 className="text-5xl md:text-4.7xl text-black font-bold font-display text-center tracking-tight mt-0">
              이사의 모든 것,
              <br />
              3D로 한 눈에
             </h1>
-            <p className="text-center text-black text-muted-dark mt-4">
+            <p className="text-center text-black text-muted-dark mt-4.5">
              3D로 가구를 배치하고, 여러 업체의 견적을 한 번에
             </p>
           </div>
 
           {/* 4-2. 우측 CTA 버튼 영역 */}
-          <div className="flex-shrink-0 mt-8">
-            <Link href="/editor" passHref>
-              <button className="bg-amber-600 text-background-dark font-bold py-3 px-6 rounded-full text-base hover:bg-amber-700 transition-colors">
-                내 공간 만들러 가기
-              </button>
-            </Link>
-          </div>
+        
+         <div>
+      {/* 2. 'variant' prop을 따로 주지 않으면 
+           자동으로 기본 (primary) 스타일이 적용됩니다. 
+      */}
+      <Button className="mt-6.5 mr-4">
+        내 공간 만들러 가기
+      </Button>
+      
+      {/* 3. 'variant="secondary"' prop을 전달하면 
+           'secondaryStyles'가 적용된 테두리 버튼이 나옵니다.
+      */}
+      <span/>
+      <Button variant="secondary">
+        견적 요청하기
+      </Button>
+    </div>
         </div>
       </div>
     </section>

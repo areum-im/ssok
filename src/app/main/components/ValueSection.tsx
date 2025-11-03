@@ -46,7 +46,7 @@ const ValueSection = () => {
     // 1. 섹션 전체 컨테이너
     // bg-background-dark: (html 파일) 다크모드 배경색
     // py-20 md:py-32: 섹션의 상하 여백
-    <section className="py-20 md:py-32 bg-background-dark text-white">
+    <section className="py-20 md:py-32 bg-[#f5ebe4] text-[#212121]">
       {/* 2. 섹션 메인 타이틀 (Image 3의 "3가지 칩..." 문구 활용) */}
       <h2 className="text-4xl md:text-5xl font-bold text-center mb-16 md:mb-24 px-6">
         SSoK의 3가지 핵심
