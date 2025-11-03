@@ -5,12 +5,17 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutlinePass } from 'three/examples/jsm/postprocessing/OutlinePass.js';
-import { buildings, roads, trees, vehicles, streetLights, backgroundBuildings, snowDecorations, streetDecorations } from '../data/cityMapData';
+import { buildings, roads, trees, vehicles, streetLights, backgroundBuildings, snowDecorations } from '../data/cityMapData';
 import type { BuildingData, ModelData } from '../data/cityMapData';
+import gsap from 'gsap';
 
 interface UseCitySceneProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   onBuildingClick: (building: BuildingData) => void;
+  initialCameraPosition?: {
+    position: { x: number; y: number; z: number };
+    target: { x: number; y: number; z: number };
+  };
 }
 
 interface LoadingProgress {
@@ -19,7 +24,7 @@ interface LoadingProgress {
   percentage: number;
 }
 
-export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProps) => {
+export const useCityScene = ({ containerRef, onBuildingClick, initialCameraPosition }: UseCitySceneProps) => {
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -111,6 +116,21 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
     controls.maxPolarAngle = Math.PI / 2.2;
     controls.target.set(0, 0, 0);
 
+    // ⭐ 초기 카메라 위치 설정 (배경 모드에서 줌인된 위치 복원)
+    if (initialCameraPosition) {
+      camera.position.set(
+        initialCameraPosition.position.x,
+        initialCameraPosition.position.y,
+        initialCameraPosition.position.z
+      );
+      controls.target.set(
+        initialCameraPosition.target.x,
+        initialCameraPosition.target.y,
+        initialCameraPosition.target.z
+      );
+      controls.update();
+    }
+
     // Post-processing
     const composer = new EffectComposer(renderer);
     const renderPass = new RenderPass(scene, camera);
@@ -191,8 +211,7 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
       vehicles.length +
       streetLights.length +
       backgroundBuildings.length +
-      snowDecorations.length +
-      streetDecorations.length;
+      snowDecorations.length;
     let loadedItems = 0;
 
     setLoadingProgress({ loaded: 0, total: totalItems, percentage: 0 });
@@ -212,7 +231,6 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
       ...loadModelArray(streetLights, scene, loader, updateProgress),
       ...loadModelArray(backgroundBuildings, scene, loader, updateProgress),
       ...loadModelArray(snowDecorations, scene, loader, updateProgress),
-      ...loadModelArray(streetDecorations, scene, loader, updateProgress),
     ];
 
     // Wait for all models to load
@@ -323,6 +341,36 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
     };
   }, []); // Empty dependency array - only run once on mount
 
+  // 🎬 건물로 줌인 애니메이션
+  const zoomToBuilding = (buildingId: string, onComplete: () => void) => {
+    if (!cameraRef.current || !controlsRef.current) return;
+
+    const building = buildings.find(b => b.id === buildingId);
+    if (!building) return;
+
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+    const targetPos = building.position;
+
+    // 카메라 컨트롤 비활성화
+    controls.enabled = false;
+
+    // GSAP 애니메이션: 카메라가 건물로 "쑤우우욱"
+    gsap.to(camera.position, {
+      x: targetPos[0],
+      y: targetPos[1] + 3,  // 건물 앞 약간 위
+      z: targetPos[2] + 5,  // 건물 앞
+      duration: 2,
+      ease: 'power2.inOut',
+      onUpdate: () => {
+        camera.lookAt(targetPos[0], targetPos[1] + 2, targetPos[2]);
+      },
+      onComplete: () => {
+        onComplete();
+      }
+    });
+  };
+
   return {
     isLoading,
     loadingProgress,
@@ -331,5 +379,23 @@ export const useCityScene = ({ containerRef, onBuildingClick }: UseCitySceneProp
     scene: sceneRef.current,
     camera: cameraRef.current,
     renderer: rendererRef.current,
+    zoomToBuilding,
+    getCameraPosition: () => {
+      if (cameraRef.current && controlsRef.current) {
+        return {
+          position: {
+            x: cameraRef.current.position.x,
+            y: cameraRef.current.position.y,
+            z: cameraRef.current.position.z
+          },
+          target: {
+            x: controlsRef.current.target.x,
+            y: controlsRef.current.target.y,
+            z: controlsRef.current.target.z
+          }
+        };
+      }
+      return null;
+    }
   };
 };

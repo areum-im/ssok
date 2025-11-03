@@ -1,14 +1,25 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useImperativeHandle, forwardRef } from 'react';
 import { useCityScene } from '../hooks/useCityScene';
 import type { BuildingData } from '../data/cityMapData';
 
 interface CityViewProps {
   onBuildingSelect: (buildingId: string, floor: number) => void;
+  isBackgroundMode?: boolean;
+  cameraPosition?: {
+    position: { x: number; y: number; z: number };
+    target: { x: number; y: number; z: number };
+  };
 }
 
-export const CityView = ({ onBuildingSelect }: CityViewProps) => {
+export const CityView = forwardRef<
+  {
+    zoomToBuilding: (buildingId: string, onComplete: () => void) => void;
+    getCameraPosition: () => { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number } } | null;
+  },
+  CityViewProps
+>(({ onBuildingSelect, isBackgroundMode = false, cameraPosition }, ref) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<BuildingData | null>(null);
 
@@ -16,14 +27,28 @@ export const CityView = ({ onBuildingSelect }: CityViewProps) => {
     setSelectedBuilding(building);
   };
 
-  const { isLoading, loadingProgress, hoveredBuilding, error } = useCityScene({
+  const { isLoading, loadingProgress, hoveredBuilding, error, zoomToBuilding, getCameraPosition } = useCityScene({
     containerRef,
     onBuildingClick: handleBuildingClick,
+    initialCameraPosition: cameraPosition,
   });
+
+  useImperativeHandle(ref, () => ({
+    zoomToBuilding: (buildingId: string, onComplete: () => void) => {
+      if (zoomToBuilding) {
+        zoomToBuilding(buildingId, onComplete);
+      }
+    },
+    getCameraPosition: () => {
+      return getCameraPosition ? getCameraPosition() : null;
+    }
+  }));
 
   const handleFloorSelect = (floor: number) => {
     if (selectedBuilding) {
-      onBuildingSelect(selectedBuilding.id, floor);
+      const buildingId = selectedBuilding.id;
+      setSelectedBuilding(null);  // 모달 먼저 닫기 (줌인이 보이도록)
+      onBuildingSelect(buildingId, floor);  // 그 다음 줌인 시작
     }
   };
 
@@ -69,7 +94,7 @@ export const CityView = ({ onBuildingSelect }: CityViewProps) => {
       )}
 
       {/* Building Info Tooltip */}
-      {!isLoading && hoveredBuilding && !selectedBuilding && (
+      {!isLoading && hoveredBuilding && !selectedBuilding && !isBackgroundMode && (
         <div className="absolute top-24 left-1/2 transform -translate-x-1/2 bg-white bg-opacity-95 px-6 py-3 rounded-lg shadow-lg z-20 pointer-events-none">
           <p className="font-bold text-gray-800">{hoveredBuilding.name}</p>
           <p className="text-sm text-gray-600">
@@ -79,7 +104,7 @@ export const CityView = ({ onBuildingSelect }: CityViewProps) => {
       )}
 
       {/* Instructions */}
-      {!isLoading && !selectedBuilding && (
+      {!isLoading && !selectedBuilding && !isBackgroundMode && (
         <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 bg-white bg-opacity-90 px-6 py-3 rounded-lg shadow-lg z-20 pointer-events-none">
           <p className="text-sm text-gray-700 text-center">
             건물을 클릭하여 층을 선택하고 가구 배치를 시작하세요
@@ -88,7 +113,7 @@ export const CityView = ({ onBuildingSelect }: CityViewProps) => {
       )}
 
       {/* Building Select Modal */}
-      {selectedBuilding && (
+      {selectedBuilding && !isBackgroundMode && (
         <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 z-30">
           <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4">
             <h2 className="text-2xl font-bold text-gray-800 mb-2">{selectedBuilding.name}</h2>
@@ -117,4 +142,4 @@ export const CityView = ({ onBuildingSelect }: CityViewProps) => {
       )}
     </div>
   );
-};
+});
