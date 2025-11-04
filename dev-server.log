@@ -1,0 +1,28 @@
+
+> ssok@0.1.0 dev
+> next dev --turbopack
+
+ ⚠ Port 3000 is in use by process 3816, using available port 3001 instead.
+   ▲ Next.js 15.5.6 (Turbopack)
+   - Local:        http://localhost:3001
+   - Network:      http://10.100.203.41:3001
+   - Environments: .env.local, .env
+
+ ✓ Starting...
+ ✓ Ready in 1674ms
+ ⚠ Found a change in next.config.ts. Restarting the server to apply the changes...
+   ▲ Next.js 15.5.6 (Turbopack)
+   - Local:        http://localhost:3001
+   - Network:      http://10.100.203.41:3001
+   - Environments: .env.local, .env
+
+ ✓ Starting...
+ ✓ Ready in 1610ms
+ ⚠ Found a change in next.config.ts. Restarting the server to apply the changes...
+   ▲ Next.js 15.5.6 (Turbopack)
+   - Local:        http://localhost:3001
+   - Network:      http://10.100.203.41:3001
+   - Environments: .env.local, .env
+
+ ✓ Starting...
+ ✓ Ready in 1575ms

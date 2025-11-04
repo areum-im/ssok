@@ -108,7 +108,7 @@ export const useThreeSetup = (
 
     // Scene
     const scene = sceneRef.current;
-    scene.background = new THREE.Color(0x1a1a1a);
+    scene.background = null; // ⭐ 투명 배경
     scene.add(contentGroupRef.current);
 
     // Camera
@@ -117,9 +117,15 @@ export const useThreeSetup = (
     cameraRef.current = camera;
 
     // Renderer
-    const renderer = new THREE.WebGLRenderer({ canvas: currentCanvas, antialias: true, preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({
+      canvas: currentCanvas,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      alpha: true // ⭐ 투명 배경 활성화
+    });
     renderer.setSize(currentMount.clientWidth, currentMount.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setClearColor(0x000000, 0); // ⭐ 완전 투명 (alpha = 0)
     rendererRef.current = renderer;
 
     // Lights

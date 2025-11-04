@@ -5,12 +5,15 @@ import com.ssok.movequote.ssok.dto.UserLoginRequest;
 import com.ssok.movequote.ssok.dto.UserLoginResponse;
 import com.ssok.movequote.ssok.dto.UserSignUpRequest;
 import com.ssok.movequote.ssok.dto.UserUpdateRequest;
+import com.ssok.movequote.ssok.domain.Partner;
+import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -20,6 +23,7 @@ public class UserService {
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
+  private final PartnerRepository partnerRepository;
   // private final JwtTokenProvider jwtTokenProvider; // 👈 삭제: 로그인 로직을 UserController로 이동하며 사용되지 않음
 
   /**
@@ -50,7 +54,27 @@ public class UserService {
         .build();
 
     // 4. DB에 저장 후 반환
-    return userRepository.save(user);
+    User savedUser = userRepository.save(user);
+
+    // 5. 역할이 VENDOR인 경우, Partner 객체도 생성 및 저장
+    if (savedUser.getRole() == User.Role.VENDOR) {
+      Partner partner = Partner.builder()
+          .id(savedUser.getId()) // User의 ID를 Partner의 ID로 사용
+          .name(savedUser.getCompanyName()) // 상호명을 파트너 이름으로 사용
+          .category("미정") // 기본 카테고리 설정 (필요시 프론트엔드에서 입력받도록 확장)
+          .region(savedUser.getServiceAreas() != null && !savedUser.getServiceAreas().isEmpty() ? savedUser.getServiceAreas().get(0) : "미정") // 첫 번째 서비스 지역을 대표 지역으로 설정
+          .rating(0.0) // 초기 평점 0
+          .reviewCount(0L) // 초기 리뷰 수 0
+          .profileImageUrl(savedUser.getProfileImageUrl()) // 사용자 프로필 이미지 URL 사용
+          .description("새로운 파트너입니다.") // 기본 설명
+          .services(new ArrayList<>()) // 빈 서비스 목록으로 초기화
+          .isVerified(false) // 검증되지 않은 상태로 초기화
+          .isActive(true) // 활성화 상태로 설정
+          .build();
+      partnerRepository.save(partner);
+    }
+
+    return savedUser;
   }
 
   /**
