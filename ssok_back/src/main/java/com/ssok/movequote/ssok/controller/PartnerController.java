@@ -1,6 +1,7 @@
 package com.ssok.movequote.ssok.controller;
 
 import com.ssok.movequote.ssok.dto.PartnerDetailResponse;
+import com.ssok.movequote.ssok.dto.PartnerPageResponse; // Import added
 import com.ssok.movequote.ssok.dto.PartnerResponse;
 import com.ssok.movequote.ssok.service.VendorService;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +27,7 @@ public class PartnerController {
    * GET /api/v1/partners : 필터링, 검색, 정렬된 파트너 목록을 조회합니다.
    */
   @GetMapping
-  public ResponseEntity<List<PartnerResponse>> getPartners(
+  public ResponseEntity<PartnerPageResponse> getPartners( // Return type changed
       @RequestParam(defaultValue = "전체") String category,
       @RequestParam(defaultValue = "전체") String region,
       @RequestParam(defaultValue = "") String search,
@@ -34,7 +35,7 @@ public class PartnerController {
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "8") int size) {
 
-    List<PartnerResponse> partners = vendorService.getFilteredAndSortedPartners(
+    PartnerPageResponse partners = vendorService.getFilteredAndSortedPartners( // Method call updated
         category, region, search, sortKey, page, size);
 
     return ResponseEntity.ok(partners);
