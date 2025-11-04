@@ -27,8 +27,8 @@ const Header = memo(function Header() {
   const profileImage = user?.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL;
 
   return (
-    <header className="bg-[#f5ebe4] backdrop-blur-sm sticky top-0 z-50 border-b border-border-light dark:border-border-dark px-4">
-      <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
+    <header className="bg-[#f5ebe4] backdrop-blur-sm sticky top-0 z-50">
+      <nav className="container mx-auto px-6 py-1 flex justify-between items-center">
         {/* 로고 */}
         <div className="flex items-center gap-1">
           <Link href="/main" className="flex items-center gap-1">
