@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <html lang="ko">
-      <body className={`${fontClasses} antialiased bg-background-dark text-text-dark font-display`}>
+      <body className={`${fontClasses} antialiased font-display`}>
         <AuthProvider> {/* AuthProvider가 최상위를 감싸도록 수정 */}
           <RootLayoutComponent>{children}</RootLayoutComponent>
         </AuthProvider>
