@@ -173,6 +173,7 @@ export const CATEGORIES: CategoryOption[] = [
   { name: "일반이사", icon: "Home" as unknown as LucideIcon },
   { name: "보관이사", icon: "Truck" as unknown as LucideIcon },
   { name: "사무실이사", icon: "Building2" as unknown as LucideIcon },
+  { name: "미정", icon: "List" as unknown as LucideIcon },
 ];
 
 export const REGIONS = ["전체", "서울", "경기", "인천", "기타"];

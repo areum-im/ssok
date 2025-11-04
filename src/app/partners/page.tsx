@@ -38,6 +38,9 @@ export default function PartnersPage() {
 
   // --- 1. 필터링 및 정렬 로직 (useMemo) ---
   const filteredAndSortedPartners = useMemo(() => {
+    console.log("🔍 필터링 시작 - 전체 파트너 수:", partners.length);
+    console.log("🔍 필터 조건:", { categoryFilter, regionFilter, searchQuery });
+
     let result = partners.filter((partner) => {
       // 1. 카테고리 필터
       const matchesCategory =
@@ -53,8 +56,22 @@ export default function PartnersPage() {
         partner.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         partner.description.toLowerCase().includes(searchQuery.toLowerCase());
 
-      return matchesCategory && matchesRegion && matchesSearch;
+      const matches = matchesCategory && matchesRegion && matchesSearch;
+
+      if (!matches) {
+        console.log("🔍 필터링 제외:", partner.name, {
+          category: partner.category,
+          region: partner.region,
+          matchesCategory,
+          matchesRegion,
+          matchesSearch
+        });
+      }
+
+      return matches;
     });
+
+    console.log("🔍 필터링 후 파트너 수:", result.length);
 
     // 4. 정렬
     result.sort((a, b) => {
@@ -85,9 +102,12 @@ export default function PartnersPage() {
       try {
         setIsLoading(true);
         const data = await getPartnerList();
-        // API 응답 구조에 따라 실제 파트너 목록은 data.content에 있습니다.
-        // data.content가 존재하지 않을 경우를 대비해 빈 배열을 기본값으로 사용합니다.
-        setPartners(data.content || []);
+        console.log("🔍 API 응답 전체:", data);
+        console.log("🔍 파트너 목록 (data.partners):", data.partners);
+        // API 응답 구조에 따라 실제 파트너 목록은 data.partners에 있습니다.
+        // data.partners가 존재하지 않을 경우를 대비해 빈 배열을 기본값으로 사용합니다.
+        setPartners(data.partners || []);
+        console.log("🔍 설정된 파트너 수:", data.partners?.length || 0);
         setError(null);
       } catch (err) {
         setError("파트너 목록을 불러오는 데 실패했습니다.");

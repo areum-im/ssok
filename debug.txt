@@ -1,18 +1,4 @@
-$ yarn dev
-yarn run v1.22.22
-$ next dev --turbopack
-   ▲ Next.js 15.5.6 (Turbopack)
-   - Local:        http://localhost:3000
-   - Network:      http://10.100.203.41:3000
-   - Environments: .env.local, .env
-
- ✓ Starting...
- ✓ Ready in 1625ms
- ○ Compiling / ...
- ✓ Compiled / in 3.4s
- GET / 200 in 3962ms
- ✓ Compiled /main in 407ms
- GET /main 200 in 508ms
- ✓ Compiled /_not-found/page in 247ms
- GET /images/features/feature-drag-drop.png 404 in 384ms
- ⨯ The requested resource isn't a valid image for /images/features/feature-drag-drop.png received null
+2025-11-04T15:04:34.984+09:00  INFO 5344 --- [ssok] [MessageBroker-1] o.s.w.s.c.WebSocketMessageBrokerStats    : WebSocketSession[0 current WS(0)-HttpStream(0)-HttpPoll(0), 0 total, 0 closed abnormally (0 connect failure, 0 send limit, 0 transport error)], stompSubProtocol[processed CONNECT(0)-CONNECTED(0)-DISCONNECT(0)], stompBrokerRelay[null], inboundChannel[pool size = 0, active threads = 0, queued tasks = 0, completed tasks = 0], outboundChannel[pool size = 0, active threads = 0, queued tasks = 0, completed tasks = 0], sockJsScheduler[pool size = 1, active threads = 1, queued tasks = 0, completed tasks = 0]
+2025-11-04T15:05:07.087+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2025-11-04T15:05:07.088+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2025-11-04T15:05:07.089+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
