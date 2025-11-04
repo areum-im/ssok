@@ -2,6 +2,7 @@ package com.ssok.movequote.ssok.repository;
 
 import com.ssok.movequote.ssok.domain.Quote;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,4 +29,16 @@ public interface QuoteRepository extends MongoRepository<Quote, String> {
    * 특정 파트너가 제출한 전체 견적의 개수를 조회합니다.
    */
   long countAllByVendorId(String vendorId);
+
+  /**
+   * 💡 [추가] 특정 파트너가 견적을 제출한 모든 EstimateRequest ID 목록을 조회합니다.
+   * - @Query를 사용하여 MongoDB의 Projection (필드 선택) 기능을 활용합니다.
+   */
+  @Query(value = "{ 'vendorId' : ?0 }", fields = "{ 'estimateRequestId' : 1, '_id' : 0 }")
+  List<QuoteProjection> findDistinctEstimateRequestIdsByVendorId(String vendorId);
+
+  // DTO 대신 Projection 인터페이스를 사용하여 쿼리 결과를 깔끔하게 매핑합니다.
+  interface QuoteProjection {
+    String getEstimateRequestId();
+  }
 }

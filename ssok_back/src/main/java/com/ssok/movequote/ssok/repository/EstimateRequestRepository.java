@@ -2,6 +2,7 @@ package com.ssok.movequote.ssok.repository;
 
 import com.ssok.movequote.ssok.domain.EstimateRequest;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 
 import java.util.List;
 
@@ -52,4 +53,25 @@ public interface EstimateRequestRepository extends MongoRepository<EstimateReque
    */
   long countByFinalVendorIdAndStatus(String finalVendorId, EstimateRequest.Status status);
 
-}
+  // =======================================================
+  // 💡 [추가] 파트너가 응답 가능한 견적 요청 목록 조회 (AUCTION + DIRECT 필터링)
+  // =======================================================
+
+  /**
+   * 💡 현재 파트너(vendorId)가 응답할 수 있는 견적 요청 목록을 조회합니다. (포트폴리오 요청 제외)
+   * 조건:
+   * 1. 요청 상태(status)가 요청됨(REQUESTED) 상태이며,
+   * 2. 요청 방식(requestMethod)이 AUCTION 방식 이거나,
+   * 3. 요청 방식(requestMethod)이 DIRECT 방식이며, targetedVendorIds에 해당 파트너 ID가 포함된 경우.
+   *
+   * @param status1, status2 요청 상태 (일반적으로 EstimateRequest.Status.REQUESTED)
+   * @param auctionMethod EstimateRequest.RequestMethod.AUCTION
+   * @param directMethod EstimateRequest.RequestMethod.DIRECT
+   * @param vendorId 현재 파트너 ID
+   * @return 조건에 맞는 견적 요청 목록 (최신순)
+   */
+  // =======================================================
+  // 💡 [수정] 파트너가 응답 가능한 견적 요청 목록 조회 (제출 제외 조건 추가)
+  // =======================================================
+  @Query("SELECT er FROM EstimateRequest er WHERE er.status = 'REQUESTED' AND (er.requestMethod = 'AUCTION' OR (er.requestMethod = 'DIRECT' AND ?1 MEMBER OF er.designatedVendorIds))")
+  List<EstimateRequest> findAvailableRequestsForVendor(String vendorId);}
