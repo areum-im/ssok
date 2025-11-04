@@ -1,0 +1,55 @@
+애플 맥북 프로 소개 페이지의 기능 섹션처럼, '작은 알약' 형태의 버튼을 클릭하면 '큰 카드'로 부드럽게 확장되고, 다른 항목을 클릭하면 이전 항목은 부드럽게 축소되는 애니메이션을 원합니다.
+
+2. 현재 코드 구조: motion.div에 layout prop을 사용하고, 설명 텍스트는 AnimatePresence와 variants를 이용해 opacity로 제어하고 있습니다.
+
+TypeScript
+
+// FeatureSection.tsx의 항목(Item) 1개에 해당하는 JSX 구조입니다.
+<motion.div
+  key={feature.id}
+  layout
+  // 'type: "tween"'으로 바운스 효과는 제거했습니다.
+  transition={{ type: "tween", duration: 0.4, ease: "easeInOut" }}
+  className={`... ${isActive ? "w-full" : "w-72"}`} // 활성/비활성 시 너비 변경
+>
+  {/* ... (항목 이름이 있는 <button>) ... */}
+
+  <AnimatePresence>
+    {isActive && (
+      <motion.div
+        key="description"
+        variants={descriptionVariants}
+        initial="collapsed"
+        animate="open"
+        exit="collapsed"
+      >
+        {/* ... (설명 <p> 태그) ... */}
+      </motion.div>
+    )}
+  </AnimatePresence>
+</motion.div>
+TypeScript
+
+// 사용 중인 variants입니다.
+const descriptionVariants = {
+  open: {
+    opacity: 1,
+    transition: {
+      duration: 0.3,
+      // layout(0.4초)이 끝난 후 텍스트가 나타나도록 딜레이를 줬습니다.
+      delay: 0.4,
+    },
+  },
+  collapsed: {
+    opacity: 0,
+    transition: {
+      // layout(0.4초)과 시간을 동기화했습니다.
+      duration: 0.4,
+    },
+  },
+};
+3. 문제점: 코드를 이렇게 수정했음에도, 애플 사이트의 부드러운 느낌과 다릅니다. 제 애니메이션은 항목이 축소/확장될 때 "빠르게 치고 들어가는" 듯한, 다소 급하고 부자연스러운 느낌이 듭니다.
+
+애플의 것은 확장/축소와 텍스트 페이드아웃이 매우 유기적이고 한 몸처럼 움직이는데, 제 것은 어딘가 딱딱합니다.
+
+4. 질문: 이 코드를 어떻게 수정해야 애플처럼 부드럽고 자연스러운 layout 애니메이션을 만들 수 있을까요?

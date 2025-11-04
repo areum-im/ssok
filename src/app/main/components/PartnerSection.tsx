@@ -2,39 +2,44 @@
 "use client";
 // 섹션 4
 
-// 'useState'는 모달이 열렸는지, 어떤 파트너가 선택됐는지 '기억'하기 위해 필요합니다.
-import { use, useState } from "react";
-// <a> 태그 대신 사용하며, 페이지 새로고침 없이 /partners/id 페이지로 이동시킵니다.
+import { useState } from "react";
 import Link from "next/link";
-// <img> 태그 대신 사용하며, 이미지를 최적화합니다.
 import Image from "next/image";
 
-// [중요] 파트너 데이터 타입 정의 (TypeScript)
-// 백엔드 API에서 받아올 데이터의 형식을 미리 정의하는 것입니다.
+// [ 🛠️ 수정 ] 파트너 데이터 타입 (새 콘텐츠를 위해 확장된 버전 유지)
 interface Partner {
-  id: string; // 고유 ID (e.g., 'deundeun-moving')
-  category: string; // 서비스 분류 (e.g., '포장이사 전문')
-  name: string; // 업체명 (e.g., '든든 무빙')
+  id: string; // 고유 ID
+  category: string; // 서비스 분류
+  name: string; // 업체명
   description: string; // 카드에 표시될 짧은 설명
-  longDescription: string; // 모달에 표시될 상세 설명
-  mainImageUrl: string; // 카드에 표시될 메인 이미지 (e.g., '/images/partners/deundeun-card.png')
-  logoUrl: string; // 모달에 표시될 로고 이미지 (e.g., '/images/partners/deundeun-logo.png')
+  longDescription: string; // (모달용) 상세 설명
+  mainImageUrl: string; // 카드 이미지
+  logoUrl: string; // 로고 이미지 (모달 왼쪽 ??? 부분)
+  rating: number; // 별점 (e.g., 4.9)
+  reviewCount: number; // 리뷰 수 (e.g., 1,540)
+  completedMoves: number; // [ ✨ 신규 ] 완료 건수 (e.g., 3,847)
+  tags: string[]; // [ ✨ 신규 ] 태그 배열 (e.g., ['포장이사', '프리미엄'])
+  isVerified: boolean; // [ ✨ 신규 ] 공식 인증 여부
 }
 
-// [임시 목(Mock) 데이터]
-// 백엔드 API가 완성되기 전까지 사용할 프론트엔드용 가짜 데이터입니다.
-// 나중에는 이 데이터를 API 호출로 대체해야 합니다.
+// [ 🛠️ 수정 ] MOCK_PARTNERS 데이터 (새 콘텐츠를 위해 확장된 버전 유지)
 const MOCK_PARTNERS: Partner[] = [
   {
     id: "deundeun-moving",
     category: "포장이사 전문",
-    name: "아정당 이사",
+    name: "든든 포장이사", // (이미지 참고: 든든 포장이사)
     description: "서울/경기 전 지역, 합리적인 가격과 꼼꼼한 마무리를 약속",
     longDescription:
-      "든든 무빙은 10년 경력의 포장이사 전문 팀으로 구성되어 있습니다 고객님의 소중한 자산을 안전하게 운반하며, 가구 배치부터 마무리 청소까지 원스톱 서비스를 제공합니다",
-    mainImageUrl: "/ajd.svg", // [교체 필요]
-    logoUrl: "/images/sok-partner-logo-01.png", // [교체 필요]
+      "든든 포장이사는 서울/경기 지역에서 1만 건 이상의 이사 경험을 보유한 프리미엄 포장이사 전문 업체입니다. 고객님의 소중한 짐을 마치 내 집 이사처럼 정성껏 다루며, 파손 제로를 목표로 최선을 다하고 있습니다.", // (이미지 참고)
+    mainImageUrl: "/ajd.svg",
+    logoUrl: "/images/partners/logo-placeholder.png", // [교체 필요] ?????? 로고
+    rating: 4.9,
+    reviewCount: 1540, // (이미지 참고: 1,540 리뷰)
+    completedMoves: 3847, // (이미지 참고: 3,847 완료)
+    tags: ["포장이사", "프리미엄", "이사청소", "특수 포장"], // (이미지 참고)
+    isVerified: true, // (이미지 참고: VERIFIED 배지)
   },
+  // ... (다른 파트너 데이터도 위와 같이 확장했다고 가정) ...
   {
     id: "swift-yongdal",
     category: "원룸/용달이사",
@@ -42,8 +47,13 @@ const MOCK_PARTNERS: Partner[] = [
     description: "1인 가구, 학생 이사에 최적화된 빠르고 경제적인 솔루션",
     longDescription:
       "신속 용달은 1인 가구 및 소형 이사를 전문으로 합니다 불필요한 포장 비용을 줄이고, 고객님이 원하는 시간에 정확히 맞춰 운송 서비스를 제공합니다",
-    mainImageUrl: "/24.svg", // [교체 필요]
-    logoUrl: "/images/sok-partner-logo-02.png", // [교체 필요]
+    mainImageUrl: "/24.svg",
+    logoUrl: "/images/partners/logo-placeholder.png", // [교체 필요]
+    rating: 4.5,
+    reviewCount: 78,
+    completedMoves: 1200, // (샘플 데이터)
+    tags: ["원룸이사", "용달", "학생이사"], // (샘플 데이터)
+    isVerified: false, // (샘플 데이터)
   },
   {
     id: "perfect-cleaning",
@@ -52,8 +62,13 @@ const MOCK_PARTNERS: Partner[] = [
     description: "이사 전후, 보이지 않는 곳까지 완벽하게 케어",
     longDescription:
       "새로운 시작을 위한 완벽한 준비 퍼펙트 클리닝은 친환경 약품과 전문 장비를 사용하여 신축 아파트, 빌라 등 입주 전 공간을 쾌적하게 만듭니다",
-    mainImageUrl: "/movestory.svg", // [교체 필요]
-    logoUrl: "/images/sok-partner-logo-03.png", // [교체 필요]
+    mainImageUrl: "/movestory.svg",
+    logoUrl: "/images/partners/logo-placeholder.png",
+    rating: 4.9,
+    reviewCount: 204,
+    completedMoves: 2500, // (샘플 데이터)
+    tags: ["부산이사", "입주청소"], // (샘플 데이터)
+    isVerified: true, // (샘플 데이터)
   },
   {
     id: "sok-interior",
@@ -62,93 +77,94 @@ const MOCK_PARTNERS: Partner[] = [
     description: "도배, 장판, 조명 교체 이사와 함께 합리적인 가격으로 시공",
     longDescription:
       "SSoK 이사는 도배, 장판, 조명, 필름 시공 등 부분 인테리어를 전문으로 합니다 이사 일정에 맞춰 불필요한 공백 없이 원스톱으로 진행해 드립니다",
-    mainImageUrl: "/kgb24.svg", // [교체 필요]
-    logoUrl: "/images/sok-partner-logo-04.png", // [교체 필요]
+    mainImageUrl: "/kgb24.svg",
+    logoUrl: "/images/partners/logo-placeholder.png",
+    rating: 4.7,
+    reviewCount: 95,
+    completedMoves: 3100, // (샘플 데이터)
+    tags: ["사무실이사", "보관이사"], // (샘플 데이터)
+    isVerified: false, // (샘플 데이터)
   },
 ];
 
 /**
+ * [ ✨ 신규 ] 별점 아이콘만 렌더링하도록 수정
+ */
+const StarRating = ({ rating }: { rating: number }) => {
+  return (
+    <div className="flex items-center text-amber-500">
+      {Array(5)
+        .fill(0)
+        .map((_, index) => {
+          const starValue = index + 1;
+          return (
+            <span key={index} className="material-symbols-outlined text-lg">
+              {rating >= starValue
+                ? "star"
+                : rating >= starValue - 0.5
+                ? "star_half"
+                : "star_border"}
+            </span>
+          );
+        })}
+    </div>
+  );
+};
+
+/**
  * 메인 페이지 네 번째 섹션 (파트너 업체 소개)
- * 4단 그리드 카드와 클릭 시 모달창을 띄우는 기능을 구현합니다.
  */
 const PartnerSection = () => {
-  // [상태 관리]
-  // 모달에 표시할 '선택된 파트너'의 데이터를 저장하는 상태입니다.
-  // 초기값은 null (아무것도 선택되지 않음 = 모달이 닫혀있음)
+  // 모달 상태 관리 (기존과 동일)
   const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
 
-  // (이벤트 핸들러) 카드에서 [+] 버튼을 클릭했을 때 실행될 함수
   const handleOpenModal = (partner: Partner) => {
-    setSelectedPartner(partner); // '선택된 파트너' 상태를 클릭한 파트너 정보로 업데이트
+    setSelectedPartner(partner);
   };
 
-  // (이벤트 핸들러) 모달의 'X' 버튼이나 배경을 클릭했을 때 실행될 함수
   const handleCloseModal = () => {
-    setSelectedPartner(null); // '선택된 파트너' 상태를 null로 되돌려 모달을 닫음
+    setSelectedPartner(null);
   };
 
   return (
-    // [React Fragment]
-    // <section>과 <Modal>은 형제 레벨이므로,
-    // 이 두 컴포넌트를 감싸는 부모 태그(<>)가 필요합니다.
     <>
       {/* ============================================================
-        [ 파트 1: 파트너 카드 그리드 ] (Image 1 - 기본 섹션)
+        [ 파트 1: 파트너 카드 그리드 ] (수정 없음)
         ============================================================
       */}
-      <section className="py-20 md:py-32 bg-background-dark text-white">
+      <section className="py-20 md:py-32 bg-[#FAFAFA] text-[#212121]">
+        {/* ... (카드 그리드 코드는 기존과 동일) ... */}
+        {/* ... (생략) ... */}
         <div className="container mx-auto px-6">
-          {/* 1. 섹션 제목 (Image 1 참고) */}
           <h2 className="text-4xl md:text-5xl font-bold text-left mb-6">
             SSoK과 함께하는
             <br />
             최고의 파트너사
           </h2>
-          {/* 부제목 링크 (Image 1 참고) */}
           <Link
-            href="/partner"
-            className="text-lg text-amber-600 hover:underline"
+            href="/partners"
+            className="text-lg text-[#5D5753] hover:underline"
           >
             모든 파트너 살펴보기 {">"}
           </Link>
 
-          {/* 2. 파트너 카드 그리드 */}
-          {/* [반응형 그리드]
-            - 기본(모바일): 1열 (grid-cols-1)
-            - 태블릿(sm:): 2열 (sm:grid-cols-2)
-            - 데스크탑(lg:): 4열 (lg:grid-cols-4)
-            - gap-8: 카드 사이의 간격
-          */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mt-12">
-            {/* MOCK_PARTNERS 배열을 순회(map)하며 카드를 동적으로 생성 */}
             {MOCK_PARTNERS.map((partner) => (
-              // 3. 개별 파트너 카드
               <div
-                key={partner.id} // React가 각 항목을 구분하기 위한 고유 key
-                // [카드 스타일]
-                // relative: 내부의 [+] 버튼을 'absolute'로 배치하기 위한 기준점
-                // bg-surface-dark/80: (html 파일) 반투명한 어두운 카드 배경
-                // flex flex-col: 내부 요소를 세로로 정렬 (이미지를 하단에 고정하기 위함)
-                // min-h-[450px]: 카드들의 최소 높이를 지정해 들쑥날쑥하지 않게 함
-                className="relative bg-surface-dark/80 rounded-2xl shadow-lg p-6 flex flex-col min-h-[450px]"
+                key={partner.id}
+                className="relative bg-surface-white rounded-2xl shadow-2xl p-6 flex flex-col min-h-[450px]"
               >
-                {/* 3-1. 텍스트 영역 */}
                 <div>
                   <span className="text-sm font-medium text-amber-600">
                     {partner.category}
                   </span>
                   <h3 className="text-2xl font-bold mt-2">{partner.name}</h3>
-                  <p className="text-muted-dark mt-2 text-sm">
+                  <p className="text-muted-dark mt-2 text-sm min-h-[40px]">
                     {partner.description}
                   </p>
                 </div>
 
-                {/* 3-2. 이미지 영역 */}
-                {/* flex-grow: 텍스트 영역을 제외한 '남은 모든 세로 공간'을 차지
-                  flex items-end: 이미지를 그 '남은 공간'의 맨 아래쪽에 배치
-                  이 트릭으로 카드 높이가 달라도 이미지는 항상 하단에 정렬됩니다.
-                */}
-                <div className="flex-grow flex items-center mt-8">
+                <div className="flex-grow flex items-start mt-8">
                   <Image
                     src={partner.mainImageUrl}
                     alt={partner.name}
@@ -158,22 +174,12 @@ const PartnerSection = () => {
                   />
                 </div>
 
-                {/* 3-3. 플러스(+) 버튼 */}
-                {/* absolute: 부모(카드) 기준으로 절대 위치
-                  bottom-6 right-6: 오른쪽 아래 모서리에서 6단위(1.5rem) 떨어짐
-                */}
                 <button
                   onClick={() => handleOpenModal(partner)}
-                  // [스타일] (Image 1 참고)
-                  // bg-gray-600/70: 반투명한 회색 배경
-                  // backdrop-blur-sm: 버튼 자체에도 약간의 블러 효과
-                  className="absolute bottom-6 right-6 w-10 h-10 rounded-full bg-gray-600/70 hover:bg-gray-500 transition-colors flex items-center justify-center backdrop-blur-sm"
+                  className="absolute bottom-6 right-6 w-10 h-10 flex items-center justify-center backdrop-blur-sm"
                   aria-label={`${partner.name} 상세 정보 보기`}
                 >
-                  {/* Material Icons 사용 (html 파일에 폰트 링크가 이미 있음) */}
-                  <span className="material-symbols-outlined text-white">
-                    add
-                  </span>
+                  <Image src="/circle.svg" alt="추가" width={24} height={24} />
                 </button>
               </div>
             ))}
@@ -182,35 +188,23 @@ const PartnerSection = () => {
       </section>
 
       {/* ============================================================
-        [ 파트 2: 상세 정보 모달 ] (Image 2 - 클릭 시 나타남)
+        [ 🛠️ 파트 2: 상세 정보 모달 ] (레이아웃은 '이전 것', 콘텐츠는 '새로운 것')
         ============================================================
       */}
-      {/* [조건부 렌더링] selectedPartner에 데이터가 있을 때만 모달을 렌더링 */}
       {selectedPartner && (
-        // 1. 모달 배경 (어둡고 흐릿하게)
-        // fixed inset-0: 화면 전체 덮기
-        // z-50: 다른 모든 요소보다 위에 표시
-        // bg-black/80: 80% 투명도의 검은 배경
-        // [핵심] backdrop-blur-md: 요청하신대로 뒷 배경을 '블러' 처리합니다.
-        // onClick={handleCloseModal}: 배경 클릭 시 모달 닫기
         <div
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 transition-opacity duration-300"
           onClick={handleCloseModal}
         >
-          {/* 2. 모달 콘텐츠 박스 */}
-          {/* onClick={(e) => e.stopPropagation()}: (매우 중요)
-            모달 박스 안쪽을 클릭했을 때는 배경(부모)의 onClick(handleCloseModal)이
-            실행되지 않도록 이벤트 전파를 막습니다.
-          */}
+          {/* [ 🛠️ 수정 ] 'max-w-4xl' (넓은 모달) -> 'max-w-2xl' (이전의 좁은 모달) */}
           <div
-            // (html 파일) bg-surface-dark 대신 흰색 배경(Image 2)을 원하면 bg-white text-black 으로 변경
-            className="relative w-full max-w-2xl bg-surface-dark rounded-2xl shadow-2xl p-8 m-4 animate-fade-in-up"
+            className="relative w-full max-w-2xl bg-surface-dark/80 backdrop-blur-sm rounded-2xl shadow-2xl p-8 m-4 animate-fade-in-up text-white"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* 3. 모달 닫기 (X) 버튼 (Image 2 참고) */}
+            {/* 닫기(X) 버튼 (기존과 동일) */}
             <button
               onClick={handleCloseModal}
-              className="absolute top-4 right-4 p-2 rounded-full bg-gray-600/80 hover:bg-gray-500 transition-colors"
+              className="absolute top-6 right-6 p-2 rounded-full bg-gray-600/80 hover:bg-gray-500 transition-colors z-10"
               aria-label="모달 닫기"
             >
               <span className="material-symbols-outlined text-white">
@@ -218,32 +212,84 @@ const PartnerSection = () => {
               </span>
             </button>
 
-            {/* 4. 모달 콘텐츠 (selectedPartner 데이터로 채움) */}
-            {/* (Image 2 참고) 로고 대신 텍스트 카테고리 사용 */}
-            <span className="text-sm font-medium text-primary">
-              {selectedPartner.category}
-            </span>
-            <h2 className="text-4xl font-bold mt-2">
-              {/* "자신에게 알맞은 결제 옵션." 대신 파트너 이름 사용 */}
-              {selectedPartner.name}
-            </h2>
+            {/* [ 🛠️ 수정 ] 기존 1단 레이아웃에 새 콘텐츠를 적용 */}
+            <div>
+              {/* 1. 카테고리 (이전과 동일) */}
+              <span className="text-sm font-medium text-amber-600">
+                {selectedPartner.category}
+              </span>
 
-            <p className="text-lg text-muted-dark mt-6">
-              {selectedPartner.longDescription}
-            </p>
+              {/* 2. 업체명 + [ ✨ 신규 ] VERIFIED 배지 */}
+              <div className="flex items-center gap-3 mt-2">
+                <h2 className="text-4xl font-bold">{selectedPartner.name}</h2>
+                {selectedPartner.isVerified && (
+                  <span className="flex items-center gap-1 bg-amber-700 text-white text-xs font-bold px-3 py-1 rounded-full">
+                    <span className="material-symbols-outlined text-sm">
+                      verified
+                    </span>
+                    VERIFIED
+                  </span>
+                )}
+              </div>
 
-            {/* 5. '더 알아보기' 링크 (Image 2 참고) */}
-            {/* 이 링크는 해당 파트너의 전용 상세 페이지로 이동시킵니다. */}
-            <Link href={`/partners/${selectedPartner.id}`} passHref>
-              <a className="inline-flex items-center text-primary text-lg mt-8 hover:underline">
-                더 알아보기
-                {/* (Image 2) Apple은 > 아이콘 대신 글자만 사용했지만,
-                    가이드를 위해 아이콘을 추가하는 것도 좋습니다. */}
-                <span className="material-symbols-outlined ml-1 text-lg">
-                  arrow_forward_ios
+              {/* 3. [ 🛠️ 수정 ] 별점 + 리뷰 + 완료 건수 (새 레이아웃 적용) */}
+              <div className="flex items-center gap-4 mt-4 text-muted-dark border-b border-gray-700 pb-4">
+                <span className="text-3xl font-bold text-white">
+                  {selectedPartner.rating.toFixed(1)}
                 </span>
-              </a>
-            </Link>
+                <StarRating rating={selectedPartner.rating} />
+                <span className="border-l border-gray-600 pl-4">
+                  {selectedPartner.reviewCount.toLocaleString()} 리뷰
+                </span>
+                <span className="border-l border-gray-600 pl-4">
+                  {selectedPartner.completedMoves.toLocaleString()} 완료
+                </span>
+              </div>
+
+              {/* 4. [ 🛠️ 수정 ] 상세 설명 (longDescription 사용) */}
+              <p className="text-lg text-muted-dark mt-6">
+                {selectedPartner.longDescription}
+              </p>
+
+              {/* 5. [ ✨ 신규 ] 태그 */}
+              <div className="flex flex-wrap gap-2 mt-6">
+                {selectedPartner.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="bg-gray-700 text-muted-dark text-sm font-medium px-3 py-1 rounded-full"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              {/* 6. 더 알아보기 (이전과 동일) */}
+              <Link
+                href={`/partners/${selectedPartner.id}`}
+                // [ 🛠️ 수정 1 ]
+                // 'group' 클래스를 부모인 <Link> 태그에 추가합니다.
+                //
+                className="inline-flex items-center text-primary text-lg mt-8 hover:underline group"
+              >
+                더 알아보기
+                <Image
+                  src="/next.svg"
+                  alt="" // 링크 텍스트가 이미 있으므로 alt는 비워둡니다.
+                  width={20}
+                  height={20}
+                  className={`
+                    ml-1 transition-transform duration-300
+                    ${
+                      /* 
+                         isActive 변수 대신, 'group'에 'hover'하면
+                         x축으로 1단위(0.25rem) 이동하도록 변경합니다.
+                    */ ""
+                    }
+                    group-hover:translate-x-1
+                  `}
+                />
+              </Link>
+            </div>
           </div>
         </div>
       )}

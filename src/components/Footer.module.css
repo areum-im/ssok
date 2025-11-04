@@ -1,0 +1,145 @@
+/* components/Footer.module.css */
+
+/* --- 
+  (1) 전체 푸터(footer) 기본 스타일 
+--- */
+.siteFooter {
+  background-color: #222; 
+  color: #ccc;
+  padding: 2.5rem 2rem; /* 컴팩트하게 상하 여백 조절 */
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* ---
+  (2) 내용물을 감싸는 컨테이너 (Flexbox 2단 레이아웃)
+--- */
+.footerContainer {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  gap: 2rem; 
+  justify-content: space-between;
+}
+
+/* --- (3) 왼쪽 컬럼 (로고, 링크, 정보) --- */
+.footerLeft {
+  flex-basis: 65%;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem; /* 요소들 세로 간격 (컴팩트하게) */
+}
+
+.footerLogo {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin: 0;
+}
+/* 로고 안의 Link 태그 스타일 */
+.footerLogo a {
+  color: #fff;
+  text-decoration: none;
+}
+
+/* --- 네비게이션 링크 (회사소개, 이용약관 등) --- */
+.footerNav ul {
+  list-style: none;
+  display: flex;
+  gap: 1.5rem;
+  padding: 0;
+  margin: 0;
+}
+
+.footerNav a {
+  color: #eee;
+  text-decoration: none;
+}
+
+.footerNav a:hover {
+  text-decoration: underline;
+}
+
+/* 개인정보처리방침 링크만 굵게 강조 */
+.privacyPolicy {
+  font-weight: bold;
+}
+
+/* --- 사업자 정보 (대표, 주소, 번호 등) --- */
+.businessInfo p {
+  margin: 0;
+  color: #999;
+  font-size: 13px;
+}
+
+.businessInfo span + span::before {
+  content: '|';
+  margin: 0 0.5rem;
+}
+
+.businessInfo a {
+  color: #999;
+  text-decoration: none;
+}
+.businessInfo a:hover {
+  text-decoration: underline;
+}
+
+/* --- 법적 고지 및 저작권 텍스트 --- */
+.legalDisclaimer,
+.copyright {
+  color: #777;
+  font-size: 12px;
+  margin: 0;
+}
+
+/* --- (4) 오른쪽 컬럼 (소셜, 고객센터) --- */
+.footerRight {
+  flex-basis: 30%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* --- 소셜 링크 (인스타, 블로그) --- */
+.socialLinks {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+.socialLinks a {
+  color: #fff;
+  font-size: 1.2rem;
+  text-decoration: none;
+}
+
+/* --- 고객센터 정보 --- */
+.customerService {
+  text-align: right;
+}
+
+.customerService p {
+  margin: 0.25rem 0;
+}
+
+.csLink {
+  color: #ccc;
+  text-decoration: none;
+  font-size: 14px;
+}
+.csLink:hover {
+  text-decoration: underline;
+}
+
+.csPhone {
+  font-size: 1.75rem;
+  font-weight: bold;
+  color: #fff;
+  margin: 0.5rem 0;
+}
+
+.csHours,
+.csInfo {
+  font-size: 13px;
+  color: #999;
+}

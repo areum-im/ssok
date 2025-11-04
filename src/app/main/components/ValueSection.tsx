@@ -14,7 +14,7 @@ const SOK_FEATURES = [
     title: "직관적인 3D 공간 배치",
     description:
       "전문가가 아니어도 괜찮아요. 침대, 소파, 책상 등 필수 가구 템플릿을 드래그 앤 드롭하여 내 공간을 손쉽게 완성하세요.",
-    imageUrl: "/images/sok-value-editor.png", // [교체 필요] SSoK 에디터 스크린샷 이미지
+    imageUrl: "/3dRoom.svg", 
     layout: "image-left", // 'image-left' 또는 'image-right'
   },
   {
@@ -46,12 +46,12 @@ const ValueSection = () => {
     // 1. 섹션 전체 컨테이너
     // bg-background-dark: (html 파일) 다크모드 배경색
     // py-20 md:py-32: 섹션의 상하 여백
-    <section className="py-20 md:py-32 bg-background-dark text-white">
+    <section className="py-20 md:py-32 bg-[#f5ebe4] text-[#212121]">
       {/* 2. 섹션 메인 타이틀 (Image 3의 "3가지 칩..." 문구 활용) */}
       <h2 className="text-4xl md:text-5xl font-bold text-center mb-16 md:mb-24 px-6">
-        SSoK의 3가지 핵심.
+        SSoK의 3가지 핵심
         <br />
-        하나같이 놀라운 경험.
+        하나같이 놀라운 경험
       </h2>
 
       {/* 3. 콘텐츠 리스트 컨테이너 */}
@@ -102,13 +102,9 @@ const ValueSection = () => {
               {/* Apple의 '칩 아이콘' 대신, SSoK 로고나 기능 아이콘을 넣으면 좋습니다. 
                 여기서는 Material Icons를 사용한 예시입니다. (지난번 html에 폰트 링크 있음)
               */}
-              <span className="material-symbols-outlined text-5xl text-primary mb-4">
+              <span className="material-symbols-outlined text-5xl">
                 {/* feature.id 값에 따라 다른 아이콘 표시 */}
-                {feature.id === "editor"
-                  ? "design_services"
-                  : feature.id === "estimate"
-                  ? "request_quote"
-                  : "handshake"}
+              
               </span>
 
               {/* 기능 제목 */}
