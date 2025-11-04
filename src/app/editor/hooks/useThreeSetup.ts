@@ -3,6 +3,7 @@
 import { useRef, useEffect, useState, useCallback } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 
 type RoomLayout = {
   name: string;
@@ -113,7 +114,7 @@ export const useThreeSetup = (
 
     // Camera
     const camera = new THREE.PerspectiveCamera(75, currentMount.clientWidth / currentMount.clientHeight, 0.1, 1000);
-    camera.position.set(0, 8, 10);
+    camera.position.set(0, 10, 12);
     cameraRef.current = camera;
 
     // Renderer
@@ -137,6 +138,12 @@ export const useThreeSetup = (
     // Controls
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.minDistance = 8;
+    controls.maxDistance = 25;
+    controls.maxPolarAngle = Math.PI / 2.2;
+    controls.minPolarAngle = Math.PI / 6;
     orbitControlsRef.current = controls;
 
     // Animate

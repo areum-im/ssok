@@ -306,7 +306,7 @@ export default function EditorPage() {
         <>
           {/* 배경 레이어: 실내 편집 뷰 뒤에 보일 줌인된 3D 도시 */}
           <div
-            className="absolute inset-0 z-0"
+            className="absolute inset-0 z-0 blur-sm brightness-50 scale-105"
             style={{
               pointerEvents: "none",
             }} // 마우스 클릭 등 이벤트가 통과되도록 설정
@@ -323,6 +323,28 @@ export default function EditorPage() {
 
           {/* 🎨 전경 레이어: 실제 상호작용이 일어나는 에디터 UI */}
           <div className="flex flex-col flex-1 relative z-10">
+            {/* ⬅️ 뒤로가기 버튼 */}
+            <button
+              onClick={() => setShowCityView(true)}
+              className="absolute top-4 left-4 z-50 flex items-center gap-2 bg-gray-800/90 hover:bg-gray-700/90 text-white px-4 py-2 rounded-lg shadow-lg transition-all duration-200 backdrop-blur-sm"
+              title="도시 뷰로 돌아가기"
+            >
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
+                />
+              </svg>
+              <span className="font-medium">도시로 돌아가기</span>
+            </button>
+
             {/* 각종 모달들: is...ModalOpen 상태가 true일 때만 화면에 렌더링 */}
             {isRoomSelectionModalOpen && (
               <RoomSelectionModal
