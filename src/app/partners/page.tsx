@@ -85,7 +85,9 @@ export default function PartnersPage() {
       try {
         setIsLoading(true);
         const data = await getPartnerList();
-        setPartners(data);
+        // API 응답 구조에 따라 실제 파트너 목록은 data.content에 있습니다.
+        // data.content가 존재하지 않을 경우를 대비해 빈 배열을 기본값으로 사용합니다.
+        setPartners(data.content || []);
         setError(null);
       } catch (err) {
         setError("파트너 목록을 불러오는 데 실패했습니다.");
