@@ -118,19 +118,19 @@ const Header = memo(function Header() {
                 회원가입
               </Link>
 
-               <span className="text-gray-600">|</span>
+               {/* <span className="text-gray-600">|</span> */}
 
               {/* <Link 
                 className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
                 href="/person.svg"
               /> */}
             
-              <button
+              {/* <button
                 onClick={handleSimulateLogin}
                 className="px-4 py-2 text-sm font-bold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
               >
                 Simulate Login
-              </button>
+              </button> */}
             </>
             // ----------------------------------------------------
           )}

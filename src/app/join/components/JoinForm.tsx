@@ -77,11 +77,11 @@ export default function JoinForm() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-[#0e0e0e] text-white">
-      <div className="w-full max-w-md bg-[#1b1b1b] p-8 rounded-2xl shadow-2xl border border-[#2a2a2a]">
+    <div className="flex items-center justify-center min-h-screen bg-[#F5EBE4] text-white">
+      <div className="w-full max-w-md bg-[#fafafa] p-8 rounded-2xl shadow-2xl border border-[#7000e3]">
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold text-white">회원 가입</h2>
-          <p className="text-gray-400 mt-2 text-sm">
+          <h2 className="text-3xl font-bold text-[#212121]">회원 가입</h2>
+          <p className="text-[#5D5753] mt-4 text-sm">
             회원 유형을 선택하신 후 정보를 입력해주세요.
           </p>
         </div>
@@ -89,7 +89,7 @@ export default function JoinForm() {
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* 회원 구분 */}
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-[#212121] mb-2">
               회원 구분
             </label>
             <div className="flex bg-[#2a2a2a] rounded-lg p-1">
@@ -120,7 +120,7 @@ export default function JoinForm() {
 
           {/* 이메일 */}
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-300 mb-2">
+            <label htmlFor="email" className="block text-sm font-medium text-[#212121] mb-2">
               이메일
             </label>
             <input
@@ -137,7 +137,7 @@ export default function JoinForm() {
           {/* 이름 */}
           {role === "User" && (
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-300 mb-2">
+              <label htmlFor="name" className="block text-sm font-medium text-[#212121] mb-2">
                 이름
               </label>
               <input
@@ -154,7 +154,7 @@ export default function JoinForm() {
 
           {/* 비밀번호 */}
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-300 mb-2">
+            <label htmlFor="password" className="block text-sm font-medium text-[#212121] mb-2">
               비밀번호
             </label>
             <input
@@ -170,7 +170,7 @@ export default function JoinForm() {
 
           {/* 비밀번호 확인 */}
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-300 mb-2">
+            <label htmlFor="confirmPassword" className="block text-sm font-medium text-[#212121] mb-2">
               비밀번호 확인
             </label>
             <input
@@ -190,7 +190,7 @@ export default function JoinForm() {
               <h3 className="text-lg font-semibold text-white">업체 정보</h3>
 
               <div>
-                <label className="block text-sm text-gray-300 mb-2">상호명</label>
+                <label className="block text-sm text-[#212121] mb-2">상호명</label>
                 <input
                   type="text"
                   value={companyName}
@@ -202,7 +202,7 @@ export default function JoinForm() {
               </div>
 
               <div>
-                <label className="block text-sm text-gray-300 mb-2">사업자 등록번호</label>
+                <label className="block text-sm text-[#212121] mb-2">사업자 등록번호</label>
                 <input
                   type="text"
                   value={businessRegistrationNumber}
@@ -214,7 +214,7 @@ export default function JoinForm() {
               </div>
 
               <div>
-                <label className="block text-sm text-gray-300 mb-2">서비스 지역</label>
+                <label className="block text-sm text-[#212121] mb-2">서비스 지역</label>
                 <select
                   value={serviceAreas}
                   onChange={(e) => setServiceAreas(e.target.value)}
@@ -250,7 +250,7 @@ export default function JoinForm() {
           </button>
         </form>
 
-        <p className="mt-8 text-center text-sm text-gray-400">
+        <p className="mt-8 text-center text-sm text-[#5D5753]">
           이미 계정이 있으신가요?{" "}
           <Link href="/login" className="text-amber-600 hover:underline">
             로그인

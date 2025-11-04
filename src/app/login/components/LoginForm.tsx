@@ -44,9 +44,9 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0e0e0e] text-white px-4">
-      <div className="w-full max-w-md bg-[#1b1b1b] p-8 rounded-2xl shadow-2xl border border-[#2a2a2a]">
-        <h2 className="text-center text-3xl font-bold mb-8 text-white">
+    <div className="min-h-screen flex items-center justify-center bg-[#F5EBE4] text-white px-4">
+      <div className="w-full max-w-md bg-[#FAFAFA] p-8 rounded-2xl shadow-2xl border border-[#7000e3]">
+        <h2 className="text-center text-3xl font-bold mb-8 text-[#212121]">
           로그인
         </h2>
 
