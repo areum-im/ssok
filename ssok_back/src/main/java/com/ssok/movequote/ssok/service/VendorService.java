@@ -230,7 +230,7 @@ public class VendorService {
    * 일반 사용자에게 제공되는 파트너 목록을 동적 필터링, 검색, 정렬하여 조회합니다.
    */
   @Transactional(readOnly = true)
-  public List<PartnerResponse> getFilteredAndSortedPartners(
+  public PartnerPageResponse getFilteredAndSortedPartners(
       String category, String region, String search, String sortKey, int page, int size) {
 
     // 1. 정렬 기준 설정: 프론트엔드에서 넘어온 sortKey를 기반으로 Sort 객체 생성
@@ -244,9 +244,18 @@ public class VendorService {
         category, region, search, pageable);
 
     // 4. Domain 객체를 Response DTO로 변환
-    return partners.stream()
+    List<PartnerResponse> partnerResponses = partners.stream()
         .map(PartnerResponse::of)
         .collect(Collectors.toList());
+
+    // 5. 필터링 조건에 맞는 전체 파트너 수 조회
+    long totalCount = partnerRepository.countPartnersByCriteria(category, region, search);
+
+    // 6. PartnerPageResponse DTO로 감싸서 반환
+    return PartnerPageResponse.builder()
+        .partners(partnerResponses)
+        .totalElements(totalCount)
+        .build();
   }
 
   // --------------------------------------------------------------------------
