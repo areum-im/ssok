@@ -73,6 +73,8 @@ const Header = memo(function Header() {
             // ----------------------------------------------------
             <>
               {/* "마이페이지(아이콘)" 요청을 기존 프로필 이미지로 대체하고 /userMyPage로 링크합니다. */}
+
+    
               <Link href="/userMyPage" passHref>
                 <div
                   className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-[#5f00c7] hover:opacity-80 transition-opacity cursor-pointer"

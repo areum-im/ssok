@@ -80,6 +80,33 @@ export const usePlacement = ({
 
     if (!placementInfo) return;
 
+    // HW 추가: 미리보기 객체 색상 변경 헬퍼 함수
+    const setPreviewColor = (model: THREE.Object3D, color: number) => {
+      model.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          // HW 수정: 모든 머티리얼 타입 지원
+          const material = child.material;
+          if (material) {
+            if (Array.isArray(material)) {
+              material.forEach((mat: any) => {
+                if (mat.color) mat.color.setHex(color);
+              });
+            } else if ((material as any).color) {
+              (material as any).color.setHex(color);
+            }
+          }
+        }
+      });
+    };
+
+    // HW 추가: 빨간색 깜빡임 애니메이션
+    const flashRedPreview = (model: THREE.Object3D) => {
+      setPreviewColor(model, 0xff0000); // 빨간색
+      setTimeout(() => {
+        setPreviewColor(model, 0xcccccc); // 원래 회색
+      }, 300);
+    };
+
     // 미리보기 Mesh 생성 헬퍼 함수
     const createPreviewModel = (model: THREE.Object3D) => {
       // 💡 [수정 2] 모델 크기 계산 로직 재사용성을 위해 함수 인자로 받음
@@ -155,12 +182,20 @@ export const usePlacement = ({
 
             model.traverse((child) => {
               if (child instanceof THREE.Mesh) {
-                // 기존 머터리얼을 복사하여 반투명하게 만듭니다.
+                // HW 수정: 기존 머터리얼을 복사하여 반투명하게 만듭니다.
+                // MeshBasicMaterial로 통일하여 setPreviewColor가 확실히 작동하도록
+                const oldMaterial = child.material;
                 child.material = new THREE.MeshBasicMaterial({
                   color: 0xcccccc,
                   transparent: true,
                   opacity: 0.5,
                 });
+                // 메모리 정리
+                if (Array.isArray(oldMaterial)) {
+                  oldMaterial.forEach((mat) => mat.dispose());
+                } else if (oldMaterial) {
+                  oldMaterial.dispose();
+                }
               }
             });
 
@@ -268,13 +303,80 @@ export const usePlacement = ({
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (previewMeshRef.current) {
+      console.log('🖱️ [usePlacement] onPointerDown 실행됨');
+
+      if (!previewMeshRef.current) {
+        console.log('❌ [usePlacement] previewMeshRef.current 없음 - return');
+        return;
+      }
+
+      console.log('✅ [usePlacement] previewMesh 존재');
+
+      // HW 추가: 실제 클릭 위치 계산
+      const rect = currentMount.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const clickPoint = new THREE.Vector3();
+
+      // HW 추가: 클릭 위치가 바닥 평면과 교차하는지 확인
+      if (!raycaster.ray.intersectPlane(placementPlane, clickPoint)) {
+        console.log('❌ [usePlacement] 바닥 평면과 교차하지 않음 - return');
+        return;
+      }
+
+      console.log('✅ [usePlacement] 바닥 평면 교차 성공:', {
+        clickPoint: { x: clickPoint.x.toFixed(2), z: clickPoint.z.toFixed(2) }
+      });
+
+      const halfSize = previewMeshRef.current.userData.halfSize || {
+        x: 0,
+        y: 0,
+        z: 0,
+      };
+
+      // HW 추가: 클릭 위치가 방 경계 안에 있는지 체크
+      const isInsideRoom =
+        clickPoint.x >= roomBoundaries.minX + halfSize.x &&
+        clickPoint.x <= roomBoundaries.maxX - halfSize.x &&
+        clickPoint.z >= roomBoundaries.minZ + halfSize.z &&
+        clickPoint.z <= roomBoundaries.maxZ - halfSize.z;
+
+      // HW 추가: 디버깅 로그 (더 자세하게)
+      console.log('📊 [PlacementCheck] 방 경계 체크:', {
+        clickPoint: { x: clickPoint.x.toFixed(2), z: clickPoint.z.toFixed(2) },
+        roomBoundaries: {
+          minX: roomBoundaries.minX.toFixed(2),
+          maxX: roomBoundaries.maxX.toFixed(2),
+          minZ: roomBoundaries.minZ.toFixed(2),
+          maxZ: roomBoundaries.maxZ.toFixed(2),
+        },
+        halfSize: {
+          x: halfSize.x.toFixed(2),
+          z: halfSize.z.toFixed(2),
+        },
+        validRange: {
+          minX: (roomBoundaries.minX + halfSize.x).toFixed(2),
+          maxX: (roomBoundaries.maxX - halfSize.x).toFixed(2),
+          minZ: (roomBoundaries.minZ + halfSize.z).toFixed(2),
+          maxZ: (roomBoundaries.maxZ - halfSize.z).toFixed(2),
+        },
+        isInsideRoom: isInsideRoom,
+      });
+
+      // HW 수정: 방 밖 클릭 시 시각적 피드백
+      if (!isInsideRoom) {
+        console.log('❌ 방 밖 클릭 감지! 객체 생성 차단');
+        flashRedPreview(previewMeshRef.current); // 빨간색 깜빡임
+        // 부모 컴포넌트에 알림 (메시지 흔들림 트리거)
+        window.dispatchEvent(new CustomEvent('placementOutsideRoom'));
+        return;
+      }
+
+      console.log('✅ 방 안 클릭 - 객체 생성 진행');
+
         const position = previewMeshRef.current.position;
-        const halfSize = previewMeshRef.current.userData.halfSize || {
-          x: 0,
-          y: 0,
-          z: 0,
-        };
         const yOffset = previewMeshRef.current.userData.yOffset || 0;
 
         const clampedX = Math.max(

@@ -59,8 +59,18 @@ export default function ObjectLibrary({
   };
 
   return (
-    <aside className="w-64 bg-gray-800 p-4 overflow-y-auto">
-      <h2 className="text-lg font-bold mb-4">기본 가구</h2>
+    <aside className="w-full h-full bg-gray-800 p-3 sm:p-4 overflow-y-auto">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-base sm:text-lg font-bold">기본 가구</h2>
+        {/* 모바일에서 닫기 버튼 */}
+        <button
+          className="lg:hidden text-white/70 hover:text-white text-2xl leading-none"
+          onClick={() => window.dispatchEvent(new CustomEvent('closeObjectLibrary'))}
+          title="닫기"
+        >
+          ✕
+        </button>
+      </div>
       <ul>
         {defaultFurniture.map((item) => (
           <li
@@ -75,7 +85,7 @@ export default function ObjectLibrary({
 
       <hr className="my-4 border-gray-600" />
 
-      <h2 className="text-lg font-bold mb-4">내 가구</h2>
+      <h2 className="text-base sm:text-lg font-bold mb-4">내 가구</h2>
       <ul>
         {myFurniture.map((item, index) => (
           <li
@@ -88,7 +98,7 @@ export default function ObjectLibrary({
       </ul>
       <button
         onClick={onOpenCustomModal}
-        className="w-full mt-4 px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
+        className="w-full mt-4 px-3 sm:px-4 py-2 text-sm sm:text-base bg-blue-600 rounded hover:bg-blue-700"
       >
         내 가구 추가하기
       </button>

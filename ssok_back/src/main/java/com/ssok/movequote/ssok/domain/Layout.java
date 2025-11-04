@@ -29,6 +29,12 @@ public class Layout {
 
   private String description;
 
+  // HW가 추가 - 썸네일 이미지 저장용 (Base64 PNG)
+  private String thumbnailImage;
+
+  // HW가 추가 - 작업공간(room) ID 저장용
+  private String roomLayoutId;
+
   @CreatedDate
   private LocalDateTime createdAt;
 

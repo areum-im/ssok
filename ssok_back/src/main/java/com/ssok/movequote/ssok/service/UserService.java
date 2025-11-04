@@ -1,18 +1,21 @@
 package com.ssok.movequote.ssok.service;
 
 import com.ssok.movequote.ssok.domain.User;
-import com.ssok.movequote.ssok.dto.UserLoginRequest; // 👈 사용하지 않지만 인터페이스 유지를 위해 남겨둠
-import com.ssok.movequote.ssok.dto.UserLoginResponse; // 👈 사용하지 않지만 인터페이스 유지를 위해 남겨둠
+import com.ssok.movequote.ssok.dto.UserLoginRequest;
+import com.ssok.movequote.ssok.dto.UserLoginResponse;
 import com.ssok.movequote.ssok.dto.UserSignUpRequest;
+import com.ssok.movequote.ssok.dto.UserUpdateRequest;
+import com.ssok.movequote.ssok.domain.Partner;
+import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.UserRepository;
-import com.ssok.movequote.ssok.security.JwtTokenProvider; // 👈 사용하지 않음 (UserController에서 토큰 생성)
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Optional; // 👈 사용하지 않음 (로그인 로직 제거로 인해)
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +23,7 @@ public class UserService {
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
+  private final PartnerRepository partnerRepository;
   // private final JwtTokenProvider jwtTokenProvider; // 👈 삭제: 로그인 로직을 UserController로 이동하며 사용되지 않음
 
   /**
@@ -31,7 +35,6 @@ public class UserService {
     if (userRepository.findByEmail(request.getEmail()).isPresent()) {
       throw new IllegalArgumentException("이미 존재하는 이메일입니다: " + request.getEmail());
     }
-    // ... (이하 로직 동일)
 
     // 2. 비밀번호 암호화
     String encodedPassword = passwordEncoder.encode(request.getPassword());
@@ -51,7 +54,27 @@ public class UserService {
         .build();
 
     // 4. DB에 저장 후 반환
-    return userRepository.save(user);
+    User savedUser = userRepository.save(user);
+
+    // 5. 역할이 VENDOR인 경우, Partner 객체도 생성 및 저장
+    if (savedUser.getRole() == User.Role.VENDOR) {
+      Partner partner = Partner.builder()
+          .id(savedUser.getId()) // User의 ID를 Partner의 ID로 사용
+          .name(savedUser.getCompanyName()) // 상호명을 파트너 이름으로 사용
+          .category("미정") // 기본 카테고리 설정 (필요시 프론트엔드에서 입력받도록 확장)
+          .region(savedUser.getServiceAreas() != null && !savedUser.getServiceAreas().isEmpty() ? savedUser.getServiceAreas().get(0) : "미정") // 첫 번째 서비스 지역을 대표 지역으로 설정
+          .rating(0.0) // 초기 평점 0
+          .reviewCount(0L) // 초기 리뷰 수 0
+          .profileImageUrl(savedUser.getProfileImageUrl()) // 사용자 프로필 이미지 URL 사용
+          .description("새로운 파트너입니다.") // 기본 설명
+          .services(new ArrayList<>()) // 빈 서비스 목록으로 초기화
+          .isVerified(false) // 검증되지 않은 상태로 초기화
+          .isActive(true) // 활성화 상태로 설정
+          .build();
+      partnerRepository.save(partner);
+    }
+
+    return savedUser;
   }
 
   /**
@@ -67,4 +90,42 @@ public class UserService {
     // 또는, 테스트 환경에서 호출되지 않도록 테스트 코드를 수정해야 합니다.
     throw new UnsupportedOperationException("로그인 로직은 UserController의 AuthenticationManager로 이동되었습니다.");
   }
+  @Transactional
+  public User updateUser(String userId, UserUpdateRequest request){
+    // 1. 사용자 ID로 User 객체 조회 (없으면 예외 발생)
+    User user = userRepository.findById(userId)
+        .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
+
+    // 2. 공통 필드 업데이트 (null/빈 값이 아닌 경우에만 업데이트)
+    if (request.getName() != null && !request.getName().isBlank()) {
+      user.setName(request.getName());
+    }
+    if (request.getContact() != null && !request.getContact().isBlank()) {
+      user.setContact(request.getContact());
+    }
+
+    // 3. 새로운 비밀번호가 있다면 암호화하여 업데이트
+    if (request.getNewPassword() != null && !request.getNewPassword().isBlank()) {
+      // 참고: 비밀번호 유효성 검증(길이 등)은 DTO의 @Size 등으로 처리할 수 있습니다.
+      String encodedPassword = passwordEncoder.encode(request.getNewPassword());
+      user.setPassword(encodedPassword);
+    }
+
+    // 4. 파트너 전용 정보 업데이트 (role이 VENDOR이고 해당 필드가 요청에 포함된 경우)
+    if (user.getRole() == User.Role.VENDOR) {
+      if (request.getCompanyName() != null) user.setCompanyName(request.getCompanyName());
+      if (request.getBusinessRegistrationNumber() != null) user.setBusinessRegistrationNumber(request.getBusinessRegistrationNumber());
+      if (request.getBusinessLicenseUrl() != null) user.setBusinessLicenseUrl(request.getBusinessLicenseUrl());
+
+      // 서비스 지역 처리 (문자열 -> List<String>)
+      if (request.getServiceAreas() != null) {
+        List<String> areas = Arrays.asList(request.getServiceAreas().split(","));
+        user.setServiceAreas(areas);
+      }
+    }
+
+    // 5. DB에 저장 (더티 체킹에 의해 자동 업데이트되지만, 명시적으로 save를 호출)
+    return userRepository.save(user);
+  }
+
 }

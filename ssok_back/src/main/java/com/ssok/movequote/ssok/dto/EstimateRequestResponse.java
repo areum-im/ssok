@@ -39,7 +39,7 @@ public class EstimateRequestResponse {
         .status(request.getStatus())
         .requestedAt(request.getRequestedAt())
         .fromBuildingInfo(request.getFromBuildingInfo())
-        .fromBuildingInfo(request.getToBuildingInfo())
+        .toBuildingInfo(request.getToBuildingInfo())
         .build();
   }
 }

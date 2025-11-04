@@ -2,13 +2,15 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
+import { useRouter } from "next/navigation"; // HW가 추가
 import * as THREE from "three";
 import DxfParser from 'dxf-parser';
 import { CustomFurnitureData } from "../components/CustomFurnitureModal";
-import { SceneObject } from "@/types";
+import { SceneObject, LayoutResponse } from "@/types"; // HW 수정: LayoutResponse 추가
 import { api } from "../../api/authConfig";
 import { NormalizedModel } from "./useModelLoader";
 import roomLayouts from "@/data/roomLayouts.json";
+import { getLayoutById } from "@/app/api/layoutService"; // HW가 추가
 
 export type PlacementInfo =
   | {
@@ -23,19 +25,22 @@ export type PlacementInfo =
   | null;
 
 
-export const useEditorState = () => {
+export const useEditorState = (initialLayoutId: string | null) => {
+  const router = useRouter(); // HW가 추가
   const [objects, setObjects] = useState<SceneObject[]>([]);
   const [selectedObjectId, setSelectedObjectId] = useState<number | null>(null);
   const [hoveredObjectId, setHoveredObjectId] = useState<number | null>(null);
   const [placementInfo, setPlacementInfo] = useState<PlacementInfo>(null);
-  const [isRoomSelectionModalOpen, setIsRoomSelectionModalOpen] = useState(true);
-  const [currentLayoutId, setCurrentLayoutId] = useState<string | null>(null);
+  const [isRoomSelectionModalOpen, setIsRoomSelectionModalOpen] = useState(!initialLayoutId); // HW가 수정
+  const [currentLayoutId, setCurrentLayoutId] = useState<string | null>(initialLayoutId); // HW가 수정
+  const [savedLayoutId, setSavedLayoutId] = useState<string | null>(null); // HW 추가 - 저장된 레이아웃 ID 추적 (UPDATE용)
   const [isCustomModalOpen, setIsCustomModalOpen] = useState(false);
   const [myFurniture, setMyFurniture] = useState<CustomFurnitureData[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [layouts, setLayouts] = useState<any>(roomLayouts);
 
   const updateObjectProperties = (id: number, newProps: Partial<SceneObject>) => {
+    console.log(`[DEBUG] updateObjectProperties - id: ${id}, newProps:`, newProps);
     setObjects((currentObjects) =>
       currentObjects.map((obj) =>
         obj.id === id ? { ...obj, ...newProps } : obj
@@ -47,8 +52,10 @@ export const useEditorState = () => {
   const onDragEnd = () => setIsDragging(false);
 
   const handleSelectRoom = (layoutId: string) => {
-    setCurrentLayoutId(layoutId);
+    setCurrentLayoutId(layoutId); // HW가 수정 복원: 미리 정의된 방 ID를 currentLayoutId에 저장하여 렌더링
     setIsRoomSelectionModalOpen(false);
+    setSavedLayoutId(null); // HW 추가: 새 방 선택 시 savedLayoutId 초기화 (새 작업 시작)
+    console.log('새 작업 시작 - savedLayoutId 초기화');
   };
 
   const openCustomModal = () => setIsCustomModalOpen(true);
@@ -59,6 +66,7 @@ export const useEditorState = () => {
   };
 
   const placeObject = (position: THREE.Vector3, rotation: THREE.Euler, model: NormalizedModel) => {
+    console.log(`[DEBUG] placeObject - position:`, position, `rotation:`, rotation, `scale:`, model.scene.scale);
     if (!placementInfo || placementInfo.type !== 'default') return;
     const correctedY = 0.0001;
     const newObject: SceneObject = {
@@ -108,6 +116,126 @@ export const useEditorState = () => {
   const handleSaveLayout = async () => {
     // ... (save logic remains the same)
   };
+
+  // HW가 추가 - "마이페이지에 저장" 기능 (JSON + 썸네일 이미지)
+  const handleSaveToMyPage = async (thumbnailImage: string | null) => {
+    // 🔐 로그인 체크 추가
+    const token = typeof window !== 'undefined' ? localStorage.getItem("jwtToken") : null;
+    console.log('🔐 [저장] JWT 토큰 상태:', token ? '있음' : '없음');
+
+    if (!token) {
+      alert("로그인이 필요합니다. 로그인 페이지로 이동합니다.");
+      router.push("/login");
+      return;
+    }
+
+    try {
+      const layoutName = window.prompt("레이아웃 이름을 입력하세요:", "나의 배치도");
+      if (!layoutName) return;
+
+      const layoutData = JSON.stringify(objects);
+
+      // HW가 추가 - 디버깅 로그
+      console.log('썸네일 이미지:', thumbnailImage ? '있음' : 'null');
+      console.log('썸네일 크기:', thumbnailImage?.length);
+
+      const requestBody = {
+        name: layoutName,
+        layoutData: layoutData,
+        description: null,
+        thumbnailImage: thumbnailImage, // Base64 PNG 썸네일
+        roomLayoutId: currentLayoutId, // HW가 추가 - 작업공간 ID 저장
+      };
+
+      let response;
+      let successMessage;
+
+      // HW 수정: savedLayoutId로 UPDATE vs CREATE 구분
+      if (savedLayoutId) {
+        // 기존 레이아웃 수정 (UPDATE)
+        response = await api.put<LayoutResponse>(`/layouts/${savedLayoutId}`, requestBody, {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        successMessage = "레이아웃이 성공적으로 수정되었습니다!";
+        console.log('레이아웃 수정 완료:', savedLayoutId);
+      } else {
+        // 새 레이아웃 저장 (CREATE)
+        response = await api.post<LayoutResponse>("/layouts", requestBody, {
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+        const newLayoutId = response.data.id;
+        successMessage = `마이페이지에 저장되었습니다!\n\n견적 요청 시 다음 ID를 사용하세요:\n${newLayoutId}`;
+
+        // HW 추가: 새로 저장된 레이아웃 ID 저장 (다음 저장 시 UPDATE 가능)
+        setSavedLayoutId(newLayoutId);
+        console.log('새 레이아웃 저장 완료:', newLayoutId);
+      }
+
+      if (response.status === 200 || response.status === 201) {
+        alert(successMessage);
+        router.push("/userMyPage"); // HW가 추가
+      }
+    } catch (error: any) {
+      console.error("마이페이지 저장 실패:", error);
+
+      // 401 에러(인증 실패) 특별 처리
+      if (error.response?.status === 401) {
+        alert("로그인 세션이 만료되었습니다. 다시 로그인해주세요.");
+        localStorage.removeItem("jwtToken");
+        router.push("/login");
+        return;
+      }
+
+      // 다른 에러는 상세 메시지 표시
+      const errorMessage = error.response?.data?.message || "저장에 실패했습니다. 다시 시도해주세요.";
+      alert(errorMessage);
+    }
+  };
+
+  // HW가 수정 - 저장된 레이아웃 불러오기 기능 (roomLayoutId 복원 추가)
+  const loadLayoutById = useCallback(async (layoutId: string) => {
+    try {
+      const layoutResponse = await getLayoutById(layoutId);
+
+      // layoutData는 JSON string이므로 파싱
+      const loadedObjects: SceneObject[] = JSON.parse(layoutResponse.layoutData);
+      setObjects(loadedObjects);
+
+      // HW가 수정 - roomLayoutId 복원 + 실제 방 렌더링 (문제 2 해결)
+      if (layoutResponse.roomLayoutId) {
+        setCurrentLayoutId(layoutResponse.roomLayoutId); // ✅ 올바른 room layout ID 사용
+        handleSelectRoom(layoutResponse.roomLayoutId);   // ✅ 방을 실제로 그리기
+        console.log('방 레이아웃 복원:', layoutResponse.roomLayoutId);
+      } else {
+        // roomLayoutId 없으면 기본 작업공간 설정 (첫 번째 방)
+        const firstLayoutId = Object.keys(layouts)[0];
+        if (firstLayoutId) {
+          setCurrentLayoutId(firstLayoutId);
+          handleSelectRoom(firstLayoutId); // ✅ 기본 방도 그리기
+          console.log('기본 작업공간 설정:', firstLayoutId);
+        }
+      }
+
+      // HW 추가 - saved layout ID도 저장 (수정 후 UPDATE 가능하도록)
+      setSavedLayoutId(layoutResponse.id);
+      console.log('저장된 레이아웃 ID:', layoutResponse.id);
+
+      // HW가 수정 - alert를 먼저 실행 (문제 4 해결)
+      alert(`"${layoutResponse.name}" 레이아웃을 불러왔습니다.`);
+
+      // 그 다음 모달 닫기
+      setIsRoomSelectionModalOpen(false);
+
+      console.log(`레이아웃 "${layoutResponse.name}" 불러오기 완료`);
+    } catch (error) {
+      console.error('레이아웃 불러오기 실패:', error);
+      alert('레이아웃을 불러오는데 실패했습니다.');
+    }
+  }, [layouts, handleSelectRoom]);
 
   // [수정] DXF 파싱 로직 전체 교체
   const handleDxfLoad = (fileContent: string) => {
@@ -234,6 +362,7 @@ export const useEditorState = () => {
     placementInfo,
     isRoomSelectionModalOpen,
     currentLayoutId,
+    savedLayoutId, // HW 추가 - 저장된 레이아웃 ID (UPDATE용)
     isCustomModalOpen,
     myFurniture,
     isDragging,
@@ -255,5 +384,7 @@ export const useEditorState = () => {
     clearAllObjects,
     handleSaveLayout,
     handleDxfLoad,
+    handleSaveToMyPage, // HW가 추가
+    loadLayoutById, // HW가 추가
   };
 };

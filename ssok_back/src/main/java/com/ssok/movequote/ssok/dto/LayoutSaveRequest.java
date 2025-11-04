@@ -16,4 +16,10 @@ public class LayoutSaveRequest {
 
   // 사용자의 메모/설명 (선택 사항)
   private String description;
+
+  // HW가 추가 - 썸네일 이미지 (Base64 PNG, 선택 사항)
+  private String thumbnailImage;
+
+  // HW가 추가 - 작업공간(room) ID (선택 사항)
+  private String roomLayoutId;
 }

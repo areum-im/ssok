@@ -34,7 +34,7 @@ export default function ResultPage() {
     console.log("Fetching project details for project:", projectData.projectId);
   }, []);
 
-  const handleSubmitQuote = (amount: string, notes: string) => {
+  const handleSubmitQuote = (amount: number, notes: string) => {
     // [백엔드 연동] TODO: 견적 금액과 노트를 백엔드 API에 전송해야 합니다.
     // 1. 입력된 amount와 notes를 백엔드 API (예: POST /api/projects/{projectId}/quote)에 전송합니다.
     // 2. 성공적으로 전송되면 사용자에게 알림을 표시하고, 견적 목록 페이지 등으로 이동합니다.

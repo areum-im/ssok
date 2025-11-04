@@ -30,6 +30,7 @@ export const useThreeSetup = (
   const contentGroupRef = useRef(new THREE.Group());
   const wallMeshesRef = useRef<THREE.Mesh[]>([]);
   const floorMeshRef = useRef<THREE.Mesh | null>(null);
+  const roomBoundariesRef = useRef<{ minX: number; maxX: number; minZ: number; maxZ: number } | null>(null); // HW 추가
 
   // 헬퍼
   const placementPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
@@ -55,6 +56,17 @@ export const useThreeSetup = (
       else floorShape.lineTo(x, z);
     });
     const floorGeometry = new THREE.ShapeGeometry(floorShape);
+
+    // HW 추가: floorPoints에서 방 경계 계산
+    const xCoords = layout.floorPoints.map(p => p[0]);
+    const zCoords = layout.floorPoints.map(p => p[1]);
+    roomBoundariesRef.current = {
+      minX: Math.min(...xCoords),
+      maxX: Math.max(...xCoords),
+      minZ: Math.min(...zCoords),
+      maxZ: Math.max(...zCoords),
+    };
+    console.log('🏠 [useThreeSetup] roomBoundaries 계산 완료:', roomBoundariesRef.current);
     const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
     floorMesh.rotation.x = -Math.PI / 2;
     contentGroupRef.current.add(floorMesh);
@@ -96,7 +108,7 @@ export const useThreeSetup = (
 
     // Scene
     const scene = sceneRef.current;
-    scene.background = new THREE.Color(0x1a1a1a);
+    scene.background = null; // ⭐ 투명 배경
     scene.add(contentGroupRef.current);
 
     // Camera
@@ -105,9 +117,15 @@ export const useThreeSetup = (
     cameraRef.current = camera;
 
     // Renderer
-    const renderer = new THREE.WebGLRenderer({ canvas: currentCanvas, antialias: true, preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({
+      canvas: currentCanvas,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      alpha: true // ⭐ 투명 배경 활성화
+    });
     renderer.setSize(currentMount.clientWidth, currentMount.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.setClearColor(0x000000, 0); // ⭐ 완전 투명 (alpha = 0)
     rendererRef.current = renderer;
 
     // Lights
@@ -164,9 +182,56 @@ export const useThreeSetup = (
     }
   }, [layoutId, layouts, drawLayout]);
 
-  // 캡처 함수 등은 변경 없음
-  const getTopDownCapture = (): string | null => { return null };
-  const getCurrentViewCapture = (): string | null => { return null };
+  // HW가 수정 - 실제 캡처 함수 구현
+  const getTopDownCapture = (): string | null => {
+    if (!rendererRef.current || !sceneRef.current) {
+      console.warn('Renderer or Scene not ready');
+      return null;
+    }
+
+    try {
+      // 평면도용 카메라 생성 (위에서 내려다보는 시점)
+      const topDownCamera = new THREE.OrthographicCamera(
+        -10, 10,  // left, right
+        10, -10,  // top, bottom
+        0.1, 100  // near, far
+      );
+      topDownCamera.position.set(0, 20, 0);
+      topDownCamera.lookAt(0, 0, 0);
+      topDownCamera.updateProjectionMatrix();
+
+      // 현재 씬을 평면도 카메라로 렌더링
+      rendererRef.current.render(sceneRef.current, topDownCamera);
+      const imageData = rendererRef.current.domElement.toDataURL('image/png');
+
+      // 원래 카메라로 다시 렌더링 (뷰 복원)
+      if (cameraRef.current) {
+        rendererRef.current.render(sceneRef.current, cameraRef.current);
+      }
+
+      return imageData;
+    } catch (error) {
+      console.error('평면도 캡처 실패:', error);
+      return null;
+    }
+  };
+
+  const getCurrentViewCapture = (): string | null => {
+    if (!rendererRef.current || !sceneRef.current || !cameraRef.current) {
+      console.warn('Renderer, Scene, or Camera not ready');
+      return null;
+    }
+
+    try {
+      // 현재 뷰를 그대로 캡처
+      rendererRef.current.render(sceneRef.current, cameraRef.current);
+      const imageData = rendererRef.current.domElement.toDataURL('image/png');
+      return imageData;
+    } catch (error) {
+      console.error('현재 뷰 캡처 실패:', error);
+      return null;
+    }
+  };
 
   return {
     scene: sceneRef.current,
@@ -181,5 +246,6 @@ export const useThreeSetup = (
     ceilingHeight,
     getTopDownCapture,
     getCurrentViewCapture,
+    roomBoundaries: roomBoundariesRef.current, // HW 추가
   };
 };

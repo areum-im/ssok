@@ -1,11 +1,15 @@
 package com.ssok.movequote.ssok.controller;
 
 import com.ssok.movequote.ssok.domain.User;
+import com.ssok.movequote.ssok.dto.PortfolioResponse;
+import com.ssok.movequote.ssok.dto.PortfolioSaveRequest;
+import com.ssok.movequote.ssok.dto.VendorDashboardResponse;
 import com.ssok.movequote.ssok.dto.VendorEstimateListResponse;
 import com.ssok.movequote.ssok.dto.VendorQuoteSubmitRequest;
 import com.ssok.movequote.ssok.service.VendorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -19,14 +23,18 @@ public class VendorController {
 
   private final VendorService vendorService;
 
+  // --------------------------------------------------------------------------
+  // 1. 견적 요청 및 제출 (기존)
+  // --------------------------------------------------------------------------
+
   /**
    * GET /api/v1/vendors/estimates : 파트너가 응답할 수 있는 견적 요청 목록 조회
    * SecurityConfig에서 ROLE_VENDOR 권한이 검증됩니다.
    */
   @GetMapping("/estimates")
-  public ResponseEntity<List<VendorEstimateListResponse>> getOpenEstimates() {
+  public ResponseEntity<List<VendorEstimateListResponse>> getOpenEstimates(@AuthenticationPrincipal User vendor) {
 
-    List<VendorEstimateListResponse> responses = vendorService.getOpenEstimates();
+    List<VendorEstimateListResponse> responses = vendorService.getOpenEstimates(vendor.getId());
 
     return ResponseEntity.ok(responses);
   }
@@ -38,12 +46,65 @@ public class VendorController {
   @PostMapping("/quotes")
   public ResponseEntity<Void> submitQuote(
       @Valid @RequestBody VendorQuoteSubmitRequest request,
-      @AuthenticationPrincipal User vendor) { // VENDOR 권한을 가진 User 객체
+      @AuthenticationPrincipal User vendor) { // ROLE_VENDOR만 접근 가능
 
-    // 파트너 ID는 userDetails의 ID(MongoDB ObjectId)를 사용합니다.
     vendorService.submitQuote(request, vendor.getId());
 
-    // 200 OK, 응답 본문 없음
-    return ResponseEntity.ok().build();
+    return ResponseEntity.status(HttpStatus.CREATED).build();
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. 포트폴리오 관리 (추가된 로직)
+  // --------------------------------------------------------------------------
+
+  /**
+   * POST /api/v1/vendors/portfolios : 새로운 포트폴리오 저장
+   */
+  @PostMapping("/portfolios")
+  public ResponseEntity<PortfolioResponse> savePortfolio(
+      @Valid @RequestBody PortfolioSaveRequest request,
+      @AuthenticationPrincipal User vendor) {
+
+    PortfolioResponse response = vendorService.savePortfolio(request, vendor.getId());
+
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  /**
+   * GET /api/v1/vendors/portfolios/{id} : 특정 포트폴리오 상세 조회
+   */
+  @GetMapping("/portfolios/{id}")
+  public ResponseEntity<PortfolioResponse> getPortfolioDetail(@PathVariable String id) {
+    // 포트폴리오는 파트너 외 일반 고객에게도 공개될 수 있으므로, 인증 불필요할 수 있습니다.
+    // 여기서는 서비스에서 조회만 하므로 @AuthenticationPrincipal을 제거하고 ID만 전달합니다.
+    PortfolioResponse response = vendorService.getPortfolioDetail(id);
+
+    return ResponseEntity.ok(response);
+  }
+
+  /**
+   * GET /api/v1/vendors/portfolios/my : 현재 파트너의 포트폴리오 목록 조회
+   */
+  @GetMapping("/portfolios/my")
+  public ResponseEntity<List<PortfolioResponse>> getMyPortfolios(@AuthenticationPrincipal User vendor) {
+
+    List<PortfolioResponse> responses = vendorService.getMyPortfolios(vendor.getId());
+
+    return ResponseEntity.ok(responses);
+  }
+
+  // --------------------------------------------------------------------------
+  // 3. 파트너 대시보드 (추가된 로직)
+  // --------------------------------------------------------------------------
+
+  /**
+   * GET /api/v1/vendors/dashboard : 파트너 대시보드 요약 정보 조회
+   */
+  @GetMapping("/dashboard")
+  public ResponseEntity<VendorDashboardResponse> getDashboardSummary(@AuthenticationPrincipal User vendor) {
+
+    VendorDashboardResponse response = vendorService.getDashboardSummary(vendor.getId());
+
+    return ResponseEntity.ok(response);
   }
 }

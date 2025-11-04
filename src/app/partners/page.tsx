@@ -5,7 +5,8 @@ import { List, Search } from "lucide-react";
 
 // 타입 및 데이터 import 경로
 // AppState import 제거
-import { Partner, PARTNERS_DATA } from "@/types";
+import { getPartnerList } from "@/app/api/requestService";
+import { Partner } from "@/types";
 
 // 분리된 컴포넌트 import
 import { PartnerListHeader } from "./components/PartnerListHeader";
@@ -22,7 +23,9 @@ const ITEMS_PER_PAGE = 8;
  * 상태 관리, 필터링/정렬 로직, 페이지네이션을 담당합니다.
  */
 export default function PartnersPage() {
-  const [partners] = useState<Partner[]>(PARTNERS_DATA);
+  const [partners, setPartners] = useState<Partner[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // 필터 및 정렬 상태
   const [categoryFilter, setCategoryFilter] = useState("전체");
@@ -76,7 +79,25 @@ export default function PartnersPage() {
     indexOfLastItem
   );
 
-  // --- 3. 필터/정렬/검색 조건 변경 시 페이지 초기화 ---
+  // --- 3. 데이터 로딩 (useEffect) ---
+  useEffect(() => {
+    const loadPartners = async () => {
+      try {
+        setIsLoading(true);
+        const data = await getPartnerList();
+        setPartners(data);
+        setError(null);
+      } catch (err) {
+        setError("파트너 목록을 불러오는 데 실패했습니다.");
+        console.error(err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadPartners();
+  }, []);
+
+  // --- 4. 필터/정렬/검색 조건 변경 시 페이지 초기화 ---
   useEffect(() => {
     setCurrentPage(1);
   }, [categoryFilter, regionFilter, sortKey, searchQuery]);
@@ -115,7 +136,17 @@ export default function PartnersPage() {
             파트너)
           </h2>
 
-          {filteredAndSortedPartners.length > 0 ? (
+          {/* 로딩 및 에러 상태 처리 */}
+          {isLoading ? (
+            <div className="text-center p-16">
+              <p className="text-xl font-semibold text-gray-300">목록을 불러오는 중입니다...</p>
+            </div>
+          ) : error ? (
+            <div className="text-center p-16 bg-red-900/20 rounded-2xl">
+              <p className="text-xl font-semibold text-red-400">오류 발생</p>
+              <p className="text-gray-400 mt-2">{error}</p>
+            </div>
+          ) : filteredAndSortedPartners.length > 0 ? (
             <>
               {/* 현재 페이지 파트너만 렌더링 */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

@@ -48,24 +48,34 @@ export default function PropertiesPanel({
   };
 
   return (
-    <aside className="w-80 flex flex-col border-l border-white/10 bg-background-light/5 dark:bg-background-dark/50">
-      <h2 className="text-xl font-bold text-black dark:text-white px-6 pt-5 pb-3">
-        Properties
-      </h2>
-      <div className="flex-1 p-4 text-white overflow-y-auto flex flex-col justify-between">
+    <aside className="w-full h-full flex flex-col border-l border-white/10 bg-background-light/5 dark:bg-background-dark/50">
+      <div className="flex items-center justify-between px-4 sm:px-6 pt-5 pb-3">
+        <h2 className="text-lg sm:text-xl font-bold text-black dark:text-white">
+          Properties
+        </h2>
+        {/* 모바일에서 닫기 버튼 */}
+        <button
+          className="lg:hidden text-white/70 hover:text-white text-2xl leading-none"
+          onClick={() => window.dispatchEvent(new CustomEvent('closePropertiesPanel'))}
+          title="닫기"
+        >
+          ✕
+        </button>
+      </div>
+      <div className="flex-1 p-3 sm:p-4 text-white overflow-y-auto flex flex-col justify-between">
         {selectedObject ? (
           <div>
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               <div>
-                <p className="text-sm text-gray-400">Selected Object ID</p>
-                <p className="text-lg font-mono bg-black/20 p-2 rounded-md mt-1">
+                <p className="text-xs sm:text-sm text-gray-400">Selected Object ID</p>
+                <p className="text-sm sm:text-lg font-mono bg-black/20 p-2 rounded-md mt-1">
                   {selectedObject.id}
                 </p>
               </div>
 
               {/* Position UI */}
               <div className="space-y-2">
-                <p className="text-sm font-semibold">Position</p>
+                <p className="text-xs sm:text-sm font-semibold">Position</p>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <label className="w-4 text-center text-gray-400 font-mono">
@@ -114,7 +124,7 @@ export default function PropertiesPanel({
 
               {/* Rotation UI */}
               <div className="space-y-2">
-                <p className="text-sm font-semibold">Rotation</p>
+                <p className="text-xs sm:text-sm font-semibold">Rotation</p>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <label className="w-4 text-center text-gray-400 font-mono">
@@ -163,7 +173,7 @@ export default function PropertiesPanel({
 
               {/* Scale UI */}
               <div className="space-y-2">
-                <p className="text-sm font-semibold">Scale</p>
+                <p className="text-xs sm:text-sm font-semibold">Scale</p>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
                     <label className="w-4 text-center text-gray-400 font-mono">

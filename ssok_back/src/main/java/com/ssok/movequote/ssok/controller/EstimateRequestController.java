@@ -13,32 +13,39 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * 견적 요청(EstimateRequest) 관련 API를 처리합니다.
+ * 주로 일반 사용자(ROLE_USER)가 견적 요청을 생성하고 관리하는 데 사용됩니다.
+ */
 @RestController
-@RequestMapping("/api/v1/estimates") // 견적 요청 관련 API 경로
+@RequestMapping("/api/v1/estimates")
 @RequiredArgsConstructor
 public class EstimateRequestController {
 
   private final EstimateRequestService estimateRequestService;
 
+  // --------------------------------------------------------------------------
+  // 1. 견적 요청 생성 및 조회
+  // --------------------------------------------------------------------------
+
   /**
-   * POST /api/v1/estimates : 새로운 견적 요청 생성
-   * JWT 인증을 통해 사용자 정보를 얻어 요청서에 연결합니다.
+   * POST /api/v1/estimates : 새로운 견적 요청을 생성합니다.
    */
   @PostMapping
   public ResponseEntity<EstimateRequestResponse> createRequest(
       @Valid @RequestBody EstimateRequestSaveRequest request,
       @AuthenticationPrincipal User user) {
 
-    // @Valid 검증 후, 인증된 사용자 ID와 요청 데이터를 서비스에 전달
-    EstimateRequestResponse response = estimateRequestService.createRequest(request, user.getId());
+    EstimateRequestResponse response = estimateRequestService.createEstimateRequest(request, user.getId());
 
     return ResponseEntity.status(HttpStatus.CREATED).body(response);
   }
 
   /**
-   * GET /api/v1/estimates : 내 견적 요청 목록 조회
+   * GET /api/v1/estimates/my : 현재 사용자의 모든 견적 요청 목록을 조회합니다.
+   * (UserController의 /my/estimates 엔드포인트와 기능적으로 동일하며, 여기서도 제공합니다.)
    */
-  @GetMapping
+  @GetMapping("/my")
   public ResponseEntity<List<EstimateRequestResponse>> getMyRequests(@AuthenticationPrincipal User user) {
 
     List<EstimateRequestResponse> responses = estimateRequestService.getMyRequests(user.getId());
@@ -47,16 +54,54 @@ public class EstimateRequestController {
   }
 
   /**
-   * GET /api/v1/estimates/{id} : 특정 견적 요청 상세 조회 (본인 여부 검증)
+   * GET /api/v1/estimates/{id} : 특정 견적 요청의 상세 정보를 조회합니다.
+   * 접근 권한(소유자 여부)을 검증합니다.
    */
   @GetMapping("/{id}")
   public ResponseEntity<EstimateRequestResponse> getRequestDetail(
       @PathVariable String id,
       @AuthenticationPrincipal User user) {
 
-    // 견적 요청 ID와 사용자 ID를 전달하여 상세 조회 및 권한 검증을 동시에 수행
+    // Service에서 요청 ID의 존재 여부 및 사용자 ID의 소유 권한을 모두 검증합니다.
     EstimateRequestResponse response = estimateRequestService.getRequestDetail(id, user.getId());
 
     return ResponseEntity.ok(response);
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. 견적 요청 액션 (취소 및 선택)
+  // --------------------------------------------------------------------------
+
+  /**
+   * POST /api/v1/estimates/{id}/cancel : 견적 요청을 취소합니다.
+   * Status가 SELECTED나 CANCELED가 아닌 경우에만 취소가 가능합니다.
+   */
+  /**
+   * PATCH /api/v1/estimates/{id}/cancel : 견적 요청을 취소합니다. (HTTP Method 변경: POST -> PATCH)
+   */
+  @PatchMapping("/{id}/cancel") // 💡 PATCH로 변경
+  public ResponseEntity<Void> cancelRequest(
+      @PathVariable String id, // 💡 PathVariable 이름 통일을 위해 id 사용
+      @AuthenticationPrincipal User user) {
+
+    estimateRequestService.cancelRequest(id, user.getId());
+
+    // 성공적인 처리를 알리며 응답 본문이 없음을 나타냅니다.
+    return ResponseEntity.noContent().build(); // 204 No Content
+  }
+
+  /**
+   * PATCH /api/v1/estimates/{id}/select/{quoteId} : 특정 견적을 선택(낙찰)합니다. (HTTP Method 변경: POST -> PATCH)
+   */
+  @PatchMapping("/{id}/select/{quoteId}") // 💡 PATCH로 변경 및 PathVariable 이름 통일
+  public ResponseEntity<Void> selectQuote(
+      @PathVariable String id, // 💡 PathVariable 이름 통일을 위해 id 사용
+      @PathVariable String quoteId,
+      @AuthenticationPrincipal User user) {
+
+    // Service 메서드에는 'requestId'가 아닌 'id'를 전달하도록 수정
+    estimateRequestService.selectQuote(id, quoteId, user.getId());
+
+    return ResponseEntity.noContent().build(); // 💡 204 No Content로 변경
   }
 }
