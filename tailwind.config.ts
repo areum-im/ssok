@@ -22,10 +22,26 @@ const config: Config = {
         'ssok-black': '#212121',
         'ssok-silver': '#C0C0C0',
         'ssok-dark-silver': '#A9A9A9',
+        // 아이소메트릭 테마 색상 from debug.txt
+        'page-background': '#F5EBE4',
+        'iso-gradient-start': '#D360F0',
+        'iso-gradient-end': '#6841E3',
+        'iso-gradient-hover-start': '#926CE0',
+        'iso-gradient-hover-end': '#5F39CA',
+        'iso-secondary-bg': '#FFFFFF',
+        'iso-secondary-hover-bg': 'rgba(112, 0, 227, 0.05)',
+        'iso-secondary-text': '#7000E3',
       },
       fontFamily: {
         display: ['Space Grotesk', 'sans-serif'],
         cinematic: ['Cinzel Decorative', 'serif'],
+      },
+      backgroundImage: {
+        'iso-gradient': 'linear-gradient(90deg, #D360F0, #6841E3)',
+        'iso-gradient-hover': 'linear-gradient(90deg, #926CE0, #5F39CA)',
+      },
+      boxShadow: {
+        'iso-button': '0px 2px 8px rgba(0, 0, 0, 0.2)',
       },
       animation: {
         'grid-pan': 'grid-pan 20s linear infinite',
