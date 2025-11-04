@@ -15,6 +15,8 @@ export interface BuildingInfo {
  * API의 EstimateRequestDTO와 프론트엔드의 EstimateRequestFormData를 통합합니다.
  */
 export interface EstimateRequest {
+  requestMethod: "AUCTION" | "DIRECT";
+  designatedVendorIds?: string[];
   layoutId: string;
   moveDate: string;
   fromAddress: string;
