@@ -31,3 +31,47 @@ export const getMyEstimateRequests = async () => {
     throw error;
   }
 };
+
+/**
+ * 견적 요청의 처리 방식을 업데이트합니다. (업체 지정 또는 역경매)
+ * @param requestId - 업데이트할 견적 요청의 ID
+ * @param method - 설정할 견적 요청 방식 ('direct' 또는 'auction')
+ * @param vendorIds - 'direct' 방식일 경우, 선택된 업체들의 ID 목록 (선택 사항)
+ * @returns 서버 응답 데이터 (성공 여부 등)
+ */
+export const updateEstimateRequestMethod = async (
+  requestId: string,
+  method: 'direct' | 'auction',
+  vendorIds?: string[]
+) => {
+  try {
+    console.log(`[API CALL] 견적 요청 ${requestId}의 방식 업데이트: ${method}`);
+    // [백엔드 연동] TODO: 백엔드 API 명세에 맞춰 실제 API 호출 로직을 구현해야 합니다.
+    // 예시: PATCH /api/v1/estimates/{requestId}/method
+    // 요청 바디: { method: method, vendorIds: vendorIds }
+    const response = await api.patch(`/estimates/${requestId}/method`, { method, vendorIds });
+    console.log('견적 요청 방식 업데이트 API 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('견적 요청 방식 업데이트 중 에러 발생:', error);
+    throw error;
+  }
+};
+
+/**
+ * 파트너 업체 목록을 조회합니다.
+ * @returns 파트너 업체 목록 데이터
+ */
+export const getPartnerList = async () => {
+  try {
+    console.log('[API CALL] 파트너 업체 목록 조회');
+    // [백엔드 연동] TODO: 백엔드 API 명세에 맞춰 실제 API 호출 로직을 구현해야 합니다。
+    // 예시: GET /api/v1/partners
+    const response = await api.get('/partners');
+    console.log('파트너 업체 목록 조회 API 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('파트너 업체 목록 조회 중 에러 발생:', error);
+    throw error;
+  }
+};

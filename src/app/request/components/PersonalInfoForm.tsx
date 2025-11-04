@@ -1,9 +1,17 @@
 "use client";
-import React, { useState, ChangeEvent, FormEvent } from "react";
+import React, { useState, ChangeEvent, FormEvent, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { submitEstimateRequest } from "../../api/requestService";
+import { getPartnerList, submitEstimateRequest } from "../../api/requestService";
 
 import { BuildingInfo, EstimateRequest } from "../../../types/request";
+
+import { PARTNERS_DATA, Partner } from "../../../types";
+
+// =======================================================
+// 1. 설정 변수
+// =======================================================
+// true로 설정하면 목업 데이터를 사용하고, false로 설정하면 실제 API를 호출합니다.
+const USE_MOCK_DATA = false;
 
 // 건물 유형 옵션
 const BUILDING_TYPES: string[] = [
@@ -17,7 +25,7 @@ const BUILDING_TYPES: string[] = [
 const STEP_TITLES = [
   { num: 1, title: "이사 개요" },
   { num: 2, title: "주소 및 건물 상세" },
-  { num: 3, title: "최종 확인" },
+  { num: 3, title: "견적 방식 및 최종 확인" },
 ];
 
 // =======================================================
@@ -250,6 +258,8 @@ const PersonalInfoForm: React.FC = () => {
   const today = new Date().toISOString().split("T")[0];
 
   const [formData, setFormData] = useState<EstimateRequest>({
+    requestMethod: "AUCTION", // 기본값으로 '역경매' 설정
+    designatedVendorIds: [],
     layoutId: "",
     moveDate: "",
     fromAddress: "",
@@ -260,10 +270,43 @@ const PersonalInfoForm: React.FC = () => {
     toBuildingInfo: initialBuildingState,
   });
 
+  const [partners, setPartners] = useState<Partner[]>(USE_MOCK_DATA ? PARTNERS_DATA : []);
+  const [isLoadingPartners, setIsLoadingPartners] = useState(!USE_MOCK_DATA);
   const [currentStep, setCurrentStep] = useState(1);
   const [isEnteringId, setIsEnteringId] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [partnerSearchQuery, setPartnerSearchQuery] = useState("");
+
+  const filteredPartners = useMemo(() => {
+    if (!partnerSearchQuery) {
+      return partners;
+    }
+    return partners.filter(partner =>
+      partner.name.toLowerCase().includes(partnerSearchQuery.toLowerCase())
+    );
+  }, [partners, partnerSearchQuery]);
+
+  useEffect(() => {
+    // 실제 API를 사용하도록 설정된 경우에만 파트너 목록을 가져옵니다.
+    if (!USE_MOCK_DATA) {
+      const fetchPartners = async () => {
+        try {
+          setIsLoadingPartners(true);
+          const partnerList = await getPartnerList();
+          setPartners(partnerList);
+        } catch (error) {
+          console.error("파트너 목록을 불러오는 데 실패했습니다.", error);
+          setValidationError("파트너 목록을 불러올 수 없습니다. 페이지를 새로고침 해주세요.");
+        } finally {
+          setIsLoadingPartners(false);
+        }
+      };
+      fetchPartners();
+    }
+  }, []); // USE_MOCK_DATA는 상수이므로 의존성 배열에 추가할 필요가 없습니다.
+
+
 
   const handleGeneralChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -284,6 +327,25 @@ const PersonalInfoForm: React.FC = () => {
         [key]: updateFn(prev[key]),
       }));
     };
+
+  const handleRequestMethodChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const { value } = e.target as { value: "AUCTION" | "DIRECT" };
+    setFormData((prev) => ({
+      ...prev,
+      requestMethod: value,
+      // 업체 지정 -> 역경매로 변경 시, 선택된 업체 목록 초기화
+      designatedVendorIds: value === "AUCTION" ? [] : prev.designatedVendorIds,
+    }));
+  };
+
+  const handleVendorChange = (vendorId: string) => {
+    setFormData((prev) => {
+      const newVendorIds = prev.designatedVendorIds?.includes(vendorId)
+        ? prev.designatedVendorIds.filter((id) => id !== vendorId)
+        : [...(prev.designatedVendorIds || []), vendorId];
+      return { ...prev, designatedVendorIds: newVendorIds };
+    });
+  };
 
   const handleCreateLayoutClick = () => {
     router.push("/editor");
@@ -331,13 +393,11 @@ const PersonalInfoForm: React.FC = () => {
         }
         break;
       case 3:
-        // 최종 확인 단계에서는 모든 필드가 채워져 있는지 한 번 더 검증합니다.
-        // 각 단계별로 상세한 피드백을 주므로, 여기서는 간단하게 처리하거나 생략 가능합니다.
-        // 하지만 만약을 위해 유지합니다.
-        if (!validateStep(1) || !validateStep(2)) {
-          setValidationError(
-            "필수 입력 항목이 누락되었습니다. 이전 단계를 확인해주세요."
-          );
+        if (
+          formData.requestMethod === "DIRECT" &&
+          (!formData.designatedVendorIds || formData.designatedVendorIds.length === 0)
+        ) {
+          setValidationError("업체 지정 방식을 선택한 경우, 최소 1개 이상의 업체를 선택해야 합니다.");
           return false;
         }
         break;
@@ -348,7 +408,8 @@ const PersonalInfoForm: React.FC = () => {
     return true;
   };
 
-  const handleNext = () => {
+  const handleNext = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault(); // 버튼의 기본 제출 동작을 명시적으로 방지
     if (validateStep(currentStep)) {
       setCurrentStep((prev) => (prev < 3 ? prev + 1 : prev));
     }
@@ -377,12 +438,16 @@ const PersonalInfoForm: React.FC = () => {
         additionalRequests: formData.additionalRequests || null,
       };
 
-      await submitEstimateRequest(requestData);
+      console.log("최종 제출 데이터:", requestData);
+      const response = await submitEstimateRequest(requestData);
 
-      alert(
-        "✔️ 견적 요청이 성공적으로 제출되었습니다! 결과 페이지로 이동합니다."
-      );
-      router.push("/resultList");
+      if (response && response.id) {
+        alert("✔️ 견적 요청이 성공적으로 접수되었습니다. 내 견적 목록 페이지로 이동합니다.");
+        router.push('/resultList');
+      } else {
+        console.error("API 응답 형식이 올바르지 않습니다:", response);
+        throw new Error("API 응답에서 견적 ID를 찾을 수 없습니다.");
+      }
     } catch (error) {
       console.error("견적 요청 제출 실패:", error);
       setValidationError(
@@ -606,8 +671,62 @@ const PersonalInfoForm: React.FC = () => {
   const renderStep3 = () => (
     <section className="space-y-8">
       <h2 className="text-2xl font-bold text-gray-200 mb-6 border-l-4 border-amber-600 pl-3">
-        3. 추가 요청 및 최종 확인
+        3. 견적 방식 및 최종 확인
       </h2>
+
+      {/* 견적 방식 선택 */}
+      <div className="space-y-4">
+        <h3 className="text-xl font-bold text-gray-200 border-b border-gray-700 pb-2">
+          견적 방식 선택 (필수)
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <label className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === 'AUCTION' ? 'bg-amber-600 border-amber-400 text-black' : 'bg-gray-700 border-gray-600 hover:bg-gray-600'}`}>
+            <input type="radio" name="requestMethod" value="AUCTION" checked={formData.requestMethod === 'AUCTION'} onChange={handleRequestMethodChange} className="hidden" />
+            <h4 className="font-bold text-lg">역경매 방식</h4>
+            <p className="text-sm">여러 업체가 공개적으로 경쟁하여 최적의 견적을 제안합니다.</p>
+          </label>
+          <label className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === 'DIRECT' ? 'bg-amber-600 border-amber-400 text-black' : 'bg-gray-700 border-gray-600 hover:bg-gray-600'}`}>
+            <input type="radio" name="requestMethod" value="DIRECT" checked={formData.requestMethod === 'DIRECT'} onChange={handleRequestMethodChange} className="hidden" />
+            <h4 className="font-bold text-lg">업체 지정 방식</h4>
+            <p className="text-sm">원하는 업체를 직접 선택하여 비공개 견적을 받습니다.</p>
+          </label>
+        </div>
+      </div>
+
+      {/* 업체 지정 방식 선택 시 파트너 목록 */}
+      {formData.requestMethod === 'DIRECT' && (
+        <div className="space-y-4">
+          <h3 className="text-xl font-bold text-gray-200 border-b border-gray-700 pb-2">
+            파트너 업체 선택 (필수)
+          </h3>
+          
+          {/* 검색창 추가 */}
+          <div className="relative">
+            <input
+              type="text"
+              placeholder="업체명으로 검색..."
+              value={partnerSearchQuery}
+              onChange={(e) => setPartnerSearchQuery(e.target.value)}
+              className="w-full p-3 pl-10 border border-gray-600 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition duration-150"
+            />
+            <svg className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          </div>
+
+          {isLoadingPartners ? (
+            <p className="text-gray-400">업체 목록을 불러오는 중입니다...</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-60 overflow-y-auto p-2 bg-gray-900 rounded-lg">
+              {filteredPartners.map(partner => (
+                <label key={partner.id} className={`flex items-center p-3 rounded-lg cursor-pointer transition-all ${formData.designatedVendorIds?.includes(partner.id) ? 'bg-amber-800 border-amber-600' : 'bg-gray-700 border-gray-600 hover:bg-gray-600'}`}>
+                  <input type="checkbox" checked={formData.designatedVendorIds?.includes(partner.id)} onChange={() => handleVendorChange(partner.id)} className="hidden" />
+                  <span className="font-bold text-white">{partner.name}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="space-y-4">
         <h3 className="text-xl font-bold text-gray-200 border-b border-gray-700 pb-2">
           기타 요청 사항 (선택)
@@ -676,6 +795,21 @@ const PersonalInfoForm: React.FC = () => {
               {formData.layoutId || "없음"}
             </span>
           </li>
+          <li className="font-medium text-gray-300">
+            견적 방식:{" "}
+            <span className="font-bold text-gray-100">
+              {formData.requestMethod === 'AUCTION' ? '역경매' : '업체 지정'}
+            </span>
+
+          </li>
+          {formData.requestMethod === 'DIRECT' && (
+             <li className="col-span-1 sm:col-span-2 font-medium text-gray-300">
+              선택 업체:
+              <span className="font-normal text-gray-100 block mt-1 p-2 bg-gray-700 rounded-md border border-gray-600 whitespace-pre-wrap">
+                {formData.designatedVendorIds?.map(id => partners.find(p => p.id === id)?.name).join(', ') || "없음"}
+              </span>
+            </li>
+          )}
           <li className="col-span-1 sm:col-span-2 font-medium text-gray-300">
             기타 요청 사항:
             <span className="font-normal text-gray-100 block mt-1 p-2 bg-gray-700 rounded-md border border-gray-600 whitespace-pre-wrap">
@@ -735,7 +869,7 @@ const PersonalInfoForm: React.FC = () => {
           {currentStep < 3 ? (
             <button
               type="button"
-              onClick={handleNext}
+              onClick={(e) => handleNext(e)}
               className="px-6 py-3 bg-amber-600 text-black font-bold rounded-xl shadow-lg transition duration-300 hover:bg-amber-700 hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-amber-300 flex items-center space-x-2"
             >
               <span>다음 단계로</span>
@@ -759,7 +893,7 @@ const PersonalInfoForm: React.FC = () => {
           ) : (
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoadingPartners}
               className="px-8 py-3 bg-amber-600 text-black text-xl font-bold rounded-xl shadow-xl transition duration-300 hover:bg-amber-700 hover:scale-[1.01] focus:outline-none focus:ring-4 focus:ring-amber-300 disabled:bg-gray-500 disabled:cursor-wait"
             >
               {isSubmitting ? "제출 중..." : "✔️ 최종 견적 요청 제출하기"}
