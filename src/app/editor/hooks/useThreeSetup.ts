@@ -20,6 +20,9 @@ export const useThreeSetup = (
 ) => {
   const [isSceneReady, setIsSceneReady] = useState(false);
   const ceilingHeight = 3;
+  const textureCache = useRef<Map<string, THREE.Texture>>(new Map());
+  const [isMobile, setIsMobile] = useState(false);
+  const [isMobileReady, setIsMobileReady] = useState(false);
 
   // 3D (한 번만 생성)
   const sceneRef = useRef(new THREE.Scene());
@@ -36,25 +39,65 @@ export const useThreeSetup = (
   // 헬퍼
   const placementPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0));
   const animationFrameIdRef = useRef<number | null>(null);
+  const lastCameraDirection = useRef(new THREE.Vector3());
+
+  // 텍스처 캐싱 함수
+  const loadCachedTexture = useCallback((url: string, wrapMode: THREE.Wrapping, repeat: [number, number]) => {
+    if (textureCache.current.has(url)) {
+      return textureCache.current.get(url)!;
+    }
+
+    const texture = new THREE.TextureLoader().load(url);
+    texture.wrapS = wrapMode;
+    texture.wrapT = wrapMode;
+    texture.repeat.set(...repeat);
+    textureCache.current.set(url, texture);
+    return texture;
+  }, []);
 
   // [리팩토링] 레이아웃을 그리는 함수를 useEffect 밖으로 분리
   const drawLayout = useCallback((layout: RoomLayout) => {
-    // 1. 이전 내용물 삭제
-    contentGroupRef.current.clear();
-    wallMeshesRef.current = [];
-    floorMeshRef.current = null;
+    // 1. 이전 내용물 삭제 (메모리 정리 포함)
 
-    // 텍스처 로더
-    const textureLoader = new THREE.TextureLoader();
-
-    // 벽 텍스처 로드 (나무)
-    const wallDiffuse = textureLoader.load('/textures/wood/wood_diff_2k.jpg');
-    const wallNormal = textureLoader.load('/textures/wood/wood_nor_gl_2k.jpg');
-    [wallDiffuse, wallNormal].forEach(texture => {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.repeat.set(1, 2); // 세로 방향으로 2배 반복
+    // 기존 벽 메시 정리
+    wallMeshesRef.current.forEach(wallMesh => {
+      contentGroupRef.current.remove(wallMesh);
+      wallMesh.geometry?.dispose();
+      if (Array.isArray(wallMesh.material)) {
+        wallMesh.material.forEach(m => m.dispose());
+      } else {
+        wallMesh.material?.dispose();
+      }
     });
+    wallMeshesRef.current = [];
+
+    // 기존 바닥 메시 정리
+    if (floorMeshRef.current) {
+      contentGroupRef.current.remove(floorMeshRef.current);
+      floorMeshRef.current.geometry?.dispose();
+      if (Array.isArray(floorMeshRef.current.material)) {
+        floorMeshRef.current.material.forEach(m => m.dispose());
+      } else {
+        floorMeshRef.current.material?.dispose();
+      }
+      floorMeshRef.current = null;
+    }
+
+    // 남은 것들 정리
+    contentGroupRef.current.clear();
+
+    // 벽 텍스처 로드 (나무) - 캐싱 사용
+    const textureSize = isMobile ? '1k' : '2k';
+    const wallDiffuse = loadCachedTexture(
+      `/textures/wood/wood_diff_${textureSize}.jpg`,
+      THREE.RepeatWrapping,
+      [1, 2]
+    );
+    const wallNormal = loadCachedTexture(
+      `/textures/wood/wood_nor_gl_${textureSize}.jpg`,
+      THREE.RepeatWrapping,
+      [1, 2]
+    );
 
     const wallMaterial = new THREE.MeshStandardMaterial({
       map: wallDiffuse,
@@ -66,22 +109,17 @@ export const useThreeSetup = (
     const wallThickness = 0.2;
 
     // 2. 바닥 생성
-    // 바닥 텍스처 로드 (나무 - 벽과 동일)
-    const floorDiffuse = textureLoader.load('/textures/wood/wood_diff_2k.jpg', (texture) => {
-      console.log('✅ 바닥 Diffuse 텍스처 로드 완료');
-    }, undefined, (error) => {
-      console.error('❌ 바닥 Diffuse 텍스처 로드 실패:', error);
-    });
-    const floorNormal = textureLoader.load('/textures/wood/wood_nor_gl_2k.jpg', (texture) => {
-      console.log('✅ 바닥 Normal 텍스처 로드 완료');
-    }, undefined, (error) => {
-      console.error('❌ 바닥 Normal 텍스처 로드 실패:', error);
-    });
-    [floorDiffuse, floorNormal].forEach(texture => {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.repeat.set(3, 3); // 바닥에 맞게 반복
-    });
+    // 바닥 텍스처 로드 (나무 - 벽과 동일) - 캐싱 사용
+    const floorDiffuse = loadCachedTexture(
+      `/textures/wood/wood_diff_${textureSize}.jpg`,
+      THREE.RepeatWrapping,
+      [3, 3]
+    );
+    const floorNormal = loadCachedTexture(
+      `/textures/wood/wood_nor_gl_${textureSize}.jpg`,
+      THREE.RepeatWrapping,
+      [3, 3]
+    );
 
     const floorMaterial = new THREE.MeshStandardMaterial({
       map: floorDiffuse,
@@ -188,7 +226,14 @@ export const useThreeSetup = (
     if (layout.walls) {
       layout.walls.forEach(wall => createWall(wall.from, wall.to));
     }
-  }, []); // 이 함수는 의존성이 없으므로 한 번만 생성됩니다.
+  }, [loadCachedTexture]); // 텍스처 캐싱 함수 의존성 추가
+
+  // 모바일 감지 (클라이언트에서만 실행)
+  useEffect(() => {
+    const checkMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    setIsMobile(checkMobile);
+    setIsMobileReady(true);
+  }, []);
 
   // [리팩토링] 초기 설정 useEffect (한 번만 실행)
   useEffect(() => {
@@ -222,10 +267,11 @@ export const useThreeSetup = (
     // Renderer
     const renderer = new THREE.WebGLRenderer({
       canvas: currentCanvas,
-      antialias: true,
+      antialias: !isMobile,
       preserveDrawingBuffer: true,
     });
     renderer.setSize(currentMount.clientWidth, currentMount.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true; // 그림자 활성화
     renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 부드러운 그림자
@@ -237,11 +283,12 @@ export const useThreeSetup = (
     scene.add(ambientLight);
 
     // 2. 주 조명 (위에서 비추는 햇빛)
+    const shadowMapSize = isMobile ? 512 : 2048;
     const mainLight = new THREE.DirectionalLight(0xfff4e6, 1.5);
     mainLight.position.set(5, 10, 5);
     mainLight.castShadow = true;
-    mainLight.shadow.mapSize.width = 2048;
-    mainLight.shadow.mapSize.height = 2048;
+    mainLight.shadow.mapSize.width = shadowMapSize;
+    mainLight.shadow.mapSize.height = shadowMapSize;
     mainLight.shadow.camera.near = 0.5;
     mainLight.shadow.camera.far = 50;
     mainLight.shadow.camera.left = -15;
@@ -274,36 +321,40 @@ export const useThreeSetup = (
     orbitControlsRef.current = controls;
 
     // Animate
+    const DIRECTION_THRESHOLD = 0.01;
     const animate = () => {
       animationFrameIdRef.current = requestAnimationFrame(animate);
       controls.update();
 
-      // 동적 벽 투명도 처리 (카메라 방향에 따라)
+      // 동적 벽 투명도 처리 (카메라 방향에 따라) - 최적화: 카메라 방향 변경 시만 실행
       const cameraDirection = new THREE.Vector3();
       camera.getWorldDirection(cameraDirection);
       cameraDirection.y = 0; // Y축 무시 (수평 방향만)
       cameraDirection.normalize();
 
-      wallMeshesRef.current.forEach((wallMesh) => {
-        const wallNormal = wallMesh.userData.wallNormal;
-        if (!wallNormal) return;
+      if (cameraDirection.distanceTo(lastCameraDirection.current) > DIRECTION_THRESHOLD) {
+        wallMeshesRef.current.forEach((wallMesh) => {
+          const wallNormal = wallMesh.userData.wallNormal;
+          if (!wallNormal) return;
 
-        // 카메라 방향과 벽 법선 벡터의 내적 계산
-        // 내적이 음수면 벽이 카메라를 향함 = 투명하게
-        const dot = cameraDirection.dot(wallNormal);
+          // 카메라 방향과 벽 법선 벡터의 내적 계산
+          // 내적이 음수면 벽이 카메라를 향함 = 투명하게
+          const dot = cameraDirection.dot(wallNormal);
 
-        const material = wallMesh.material as THREE.MeshStandardMaterial;
-        if (dot < -0.3) {
-          // 카메라를 향하는 벽 = 투명
-          material.opacity = 0.0;
-        } else if (dot < 0) {
-          // 약간 향하는 벽 = 반투명
-          material.opacity = 1 + (dot / 0.3);
-        } else {
-          // 반대쪽 벽 = 불투명
-          material.opacity = 1.0;
-        }
-      });
+          const material = wallMesh.material as THREE.MeshStandardMaterial;
+          if (dot < -0.3) {
+            // 카메라를 향하는 벽 = 투명
+            material.opacity = 0.0;
+          } else if (dot < 0) {
+            // 약간 향하는 벽 = 반투명
+            material.opacity = 1 + (dot / 0.3);
+          } else {
+            // 반대쪽 벽 = 불투명
+            material.opacity = 1.0;
+          }
+        });
+        lastCameraDirection.current.copy(cameraDirection);
+      }
 
       renderer.render(scene, camera);
     };
@@ -333,6 +384,8 @@ export const useThreeSetup = (
 
   // [리팩토링] 레이아웃 변경 useEffect (layoutId 또는 layouts 변경 시 실행)
   useEffect(() => {
+    if (!isMobileReady) return; // isMobile 확정 전에는 실행 안 함
+
     if (layoutId && layouts && layouts[layoutId]) {
       const layout = layouts[layoutId];
       drawLayout(layout);
@@ -342,7 +395,7 @@ export const useThreeSetup = (
       wallMeshesRef.current = [];
       floorMeshRef.current = null;
     }
-  }, [layoutId, layouts, drawLayout]);
+  }, [layoutId, layouts, drawLayout, isMobileReady]);
 
   // HW가 수정 - 실제 캡처 함수 구현
   const getTopDownCapture = (): string | null => {

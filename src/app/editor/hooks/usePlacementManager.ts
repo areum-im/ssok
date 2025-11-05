@@ -31,6 +31,8 @@ export const usePlacementManager = ({
   const { getModel } = useModelLoader();
   const previewMeshRef = useRef<THREE.Group | null>(null);
   const lastKnownPosition = useRef(new THREE.Vector3());
+  const raycasterRef = useRef(new THREE.Raycaster());
+  const mouseRef = useRef(new THREE.Vector2());
 
   // [추가] 충돌 감지 함수
   const checkCollision = (targetMesh: THREE.Object3D): boolean => {
@@ -46,10 +48,12 @@ export const usePlacementManager = ({
   };
 
   useEffect(() => {
+    let isCurrent = true;
+
     if (placementInfo && !previewMeshRef.current) {
       const modelId = placementInfo.type === 'default' ? placementInfo.modelId : 'custom_box';
       getModel(modelId).then(normalizedModel => {
-        if (!placementInfo) return;
+        if (!isCurrent || !placementInfo) return;
 
         const previewMesh = normalizedModel.scene.clone();
         if (placementInfo.type === 'default') {
@@ -68,18 +72,35 @@ export const usePlacementManager = ({
       });
     }
 
-    if (!placementInfo && previewMeshRef.current) {
-      scene?.remove(previewMeshRef.current);
-      previewMeshRef.current = null;
-    }
+    return () => {
+      isCurrent = false;
+
+      if (previewMeshRef.current) {
+        scene?.remove(previewMeshRef.current);
+
+        // Three.js 메모리 정리
+        previewMeshRef.current.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.geometry?.dispose();
+            if (Array.isArray(child.material)) {
+              child.material.forEach(m => m.dispose());
+            } else {
+              child.material?.dispose();
+            }
+          }
+        });
+
+        previewMeshRef.current = null;
+      }
+    };
   }, [placementInfo, scene, getModel]);
 
   useEffect(() => {
     const currentMount = mountRef.current;
     if (!currentMount || !camera || !placementPlane || !placementInfo) return;
 
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
+    const raycaster = raycasterRef.current;
+    const mouse = mouseRef.current;
 
     const handlePointerMove = (event: PointerEvent) => {
       if (!previewMeshRef.current) return;

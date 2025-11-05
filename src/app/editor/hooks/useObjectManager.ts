@@ -24,6 +24,25 @@ export const useObjectManager = (
     meshesRef.current.forEach((mesh, id) => {
       if (!currentObjectIds.has(id)) {
         scene.remove(mesh);
+
+        // Three.js 메모리 정리
+        mesh.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            child.geometry?.dispose();
+            if (Array.isArray(child.material)) {
+              child.material.forEach(m => m.dispose());
+            } else {
+              child.material?.dispose();
+            }
+          }
+        });
+
+        // Helper도 정리
+        if (mesh.userData.helper) {
+          scene.remove(mesh.userData.helper);
+          mesh.userData.helper.dispose();
+        }
+
         meshesRef.current.delete(id);
       }
     });
