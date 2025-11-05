@@ -304,23 +304,6 @@ export default function EditorPage() {
         <CityView ref={cityViewRef} onBuildingSelect={handleBuildingSelect} />
       ) : (
         <>
-          {/* 배경 레이어: 실내 편집 뷰 뒤에 보일 줌인된 3D 도시 */}
-          <div
-            className="absolute inset-0 z-0 blur-sm brightness-50 scale-105"
-            style={{
-              pointerEvents: "none",
-            }} // 마우스 클릭 등 이벤트가 통과되도록 설정
-          >
-            <CityView
-              onBuildingSelect={() => {}}
-              isBackgroundMode={true}
-              // // [오류 수정] `zoomedCameraPosition`이 `null`일 수 있는데, CityView는 `null`을
-              // 허용하지 않으므로
-              // `|| undefined`를 추가하여 `null`일 경우 `undefined`로 변환해서 전달합니다.
-              cameraPosition={zoomedCameraPosition || undefined}
-            />
-          </div>
-
           {/* 🎨 전경 레이어: 실제 상호작용이 일어나는 에디터 UI */}
           <div className="flex flex-col flex-1 relative z-10">
             {/* ⬅️ 뒤로가기 버튼 */}

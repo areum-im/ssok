@@ -21,7 +21,7 @@ export const useThreeSetup = (
   const [isSceneReady, setIsSceneReady] = useState(false);
   const ceilingHeight = 3;
 
-  // 3D الأساسيات (한 번만 생성)
+  // 3D (한 번만 생성)
   const sceneRef = useRef(new THREE.Scene());
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -44,12 +44,52 @@ export const useThreeSetup = (
     wallMeshesRef.current = [];
     floorMeshRef.current = null;
 
-    const wallMaterial = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+    // 텍스처 로더
+    const textureLoader = new THREE.TextureLoader();
+
+    // 벽 텍스처 로드 (나무)
+    const wallDiffuse = textureLoader.load('/textures/wood/wood_diff_2k.jpg');
+    const wallNormal = textureLoader.load('/textures/wood/wood_nor_gl_2k.jpg');
+    [wallDiffuse, wallNormal].forEach(texture => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(1, 2); // 세로 방향으로 2배 반복
+    });
+
+    const wallMaterial = new THREE.MeshStandardMaterial({
+      map: wallDiffuse,
+      normalMap: wallNormal,
+      roughness: 0.8, // 수동 설정
+      metalness: 0.0,
+    });
     const wallHeight = 3;
     const wallThickness = 0.2;
 
     // 2. 바닥 생성
-    const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x808080, side: THREE.DoubleSide });
+    // 바닥 텍스처 로드 (나무 - 벽과 동일)
+    const floorDiffuse = textureLoader.load('/textures/wood/wood_diff_2k.jpg', (texture) => {
+      console.log('✅ 바닥 Diffuse 텍스처 로드 완료');
+    }, undefined, (error) => {
+      console.error('❌ 바닥 Diffuse 텍스처 로드 실패:', error);
+    });
+    const floorNormal = textureLoader.load('/textures/wood/wood_nor_gl_2k.jpg', (texture) => {
+      console.log('✅ 바닥 Normal 텍스처 로드 완료');
+    }, undefined, (error) => {
+      console.error('❌ 바닥 Normal 텍스처 로드 실패:', error);
+    });
+    [floorDiffuse, floorNormal].forEach(texture => {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(3, 3); // 바닥에 맞게 반복
+    });
+
+    const floorMaterial = new THREE.MeshStandardMaterial({
+      map: floorDiffuse,
+      normalMap: floorNormal,
+      roughness: 0.8,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+    });
     const floorShape = new THREE.Shape();
     layout.floorPoints.forEach((point, index) => {
       const [x, z] = point;
@@ -57,6 +97,25 @@ export const useThreeSetup = (
       else floorShape.lineTo(x, z);
     });
     const floorGeometry = new THREE.ShapeGeometry(floorShape);
+
+    // ShapeGeometry는 UV 좌표를 자동 생성하지 않으므로 수동으로 추가
+    const positions = floorGeometry.attributes.position;
+    const uvs = [];
+
+    // 바운딩 박스 계산
+    floorGeometry.computeBoundingBox();
+    const bbox = floorGeometry.boundingBox!;
+    const width = bbox.max.x - bbox.min.x;
+    const height = bbox.max.y - bbox.min.y;
+
+    // 각 정점에 대해 UV 좌표 계산 (0~1 범위로 정규화)
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const y = positions.getY(i);
+      uvs.push((x - bbox.min.x) / width, (y - bbox.min.y) / height);
+    }
+
+    floorGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
 
     // HW 추가: floorPoints에서 방 경계 계산
     const xCoords = layout.floorPoints.map(p => p[0]);
@@ -70,6 +129,7 @@ export const useThreeSetup = (
     console.log('🏠 [useThreeSetup] roomBoundaries 계산 완료:', roomBoundariesRef.current);
     const floorMesh = new THREE.Mesh(floorGeometry, floorMaterial);
     floorMesh.rotation.x = -Math.PI / 2;
+    floorMesh.receiveShadow = true; // 그림자 받기
     contentGroupRef.current.add(floorMesh);
     floorMeshRef.current = floorMesh;
 
@@ -80,11 +140,41 @@ export const useThreeSetup = (
       const length = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(z2 - z1, 2));
       if (length === 0) return;
 
+      // 벽의 중심점과 방향 계산
+      const centerX = (x1 + x2) / 2;
+      const centerZ = (z1 + z2) / 2;
+      const wallAngle = Math.atan2(z2 - z1, x2 - x1);
+
+      // 벽의 법선 벡터 계산 (벽이 향하는 방향)
+      const wallNormal = new THREE.Vector3(
+        -(z2 - z1), // 벽에 수직인 방향
+        0,
+        (x2 - x1)
+      ).normalize();
+
       const wallGeometry = new THREE.BoxGeometry(length, wallHeight, wallThickness);
-      const wallMesh = new THREE.Mesh(wallGeometry, wallMaterial);
-      wallMesh.position.set((x1 + x2) / 2, wallHeight / 2, (z1 + z2) / 2);
-      wallMesh.rotation.y = Math.atan2(z2 - z1, x2 - x1);
-      
+
+      // 투명도 조절 가능한 재질 생성 (벽마다 별도 재질)
+      const wallMeshMaterial = wallMaterial.clone();
+      wallMeshMaterial.transparent = true;
+      wallMeshMaterial.opacity = 1.0;
+
+      const wallMesh = new THREE.Mesh(wallGeometry, wallMeshMaterial);
+
+      // 벽을 안쪽으로 이동 (두께의 절반만큼)
+      // 벽의 법선 방향으로 wallThickness/2 만큼 안쪽으로
+      const insetAmount = wallThickness / 2;
+      const offsetX = centerX + wallNormal.x * insetAmount;
+      const offsetZ = centerZ + wallNormal.z * insetAmount;
+
+      wallMesh.position.set(offsetX, wallHeight / 2, offsetZ);
+      wallMesh.rotation.y = wallAngle;
+      wallMesh.castShadow = true;
+      wallMesh.receiveShadow = true;
+
+      // 벽의 법선 벡터를 userData에 저장 (나중에 동적 투명도 계산용)
+      wallMesh.userData.wallNormal = wallNormal;
+
       contentGroupRef.current.add(wallMesh);
       wallMeshesRef.current.push(wallMesh);
     };
@@ -109,12 +199,24 @@ export const useThreeSetup = (
 
     // Scene
     const scene = sceneRef.current;
-    scene.background = null; // ⭐ 투명 배경
     scene.add(contentGroupRef.current);
 
-    // Camera
-    const camera = new THREE.PerspectiveCamera(75, currentMount.clientWidth / currentMount.clientHeight, 0.1, 1000);
-    camera.position.set(0, 10, 12);
+    // 아이소메트릭 스타일: 단색 배경
+    scene.background = new THREE.Color(0xb8d4e8); // 연한 하늘색
+
+    // HDR 환경맵 로드 (반사광만 사용, 배경은 단색)
+    const rgbeLoader = new RGBELoader();
+    rgbeLoader.load('/textures/hdri/studio_small_1k.hdr', (texture) => {
+      texture.mapping = THREE.EquirectangularReflectionMapping;
+      scene.environment = texture; // 환경광 반사만 사용
+      console.log('✅ HDR 환경맵 로드 완료');
+    });
+
+    // Camera (아이소메트릭 스타일)
+    const camera = new THREE.PerspectiveCamera(50, currentMount.clientWidth / currentMount.clientHeight, 0.1, 1000);
+    // 아이소메트릭 각도: 45도 각도에서 위에서 내려다봄
+    camera.position.set(12, 15, 12);
+    camera.lookAt(0, 0, 0);
     cameraRef.current = camera;
 
     // Renderer
@@ -122,34 +224,87 @@ export const useThreeSetup = (
       canvas: currentCanvas,
       antialias: true,
       preserveDrawingBuffer: true,
-      alpha: true // ⭐ 투명 배경 활성화
     });
     renderer.setSize(currentMount.clientWidth, currentMount.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setClearColor(0x000000, 0); // ⭐ 완전 투명 (alpha = 0)
+    renderer.shadowMap.enabled = true; // 그림자 활성화
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap; // 부드러운 그림자
     rendererRef.current = renderer;
 
-    // Lights
-    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
-    directionalLight.position.set(10, 10, 5);
-    scene.add(directionalLight);
+    // Lights (개선된 조명 시스템)
+    // 1. 은은한 환경광
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+    scene.add(ambientLight);
 
-    // Controls
+    // 2. 주 조명 (위에서 비추는 햇빛)
+    const mainLight = new THREE.DirectionalLight(0xfff4e6, 1.5);
+    mainLight.position.set(5, 10, 5);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.width = 2048;
+    mainLight.shadow.mapSize.height = 2048;
+    mainLight.shadow.camera.near = 0.5;
+    mainLight.shadow.camera.far = 50;
+    mainLight.shadow.camera.left = -15;
+    mainLight.shadow.camera.right = 15;
+    mainLight.shadow.camera.top = 15;
+    mainLight.shadow.camera.bottom = -15;
+    mainLight.shadow.bias = -0.0001;
+    scene.add(mainLight);
+
+    // 3. 보조 조명 (부드러운 측면광)
+    const fillLight = new THREE.DirectionalLight(0xe6f2ff, 0.5);
+    fillLight.position.set(-5, 5, -5);
+    scene.add(fillLight);
+
+    // 4. 림 라이트 (윤곽 강조)
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.3);
+    rimLight.position.set(0, 3, -10);
+    scene.add(rimLight);
+
+    // Controls (아이소메트릭 스타일)
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
-    controls.minDistance = 8;
-    controls.maxDistance = 25;
-    controls.maxPolarAngle = Math.PI / 2.2;
-    controls.minPolarAngle = Math.PI / 6;
+    controls.minDistance = 12;
+    controls.maxDistance = 30;
+    controls.maxPolarAngle = Math.PI / 3; // 60도 (더 제한적)
+    controls.minPolarAngle = Math.PI / 6; // 30도
+    controls.enablePan = true; // 팬 활성화
     orbitControlsRef.current = controls;
 
     // Animate
     const animate = () => {
       animationFrameIdRef.current = requestAnimationFrame(animate);
       controls.update();
+
+      // 동적 벽 투명도 처리 (카메라 방향에 따라)
+      const cameraDirection = new THREE.Vector3();
+      camera.getWorldDirection(cameraDirection);
+      cameraDirection.y = 0; // Y축 무시 (수평 방향만)
+      cameraDirection.normalize();
+
+      wallMeshesRef.current.forEach((wallMesh) => {
+        const wallNormal = wallMesh.userData.wallNormal;
+        if (!wallNormal) return;
+
+        // 카메라 방향과 벽 법선 벡터의 내적 계산
+        // 내적이 음수면 벽이 카메라를 향함 = 투명하게
+        const dot = cameraDirection.dot(wallNormal);
+
+        const material = wallMesh.material as THREE.MeshStandardMaterial;
+        if (dot < -0.3) {
+          // 카메라를 향하는 벽 = 투명
+          material.opacity = 0.0;
+        } else if (dot < 0) {
+          // 약간 향하는 벽 = 반투명
+          material.opacity = 1 + (dot / 0.3);
+        } else {
+          // 반대쪽 벽 = 불투명
+          material.opacity = 1.0;
+        }
+      });
+
       renderer.render(scene, camera);
     };
     animate();

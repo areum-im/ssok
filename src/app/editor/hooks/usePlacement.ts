@@ -282,14 +282,52 @@ export const usePlacement = ({
         };
         const yOffset = previewMeshRef.current.userData.yOffset || 0;
 
-        intersectPoint.x = Math.max(
-          roomBoundaries.minX + halfSize.x,
-          Math.min(roomBoundaries.maxX - halfSize.x, intersectPoint.x)
-        );
-        intersectPoint.z = Math.max(
-          roomBoundaries.minZ + halfSize.z,
-          Math.min(roomBoundaries.maxZ - halfSize.z, intersectPoint.z)
-        );
+        // 벽 두께 고려 (스냅 계산용)
+        const wallInset = 0.05;
+        const minX = roomBoundaries.minX + halfSize.x + wallInset;
+        const maxX = roomBoundaries.maxX - halfSize.x - wallInset;
+        const minZ = roomBoundaries.minZ + halfSize.z + wallInset;
+        const maxZ = roomBoundaries.maxZ - halfSize.z - wallInset;
+
+        // 클램핑 제거! 자유로운 드래그
+        // (최종 배치 시에만 검증)
+
+        // 모바일 감지
+        const isMobile = 'ontouchstart' in window || window.innerWidth < 768;
+
+        // 모서리 스냅 (모바일에서 더 넓게)
+        const cornerSnapThreshold = isMobile ? 2.5 : 1.8;
+
+        // 4개 모서리 위치
+        type Corner = { x: number; z: number };
+        const corners: Corner[] = [
+          { x: minX, z: minZ },
+          { x: maxX, z: minZ },
+          { x: minX, z: maxZ },
+          { x: maxX, z: maxZ },
+        ];
+
+        // 가장 가까운 모서리 찾기
+        let minCornerDist = Infinity;
+        let nearestCorner: Corner | null = null;
+
+        corners.forEach((corner: Corner) => {
+          const dist = Math.sqrt(
+            Math.pow(intersectPoint.x - corner.x, 2) +
+            Math.pow(intersectPoint.z - corner.z, 2)
+          );
+          if (dist < cornerSnapThreshold && dist < minCornerDist) {
+            minCornerDist = dist;
+            nearestCorner = corner;
+          }
+        });
+
+        // 모서리에 스냅 (X와 Z 동시에)
+        if (nearestCorner) {
+          const corner = nearestCorner as Corner;
+          intersectPoint.x = corner.x;
+          intersectPoint.z = corner.z;
+        }
 
         let targetY = floorY.current + yOffset;
         targetY = Math.min(targetY, ceilingHeight - halfSize.y);
@@ -303,14 +341,14 @@ export const usePlacement = ({
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      console.log('🖱️ [usePlacement] onPointerDown 실행됨');
+      console.log("🖱️ [usePlacement] onPointerDown 실행됨");
 
       if (!previewMeshRef.current) {
-        console.log('❌ [usePlacement] previewMeshRef.current 없음 - return');
+        console.log("❌ [usePlacement] previewMeshRef.current 없음 - return");
         return;
       }
 
-      console.log('✅ [usePlacement] previewMesh 존재');
+      console.log("✅ [usePlacement] previewMesh 존재");
 
       // HW 추가: 실제 클릭 위치 계산
       const rect = currentMount.getBoundingClientRect();
@@ -322,12 +360,12 @@ export const usePlacement = ({
 
       // HW 추가: 클릭 위치가 바닥 평면과 교차하는지 확인
       if (!raycaster.ray.intersectPlane(placementPlane, clickPoint)) {
-        console.log('❌ [usePlacement] 바닥 평면과 교차하지 않음 - return');
+        console.log("❌ [usePlacement] 바닥 평면과 교차하지 않음 - return");
         return;
       }
 
-      console.log('✅ [usePlacement] 바닥 평면 교차 성공:', {
-        clickPoint: { x: clickPoint.x.toFixed(2), z: clickPoint.z.toFixed(2) }
+      console.log("✅ [usePlacement] 바닥 평면 교차 성공:", {
+        clickPoint: { x: clickPoint.x.toFixed(2), z: clickPoint.z.toFixed(2) },
       });
 
       const halfSize = previewMeshRef.current.userData.halfSize || {
@@ -344,7 +382,7 @@ export const usePlacement = ({
         clickPoint.z <= roomBoundaries.maxZ - halfSize.z;
 
       // HW 추가: 디버깅 로그 (더 자세하게)
-      console.log('📊 [PlacementCheck] 방 경계 체크:', {
+      console.log("📊 [PlacementCheck] 방 경계 체크:", {
         clickPoint: { x: clickPoint.x.toFixed(2), z: clickPoint.z.toFixed(2) },
         roomBoundaries: {
           minX: roomBoundaries.minX.toFixed(2),
@@ -367,33 +405,34 @@ export const usePlacement = ({
 
       // HW 수정: 방 밖 클릭 시 시각적 피드백
       if (!isInsideRoom) {
-        console.log('❌ 방 밖 클릭 감지! 객체 생성 차단');
-        flashRedPreview(previewMeshRef.current); // 빨간색 깜빡임
+        console.log("❌ 방 밖 클릭 감지! 객체 생성 차단");
+        // flashRedPreview(previewMeshRef.current); // TODO: 빨간색 깜빡임 함수 구현 필요
         // 부모 컴포넌트에 알림 (메시지 흔들림 트리거)
-        window.dispatchEvent(new CustomEvent('placementOutsideRoom'));
+        window.dispatchEvent(new CustomEvent("placementOutsideRoom"));
         return;
       }
 
-      console.log('✅ 방 안 클릭 - 객체 생성 진행');
+      console.log("✅ 방 안 클릭 - 객체 생성 진행");
 
-        const position = previewMeshRef.current.position;
-        const yOffset = previewMeshRef.current.userData.yOffset || 0;
+      const position = previewMeshRef.current.position;
+      const yOffset = previewMeshRef.current.userData.yOffset || 0;
 
-        const clampedX = Math.max(
-          roomBoundaries.minX + halfSize.x,
-          Math.min(roomBoundaries.maxX - halfSize.x, position.x)
-        );
-        const clampedZ = Math.max(
-          roomBoundaries.minZ + halfSize.z,
-          Math.min(roomBoundaries.maxZ - halfSize.z, position.z)
-        );
+      // 벽 두께 고려 - 완화된 제한
+      const wallInset = 0.05; // 드래그와 동일하게 완화
+      const clampedX = Math.max(
+        roomBoundaries.minX + halfSize.x + wallInset,
+        Math.min(roomBoundaries.maxX - halfSize.x - wallInset, position.x)
+      );
+      const clampedZ = Math.max(
+        roomBoundaries.minZ + halfSize.z + wallInset,
+        Math.min(roomBoundaries.maxZ - halfSize.z - wallInset, position.z)
+      );
 
-        let clampedY = floorY.current + yOffset;
-        clampedY = Math.min(clampedY, ceilingHeight - halfSize.y);
+      let clampedY = floorY.current + yOffset;
+      clampedY = Math.min(clampedY, ceilingHeight - halfSize.y);
 
-        onPlaceObject(placementInfo, { x: clampedX, y: clampedY, z: clampedZ });
-        onCancelPlacement();
-      }
+      onPlaceObject(placementInfo, { x: clampedX, y: clampedY, z: clampedZ });
+      onCancelPlacement();
     };
 
     currentMount.addEventListener("pointermove", onPointerMove);
