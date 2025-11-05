@@ -203,7 +203,24 @@ export const useEditorState = (initialLayoutId: string | null) => {
 
       // layoutData는 JSON string이므로 파싱
       const loadedObjects: SceneObject[] = JSON.parse(layoutResponse.layoutData);
-      setObjects(loadedObjects);
+
+      // [데이터 정규화] rotation 값이 Euler 객체 형식과 일반 객체 형식이 섞여있는 문제를 해결
+      const normalizedObjects = loadedObjects.map(obj => {
+        if (obj.rotation && (obj.rotation as any).isEuler) {
+          const eulerRotation = obj.rotation as any;
+          return {
+            ...obj,
+            rotation: {
+              x: eulerRotation._x,
+              y: eulerRotation._y,
+              z: eulerRotation._z,
+            },
+          };
+        }
+        return obj;
+      });
+
+      setObjects(normalizedObjects);
 
       // HW가 수정 - roomLayoutId 복원 + 실제 방 렌더링 (문제 2 해결)
       if (layoutResponse.roomLayoutId) {

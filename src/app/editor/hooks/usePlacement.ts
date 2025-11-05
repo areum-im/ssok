@@ -295,8 +295,8 @@ export const usePlacement = ({
         // 모바일 감지
         const isMobile = 'ontouchstart' in window || window.innerWidth < 768;
 
-        // 모서리 스냅 (모바일에서 더 넓게)
-        const cornerSnapThreshold = isMobile ? 2.5 : 1.8;
+        // 스냅 범위 축소 (자유로운 드래그 위해)
+        const cornerSnapThreshold = isMobile ? 1.5 : 1.2;
 
         // 4개 모서리 위치
         type Corner = { x: number; z: number };
@@ -322,11 +322,19 @@ export const usePlacement = ({
           }
         });
 
-        // 모서리에 스냅 (X와 Z 동시에)
+        // 부드러운 스냅 (끌어당기기, 강제 아님!)
         if (nearestCorner) {
           const corner = nearestCorner as Corner;
-          intersectPoint.x = corner.x;
-          intersectPoint.z = corner.z;
+
+          // 거리에 따라 스냅 강도 조절 (가까울수록 강함)
+          const distance = minCornerDist;
+          const maxDist = cornerSnapThreshold;
+          const snapStrength = 1.0 - (distance / maxDist); // 0.0 ~ 1.0
+
+          // 부드럽게 끌어당김 (40% 강도)
+          const pullStrength = snapStrength * 0.4;
+          intersectPoint.x += (corner.x - intersectPoint.x) * pullStrength;
+          intersectPoint.z += (corner.z - intersectPoint.z) * pullStrength;
         }
 
         let targetY = floorY.current + yOffset;
