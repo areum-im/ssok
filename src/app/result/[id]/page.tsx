@@ -1,103 +1,145 @@
-"use client";
+'use client';
 
-import { EstimateRequestResponse } from '@/types/request';
+import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { api } from '@/app/api/authConfig';
-import ProjectDetails from '../components/ProjectDetails';
-import FloorPlanPreview from '../components/FloorPlanPreview';
-import QuoteSubmissionForm from '../components/QuoteSubmissionForm';
+import { Building, Scan, Info, Menu } from 'lucide-react';
+
+// API and Type Imports
+import { EstimateRequestResponse } from '@/types/request';
 import { LayoutResponse } from '@/types';
+import { api } from '@/app/api/authConfig';
+
+// Component Imports
+import SummaryCard from '../components/SummaryCard';
+import ProjectDetails from '../components/ProjectDetails';
+import AdditionalDetails from '../components/AdditionalDetails';
+import FloorPlanPreview from '../components/FloorPlanPreview';
+import EstimateListDrawer from '../components/EstimateListDrawer'; // Drawer 컴포넌트 임포트
+
+type SelectedCardType = 'basic' | 'details' | 'floorplan' | null;
 
 export default function ResultPage() {
   const params = useParams();
-  const id = params.id as string;
+  const requestId = params.id as string;
 
+  // Data states
   const [projectData, setProjectData] = useState<EstimateRequestResponse | null>(null);
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  
+  // UI states
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedCard, setSelectedCard] = useState<SelectedCardType>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false); // Drawer 상태 추가
 
-  // 1. 견적 요청 정보 불러오기
+  // Data fetching effect
   useEffect(() => {
-    if (!id) return;
+    if (!requestId) return;
 
-    const fetchRequestData = async () => {
+    const fetchAllData = async () => {
       setIsLoading(true);
+      setError(null);
       try {
-        const response = await api.get<EstimateRequestResponse>(`/estimates/${id}`);
-        setProjectData(response.data);
-      } catch (error) {
-        console.error("견적 상세 정보를 가져오는 데 실패했습니다.", error);
-        setProjectData(null);
+        const estimateResponse = await api.get<EstimateRequestResponse>(`/estimates/${requestId}`);
+        setProjectData(estimateResponse.data);
+
+        if (estimateResponse.data.layoutId) {
+          const layoutResponse = await api.get<LayoutResponse>(`/layouts/${estimateResponse.data.layoutId}`);
+          setThumbnailUrl(layoutResponse.data.thumbnailImage || null);
+        }
+      } catch (err) {
+        console.error("데이터를 가져오는 데 실패했습니다.", err);
+        setError("데이터를 불러오는 데 실패했습니다.");
       } finally {
-        // 썸네일 로딩도 있으므로 여기서 로딩을 끝내지 않음
+        setIsLoading(false);
       }
     };
 
-    fetchRequestData();
-  }, [id]);
+    fetchAllData();
+  }, [requestId]);
 
-  // 2. 견적 정보 로딩 후, 도면 정보(썸네일) 불러오기
-  useEffect(() => {
-    if (!projectData?.layoutId) {
-      // layoutId가 없으면 로딩 종료
-      if (!isLoading) setIsLoading(false);
-      return;
+  const renderDetailView = () => {
+    if (!projectData) return null;
+
+    switch (selectedCard) {
+      case 'basic':
+        return <ProjectDetails 
+          projectId={projectData.id}
+          projectName={`${projectData.fromAddress} -> ${projectData.toAddress}`}
+          projectStatus={projectData.status}
+          requestedDate={new Date(projectData.requestedAt).toLocaleDateString()}
+          moveDate={new Date(projectData.moveDate).toLocaleDateString()}
+        />;
+      case 'details':
+        return <AdditionalDetails projectData={projectData} />;
+      case 'floorplan':
+        return thumbnailUrl ? <FloorPlanPreview floorPlanImageUrl={thumbnailUrl} /> : <div className="flex h-full items-center justify-center p-8"><p>도면 이미지가 없습니다.</p></div>;
+      default:
+        return null;
     }
-
-    const fetchLayoutData = async () => {
-      try {
-        const response = await api.get<LayoutResponse>(`/layouts/${projectData.layoutId}`);
-        setThumbnailUrl(response.data.thumbnailImage || null);
-      } catch (error) {
-        console.error("도면 정보를 가져오는 데 실패했습니다.", error);
-        setThumbnailUrl(null);
-      } finally {
-        setIsLoading(false); // 모든 로딩 종료
-      }
-    };
-
-    fetchLayoutData();
-  }, [projectData]);
-
-  const handleSubmitQuote = (amount: number, notes: string) => {
-    console.log("Quote Submitted:", { amount, notes });
-    alert("견적이 제출되었습니다!");
   };
 
+  const summaryCards = projectData ? (
+    <div className="space-y-4">
+      <SummaryCard 
+        title="기본 정보" 
+        subtitle={`요청일: ${new Date(projectData.requestedAt).toLocaleDateString()}`}
+        icon={<Info size={24} className="text-[#7000E3]"/>}
+        isSelected={selectedCard === 'basic'}
+        onClick={() => setSelectedCard('basic')} 
+      />
+      <SummaryCard 
+        title="상세 정보" 
+        subtitle="출발지, 도착지, 짐량 정보 등"
+        icon={<Building size={24} className="text-[#7000E3]"/>}
+        isSelected={selectedCard === 'details'}
+        onClick={() => setSelectedCard('details')} 
+      />
+      <SummaryCard 
+        title="도면 보기" 
+        subtitle={thumbnailUrl ? "저장된 도면 확인" : "도면 정보 없음"}
+        icon={<Scan size={24} className="text-[#7000E3]"/>}
+        isSelected={selectedCard === 'floorplan'}
+        onClick={() => setSelectedCard('floorplan')} 
+      />
+    </div>
+  ) : null;
+
+  // Main Render Logic
   if (isLoading) {
-    return <div className="text-center py-20">로딩 중...</div>;
+    return <div className="w-full h-[calc(100vh-var(--header-height)-var(--footer-height))] flex items-center justify-center bg-[#F5EBE4]"><p>로딩 중...</p></div>;
   }
 
-  if (!projectData) {
-    return <div className="text-center py-20">견적 정보를 찾을 수 없습니다.</div>;
+  if (error) {
+    return <div className="w-full h-[calc(100vh-var(--header-height)-var(--footer-height))] flex items-center justify-center bg-[#F5EBE4]"><p className="text-red-500">{error}</p></div>;
   }
 
   return (
-    <main className="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-8">
-          <h2 className="text-3xl font-bold tracking-tight text-foreground-light dark:text-foreground-dark">
-            견적 상세 보기
-          </h2>
-          <p className="mt-2 text-muted-light dark:text-muted-dark">
-            요청하신 이사 견적의 상세 내용입니다.
-          </p>
-        </div>
-        <div className="space-y-12">
-          <ProjectDetails
-            projectId={projectData.id.toString()}
-            projectName={`${projectData.fromAddress} -> ${projectData.toAddress}`}
-            projectStatus={projectData.status}
-            requestedDate={new Date(projectData.requestedAt).toLocaleDateString()}
-            moveDate={new Date(projectData.moveDate).toLocaleDateString()}
-          />
-          
-          {thumbnailUrl && (
-            <FloorPlanPreview floorPlanImageUrl={thumbnailUrl} />
-          )}
+    <main className="w-full h-[calc(100vh-var(--header-height)-var(--footer-height))] bg-[#F5EBE4] p-4 sm:p-6 md:p-8 relative">
+      <EstimateListDrawer 
+        isOpen={isDrawerOpen} 
+        onClose={() => setIsDrawerOpen(false)} 
+        currentRequestId={requestId}
+      />
 
-          <QuoteSubmissionForm onSubmitQuote={handleSubmitQuote} />
+      <button 
+        onClick={() => setIsDrawerOpen(true)}
+        className="absolute top-6 left-6 z-20 p-2 rounded-full bg-white/50 backdrop-blur-sm hover:bg-white/80 transition-colors shadow-md"
+        title="전체 견적 목록 보기"
+      >
+        <Menu size={24} className="text-[#212121]" />
+      </button>
+
+      <div className={`transition-all duration-500 ease-in-out flex gap-8 h-full`}>
+        {/* Left Pane */}
+        <div className={selectedCard ? "w-full md:w-1/2" : "w-full"}>
+          <h2 className="text-3xl font-bold text-[#212121] mb-6 pl-14">견적 요청서</h2>
+          {summaryCards}
+        </div>
+
+        {/* Right Pane (conditionally rendered) */}
+        <div className={`transition-all duration-500 ease-in-out w-full md:w-1/2 h-full ${selectedCard ? 'block' : 'hidden'}`}>
+            {renderDetailView()}
         </div>
       </div>
     </main>
