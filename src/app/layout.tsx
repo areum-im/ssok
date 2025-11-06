@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const fontClasses = `${spaceGrotesk.variable} ${cinzel.variable}`;
 
   return (
-    <html lang="ko">
+    <html lang="ko" suppressHydrationWarning>
       <body className={`${fontClasses} antialiased font-display`}>
         <AuthProvider> {/* AuthProvider가 최상위를 감싸도록 수정 */}
           <RootLayoutComponent>{children}</RootLayoutComponent>

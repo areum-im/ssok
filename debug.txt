@@ -1,24 +1,30 @@
-페이지 주 배경 색상
-#F5EBE4
-페이지 서브 배경 색상(임시)
-#FAFAFA
-ㄴ 큰 텍스트 색상
-#212121
-ㄴ 작은 텍스트 색상
-#5D5753
-그라데이션 버튼 색상
-background: linear-gradient(90deg, #D360F0(//좌), #6841E3(//우));
-ㄴ 호버 색상
-background: linear-gradient(90deg, #926CE0, #5F39CA);
-그라데이션 버튼 색상에 텍스트 색상
-white
-그라데이션 box-shadow
-0px 2px 8px rgba(0, 0, 0, 0.2);
-Secondary 버튼 색상
-background: #FFFFFF;
-ㄴ 호버 색상
-background-color - rgba(112, 0, 227, 0.05);
-Secondary 버튼 색상에 텍스트 색상
-#7000E3;
-Secondary 버튼 box-shadow
-0px 2px 8px rgba(0, 0, 0, 0.2);
+See more info here: https://nextjs.org/docs/messages/react-hydration-error
+
+  ...
+    <HotReload assetPrefix="" globalError={[...]}>
+      <AppDevOverlayErrorBoundary globalError={[...]}>
+        <ReplaySsrOnlyErrors>
+        <DevRootHTTPAccessFallbackBoundary>
+          <HTTPAccessFallbackBoundary notFound={<NotAllowedRootHTTPFallbackError>}>
+            <HTTPAccessFallbackErrorBoundary pathname="/" notFound={<NotAllowedRootHTTPFallbackError>} ...>
+              <RedirectBoundary>
+                <RedirectErrorBoundary router={{...}}>
+                  <Head>
+                  <__next_root_layout_boundary__>
+                    <SegmentViewNode type="layout" pagePath="layout.tsx">
+                      <SegmentTrieNode>
+                      <link>
+                      <script>
+                      <script>
+                      <script>
+                      <RootLayout>
+                        <html
+                          lang="ko"
+                        __gchrome_remoteframetoken="0c3b96f55600379530dbdb6bce873ae0"
+                        >
+                  ...
+
+
+
+
+
