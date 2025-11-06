@@ -1,30 +1,223 @@
-See more info here: https://nextjs.org/docs/messages/react-hydration-error
+<!DOCTYPE html>
 
-  ...
-    <HotReload assetPrefix="" globalError={[...]}>
-      <AppDevOverlayErrorBoundary globalError={[...]}>
-        <ReplaySsrOnlyErrors>
-        <DevRootHTTPAccessFallbackBoundary>
-          <HTTPAccessFallbackBoundary notFound={<NotAllowedRootHTTPFallbackError>}>
-            <HTTPAccessFallbackErrorBoundary pathname="/" notFound={<NotAllowedRootHTTPFallbackError>} ...>
-              <RedirectBoundary>
-                <RedirectErrorBoundary router={{...}}>
-                  <Head>
-                  <__next_root_layout_boundary__>
-                    <SegmentViewNode type="layout" pagePath="layout.tsx">
-                      <SegmentTrieNode>
-                      <link>
-                      <script>
-                      <script>
-                      <script>
-                      <RootLayout>
-                        <html
-                          lang="ko"
-                        __gchrome_remoteframetoken="0c3b96f55600379530dbdb6bce873ae0"
-                        >
-                  ...
-
-
-
-
-
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>My Room Plan - Moving Estimate</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .neumorphic-inset {
+            box-shadow: inset 2px 2px 5px #d4cac2, inset -3px -3px 7px #ffffff;
+        }
+        .neumorphic-raised {
+            box-shadow: 2px 2px 5px #d4cac2, -3px -3px 7px #ffffff;
+        }
+        .neumorphic-button {
+            box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .glassmorphic {
+            background: rgba(255, 255, 255, 0.5);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .btn-primary {
+            background-image: linear-gradient(90deg, #D360F0, #6841E3);
+            box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.2);
+        }
+        .btn-primary:hover {
+            background-image: linear-gradient(90deg, #926CE0, #5F39CA);
+        }
+    </style>
+</head>
+<body class="bg-[#F5EBE4] font-['Space_Grotesk']">
+<div class="flex flex-col h-screen w-full">
+<!-- Header -->
+<header class="flex items-center justify-between whitespace-nowrap border-b border-solid border-[#e4dcd5] px-6 py-3 bg-[#F5EBE4]">
+<div class="flex items-center gap-4 text-[#212121]">
+<span class="material-symbols-outlined text-[#212121] text-2xl">
+                    grid_view
+                </span>
+<h1 class="text-[#212121] text-xl font-bold">My Room Plan</h1>
+</div>
+<div class="flex gap-2">
+<button class="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 w-10 neumorphic-raised bg-[#FAFAFA] text-[#5D5753] hover:bg-[#F5EBE4]">
+<span class="material-symbols-outlined">undo</span>
+</button>
+<button class="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 w-10 neumorphic-raised bg-[#FAFAFA] text-[#5D5753] hover:bg-[#F5EBE4]">
+<span class="material-symbols-outlined">redo</span>
+</button>
+<button class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-white text-[#7000E3] text-sm font-bold shadow-[0px_2px_8px_rgba(0,0,0,0.2)] hover:bg-[rgba(112,0,227,0.05)]">
+<span class="truncate">Export as PDF</span>
+</button>
+<button class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 text-white text-sm font-bold btn-primary">
+<span class="truncate">Get My Estimate</span>
+</button>
+</div>
+</header>
+<!-- Main Content Area -->
+<main class="flex flex-1 overflow-hidden p-6 gap-6">
+<!-- Left Sidebar: Furniture Library -->
+<aside class="flex flex-col w-72 bg-[#FAFAFA] rounded-xl neumorphic-raised overflow-hidden">
+<div class="p-4 border-b border-[#e4dcd5]">
+<h2 class="text-[#212121] text-lg font-medium leading-normal mb-4">Furniture Library</h2>
+<label class="flex flex-col min-w-40 h-12 w-full">
+<div class="flex w-full flex-1 items-stretch rounded-lg h-full neumorphic-inset bg-[#F5EBE4]">
+<div class="text-[#5D5753] flex items-center justify-center pl-4">
+<span class="material-symbols-outlined">search</span>
+</div>
+<input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden text-[#5D5753] focus:outline-0 focus:ring-0 border-none bg-transparent h-full placeholder:text-[#9e9996] px-4 pl-2 text-base font-normal leading-normal" placeholder="Search furniture" value=""/>
+</div>
+</label>
+</div>
+<nav class="flex flex-col gap-1 p-4">
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg bg-[#e8e1da]" href="#">
+<span class="material-symbols-outlined text-[#212121]">chair</span>
+<p class="text-[#212121] text-sm font-medium leading-normal">Living Room</p>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#e8e1da]" href="#">
+<span class="material-symbols-outlined text-[#5D5753]">bed</span>
+<p class="text-[#5D5753] text-sm font-medium leading-normal">Bedroom</p>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#e8e1da]" href="#">
+<span class="material-symbols-outlined text-[#5D5753]">countertops</span>
+<p class="text-[#5D5753] text-sm font-medium leading-normal">Kitchen</p>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-[#e8e1da]" href="#">
+<span class="material-symbols-outlined text-[#5D5753]">desktop_windows</span>
+<p class="text-[#5D5753] text-sm font-medium leading-normal">Office</p>
+</a>
+</nav>
+<div class="flex-1 p-4 overflow-y-auto">
+<div class="grid grid-cols-2 gap-4">
+<div class="flex flex-col gap-2 cursor-pointer group">
+<div class="w-full bg-center bg-no-repeat aspect-square bg-cover rounded-lg bg-[#e8e1da] group-hover:scale-105 transition-transform duration-200 neumorphic-raised flex items-center justify-center p-2">
+<img data-alt="3d model of a minimalist sofa" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtn0JkCTEuYbEeZZHigQCv8G8ejgfsGyuo-kK59AtxaQ9K0BjyKzvCkDZb-Ndd2hUmpn0bgE5NPGU3g-fZqbLgvEnupzei_HbXQfdmKWxDlemwD5Ts39x7nLwGyPRHSZeB-aIk_rNFVh4rtPEWTndeIwBi0jFO27nGsJhe_uQYCowHEnb4v7VLKowzwgfyvpwgpKBhHWdAcKceznwqyTG1YsAM0ZFDiGyz4WcwSoed3UmQ5CsWnrAbn8EtkSHOGBn2I2Zs4gVlS83P"/>
+</div>
+<p class="text-xs text-[#5D5753] text-center">Modern Sofa</p>
+</div>
+<div class="flex flex-col gap-2 cursor-pointer group">
+<div class="w-full bg-center bg-no-repeat aspect-square bg-cover rounded-lg bg-[#e8e1da] group-hover:scale-105 transition-transform duration-200 neumorphic-raised flex items-center justify-center p-2">
+<img data-alt="3d model of an armchair" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGwsTCL1Uv4D1kvVIuvOPobnOIUQip5ES5C8kDTsfcuG04e1t519Ukewvfb66_m8CEz8IiKecLBhwtzRO_qC3y0gb-xUbFL2tediGTydwabSo3VCfg9i2Cxi1CjDIaHpd59vpnkFVIhq95aRII-g9EYOmZIDJIEiU0g2nPnaZu8mlKhiO7Zi_nHYAaP0VkCyJ7QKxvDGMeZZwezZvbY1p0ySEcCOO2y4Tax8Z6qhJTt_YxvZ6-Y4HJhoZuGlcolZTERotB6bsg0AY7"/>
+</div>
+<p class="text-xs text-[#5D5753] text-center">Armchair</p>
+</div>
+<div class="flex flex-col gap-2 cursor-pointer group">
+<div class="w-full bg-center bg-no-repeat aspect-square bg-cover rounded-lg bg-[#e8e1da] group-hover:scale-105 transition-transform duration-200 neumorphic-raised flex items-center justify-center p-2">
+<img data-alt="3d model of a coffee table" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDmGfACe86zfyQrR-EuWzz7tgnOzTOjQ-xf1wx01uCz3wMMSnMMMzknVLG78QFn8a6JnPj6TqJQ3jpQJoS0FKRnTLiqRSsmf4zxBrtz30qN0mOw58npczgYMVFs-cdAMXaPTIEm7ZFbG6E7J7vYx0aIuK6zukZ-ogtfYkIPS5l71dSLMvjpk_TspPUucaF8YP53f6RmsKgZOw0XqMs47gc6WC6nFvg1d2E68QiRlneOTJ1MQ28mEPgk15zP4HWpYYWbZLYMXZUs4KuE"/>
+</div>
+<p class="text-xs text-[#5D5753] text-center">Coffee Table</p>
+</div>
+<div class="flex flex-col gap-2 cursor-pointer group">
+<div class="w-full bg-center bg-no-repeat aspect-square bg-cover rounded-lg bg-[#e8e1da] group-hover:scale-105 transition-transform duration-200 neumorphic-raised flex items-center justify-center p-2">
+<img data-alt="3d model of a potted plant" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCWI2rqt2PDfvQnULh2F2iVuHnDxHREuvfSZ-V5_Ri6eO3WXtlV9w-FRjiyLVnfacmamJWlhikh-H57HvfpqVuA2aVlUF_XqctSlcPSni0PwulZIuBLDlAv7UltLAhga1Kfx4evrzJl5Kw3Sr_8lUdYhZdo9j-QGdfC_4XL_W7EHsqHUi5wpCkCFShXxcwgjiH2bSq7oxwwOkxSY-mpTZILfCfdp-Y6VSv6sVWIY1LLC3rZr7Kbk75b6vPAvnoOGWxMYPcXlwkKAfIh"/>
+</div>
+<p class="text-xs text-[#5D5753] text-center">Potted Plant</p>
+</div>
+<div class="flex flex-col gap-2 cursor-pointer group">
+<div class="w-full bg-center bg-no-repeat aspect-square bg-cover rounded-lg bg-[#e8e1da] group-hover:scale-105 transition-transform duration-200 neumorphic-raised flex items-center justify-center p-2">
+<img data-alt="3d model of a tv stand" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIHyd_nhyB2ocd6r_FpNxGR3mvq7dbKIQXUDq5t45GT1Y75kqXOxsVjOsKn7qRnqZX5rWsgf45jZvU6u_5MEB2IkEaZKqTLk26RymTn_vLVaXZICKTc-K06uVYeailVYQeSi8dmFe8vhOEwbTvq1RaMXyq7N7JDZyCAvVfunkToxqCjIB7cOpBBb6zHkRblmMNuQt9RWCi5HK9q2JLtQATTjemJFMBY4jqgGWiaxt9AKWqkeBwW_de8i9wRYKq4jz8PwNLlnLwIYah"/>
+</div>
+<p class="text-xs text-[#5D5753] text-center">TV Stand</p>
+</div>
+<div class="flex flex-col gap-2 cursor-pointer group">
+<div class="w-full bg-center bg-no-repeat aspect-square bg-cover rounded-lg bg-[#e8e1da] group-hover:scale-105 transition-transform duration-200 neumorphic-raised flex items-center justify-center p-2">
+<img data-alt="3d model of a bookcase" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJDp6WFKcYd5Rq-Yzb-0P_f8UTNE225WMXD7o_Q5l1pBqQo8ovuoOkpe8IQbMt8S68rWAfnlybAWdmBGulMoF292qa8bWGFTSgpoN0XqxXU7nge3D5RJVzcIeWvSKGzRHuPPn9ZoSsRb1-qozpdynWZF2R26RlO_NV14RCqwAIurjpyBXzxWP5NBSJc81DntAGOEioDTMMXI9JhRbB41RiO0GRFZ4EzZuBFKLTg5lew6bmEwacU_YeXovAASCJjyBmq2IvnDtqhM9y"/>
+</div>
+<p class="text-xs text-[#5D5753] text-center">Bookcase</p>
+</div>
+</div>
+</div>
+</aside>
+<!-- Center Canvas: 3D Editor -->
+<div class="flex-1 flex items-center justify-center bg-[#e8e1da] rounded-xl relative overflow-hidden">
+<img class="object-contain h-full w-full" data-alt="A 3D isometric view of a living room layout with a sofa, coffee table, plant, and rug on a grid." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7OlGC5esIU5rnoZfe_a8DCVbF6DL3puZkUBaDWCSBQXC7PEWhI6e4BwlUclhfJWRF7nJseheNqklmCeZkJIXwmMLobUG3jXqM7jqzX9obaLMUJ1diDgMbxi2yCxkwZJMqRX8qsK9nyo6XCce1YcXFfpikr2Mm24_-bryXgXwrZ1uAKbKF0N0e265nn5Kg86R6x60sUTWt94eViXaDsqWC0in4Wl2dOJi_oHep4SYeGmkoAsW2gbQMF2voS2SiX0DmbYO9Waek-SON"/>
+<div class="absolute top-4 left-4 flex flex-col gap-2 p-2 rounded-xl glassmorphic">
+<button class="p-2 rounded-lg text-[#212121] hover:bg-white/50">
+<span class="material-symbols-outlined">pan_tool</span>
+</button>
+<button class="p-2 rounded-lg text-[#212121] hover:bg-white/50">
+<span class="material-symbols-outlined">zoom_in</span>
+</button>
+<button class="p-2 rounded-lg text-[#212121] hover:bg-white/50">
+<span class="material-symbols-outlined">3d_rotation</span>
+</button>
+<button class="p-2 rounded-lg text-[#212121] hover:bg-white/50">
+<span class="material-symbols-outlined">restart_alt</span>
+</button>
+</div>
+</div>
+<!-- Right Sidebar: Properties & Inventory -->
+<aside class="flex flex-col w-72 space-y-6">
+<div class="p-6 rounded-xl glassmorphic">
+<h3 class="text-[#212121] font-bold text-lg mb-4">Inventory Summary</h3>
+<div class="space-y-2 text-[#5D5753]">
+<p>Total Items: <span class="font-bold text-[#212121]">24</span></p>
+<p>Est. Volume: <span class="font-bold text-[#212121]">350 cu ft</span></p>
+</div>
+</div>
+<div class="flex-1 flex flex-col bg-[#FAFAFA] rounded-xl neumorphic-raised p-4">
+<h3 class="text-[#212121] font-bold text-lg mb-4 px-2">Item List</h3>
+<div class="flex-1 space-y-2 overflow-y-auto pr-2">
+<div class="flex items-center justify-between p-2 rounded-lg hover:bg-[#e8e1da]">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[#5D5753]">chair</span>
+<span class="text-sm text-[#5D5753]">Modern Sofa</span>
+</div>
+<button class="text-[#9e9996] hover:text-[#212121]">
+<span class="material-symbols-outlined text-base">delete</span>
+</button>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg bg-[#e8e1da] ring-2 ring-[#7000E3]">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[#212121]">table_restaurant</span>
+<span class="text-sm text-[#212121] font-medium">Coffee Table</span>
+</div>
+<button class="text-[#5D5753] hover:text-[#212121]">
+<span class="material-symbols-outlined text-base">delete</span>
+</button>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg hover:bg-[#e8e1da]">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[#5D5753]">potted_plant</span>
+<span class="text-sm text-[#5D5753]">Potted Plant</span>
+</div>
+<button class="text-[#9e9996] hover:text-[#212121]">
+<span class="material-symbols-outlined text-base">delete</span>
+</button>
+</div>
+<div class="flex items-center justify-between p-2 rounded-lg hover:bg-[#e8e1da]">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[#5D5753]">tv_gen</span>
+<span class="text-sm text-[#5D5753]">TV Stand</span>
+</div>
+<button class="text-[#9e9996] hover:text-[#212121]">
+<span class="material-symbols-outlined text-base">delete</span>
+</button>
+</div>
+</div>
+<div class="mt-4 border-t border-[#e4dcd5] pt-4 px-2">
+<h4 class="text-[#212121] font-bold mb-4">Properties: Coffee Table</h4>
+<div class="space-y-4">
+<div>
+<label class="text-xs text-[#5D5753]">Rotation</label>
+<input class="w-full mt-1 p-2 rounded-lg bg-[#F5EBE4] neumorphic-inset border-none text-[#5D5753] focus:ring-1 focus:ring-[#7000E3]" type="number" value="45"/>
+</div>
+<div>
+<label class="text-xs text-[#5D5753]">Scale</label>
+<input class="w-full mt-1 p-2 rounded-lg bg-[#F5EBE4] neumorphic-inset border-none text-[#5D5753] focus:ring-1 focus:ring-[#7000E3]" step="0.1" type="number" value="1.0"/>
+</div>
+</div>
+</div>
+</div>
+</aside>
+</main>
+</div>
+</body></html>

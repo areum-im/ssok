@@ -374,6 +374,7 @@ export const useEditorState = (initialLayoutId: string | null) => {
 
   return {
     objects,
+    setObjects,
     selectedObjectId,
     hoveredObjectId,
     placementInfo,

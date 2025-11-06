@@ -69,7 +69,14 @@ export const useObjectManager = (
 
             if (obj.position) model.position.set(obj.position.x, obj.position.y, obj.position.z);
             if (obj.rotation) model.rotation.set(obj.rotation.x, obj.rotation.y, obj.rotation.z);
-            if (obj.scale) model.scale.set(obj.scale.x, obj.scale.y, obj.scale.z);
+            if (obj.scale) {
+              // scale을 기존 모델 scale의 승수로 적용
+              model.scale.set(
+                model.scale.x * obj.scale.x,
+                model.scale.y * obj.scale.y,
+                model.scale.z * obj.scale.z
+              );
+            }
 
             scene.add(model);
             meshesRef.current.set(obj.id, model);

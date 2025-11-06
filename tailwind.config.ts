@@ -22,6 +22,19 @@ const config: Config = {
         "surface-dark": "#1e1a2e",
         "border-light": "#f1f0f5",
         "border-dark": "#2a263c",
+        // 보라색 액센트 (debug.txt 스타일)
+        purple: {
+          500: '#7000E3',
+          600: '#6841E3',
+          700: '#5F39CA',
+        },
+        // 베이지 테마 (선택사항)
+        beige: {
+          50: '#FAFAFA',
+          100: '#F5EBE4',
+          200: '#e8e1da',
+          300: '#e4dcd5',
+        },
       },
       fontFamily: {
         display: ["GmarketSans", "Space Grotesk", "sans-serif"],

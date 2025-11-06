@@ -2,8 +2,10 @@
 "use client";
 
 import React, { useRef, useEffect } from "react";
-import * as THREE from 'three'; // [추가]
+import * as THREE from 'three';
 import { SceneObject } from "@/types";
+import { Button } from "@/components/ui/button";
+import { Hand, ZoomIn, RotateCcw, RefreshCw } from "lucide-react";
 import { useThreeSetup } from "../../hooks/useThreeSetup";
 import { useObjectManager } from "../../hooks/useObjectManager";
 import { useInteractionManager } from "../../hooks/useInteractionManager";
@@ -122,6 +124,42 @@ export default function ThreeDCanvas({
   return (
     <div ref={mountRef} className="flex-1 relative">
       <canvas ref={canvasRef} className="w-full h-full" />
+
+      {/* 좌상단 툴 버튼 그룹 */}
+      <div className="absolute top-4 left-4 flex flex-col gap-2 bg-white/90 backdrop-blur-md border border-beige-300 rounded-lg p-2 shadow-lg">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 text-gray-700 hover:bg-purple-500/20 hover:text-purple-600"
+          title="팬 툴"
+        >
+          <Hand className="w-5 h-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 text-gray-700 hover:bg-purple-500/20 hover:text-purple-600"
+          title="줌 인"
+        >
+          <ZoomIn className="w-5 h-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 text-gray-700 hover:bg-purple-500/20 hover:text-purple-600"
+          title="회전"
+        >
+          <RotateCcw className="w-5 h-5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 text-gray-700 hover:bg-purple-500/20 hover:text-purple-600"
+          title="초기화"
+        >
+          <RefreshCw className="w-5 h-5" />
+        </Button>
+      </div>
     </div>
   );
 }
