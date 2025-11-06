@@ -65,12 +65,14 @@ export const useInteractionManager = ({
   canvasRef,
   ceilingHeight,
 }: UseInteractionManagerProps) => {
-  const dragState = useRef({ 
-    isDragging: false, 
+  const dragState = useRef({
+    isDragging: false,
     objectId: null as number | null,
   });
   const rotationGuideRef = useRef<THREE.Mesh | null>(null);
   const rotationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const raycasterRef = useRef(new THREE.Raycaster());
+  const mouseRef = useRef(new THREE.Vector2());
 
   const checkCollision = (targetMesh: THREE.Object3D): THREE.Box3 | null => {
     if (!targetMesh || wallMeshes.length === 0) return null;
@@ -119,14 +121,13 @@ export const useInteractionManager = ({
     const currentCanvas = canvasRef.current;
     const onObjectUpdateRef = { current: onObjectUpdate };
 
-    if (hoveredObjectId !== null) {
-      orbitControls.enableZoom = false;
-    } else {
-      orbitControls.enableZoom = true;
+    const shouldEnableZoom = hoveredObjectId === null;
+    if (orbitControls.enableZoom !== shouldEnableZoom) {
+      orbitControls.enableZoom = shouldEnableZoom;
     }
 
-    const raycaster = new THREE.Raycaster();
-    const mouse = new THREE.Vector2();
+    const raycaster = raycasterRef.current;
+    const mouse = mouseRef.current;
 
     if (!rotationGuideRef.current) {
       const geometry = new THREE.RingGeometry(0.8, 1, 32);

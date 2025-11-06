@@ -56,27 +56,32 @@ export default function DesignList({ designs, isLoading = false, onRefresh }: De
   };
 
   return (
-    <section className="mb-12">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-2xl font-bold tracking-tight text-white">Your 3D Space Designs</h2>
+    <div className="space-y-6">
+      <div className="flex items-center justify-end">
         <Link
           href="/editor"
-          className="flex items-center gap-2 rounded bg-ssok-silver px-4 py-2 text-sm font-bold text-black transition-opacity hover:opacity-90"
+          className="flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold text-white shadow-[0px_2px_8px_rgba(0,0,0,0.2)] transition-all"
+          style={{ background: 'linear-gradient(90deg, #D360F0, #6841E3)' }}
+          onMouseEnter={(e) => e.currentTarget.style.background = 'linear-gradient(90deg, #926CE0, #5F39CA)'}
+          onMouseLeave={(e) => e.currentTarget.style.background = 'linear-gradient(90deg, #D360F0, #6841E3)'}
         >
           + New Design
         </Link>
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-white/60">
-          <p>로딩 중...</p>
+        <div className="text-center py-12 bg-[#FAFAFA] rounded-3xl shadow-[0px_2px_8px_rgba(0,0,0,0.2)]">
+          <p className="text-[#7000E3] font-medium">로딩 중...</p>
         </div>
       ) : designs.length === 0 ? (
-        <div className="text-center py-12 text-white/60">
-          <p className="mb-4">저장된 디자인이 없습니다.</p>
+        <div className="text-center py-12 bg-[#FAFAFA] rounded-3xl shadow-[0px_2px_8px_rgba(0,0,0,0.2)]">
+          <p className="mb-4 text-[#5D5753]">저장된 디자인이 없습니다.</p>
           <Link
             href="/editor"
-            className="inline-block rounded bg-ssok-silver px-6 py-3 text-sm font-bold text-black transition-opacity hover:opacity-90"
+            className="inline-block rounded-2xl px-6 py-3 text-sm font-semibold text-white shadow-[0px_2px_8px_rgba(0,0,0,0.2)] transition-all"
+            style={{ background: 'linear-gradient(90deg, #D360F0, #6841E3)' }}
+            onMouseEnter={(e) => e.currentTarget.style.background = 'linear-gradient(90deg, #926CE0, #5F39CA)'}
+            onMouseLeave={(e) => e.currentTarget.style.background = 'linear-gradient(90deg, #D360F0, #6841E3)'}
           >
             첫 디자인 만들기
           </Link>
@@ -87,7 +92,7 @@ export default function DesignList({ designs, isLoading = false, onRefresh }: De
             <Link
               key={design.id}
               href={`/editor?layoutId=${design.id}`}
-              className="group relative overflow-hidden rounded-lg aspect-video cursor-pointer bg-gray-800 shadow-lg"
+              className="group relative overflow-hidden rounded-3xl aspect-video cursor-pointer bg-[#FAFAFA] shadow-[0px_2px_8px_rgba(0,0,0,0.2)] transition-all hover:shadow-[0px_4px_12px_rgba(0,0,0,0.25)] hover:-translate-y-1"
             >
               {design.thumbnailImage ? (
                 <img
@@ -97,22 +102,22 @@ export default function DesignList({ designs, isLoading = false, onRefresh }: De
                 />
               ) : (
                 <div className="absolute inset-0 w-full h-full flex items-center justify-center">
-                  <span className="text-white/40">이미지 없음</span>
+                  <span className="text-purple-400 font-medium">이미지 없음</span>
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
-              <div className="absolute bottom-0 left-0 right-0 p-4 space-y-2">
-                <h3 className="font-bold text-white truncate">{design.name}</h3>
-                <p className="text-sm text-white/80">
+              <div className="absolute inset-0 bg-gradient-to-t from-purple-900/60 via-purple-500/20 to-transparent"></div>
+              <div className="absolute bottom-0 left-0 right-0 p-5 space-y-2">
+                <h3 className="font-bold text-white truncate text-lg">{design.name}</h3>
+                <p className="text-sm text-white/90">
                   수정일: {new Date(design.updatedAt).toLocaleDateString('ko-KR')}
                 </p>
-                
+
                 {/* ID 정보 및 복사 버튼 */}
-                <div className="text-xs text-white/70 flex items-center gap-2 flex-wrap">
-                  <span className="font-mono bg-black/40 px-2 py-1 rounded">{design.id}</span>
+                <div className="text-xs text-white/80 flex items-center gap-2 flex-wrap">
+                  <span className="font-mono backdrop-blur-md bg-white/20 px-3 py-1.5 rounded-xl">{design.id}</span>
                   <button
                     onClick={(e) => handleCopy(design.id, e)}
-                    className="px-3 py-1 bg-ssok-silver/20 hover:bg-ssok-silver/40 rounded text-white text-xs font-bold transition-colors"
+                    className="px-3 py-1.5 backdrop-blur-md bg-white/30 hover:bg-white/40 rounded-xl text-white text-xs font-semibold transition-all"
                   >
                     {copiedId === design.id ? '복사됨!' : 'ID 복사'}
                   </button>
@@ -122,15 +127,15 @@ export default function DesignList({ designs, isLoading = false, onRefresh }: De
               <button
                 onClick={(e) => handleDelete(design.id, design.name, e)}
                 disabled={deletingId === design.id}
-                className="absolute top-2 right-2 px-2 py-1 bg-red-600/80 hover:bg-red-600 rounded-full text-white text-xs font-bold transition-all opacity-0 group-hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed z-10"
+                className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center backdrop-blur-md bg-red-500/80 hover:bg-red-500 rounded-full text-white text-sm font-bold transition-all opacity-0 group-hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed z-10 shadow-lg"
                 title="삭제"
               >
-                {deletingId === design.id ? '...' : 'X'}
+                {deletingId === design.id ? '...' : '×'}
               </button>
             </Link>
           ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }

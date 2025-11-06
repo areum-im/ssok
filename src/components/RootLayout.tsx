@@ -3,6 +3,7 @@
 import Header from "./Header";
 import Footer from "./Footer";
 import { usePathname } from "next/navigation"; // usePathname 훅을 가져옵니다.
+import ErrorBoundary from "./ErrorBoundary";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -11,13 +12,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const showFooter = pathname !== "/editor";
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-grow">{children}</main>
-      {/* Footer를 DOM에서 제거하는 대신 hidden 클래스로 제어합니다. */}
-      <div className={showFooter ? "" : "hidden"}>
-        <Footer />
+    <ErrorBoundary>
+      <div className="flex flex-col min-h-screen">
+        <Header />
+        <main className="flex-grow">{children}</main>
+        {/* Footer를 DOM에서 제거하는 대신 hidden 클래스로 제어합니다. */}
+        <div className={showFooter ? "" : "hidden"}>
+          <Footer />
+        </div>
       </div>
-    </div>
+    </ErrorBoundary>
   );
 }
