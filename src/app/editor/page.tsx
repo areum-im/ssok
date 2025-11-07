@@ -111,6 +111,10 @@ export default function EditorPage() {
    * @description 모바일에서 DXF 파일 선택을 위한 ref
    */
   const dxfFileInputRef = React.useRef<HTMLInputElement>(null);
+  /**
+   * @description 이동 버튼을 통한 드래그 모드 활성화 여부
+   */
+  const [isMoveMode, setIsMoveMode] = React.useState(false);
 
   /**
    * @description 에디터의 거의 모든 상태와 로직을 담고 있는 커스텀 훅
@@ -171,6 +175,14 @@ export default function EditorPage() {
   useEffect(() => {
     const handleCloseObjectLibrary = () => setLibrarySheetOpen(false);
     const handleClosePropertiesPanel = () => setPropertiesSheetOpen(false);
+    const handleOpenPropertiesPanel = () => setPropertiesSheetOpen(true);
+    const handleDeleteSelectedObject = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      const objectId = customEvent.detail;
+      if (objectId) {
+        deleteObject(objectId);
+      }
+    };
 
     window.addEventListener(
       "closeObjectLibrary",
@@ -179,6 +191,14 @@ export default function EditorPage() {
     window.addEventListener(
       "closePropertiesPanel",
       handleClosePropertiesPanel as EventListener
+    );
+    window.addEventListener(
+      "openPropertiesPanel",
+      handleOpenPropertiesPanel as EventListener
+    );
+    window.addEventListener(
+      "deleteSelectedObject",
+      handleDeleteSelectedObject as EventListener
     );
 
     return () => {
@@ -190,8 +210,16 @@ export default function EditorPage() {
         "closePropertiesPanel",
         handleClosePropertiesPanel as EventListener
       );
+      window.removeEventListener(
+        "openPropertiesPanel",
+        handleOpenPropertiesPanel as EventListener
+      );
+      window.removeEventListener(
+        "deleteSelectedObject",
+        handleDeleteSelectedObject as EventListener
+      );
     };
-  }, []);
+  }, [deleteObject]);
 
   // --- 이벤트 핸들러: 사용자의 행동에 반응하는 함수들 ---
 
@@ -328,8 +356,7 @@ export default function EditorPage() {
     setObjects((prevObjects) => [...prevObjects, newObject]);
     setSelectedObjectId(newObject.id);
 
-    // 속성 패널 열기
-    setPropertiesSheetOpen(true);
+    // 속성 패널은 자동으로 열지 않음 - 사용자가 "⚙️ 속성" 버튼으로 열도록 함
 
     // 힌트 메시지 표시 (모바일만)
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -435,7 +462,7 @@ export default function EditorPage() {
             {/* 모바일: 우측 상단 메뉴 버튼 */}
             <button
               onClick={() => setToolbarMenuOpen(true)}
-              className="lg:hidden fixed top-4 right-4 z-[60] bg-purple-600 text-white p-3 rounded-full shadow-lg"
+              className="lg:hidden fixed top-24 right-4 z-[200] bg-purple-600 text-white p-3 rounded-full shadow-lg hover:bg-purple-700 active:bg-purple-800 transition-colors"
             >
               <MoreVertical className="w-6 h-6" />
             </button>
@@ -604,6 +631,7 @@ export default function EditorPage() {
                 selectedObjectId={selectedObjectId}
                 hoveredObjectId={hoveredObjectId}
                 isDragging={isDragging}
+                isMoveMode={isMoveMode}
                 onSelectObject={setSelectedObjectId}
                 setHoveredObjectId={setHoveredObjectId}
                 onObjectUpdate={updateObjectProperties}
@@ -612,6 +640,7 @@ export default function EditorPage() {
                 placementInfo={placementInfo}
                 onPlaceObject={handlePlaceObject}
                 onCancelPlacement={() => setPlacementInfo(null)}
+                onMoveModeChange={setIsMoveMode}
               />
 
               {/* 모바일 배치 힌트 */}

@@ -114,8 +114,9 @@ export const useObjectManager = (
       mesh.traverse((child) => {
         if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
           if (isSelected) {
-            child.material.emissive.set(0xffff00);
-            child.material.emissiveIntensity = 1.0;
+            // 선택 시 노란색 칠하지 않고 BoxHelper만 보이도록
+            child.material.emissive.set(0x000000);
+            child.material.emissiveIntensity = 0;
           } else if (isHovered && !isDragging) {
             child.material.emissive.set(0xffffff);
             child.material.emissiveIntensity = 0.5;

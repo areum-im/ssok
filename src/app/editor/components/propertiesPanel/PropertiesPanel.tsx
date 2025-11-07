@@ -3,15 +3,10 @@
 
 import React from "react";
 import { SceneObject } from "@/types";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import { Trash2, Package } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Trash2 } from "lucide-react";
 
 interface PropertiesPanelProps {
   objects: SceneObject[];
@@ -73,76 +68,6 @@ export default function PropertiesPanel({
       </div>
 
       <div className="flex-1 p-3 sm:p-4 text-gray-800 overflow-y-auto flex flex-col gap-4">
-        {/* Inventory Summary */}
-        <Card className="bg-white border-beige-300">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm text-gray-800">인벤토리 요약</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">총 아이템:</span>
-              <Badge variant="secondary" className="bg-purple-600 text-white">
-                {objects.length}
-              </Badge>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-gray-600">예상 부피:</span>
-              <Badge variant="secondary" className="bg-purple-600 text-white">
-                {calculateVolume()} m³
-              </Badge>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Item List */}
-        <Card className="bg-white border-beige-300">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm text-gray-800">아이템 목록</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ScrollArea className="h-48">
-              <div className="space-y-1">
-                {objects.length === 0 ? (
-                  <p className="text-gray-500 text-sm text-center py-4">
-                    아이템이 없습니다
-                  </p>
-                ) : (
-                  objects.map((obj) => (
-                    <div
-                      key={obj.id}
-                      className={cn(
-                        "flex items-center justify-between p-2 rounded-md hover:bg-beige-100 cursor-pointer transition-colors",
-                        selectedObject?.id === obj.id && "bg-purple-500/20 ring-1 ring-purple-500"
-                      )}
-                      onClick={() => onSelectObject?.(obj.id)}
-                    >
-                      <div className="flex items-center gap-2">
-                        <Package className="w-4 h-4 text-gray-500" />
-                        <span className="text-sm text-gray-800">{obj.modelId}</span>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 hover:bg-red-500/20 hover:text-red-500"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (window.confirm("정말 이 객체를 삭제하시겠습니까?")) {
-                            onDeleteObject(obj.id);
-                          }
-                        }}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  ))
-                )}
-              </div>
-            </ScrollArea>
-          </CardContent>
-        </Card>
-
-        <Separator className="bg-beige-300" />
-
         {/* Properties */}
         {selectedObject ? (
           <div className="space-y-4">

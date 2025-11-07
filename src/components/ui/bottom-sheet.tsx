@@ -47,7 +47,12 @@ export function BottomSheet({
           )}
 
           {/* 내용 */}
-          <div className="flex-1 overflow-hidden">
+          <div
+            className="flex-1 overflow-y-auto"
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchMove={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+          >
             {children}
           </div>
         </Drawer.Content>
