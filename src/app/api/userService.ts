@@ -39,3 +39,22 @@ export const updateMyProfile = async (data: UserUpdateRequest): Promise<UserResp
     throw new Error('프로필 업데이트 중 알 수 없는 오류가 발생했습니다.');
   }
 };
+
+/**
+ * 현재 인증된 사용자의 전체 프로필 정보를 조회합니다.
+ * @returns 현재 사용자의 UserResponse 객체
+ */
+export const fetchMyProfile = async (): Promise<UserResponse> => {
+  try {
+    // [백엔드 연동] GET /api/v1/users/my
+    const response = await api.get<UserResponse>('/users/my');
+    console.log('Fetched user profile successfully:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching user profile:', error);
+    if (axios.isAxiosError(error) && error.response) {
+      throw new Error(error.response.data.message || '사용자 프로필 조회에 실패했습니다.');
+    }
+    throw new Error('사용자 프로필 조회 중 알 수 없는 오류가 발생했습니다.');
+  }
+};

@@ -22,9 +22,9 @@ interface AuthContextType {
   isAuthenticated: boolean;
   user: AuthUser | null;
   isLoading: boolean; 
-  login: (email: string, role: AuthUser["role"]) => void;
+  login: (user: AuthUser) => void; // login 함수의 매개변수를 AuthUser 객체로 변경
   logout: () => void;
-  updateUser: (newUser: AuthUser) => void; // ⭐ 추가
+  updateUser: (newUser: AuthUser) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,10 +32,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
-  // ⭐ 추가: 초기값은 true로 설정
   const [isLoading, setIsLoading] = useState(true); 
 
-  // ⭐ 핵심 수정/추가: 마운트 시 LocalStorage에서 상태 복원
   useEffect(() => {
     const storedUserJson = localStorage.getItem(USER_STORAGE_KEY);
     
@@ -51,24 +49,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     
-    // ⭐ 중요: 상태 복원 시도 완료 후, 로딩 상태 해제
     setIsLoading(false);
   }, []);
 
-  // 로그인 함수
-  const login = (email: string, role: AuthUser["role"]) => {
-    const tempUser: AuthUser = {
-      id: "temp-id-" + Date.now().toString(),
-      email: email,
-      name: "로그인 사용자",
-      role: role,
-      profileImageUrl: DEFAULT_PROFILE_IMAGE_URL,
-    };
-
-    // ⭐ 추가: LocalStorage에 사용자 정보 저장
-    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(tempUser));
-
-    setUser(tempUser);
+  // 로그인 함수 (수정됨)
+  const login = (loggedInUser: AuthUser) => {
+    // API 서비스에서 가져온 완전한 사용자 객체를 상태와 로컬 스토리지에 저장
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(loggedInUser));
+    setUser(loggedInUser);
     setIsAuthenticated(true);
   };
 
@@ -85,10 +73,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
     // ⭐ 추가: 사용자 정보 업데이트 함수
     const updateUser = (newUser: AuthUser) => {
-      // 현재 사용자 정보와 새로운 정보를 병합
-      const updatedUser = { ...user, ...newUser };
-      setUser(updatedUser as AuthUser);
-      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+      setUser(currentUser => {
+        const updatedUser = {
+          ...currentUser,
+          ...newUser,
+          // 백엔드에서 온 새로운 유저 정보에 프로필 이미지가 없다면, 기존 상태의 이미지 URL을 유지합니다.
+          profileImageUrl: newUser.profileImageUrl || currentUser?.profileImageUrl,
+        };
+        localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+        return updatedUser as AuthUser;
+      });
     };
   
     // ⭐ 수정: value에 isLoading과 updateUser를 추가
