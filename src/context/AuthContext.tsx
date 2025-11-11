@@ -24,6 +24,7 @@ interface AuthContextType {
   isLoading: boolean; 
   login: (email: string, role: AuthUser["role"]) => void;
   logout: () => void;
+  updateUser: (newUser: AuthUser) => void; // ⭐ 추가
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -71,20 +72,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAuthenticated(true);
   };
 
-  // 로그아웃 함수
-  const logout = () => {
-    removeAuthToken();
-    // ⭐ 추가: LocalStorage에서 사용자 정보 제거
-    localStorage.removeItem(USER_STORAGE_KEY); 
-
-    setUser(null);
-    setIsAuthenticated(false);
-    alert("로그아웃 되었습니다.");
-  };
-
-  // ⭐ 수정: value에 isLoading을 추가
-  const value = { isAuthenticated, user, login, logout, isLoading };
-
+    // 로그아웃 함수
+    const logout = () => {
+      removeAuthToken();
+      // ⭐ 추가: LocalStorage에서 사용자 정보 제거
+      localStorage.removeItem(USER_STORAGE_KEY); 
+  
+      setUser(null);
+      setIsAuthenticated(false);
+      alert("로그아웃 되었습니다.");
+    };
+  
+    // ⭐ 추가: 사용자 정보 업데이트 함수
+    const updateUser = (newUser: AuthUser) => {
+      // 현재 사용자 정보와 새로운 정보를 병합
+      const updatedUser = { ...user, ...newUser };
+      setUser(updatedUser as AuthUser);
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(updatedUser));
+    };
+  
+    // ⭐ 수정: value에 isLoading과 updateUser를 추가
+    const value = { isAuthenticated, user, login, logout, isLoading, updateUser };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

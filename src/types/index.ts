@@ -38,6 +38,7 @@ export interface UserResponse {
   id: string;
   email: string;
   name: string;
+  contact?: string; // 연락처 필드 추가
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
   // ... 기타 사용자 정보 필드
