@@ -71,11 +71,13 @@ export default function PartnerDetailPage({ params }: PartnerDetailPageProps) {
             category: p.category,
           })),
           reviews: data.recentReviews.map(r => ({
-            id: r.id,
-            reviewer: r.reviewerName,
+            id: Number(r.id), // 'id'를 Number 타입으로 변환
+            author: r.reviewerName, // 'reviewer'를 'author'로 변경
             rating: r.rating,
             date: r.createdAt,
             comment: r.comment,
+            verified: true, // 'verified' 속성 추가 (기본값)
+            project: '프로젝트 정보 비공개', // 'project' 속성 추가 (기본값)
           })),
         };
 
