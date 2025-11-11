@@ -9,9 +9,9 @@ interface FloorPlanPreviewProps {
 
 export default function FloorPlanPreview({ floorPlanImageUrl }: FloorPlanPreviewProps) {
   return (
-    <section className="bg-panel-light dark:bg-panel-dark p-6 rounded-lg border border-border-light dark:border-border-dark">
-      <h3 className="text-lg font-semibold leading-6 text-foreground-light dark:text-foreground-dark mb-4">Floor Plan Preview</h3>
-      <div className="w-full aspect-[4/3] rounded bg-background-light dark:bg-background-dark overflow-hidden border border-border-light dark:border-border-dark">
+    <section className="bg-[#FAFAFA] p-6 rounded-3xl shadow-[0px_2px_8px_rgba(0,0,0,0.2)]">
+      <h3 className="text-lg font-semibold leading-6 text-[#212121] mb-4">도면 미리보기</h3>
+      <div className="w-full aspect-[4/3] rounded-lg bg-gray-100 overflow-hidden border border-gray-200">
         <div className="w-full h-full bg-center bg-contain bg-no-repeat"
           style={{ backgroundImage: `url("${floorPlanImageUrl}")` }}></div>
       </div>

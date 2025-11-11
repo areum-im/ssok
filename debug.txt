@@ -1,4 +1,77 @@
-2025-11-04T15:04:34.984+09:00  INFO 5344 --- [ssok] [MessageBroker-1] o.s.w.s.c.WebSocketMessageBrokerStats    : WebSocketSession[0 current WS(0)-HttpStream(0)-HttpPoll(0), 0 total, 0 closed abnormally (0 connect failure, 0 send limit, 0 transport error)], stompSubProtocol[processed CONNECT(0)-CONNECTED(0)-DISCONNECT(0)], stompBrokerRelay[null], inboundChannel[pool size = 0, active threads = 0, queued tasks = 0, completed tasks = 0], outboundChannel[pool size = 0, active threads = 0, queued tasks = 0, completed tasks = 0], sockJsScheduler[pool size = 1, active threads = 1, queued tasks = 0, completed tasks = 0]
-2025-11-04T15:05:07.087+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2025-11-04T15:05:07.088+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2025-11-04T15:05:07.089+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+### **Q1. 왜 3D 구현을 위해 Three.js를 선택하셨나요? 다른 라이브러리(e.g., Babylon.js)나 게임 엔진(e.g., Unity) 대신 선택한 이유가 궁금합니다.**
+
+*   **A1. (핵심 답변)**
+    > 저희는 웹 환경에 가장 친화적이고, React와의 통합이 용이하며, 참고할 자료가 가장 풍부한 **Three.js가 MVP 개발에 가장 적합하다**고 판단했습니다.
+
+*   **(보충 설명)**
+    > 게임 엔진은 웹으로 빌드할 때 다소 무겁고, 저희 프로젝트는 복잡한 물리 엔진까지는 필요하지 않았습니다. Three.js는 필요한 3D 기능만 가볍게 구현할 수 있는 라이브러리 형태라 저희 프로젝트 규모에 적합했습니다. 특히 React-Three-Fiber 같은 생태계를 활용하면, React 컴포넌트처럼 3D 객체를 선언적으로 관리할 수 있어 생산성을 높일 수 있다는 장점도 고려했습니다.
+
+---
+
+### **Q2. 에디터의 상태 관리를 위해 Redux나 Zustand 같은 전문 라이브러리 대신 `useEditorState`라는 커스텀 Hook을 직접 만드신 특별한 이유가 있나요?**
+
+*   **A2. (핵심 답변)**
+    > 저희 에디터의 상태는 대부분 에디터 페이지 내부에서만 사용되고 다른 페이지와 공유될 필요가 없었습니다. 따라서 **외부 라이브러리를 도입하는 것보다, React의 기본 Hook만으로 관리하는 것이 더 가볍고 효율적**이라고 판단했습니다.
+
+*   **(보충 설명)**
+    > `useEditorState` Hook 내부에 `useState`와 `useCallback` 등을 사용하여 객체 목록, 선택된 객체 ID 등 모든 상태와 관련 함수들을 모아두었습니다. 이를 통해 에디터 관련 로직을 한 곳에서 응집력 있게 관리할 수 있었고, 불필요한 외부 의존성을 줄여 **번들 크기를 최적화**하고 **코드의 복잡도를 낮추는 효과**를 얻을 수 있었습니다.
+
+---
+
+### **Q3. 에디터에 가구 객체가 수백 개 이상으로 많아지면 성능 저하가 발생할 수 있을 것 같은데, 성능 최적화에 대한 고민이 있으셨나요?**
+
+*   **A3. (핵심 답변)**
+    > 네, 성능은 저희 팀도 매우 중요하게 생각한 부분이었습니다. 현재 MVP 단계에서는 핵심 기능 구현에 집중했지만, 향후 성능 최적화를 위해 **LOD(Level of Detail)와 Instanced Mesh** 같은 기법들을 적용할 계획을 가지고 있습니다.
+
+*   **(보충 설명)**
+    > **LOD**는 카메라와의 거리에 따라 객체의 폴리곤 수를 동적으로 조절하여 렌더링 부하를 줄이는 기법입니다. **Instanced Mesh**는 동일한 모양의 객체가 여러 개 있을 경우, GPU에 그리는 명령을 한 번만 보내 모두 렌더링하여 부담을 획기적으로 줄일 수 있는 기술입니다. 이 두 가지를 적용하면 수백, 수천 개의 객체도 부드럽게 처리할 수 있을 것으로 기대합니다.
+
+---
+
+### **Q4. DXF 파일을 3D 벽으로 변환하는 과정이 인상 깊습니다. 이 기능의 기술적인 원리와, 혹시 현재 구현의 한계점이 있다면 무엇일까요?**
+
+*   **A4. (핵심 답변)**
+    > `dxf-parser`라는 라이브러리로 DXF 파일의 **LINE과 LWPOLYLINE 엔티티(Entity) 좌표를 추출**한 뒤, 이 좌표들을 잇는 Three.js의 `BoxGeometry`(육면체)로 3D 벽 객체를 생성하는 원리입니다.
+
+*   **(보충 설명)**
+    > 현재는 직선과 폴리라인만 지원하기 때문에, **CAD 도면의 원(ARC)이나 곡선(SPLINE)은 벽으로 변환되지 않는 한계**가 있습니다. 또한, 사용자가 직접 축척(scale)을 입력해야 정확한 크기로 변환되는 점도 개선이 필요합니다. 향후에는 곡선 엔티티도 처리하고, DXF 파일에 내장된 단위 정보를 읽어 축척을 자동 계산하는 방향으로 고도화할 계획입니다.
+
+---
+
+### **Q5. 3D 공간에서 마우스로 특정 객체를 정확히 클릭해서 선택하는(Picking) 로직은 어떻게 구현하셨나요?**
+
+*   **A5. (핵심 답변)**
+    > **Three.js의 `Raycaster`**라는 기능을 사용했습니다. 마우스를 클릭한 2D 화면 위치에서 3D 공간 안쪽으로 가상의 광선(Ray)을 쏘아, 그 광선에 처음으로 부딪히는 객체를 찾아내는 방식입니다.
+
+*   **(보충 설명)**
+    > 구체적으로는, 마우스의 2D 화면 좌표를 `Raycaster`를 이용해 3D 공간 좌표로 변환합니다. 그 다음 `raycaster.intersectObjects()` 메소드를 호출하면 광선과 충돌한 모든 객체의 목록을 거리 순으로 반환해 줍니다. 저희는 이 목록의 첫 번째 객체를 사용자가 선택한 것으로 판단하여, 해당 객체에 외곽선을 표시하거나 속성 정보를 UI에 보여주는 로직을 처리했습니다.
+
+---
+
+### **Q6. 3D 씬을 렌더링할 때, 항상 실시간으로 다시 그리나요? 아니면 렌더링 최적화를 위한 다른 방법을 사용하셨나요?**
+
+*   **A6. (핵심 답변)**
+    > **필요할 때만 렌더링하는 방식**을 사용했습니다. 평소에는 렌더링이 멈춰 있다가, 사용자가 객체를 움직이거나 카메라를 회전시키는 등 화면에 변화가 필요할 때만 렌더링을 다시 호출하여 시스템 자원을 아꼈습니다.
+
+*   **(보충 설명)**
+    > Three.js의 `requestAnimationFrame`을 사용하는 기본 렌더링 루프 대신, `OrbitControls`의 `change` 이벤트나 객체 상태가 변경되는 `useEffect` 내에서 렌더링 함수를 명시적으로 호출하는 방식을 택했습니다. 이를 통해 불필요한 렌더링을 막아 **CPU와 GPU 사용량을 크게 줄일 수 있었습니다.**
+
+---
+
+### **Q7. 에디터의 코드 구조를 보니 `useThreeSetup`, `useObjectManager` 등 여러 개의 커스텀 Hook으로 로직을 분리하셨는데, 이렇게 설계하신 이유가 무엇인가요?**
+
+*   **A7. (핵심 답변)**
+    > 에디터의 복잡한 로직을 **관심사에 따라 분리**하여 코드의 가독성과 유지보수성을 높이기 위해서였습니다. 예를 들어, 씬의 초기 설정은 `useThreeSetup`에, 객체의 생성/삭제는 `useObjectManager`에 모아두었습니다.
+
+*   **(보충 설명)**
+    > 이렇게 Hook으로 분리함으로써, 각 파일이 하나의 책임만 갖게 되어 **코드의 가독성과 유지보수성이 크게 향상**되었습니다. 예를 들어, 나중에 마우스 입력 방식을 바꿔야 할 때 `useInteractionManager.ts` 파일만 수정하면 되므로 변경의 영향 범위를 최소화할 수 있습니다. 이는 저희 프론트엔드 팀원들이 협업할 때도 각자 맡은 부분의 코드를 이해하기 쉽게 만드는 큰 장점이 있었습니다.
+
+---
+
+### **Q8. 3D 환경에서는 버그를 찾기가 쉽지 않았을 것 같습니다. 에디터를 개발하면서 가장 기억에 남는 버그와, 그것을 어떻게 디버깅했는지 궁금합니다.**
+
+*   **A8. (핵심 답변)**
+    > 가장 어려웠던 버그는 **객체를 드래그하다가 특정 각도에서 갑자기 벽 안으로 사라지는 현상**이었습니다. 3D 공간이라 `console.log`만으로는 원인을 찾기 어려웠습니다.
+
+*   **(보충 설명)**
+    > 이 문제를 해결하기 위해 **Three.js의 `AxesHelper`와 `Box3Helper`를 적극적으로 활용**했습니다. `AxesHelper`를 객체에 붙여 객체의 로컬 좌표축이 어떻게 돌아가는지 시각적으로 확인했고, `Box3Helper`로 객체의 경계 상자(Bounding Box)가 벽을 뚫고 나가는지 실시간으로 확인했습니다. 원인은 객체 회전 시 충돌 감지 로직의 계산 오류였고, 이렇게 **디버깅 정보를 3D 공간에 직접 렌더링**하는 방식으로 문제를 찾아 해결할 수 있었습니다.

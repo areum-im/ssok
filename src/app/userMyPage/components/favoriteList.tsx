@@ -21,27 +21,26 @@ interface FavoriteListProps {
 // 3. FavoriteList 컴포넌트 정의
 export default function FavoriteList({ favorites, onRemove }: FavoriteListProps) {
   return (
-    <section className="mb-12">
-      <div className="mb-6 flex items-center justify-between">
-        <h2 className="text-2xl font-bold tracking-tight text-white">찜 목록</h2>
-        <Link 
+    <div className="space-y-6">
+      <div className="flex items-center justify-end">
+        <Link
           href="/favorites"
-          className="flex items-center gap-2 rounded border border-ssok-silver/50 bg-ssok-silver/10 px-4 py-2 text-sm font-bold text-ssok-silver transition-colors hover:bg-ssok-silver/20"
+          className="flex items-center gap-2 rounded-2xl bg-white px-6 py-3 text-sm font-semibold text-[#7000E3] shadow-[0px_2px_8px_rgba(0,0,0,0.2)] transition-all hover:bg-[rgba(112,0,227,0.05)]"
         >
           View All
         </Link>
       </div>
 
       {favorites.length === 0 ? (
-        <div className="rounded-lg border border-border-dark bg-surface-dark p-12 text-center">
-          <p className="text-white/60">찜한 항목이 없습니다.</p>
+        <div className="bg-[#FAFAFA] rounded-3xl shadow-[0px_2px_8px_rgba(0,0,0,0.2)] p-12 text-center">
+          <p className="text-[#5D5753] font-medium">찜한 항목이 없습니다.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {favorites.map((favorite) => (
-            <div 
-              key={favorite.id} 
-              className="group relative overflow-hidden rounded-lg bg-surface-dark border border-border-dark transition-all hover:border-ssok-silver/50"
+            <div
+              key={favorite.id}
+              className="group relative overflow-hidden rounded-3xl bg-[#FAFAFA] shadow-[0px_2px_8px_rgba(0,0,0,0.2)] transition-all hover:shadow-[0px_4px_12px_rgba(0,0,0,0.25)] hover:-translate-y-1"
             >
               <Link href={`/products/${favorite.id}`}>
                 <div className="relative aspect-square overflow-hidden">
@@ -53,36 +52,36 @@ export default function FavoriteList({ favorites, onRemove }: FavoriteListProps)
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
-                <div className="p-4">
-                  <div className="mb-2">
-                    <span className="inline-block rounded-full bg-ssok-silver/20 px-2 py-1 text-xs font-medium text-ssok-silver">
+                <div className="p-5">
+                  <div className="mb-3">
+                    <span className="inline-block rounded-full px-3 py-1.5 text-xs font-semibold text-white shadow-sm" style={{ background: 'linear-gradient(90deg, #D360F0, #6841E3)' }}>
                       {favorite.category}
                     </span>
                   </div>
-                  <h3 className="font-bold text-white mb-1 line-clamp-2">{favorite.title}</h3>
-                  <p className="text-sm text-white/60">Added: {favorite.addedDate}</p>
+                  <h3 className="font-bold text-[#212121] mb-2 line-clamp-2 text-lg">{favorite.title}</h3>
+                  <p className="text-sm text-[#5D5753]">Added: {favorite.addedDate}</p>
                 </div>
               </Link>
-              
+
               {/* 삭제 버튼 */}
               <button
                 onClick={(e) => {
                   e.preventDefault();
                   onRemove(favorite.id);
                 }}
-                className="absolute top-2 right-2 rounded-full bg-black/60 p-2 text-white/80 transition-all hover:bg-black/80 hover:text-white backdrop-blur-sm"
+                className="absolute top-3 right-3 rounded-full backdrop-blur-md bg-pink-500/80 hover:bg-pink-500 p-2.5 text-white transition-all shadow-lg"
                 aria-label="Remove from favorites"
               >
-                <svg 
-                  xmlns="http://www.w3.org/2000/svg" 
-                  className="h-5 w-5" 
-                  viewBox="0 0 20 20" 
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5"
+                  viewBox="0 0 20 20"
                   fill="currentColor"
                 >
-                  <path 
-                    fillRule="evenodd" 
-                    d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" 
-                    clipRule="evenodd" 
+                  <path
+                    fillRule="evenodd"
+                    d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z"
+                    clipRule="evenodd"
                   />
                 </svg>
               </button>
@@ -90,6 +89,6 @@ export default function FavoriteList({ favorites, onRemove }: FavoriteListProps)
           ))}
         </div>
       )}
-    </section>
+    </div>
   );
 }

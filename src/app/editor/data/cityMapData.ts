@@ -204,8 +204,7 @@ export const backgroundBuildings: ModelData[] = [
   { modelPath: '/models/kenney_city-kit-commercial_2.1/Models/GLB%20format/building-b.glb', position: [-10, 0, -2], rotation: [0, Math.PI / 5, 0], scale: [0.6, 0.6, 0.6] },
   { modelPath: '/models/kenney_city-kit-commercial_2.1/Models/GLB%20format/building-f.glb', position: [-6, 0, 1], rotation: [0, -Math.PI / 3, 0], scale: [0.7, 0.7, 0.7] },
 
-  // 블록 5 (중앙: 0, 0) - 중심부, 작은 건물 1개
-  { modelPath: '/models/kenney_city-kit-commercial_2.1/Models/GLB%20format/building-a.glb', position: [1, 0, 2], rotation: [0, -Math.PI / 6, 0], scale: [0.7, 0.7, 0.7] },
+  // 블록 5 (중앙: 0, 0) - 3D 에디터 공간으로 비워둠
 
   // 블록 6 (우중: 8, 0) - 메인 호텔 주변에 작은 건물 2개
   { modelPath: '/models/kenney_city-kit-commercial_2.1/Models/GLB%20format/building-b.glb', position: [10, 0, -2], rotation: [0, -Math.PI / 5, 0], scale: [0.6, 0.6, 0.6] },
