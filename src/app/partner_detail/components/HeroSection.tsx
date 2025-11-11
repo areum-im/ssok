@@ -1,8 +1,9 @@
 // app/partner_detail/[id]/components/HeroSection.tsx
 "use client";
 
-import React from "react";
-import { Zap, Star } from "lucide-react"; // Lucide Icons
+import React, { useState } from "react";
+import { Zap, Star, Heart } from "lucide-react"; // Lucide Icons
+import { addFavorite } from "@/app/api/favoriteService";
 // 타입 import
 import { Partner } from "@/types/partner";
 
@@ -11,6 +12,20 @@ interface HeroSectionProps {
 }
 
 export default function HeroSection({ partner }: HeroSectionProps) {
+  const [isAdding, setIsAdding] = useState(false);
+
+  const handleAddFavorite = async () => {
+    try {
+      setIsAdding(true);
+      await addFavorite(partner.id);
+      alert('찜 목록에 추가되었습니다!');
+    } catch (error) {
+      console.error('찜 추가 실패:', error);
+      alert('찜 추가에 실패했습니다.');
+    } finally {
+      setIsAdding(false);
+    }
+  };
   // Lucide Star 아이콘을 채우기 위한 Tailwind 커스텀 색상 변수 접근 (tailwind.config.js 설정 필요)
   const primaryColorVar = "currentColor"; // 기본값으로 'text-primary' 색상을 사용하도록 설정
 
@@ -59,6 +74,18 @@ export default function HeroSection({ partner }: HeroSectionProps) {
                     VERIFIED
                   </span>
                 </div>
+                {/* 찜하기 버튼 */}
+                <button
+                  onClick={handleAddFavorite}
+                  disabled={isAdding}
+                  className="flex items-center gap-2 px-4 py-2 border border-primary/30 bg-primary/10 hover:bg-primary/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  title="찜하기"
+                >
+                  <Heart size={16} className="text-primary" />
+                  <span className="text-xs font-bold text-primary">
+                    {isAdding ? '추가 중...' : '찜하기'}
+                  </span>
+                </button>
               </div>
 
               {/* 평점 바 */}

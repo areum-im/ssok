@@ -10,17 +10,9 @@ import FavoriteList from './components/favoriteList';
 import ProfileEdit from './components/profileEdit';
 import { getLayouts } from '@/app/api/layoutService';
 import { getMyEstimateRequests } from '@/app/api/requestService'; // 견적 요청 목록 API 임포트
+import { getMyFavorites } from '@/app/api/favoriteService'; // 찜 목록 API 임포트
 import { EstimateRequestResponse } from '@/types/request';
-import { LayoutResponse } from '@/types';
-
-// Favorite 타입 정의 (추후 백엔드 연동 시 types/index.ts로 이동)
-interface Favorite {
-  id: number;
-  title: string;
-  category: string;
-  imageUrl: string;
-  addedDate: string;
-}
+import { LayoutResponse, FavoriteResponse } from '@/types';
 
 // SectionCard 컴포넌트 타입 정의
 interface SectionCardProps {
@@ -109,8 +101,9 @@ export default function UserMyPage() {
   const [quotes, setQuotes] = useState<EstimateRequestResponse[]>([]);
   const [isLoadingQuotes, setIsLoadingQuotes] = useState(true);
 
-  // 찜 목록 상태 (여전히 Mock 데이터 사용)
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
+  // 찜 목록 상태
+  const [favorites, setFavorites] = useState<FavoriteResponse[]>([]);
+  const [isLoadingFavorites, setIsLoadingFavorites] = useState(true);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
 
@@ -146,26 +139,30 @@ export default function UserMyPage() {
     }
   }, []);
 
+  // 찜 목록 데이터 불러오기 함수
+  const fetchFavorites = useCallback(async () => {
+    try {
+      setIsLoadingFavorites(true);
+      const favoriteData = await getMyFavorites();
+      setFavorites(favoriteData);
+    } catch (error) {
+      console.error('찜 목록 불러오기 실패:', error);
+      setFavorites([]);
+    } finally {
+      setIsLoadingFavorites(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isAuthenticated) {
       // 데이터 병렬로 불러오기
       fetchDesigns();
       fetchQuotes();
-
-      // 찜 목록은 여전히 Mock 데이터 사용 (TODO: 추후 백엔드 연동)
-      const mockFavorites = [
-        { id: 1, title: 'Modern Sofa Set', category: 'Furniture', imageUrl: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?q=80&w=2340&auto=format&fit=crop', addedDate: '2024-10-20' },
-        { id: 2, title: 'Scandinavian Dining Table', category: 'Furniture', imageUrl: 'https://images.unsplash.com/photo-1617806118233-18e1de247200?q=80&w=2532&auto=format&fit=crop', addedDate: '2024-10-18' },
-      ];
-      setFavorites(mockFavorites);
+      fetchFavorites();
     }
-  }, [isAuthenticated, fetchDesigns, fetchQuotes]);
+  }, [isAuthenticated, fetchDesigns, fetchQuotes, fetchFavorites]);
 
-  // 찜 목록에서 아이템 제거 핸들러
-  const handleRemoveFavorite = (id: number) => {
-    // [백엔드 연동] TODO: 찜 목록 삭제 API 호출 (DELETE /api/users/me/favorites/:id)
-    setFavorites(favorites.filter(fav => fav.id !== id));
-  };
+  // 찜 목록에서 아이템 제거는 favoriteList.tsx에서 처리
 
   // 로그인 보호 로직
   if (!isAuthenticated || !user) {
@@ -248,7 +245,8 @@ export default function UserMyPage() {
           {activeSection === 'favorites' && (
             <FavoriteList
               favorites={favorites}
-              onRemove={handleRemoveFavorite}
+              isLoading={isLoadingFavorites}
+              onRefresh={fetchFavorites}
             />
           )}
           {activeSection === 'quotes' && (

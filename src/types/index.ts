@@ -44,6 +44,17 @@ export interface UserResponse {
   // ... 기타 사용자 정보 필드
 }
 
+/** [응답] GET /favorites/my - 찜 목록 */
+export interface FavoriteResponse {
+  partnerId: string;
+  name: string;
+  profileImageUrl: string;
+  rating: number;
+  reviewCount: number;
+  description: string;
+  services: string[];
+}
+
 // ===========================================
 // 2. 프론트엔드 Context/상태 타입
 // ===========================================
