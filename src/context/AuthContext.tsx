@@ -35,19 +35,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true); 
 
   useEffect(() => {
-    const storedUserJson = localStorage.getItem(USER_STORAGE_KEY);
+    // ⭐ 수정: 자동 로그인 기능 비활성화를 위해 localStorage에서 사용자 정보를 읽는 로직을 주석 처리
+    // const storedUserJson = localStorage.getItem(USER_STORAGE_KEY);
     
-    if (storedUserJson) {
-      try {
-        const storedUser = JSON.parse(storedUserJson) as AuthUser;
-        setUser(storedUser);
-        setIsAuthenticated(true);
-      } catch (error) {
-        console.error("Failed to parse user data from localStorage:", error);
-        removeAuthToken();
-        localStorage.removeItem(USER_STORAGE_KEY);
-      }
-    }
+    // if (storedUserJson) {
+    //   try {
+    //     const storedUser = JSON.parse(storedUserJson) as AuthUser;
+    //     setUser(storedUser);
+    //     setIsAuthenticated(true);
+    //   } catch (error) {
+    //     console.error("Failed to parse user data from localStorage:", error);
+    //     removeAuthToken();
+    //     localStorage.removeItem(USER_STORAGE_KEY);
+    //   }
+    // }
     
     setIsLoading(false);
   }, []);
