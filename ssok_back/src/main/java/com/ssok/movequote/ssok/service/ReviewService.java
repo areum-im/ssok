@@ -26,20 +26,20 @@ public class ReviewService {
     public Review createReview(ReviewSaveRequest request, String userId) {
         // 1. 리뷰를 작성할 파트너가 존재하는지 확인
         Partner partner = partnerRepository.findById(request.getPartnerId())
-                .orElseThrow(() -> new NoSuchElementException("리뷰를 작성할 파트너를 찾을 수 없습니다: " + request.getPartnerId()));
+            .orElseThrow(() -> new NoSuchElementException("리뷰를 작성할 파트너를 찾을 수 없습니다: " + request.getPartnerId()));
 
         // TODO: 사용자가 이 파트너와 실제로 계약을 완료했는지 확인하는 로직 추가 (예: EstimateRequest의 상태가 'COMPLETED'이고, finalVendorId가 일치하는지 검증)
 
         // 2. 리뷰(Review) 엔티티 생성 및 저장
         Review review = Review.builder()
-                .vendorId(request.getPartnerId())
-                .userId(userId)
-                .estimateRequestId(request.getEstimateRequestId())
-                .rating(request.getRating())
-                .content(request.getComment()) // DTO의 comment를 content 필드에 매핑
-                .imageUrls(request.getImageUrls()) // 💡 이미지 URL 목록 추가
-                .createdAt(LocalDateTime.now())
-                .build();
+            .vendorId(request.getPartnerId())
+            .userId(userId)
+            .estimateRequestId(request.getEstimateRequestId())
+            .rating(request.getRating())
+            .content(request.getComment()) // DTO의 comment를 content 필드에 매핑
+            .imageUrls(request.getImageUrls()) // 💡 이미지 URL 목록 추가
+            .createdAt(LocalDateTime.now())
+            .build();
         Review savedReview = reviewRepository.save(review);
 
         // 3. 파트너의 평균 평점 및 리뷰 개수 업데이트
@@ -48,11 +48,11 @@ public class ReviewService {
         // 4. 💡 [알림 생성] 파트너에게 새로운 리뷰가 등록되었음을 알림
         String message = "새로운 리뷰가 등록되었습니다: \"" + savedReview.getContent().substring(0, Math.min(savedReview.getContent().length(), 20)) + "...\"";
         notificationService.createNotification(
-                partner.getId(),
-                Notification.RecipientRole.VENDOR,
-                Notification.NotificationType.NEW_REVIEW,
-                message,
-                savedReview.getId() // 관련 객체 ID로 리뷰 ID를 전달
+            partner.getId(),
+            Notification.RecipientRole.VENDOR,
+            Notification.NotificationType.NEW_REVIEW,
+            message,
+            savedReview.getId() // 관련 객체 ID로 리뷰 ID를 전달
         );
 
         return savedReview;
@@ -72,9 +72,9 @@ public class ReviewService {
 
         // 평균 평점 계산
         double averageRating = reviews.stream()
-                .mapToInt(Review::getRating)
-                .average()
-                .orElse(0.0);
+            .mapToInt(Review::getRating)
+            .average()
+            .orElse(0.0);
 
         // 리뷰 개수
         long reviewCount = reviews.size();
@@ -85,5 +85,14 @@ public class ReviewService {
         partner.setReviewCount(reviewCount);
 
         partnerRepository.save(partner);
+    }
+
+    /**
+     * ✅ 추가: 특정 업체(vendor)의 모든 리뷰 조회
+     * @param vendorId 조회할 업체 ID
+     * @return 해당 업체의 리뷰 목록 (최신순)
+     */
+    public List<Review> getReviewsByVendor(String vendorId) {
+        return reviewRepository.findAllByVendorIdOrderByCreatedAtDesc(vendorId);
     }
 }

@@ -1,0 +1,97 @@
+// /src/app/api/reviewService.ts
+
+import { api } from "./authConfig";
+import { ReviewSaveRequest, ReviewResponse } from "@/types";
+
+/**
+ * [POST /api/v1/reviews] 리뷰 작성
+ * ⚠️ 로그인 필수 (JWT 토큰 자동 포함)
+ */
+export async function createReview(
+  reviewData: ReviewSaveRequest
+): Promise<ReviewResponse> {
+  try {
+    console.log("📤 리뷰 작성 요청:", reviewData);
+
+    const response = await api.post<ReviewResponse>("/reviews", reviewData);
+
+    console.log("✅ 리뷰 작성 성공:", response.data);
+    return response.data;
+  } catch (error: any) {
+    console.error("❌ 리뷰 작성 실패:", error);
+    console.error("❌ 응답 데이터:", error.response?.data);
+
+    const message =
+      error.response?.data?.message || "리뷰 작성 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
+ * [GET /api/v1/reviews/vendor/{vendorId}] 특정 업체의 리뷰 목록 조회
+ */
+export async function getReviewsByVendor(
+  vendorId: string
+): Promise<ReviewResponse[]> {
+  try {
+    const response = await api.get<ReviewResponse[]>(
+      `/reviews/vendor/${vendorId}`
+    );
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message ||
+      "리뷰 목록을 불러오는 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
+ * [GET /api/v1/reviews/{reviewId}] 특정 리뷰 조회
+ */
+export async function getReviewById(reviewId: string): Promise<ReviewResponse> {
+  try {
+    const response = await api.get<ReviewResponse>(`/reviews/${reviewId}`);
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message ||
+      "리뷰를 불러오는 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
+ * [PUT /api/v1/reviews/{reviewId}] 리뷰 수정
+ * ⚠️ 본인이 작성한 리뷰만 수정 가능
+ */
+export async function updateReview(
+  reviewId: string,
+  reviewData: Partial<ReviewSaveRequest>
+): Promise<ReviewResponse> {
+  try {
+    const response = await api.put<ReviewResponse>(
+      `/reviews/${reviewId}`,
+      reviewData
+    );
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "리뷰 수정 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
+ * [DELETE /api/v1/reviews/{reviewId}] 리뷰 삭제
+ * ⚠️ 본인이 작성한 리뷰만 삭제 가능
+ */
+export async function deleteReview(reviewId: string): Promise<void> {
+  try {
+    await api.delete(`/reviews/${reviewId}`);
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "리뷰 삭제 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
