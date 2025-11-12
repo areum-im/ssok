@@ -95,3 +95,36 @@ export async function deleteReview(reviewId: string): Promise<void> {
     throw new Error(message);
   }
 }
+
+/**
+ * [POST /api/v1/reviews/upload-image] 이미지 업로드
+ * ⚠️ 로그인 필수 (JWT 토큰 자동 포함)
+ */
+export async function uploadReviewImage(file: File): Promise<string> {
+  try {
+    const formData = new FormData();
+    formData.append("image", file);
+
+    console.log("📤 이미지 업로드 요청:", file.name);
+
+    const response = await api.post<{ imageUrl: string }>(
+      "/reviews/upload-image",
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+
+    console.log("✅ 이미지 업로드 성공:", response.data.imageUrl);
+    return response.data.imageUrl;
+  } catch (error: any) {
+    console.error("❌ 이미지 업로드 실패:", error);
+    console.error("❌ 응답 데이터:", error.response?.data);
+
+    const message =
+      error.response?.data?.error || "이미지 업로드 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}

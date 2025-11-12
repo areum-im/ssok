@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { createReview } from '@/app/api/reviewService';
+import { createReview, uploadReviewImage } from '@/app/api/reviewService';
 import { ReviewSaveRequest } from '@/types';
 
 interface ReviewWriteSectionProps {
@@ -21,6 +21,7 @@ export default function ReviewWriteSection({
   const [comment, setComment] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +60,33 @@ export default function ReviewWriteSection({
       alert(`리뷰 작성 실패: ${(error as Error).message}`);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // 파일 크기 체크 (5MB 제한)
+    if (file.size > 5 * 1024 * 1024) {
+      alert('파일 크기는 5MB 이하여야 합니다.');
+      return;
+    }
+
+    // 이미지 파일 형식 체크
+    if (!file.type.startsWith('image/')) {
+      alert('이미지 파일만 업로드 가능합니다.');
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+      const imageUrl = await uploadReviewImage(file);
+      setImageUrls([...imageUrls, imageUrl]);
+    } catch (error) {
+      alert(`이미지 업로드 실패: ${(error as Error).message}`);
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -143,44 +171,62 @@ export default function ReviewWriteSection({
           </p>
         </div>
 
-        {/* 이미지 URL */}
+        {/* 이미지 업로드 */}
         <div>
           <label className="mb-2 block text-sm font-medium text-text-light dark:text-text-dark">
-            이미지 URL{' '}
+            이미지 업로드{' '}
             <span className="text-xs text-subtle-light dark:text-subtle-dark">
               (선택, 최대 5개)
             </span>
           </label>
-          {imageUrls.map((url, index) => (
-            <div key={index} className="mb-2 flex gap-2">
-              <input
-                type="url"
-                value={url}
-                onChange={(e) => {
-                  const newUrls = [...imageUrls];
-                  newUrls[index] = e.target.value;
-                  setImageUrls(newUrls);
-                }}
-                placeholder="https://example.com/image.jpg"
-                className="flex-1 rounded-lg border-transparent bg-surface-dark/10 px-4 py-2 text-text-light placeholder-subtle-light ring-1 ring-inset ring-surface-dark/10 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary dark:bg-surface-light/10 dark:text-text-dark dark:placeholder-subtle-dark dark:ring-surface-light/10 dark:focus:ring-primary"
-              />
-              <button
-                type="button"
-                onClick={() => setImageUrls(imageUrls.filter((_, i) => i !== index))}
-                className="rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
-              >
-                삭제
-              </button>
+          
+          {/* 업로드된 이미지 미리보기 */}
+          {imageUrls.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {imageUrls.map((url, index) => (
+                <div key={index} className="relative">
+                  <img
+                    src={url}
+                    alt={`업로드 ${index + 1}`}
+                    className="h-20 w-20 rounded-lg object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setImageUrls(imageUrls.filter((_, i) => i !== index))}
+                    className="absolute -right-2 -top-2 rounded-full bg-red-600 p-1 text-white hover:bg-red-700"
+                  >
+                    <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 256 256">
+                      <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+                    </svg>
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
+          
+          {/* 파일 업로드 버튼 */}
           {imageUrls.length < 5 && (
-            <button
-              type="button"
-              onClick={() => setImageUrls([...imageUrls, ''])}
-              className="rounded-lg bg-surface-dark/10 px-4 py-2 text-text-light ring-1 ring-inset ring-surface-dark/10 hover:bg-surface-dark/20 dark:bg-surface-light/10 dark:text-text-dark dark:ring-surface-light/10 dark:hover:bg-surface-light/20"
-            >
-              + 이미지 추가
-            </button>
+            <div>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleImageUpload}
+                className="hidden"
+                id="image-upload"
+                disabled={isUploading}
+              />
+              <label
+                htmlFor="image-upload"
+                className={`inline-block cursor-pointer rounded-lg bg-surface-dark/10 px-4 py-2 text-text-light ring-1 ring-inset ring-surface-dark/10 hover:bg-surface-dark/20 dark:bg-surface-light/10 dark:text-text-dark dark:ring-surface-light/10 dark:hover:bg-surface-light/20 ${
+                  isUploading ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+              >
+                {isUploading ? '업로드 중...' : '+ 이미지 추가'}
+              </label>
+              <p className="mt-1 text-xs text-subtle-light dark:text-subtle-dark">
+                JPG, PNG, GIF 형식 (최대 5MB)
+              </p>
+            </div>
           )}
         </div>
 
@@ -188,7 +234,7 @@ export default function ReviewWriteSection({
         <div className="flex gap-2">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isUploading}
             className="flex-1 rounded-lg bg-primary py-3 font-semibold text-white transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting ? '작성 중...' : '리뷰 등록하기'}
@@ -196,7 +242,8 @@ export default function ReviewWriteSection({
           <button
             type="button"
             onClick={() => setIsExpanded(false)}
-            className="rounded-lg bg-surface-dark/10 px-6 py-3 font-medium text-text-light ring-1 ring-inset ring-surface-dark/10 hover:bg-surface-dark/20 dark:bg-surface-light/10 dark:text-text-dark dark:ring-surface-light/10 dark:hover:bg-surface-light/20"
+            disabled={isSubmitting || isUploading}
+            className="rounded-lg bg-surface-dark/10 px-6 py-3 font-medium text-text-light ring-1 ring-inset ring-surface-dark/10 hover:bg-surface-dark/20 dark:bg-surface-light/10 dark:text-text-dark dark:ring-surface-light/10 dark:hover:bg-surface-light/20 disabled:opacity-50"
           >
             취소
           </button>

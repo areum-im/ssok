@@ -67,7 +67,7 @@ public class SecurityConfig {
         // 요청별 접근 권한 설정
         .authorizeHttpRequests(authorize -> authorize
 
-            // 💡 [핵심 수정] 1순위: CORS Preflight (OPTIONS) 요청은 모든 경로(/**)에서 인증 없이 허용
+            // 💡 CORS Preflight (OPTIONS) 요청은 모든 경로에서 인증 없이 허용
             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
             // Public 경로: 회원가입, 로그인 등 인증 없이 접근 가능
@@ -76,6 +76,9 @@ public class SecurityConfig {
 
             // 💡 [리뷰 추가] 리뷰 조회는 인증 없이 가능 (GET만)
             .requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
+
+            // 💡 [이미지 업로드 추가] 업로드된 이미지 파일 접근 허용
+            .requestMatchers("/uploads/**").permitAll()
 
             // 파트너(VENDOR) 전용 경로: ROLE_VENDOR 권한만 허용
             .requestMatchers("/api/v1/vendors/**").hasRole("VENDOR")
