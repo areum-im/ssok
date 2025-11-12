@@ -2,35 +2,32 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import { Building, Scan, Info, Menu } from 'lucide-react';
+import { Clock } from 'lucide-react';
 
 // API and Type Imports
-import { EstimateRequestResponse } from '@/types/request';
-import { LayoutResponse } from '@/types';
+import { EstimateRequestResponse, QuoteResponse } from '@/types/request';
+import { getQuotesForRequest } from '@/app/api/requestService';
 import { api } from '@/app/api/authConfig';
 
 // Component Imports
-import SummaryCard from '../components/SummaryCard';
-import ProjectDetails from '../components/ProjectDetails';
-import AdditionalDetails from '../components/AdditionalDetails';
-import FloorPlanPreview from '../components/FloorPlanPreview';
-import EstimateListDrawer from '../components/EstimateListDrawer'; // Drawer 컴포넌트 임포트
-
-type SelectedCardType = 'basic' | 'details' | 'floorplan' | null;
+import PageHeader from '../components/quotes/PageHeader';
+import RequestInfoSection from '../components/quotes/RequestInfoSection';
+import QuoteStatsCards from '../components/quotes/QuoteStatsCards';
+import QuoteList from '../components/quotes/QuoteList';
+import QuoteDetailPanel from '../components/quotes/QuoteDetailPanel';
 
 export default function ResultPage() {
   const params = useParams();
   const requestId = params.id as string;
 
   // Data states
-  const [projectData, setProjectData] = useState<EstimateRequestResponse | null>(null);
-  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
-  
+  const [requestData, setRequestData] = useState<EstimateRequestResponse | null>(null);
+  const [quotes, setQuotes] = useState<QuoteResponse[]>([]);
+  const [selectedQuote, setSelectedQuote] = useState<QuoteResponse | null>(null);
+
   // UI states
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedCard, setSelectedCard] = useState<SelectedCardType>(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false); // Drawer 상태 추가
 
   // Data fetching effect
   useEffect(() => {
@@ -40,16 +37,18 @@ export default function ResultPage() {
       setIsLoading(true);
       setError(null);
       try {
-        const estimateResponse = await api.get<EstimateRequestResponse>(`/estimates/${requestId}`);
-        setProjectData(estimateResponse.data);
+        // 견적 요청 정보 가져오기
+        const estimateResponse = await api.get<EstimateRequestResponse>(
+          `/estimates/${requestId}`
+        );
+        setRequestData(estimateResponse.data);
 
-        if (estimateResponse.data.layoutId) {
-          const layoutResponse = await api.get<LayoutResponse>(`/layouts/${estimateResponse.data.layoutId}`);
-          setThumbnailUrl(layoutResponse.data.thumbnailImage || null);
-        }
+        // 견적 목록 가져오기
+        const quotesData = await getQuotesForRequest(requestId);
+        setQuotes(quotesData);
       } catch (err) {
-        console.error("데이터를 가져오는 데 실패했습니다.", err);
-        setError("데이터를 불러오는 데 실패했습니다.");
+        console.error('데이터를 가져오는 데 실패했습니다.', err);
+        setError('데이터를 불러오는 데 실패했습니다.');
       } finally {
         setIsLoading(false);
       }
@@ -58,90 +57,86 @@ export default function ResultPage() {
     fetchAllData();
   }, [requestId]);
 
-  const renderDetailView = () => {
-    if (!projectData) return null;
-
-    switch (selectedCard) {
-      case 'basic':
-        return <ProjectDetails 
-          projectId={projectData.id}
-          projectName={`${projectData.fromAddress} -> ${projectData.toAddress}`}
-          projectStatus={projectData.status}
-          requestedDate={new Date(projectData.requestedAt).toLocaleDateString()}
-          moveDate={new Date(projectData.moveDate).toLocaleDateString()}
-        />;
-      case 'details':
-        return <AdditionalDetails projectData={projectData} />;
-      case 'floorplan':
-        return thumbnailUrl ? <FloorPlanPreview floorPlanImageUrl={thumbnailUrl} /> : <div className="flex h-full items-center justify-center p-8"><p>도면 이미지가 없습니다.</p></div>;
-      default:
-        return null;
-    }
+  // Handle quote selection
+  const handleQuoteSelect = (quote: QuoteResponse) => {
+    setSelectedQuote(quote);
   };
 
-  const summaryCards = projectData ? (
-    <div className="space-y-4">
-      <SummaryCard 
-        title="기본 정보" 
-        subtitle={`요청일: ${new Date(projectData.requestedAt).toLocaleDateString()}`}
-        icon={<Info size={24} className="text-[#7000E3]"/>}
-        isSelected={selectedCard === 'basic'}
-        onClick={() => setSelectedCard('basic')} 
-      />
-      <SummaryCard 
-        title="상세 정보" 
-        subtitle="출발지, 도착지, 짐량 정보 등"
-        icon={<Building size={24} className="text-[#7000E3]"/>}
-        isSelected={selectedCard === 'details'}
-        onClick={() => setSelectedCard('details')} 
-      />
-      <SummaryCard 
-        title="도면 보기" 
-        subtitle={thumbnailUrl ? "저장된 도면 확인" : "도면 정보 없음"}
-        icon={<Scan size={24} className="text-[#7000E3]"/>}
-        isSelected={selectedCard === 'floorplan'}
-        onClick={() => setSelectedCard('floorplan')} 
-      />
-    </div>
-  ) : null;
+  // Handle panel close
+  const handlePanelClose = () => {
+    setSelectedQuote(null);
+  };
 
   // Main Render Logic
   if (isLoading) {
-    return <div className="w-full h-[calc(100vh-var(--header-height)-var(--footer-height))] flex items-center justify-center bg-[#F5EBE4]"><p>로딩 중...</p></div>;
+    return (
+      <div className="w-full min-h-screen flex items-center justify-center bg-gray-50">
+        <p className="text-gray-600">로딩 중...</p>
+      </div>
+    );
   }
 
-  if (error) {
-    return <div className="w-full h-[calc(100vh-var(--header-height)-var(--footer-height))] flex items-center justify-center bg-[#F5EBE4]"><p className="text-red-500">{error}</p></div>;
+  if (error || !requestData) {
+    return (
+      <div className="w-full min-h-screen flex items-center justify-center bg-gray-50">
+        <p className="text-red-500">{error || '데이터를 찾을 수 없습니다.'}</p>
+      </div>
+    );
   }
 
   return (
-    <main className="w-full h-[calc(100vh-var(--header-height)-var(--footer-height))] bg-[#F5EBE4] p-4 sm:p-6 md:p-8 relative">
-      <EstimateListDrawer 
-        isOpen={isDrawerOpen} 
-        onClose={() => setIsDrawerOpen(false)} 
-        currentRequestId={requestId}
-      />
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <PageHeader status={requestData.status} quoteCount={quotes.length} />
 
-      <button 
-        onClick={() => setIsDrawerOpen(true)}
-        className="absolute top-6 left-6 z-20 p-2 rounded-full bg-white/50 backdrop-blur-sm hover:bg-white/80 transition-colors shadow-md"
-        title="전체 견적 목록 보기"
-      >
-        <Menu size={24} className="text-[#212121]" />
-      </button>
+      {/* Main Content */}
+      <main className="max-w-6xl mx-auto px-6 py-8">
+        {/* 요청 정보 섹션 */}
+        <RequestInfoSection requestData={requestData} />
 
-      <div className={`transition-all duration-500 ease-in-out flex gap-8 h-full`}>
-        {/* Left Pane */}
-        <div className={selectedCard ? "w-full md:w-1/2" : "w-full"}>
-          <h2 className="text-3xl font-bold text-[#212121] mb-6 pl-14">견적 요청서</h2>
-          {summaryCards}
-        </div>
+        {/* 견적 대기 상태 */}
+        {quotes.length === 0 && (
+          <div className="text-center py-20">
+            <div className="w-20 h-20 rounded-xl bg-[#7000E3]/10 flex items-center justify-center mx-auto mb-4">
+              <Clock className="w-10 h-10 text-[#7000E3] animate-pulse" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">
+              업체의 답변을 기다리는 중입니다
+            </h3>
+            <p className="text-gray-500">곧 견적이 도착할 예정입니다. 조금만 기다려주세요!</p>
+          </div>
+        )}
 
-        {/* Right Pane (conditionally rendered) */}
-        <div className={`transition-all duration-500 ease-in-out w-full md:w-1/2 h-full ${selectedCard ? 'block' : 'hidden'}`}>
-            {renderDetailView()}
-        </div>
-      </div>
-    </main>
+        {/* 견적 완료 상태 */}
+        {quotes.length > 0 && (
+          <>
+            {/* 견적 현황 */}
+            <QuoteStatsCards quotes={quotes} />
+
+            {/* 견적 목록 */}
+            <QuoteList
+              quotes={quotes}
+              selectedQuoteId={selectedQuote?.id || null}
+              onQuoteSelect={handleQuoteSelect}
+            />
+
+            {/* 안내 메시지 */}
+            <div className="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-4">
+              <div>
+                <p className="mb-2 text-sm font-medium text-blue-900">💡 견적 선택 전 확인하세요</p>
+                <ul className="space-y-1 text-blue-700 text-sm">
+                  <li>• 견적 금액 외 추가 비용이 발생할 수 있으니 업체에 문의하세요</li>
+                  <li>• 업체의 평점과 리뷰를 꼼꼼히 확인하세요</li>
+                  <li>• 계약 전 보험 가입 여부를 반드시 확인하세요</li>
+                </ul>
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+
+      {/* 우측 상세 패널 */}
+      <QuoteDetailPanel quote={selectedQuote} onClose={handlePanelClose} />
+    </div>
   );
 }
