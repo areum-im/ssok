@@ -38,9 +38,21 @@ export interface UserResponse {
   id: string;
   email: string;
   name: string;
+  contact?: string; // 연락처 필드 추가
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
   // ... 기타 사용자 정보 필드
+}
+
+/** [응답] GET /favorites/my - 찜 목록 */
+export interface FavoriteResponse {
+  partnerId: string;
+  name: string;
+  profileImageUrl: string;
+  rating: number;
+  reviewCount: number;
+  description: string;
+  services: string[];
 }
 
 // ===========================================

@@ -13,10 +13,11 @@ const StyledButton = styled.button`
   transition: all 0.2s ease-in-out;
   
   /* 3. props를 확인해서 스타일을 동적으로 변경합니다. 
-       컴포넌트에 <Button variant="secondary">처럼 'variant' prop을 주면
+       컴포넌트에 <Button $variant="secondary">처럼 '$variant' prop을 주면
        다른 스타일(secondaryStyles)을 적용할 수 있습니다.
+       '$' 접두사를 붙여 DOM으로 전달되지 않도록 합니다.
   */
-  ${props => (props.variant === 'secondary' ? secondaryStyles : primaryStyles)}
+  ${props => (props.$variant === 'secondary' ? secondaryStyles : primaryStyles)}
 `;
 
 // 4. 'primary' (기본) 버튼 스타일을 정의합니다. (그라데이션 버튼)
@@ -63,8 +64,9 @@ const secondaryStyles = css`
 // 6. 우리가 실제로 사용할 Button 컴포넌트를 내보냅니다.
 //    (이렇게 한 번 감싸주면 props 관리가 더 편해집니다)
 const Button = (props) => {
-  // <StyledButton variant={props.variant}>{props.children}</StyledButton> 와 같습니다.
-  return <StyledButton {...props} />;
+  // $variant를 사용하여 DOM으로 전달되지 않도록 합니다.
+  const { variant, ...rest } = props;
+  return <StyledButton $variant={variant} {...rest} />;
 };
 
 export default Button;

@@ -109,9 +109,17 @@ export default function PartnersPage() {
         setPartners(data.partners || []);
         console.log("🔍 설정된 파트너 수:", data.partners?.length || 0);
         setError(null);
-      } catch (err) {
-        setError("파트너 목록을 불러오는 데 실패했습니다.");
-        console.error(err);
+      } catch (err: any) {
+        console.error("❌ Failed to load partners:", err);
+
+        // 401 에러 (인증 실패)는 비회원 접근 가능하므로 무시
+        if (err?.response?.status === 401) {
+          console.warn("⚠️  401 error ignored - partners page is accessible without login. Setting partners to empty array.");
+          setPartners([]); // 비회원 접근 시, 파트너 목록을 빈 배열로 초기화합니다.
+          setError(null); // 에러 상태를 초기화하여 UI에 오류 메시지가 표시되지 않도록 합니다.
+        } else {
+          setError("파트너 목록을 불러오는 데 실패했습니다.");
+        }
       } finally {
         setIsLoading(false);
       }

@@ -10,8 +10,8 @@
 "use client";
 
 // React와 Next.js의 핵심 기능을 가져옴
-import React, { useRef, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation"; // URL의 파라미터(?id=123)를 읽을 때 사용
+import React, { useRef, useEffect, useState, Suspense } from "react";
+// import { useSearchParams } from "next/navigation"; // SearchParamsLoader로 이동
 import * as THREE from "three"; // Three.js 타입
 
 // 에디터를 구성하는 주요 UI 컴포넌트들을 가져온다
@@ -36,11 +36,27 @@ import { saveCaptures } from "../api/captureService";
 import { NormalizedModel } from "./hooks/useModelLoader";
 // 타입 정의
 import { SceneObject } from "@/types";
+import { SearchParamsLoader } from "./components/SearchParamsLoader";
 
 /**
  * 3D 에디터의 메인 페이지 컴포넌트
  */
 export default function EditorPage() {
+  // --- 화면에 그려질 UI 구조 ---
+  return (
+    <Suspense fallback={<div className="flex items-center justify-center h-screen bg-background-dark text-white">에디터를 불러오는 중입니다...</div>}>
+      <SearchParamsLoader>
+        {(layoutIdFromUrl) => <EditorPageContent layoutIdFromUrl={layoutIdFromUrl} />}
+      </SearchParamsLoader>
+    </Suspense>
+  );
+}
+
+interface EditorPageContentProps {
+  layoutIdFromUrl: string | null;
+}
+
+function EditorPageContent({ layoutIdFromUrl }: EditorPageContentProps) {
   /**
    * @description 자식 컴포넌트의 함수를 부모 컴포넌트에서 직접 호출하기 위해 사용되는
    * '참조(Reference)'
@@ -50,10 +66,6 @@ export default function EditorPage() {
     getTopDownCapture: () => string | null;
     getCurrentViewCapture: () => string | null;
   }>({ getTopDownCapture: () => null, getCurrentViewCapture: () => null });
-
-  // --- URL 및 뷰 상태 관리 ---
-  const searchParams = useSearchParams(); // URL 파라미터를 읽기 위한 훅
-  const layoutIdFromUrl = searchParams.get("layoutId"); // URL에서 'layoutId' 값 가져옴
 
   /**
    * @description URL에 layoutId가 있을 경우, 레이아웃 데이터 로딩이 중복 실행되는 것을

@@ -8,6 +8,7 @@ import {
   UserSignUpRequest,
   UserResponse,
 } from "@/types";
+import { fetchMyProfile } from "./userService";
 
 /**
  * [POST /users/signup] 회원가입 요청
@@ -28,24 +29,28 @@ export async function signUp(
 }
 
 /**
- * [POST /users/login] 로그인 및 JWT 토큰 획득
+ * [POST /users/login] 로그인, JWT 토큰 획득, 그리고 전체 프로필 정보 조회
  */
 export async function login(
   loginData: UserLoginRequest
-): Promise<UserLoginResponse> {
+): Promise<UserResponse> { // 반환 타입을 UserResponse로 변경
   try {
-    // 백엔드 요청 본문 타입: UserLoginRequest, 응답 본문 타입: UserLoginResponse
-    const response = await api.post<UserLoginResponse>(
+    // 1. 로그인 요청으로 토큰 획득
+    const loginResponse = await api.post<UserLoginResponse>(
       "/users/login",
       loginData
     );
 
-    const { token } = response.data;
+    const { token } = loginResponse.data;
 
-    // 토큰을 로컬 저장소에 저장 (다음 요청부터 사용됨)
+    // 2. 토큰을 로컬 저장소에 저장 (다음 요청부터 사용됨)
     setAuthToken(token);
 
-    return response.data;
+    // 3. 토큰을 사용하여 전체 사용자 프로필 정보 조회
+    const userProfile = await fetchMyProfile();
+
+    return userProfile; // 전체 프로필 반환
+
   } catch (error: any) {
     const message =
       error.response?.data?.message ||
