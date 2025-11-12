@@ -70,8 +70,12 @@ export const getPartnerList = async () => {
     const response = await api.get('/partners');
     console.log('파트너 업체 목록 조회 API 응답:', response.data);
     return response.data;
-  } catch (error) {
-    console.error('파트너 업체 목록 조회 중 에러 발생:', error);
+  } catch (error: any) {
+    if (error?.response?.status === 401) {
+      console.log('ℹ️ getPartnerList: Received 401, returning empty list for non-authenticated user.');
+      return { partners: [] }; // Return an empty partners array for 401
+    }
+    // For other errors, re-throw
     throw error;
   }
 };
