@@ -7,28 +7,26 @@ import { SSoKInput } from '@/components/design-system/SSoKInput';
 import { SSoKAlert } from '@/components/design-system/SSoKAlert';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useRequestForm } from '../../context/RequestFormContext';
 
-interface BuildingInfo {
-  floor: string;
-  isElevatorAvailable: boolean;
-  isParkingAvailable: boolean;
-}
+export default function Step3Details() {
+  const {
+    formData,
+    handleBuildingCheckboxChange,
+    handleCheckboxChange,
+    handleInputChange,
+    setFormData,
+  } = useRequestForm();
 
-interface Step3DetailsProps {
-  formData: any;
-  onBuildingCheckboxChange: (field: 'fromBuildingInfo' | 'toBuildingInfo', name: keyof BuildingInfo, checked: boolean) => void;
-  onCheckboxChange: (name: 'layoutId' | 'moveDate' | 'fromAddress' | 'toAddress' | 'additionalRequests' | 'volumeInfo' | 'fromBuildingInfo' | 'toBuildingInfo' | 'fromAddressDetail' | 'toAddressDetail' | 'moveType' | 'name' | 'phone' | 'emailLocal' | 'emailDomain' | 'customEmailDomain' | 'requestMethod' | 'designatedVendorIds' | 'hasLargeFurniture' | 'needsPacking' | 'boxCount', checked: boolean) => void;
-  onInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onParkingChange: (checked: boolean) => void;
-}
+  const handleParkingChange = (checked: boolean) => {
+    const isAvailable = !checked;
+    setFormData(prev => ({
+      ...prev,
+      fromBuildingInfo: { ...prev.fromBuildingInfo, isParkingAvailable: isAvailable },
+      toBuildingInfo: { ...prev.toBuildingInfo, isParkingAvailable: isAvailable },
+    }));
+  };
 
-export default function Step3Details({
-  formData,
-  onBuildingCheckboxChange,
-  onCheckboxChange,
-  onInputChange,
-  onParkingChange
-}: Step3DetailsProps) {
   return (
     <SSoKCard>
       <div className="flex items-center gap-3 mb-6">
@@ -54,12 +52,9 @@ export default function Step3Details({
               <Checkbox
                 id="fromElevator"
                 checked={!formData.fromBuildingInfo.isElevatorAvailable}
-                onCheckedChange={(checked: boolean) => onBuildingCheckboxChange('fromBuildingInfo', 'isElevatorAvailable', !checked)}
+                onCheckedChange={(checked: boolean) => handleBuildingCheckboxChange('fromBuildingInfo', 'isElevatorAvailable', !checked)}
               />
-              <Label
-                htmlFor="fromElevator"
-                className="cursor-pointer flex-1"
-              >
+              <Label htmlFor="fromElevator" className="cursor-pointer flex-1">
                 출발지 엘리베이터 없음
               </Label>
             </div>
@@ -68,12 +63,9 @@ export default function Step3Details({
               <Checkbox
                 id="toElevator"
                 checked={!formData.toBuildingInfo.isElevatorAvailable}
-                onCheckedChange={(checked: boolean) => onBuildingCheckboxChange('toBuildingInfo', 'isElevatorAvailable', !checked)}
+                onCheckedChange={(checked: boolean) => handleBuildingCheckboxChange('toBuildingInfo', 'isElevatorAvailable', !checked)}
               />
-              <Label
-                htmlFor="toElevator"
-                className="cursor-pointer flex-1"
-              >
+              <Label htmlFor="toElevator" className="cursor-pointer flex-1">
                 도착지 엘리베이터 없음
               </Label>
             </div>
@@ -82,12 +74,9 @@ export default function Step3Details({
               <Checkbox
                 id="hasParking"
                 checked={!formData.fromBuildingInfo.isParkingAvailable}
-                onCheckedChange={onParkingChange}
+                onCheckedChange={handleParkingChange}
               />
-              <Label
-                htmlFor="hasParking"
-                className="cursor-pointer flex-1"
-              >
+              <Label htmlFor="hasParking" className="cursor-pointer flex-1">
                 주차 공간 협소
               </Label>
             </div>
@@ -103,12 +92,9 @@ export default function Step3Details({
                 <Checkbox
                   id="hasLargeFurniture"
                   checked={formData.hasLargeFurniture}
-                  onCheckedChange={(checked: boolean) => onCheckboxChange('hasLargeFurniture', checked as boolean)}
+                  onCheckedChange={(checked: boolean) => handleCheckboxChange('hasLargeFurniture', checked)}
                 />
-                <Label
-                  htmlFor="hasLargeFurniture"
-                  className="cursor-pointer flex-1"
-                >
+                <Label htmlFor="hasLargeFurniture" className="cursor-pointer flex-1">
                   대형 가구 있음
                 </Label>
               </div>
@@ -117,12 +103,9 @@ export default function Step3Details({
                 <Checkbox
                   id="needsPacking"
                   checked={formData.needsPacking}
-                  onCheckedChange={(checked: boolean) => onCheckboxChange('needsPacking', checked as boolean)}
+                  onCheckedChange={(checked: boolean) => handleCheckboxChange('needsPacking', checked)}
                 />
-                <Label
-                  htmlFor="needsPacking"
-                  className="cursor-pointer flex-1"
-                >
+                <Label htmlFor="needsPacking" className="cursor-pointer flex-1">
                   포장 서비스 필요
                 </Label>
               </div>
@@ -133,7 +116,7 @@ export default function Step3Details({
               name="boxCount"
               type="number"
               value={formData.boxCount}
-              onChange={onInputChange}
+              onChange={handleInputChange}
               placeholder="예상되는 박스 개수를 입력하세요 (예: 20)"
             />
           </div>

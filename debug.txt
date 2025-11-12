@@ -1,21 +1,49 @@
-react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
-page.tsx:41 🔍 필터링 시작 - 전체 파트너 수: 0
-page.tsx:42 🔍 필터 조건: Object
-page.tsx:74 🔍 필터링 후 파트너 수: 0
-page.tsx:41 🔍 필터링 시작 - 전체 파트너 수: 0
-page.tsx:42 🔍 필터 조건: Object
-page.tsx:74 🔍 필터링 후 파트너 수: 0
-requestService.ts:67 [API CALL] 파트너 업체 목록 조회
-:8080/api/v1/partners:1  Failed to load resource: the server responded with a status of 401 ()
-authConfig.ts:57 401 Unauthorized 응답 감지. 토큰을 제거합니다.
-(anonymous) @ authConfig.ts:57
-intercept-console-error.ts:44 ❌ Failed to load partners: AxiosError
-error @ intercept-console-error.ts:44
-page.tsx:117 ⚠️  401 error ignored - partners page is accessible without login. Setting partners to empty array.
-PartnersPage.useEffect.loadPartners @ page.tsx:117
-page.tsx:41 🔍 필터링 시작 - 전체 파트너 수: 0
-page.tsx:42 🔍 필터 조건: Object
-page.tsx:74 🔍 필터링 후 파트너 수: 0
-page.tsx:41 🔍 필터링 시작 - 전체 파트너 수: 0
-page.tsx:42 🔍 필터 조건: Object
-page.tsx:74 🔍 필터링 후 파트너 수: 0
+[{
+	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'layoutId' does not exist on type '{ layoutId: string; layoutName: string; createdAt: string; } | LayoutResponse'.\n  Property 'layoutId' does not exist on type 'LayoutResponse'.",
+	"source": "ts",
+	"startLineNumber": 40,
+	"startColumn": 63,
+	"endLineNumber": 40,
+	"endColumn": 71,
+	"modelVersionId": 5
+},{
+	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'layoutName' does not exist on type '{ layoutId: string; layoutName: string; createdAt: string; } | LayoutResponse'.\n  Property 'layoutName' does not exist on type 'LayoutResponse'.",
+	"source": "ts",
+	"startLineNumber": 56,
+	"startColumn": 33,
+	"endLineNumber": 56,
+	"endColumn": 43,
+	"modelVersionId": 5
+},{
+	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'partnerId' does not exist on type 'Partner'.",
+	"source": "ts",
+	"startLineNumber": 140,
+	"startColumn": 101,
+	"endLineNumber": 140,
+	"endColumn": 110,
+	"modelVersionId": 5
+},{
+	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'partnerName' does not exist on type 'Partner'.",
+	"source": "ts",
+	"startLineNumber": 140,
+	"startColumn": 121,
+	"endLineNumber": 140,
+	"endColumn": 132,
+	"modelVersionId": 5
+}]

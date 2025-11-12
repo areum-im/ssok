@@ -6,20 +6,11 @@ import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKInput } from '@/components/design-system/SSoKInput';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useRequestForm } from '../../context/RequestFormContext';
 
-interface Step2MoveInfoProps {
-  formData: any;
-  onInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onValueChange: (value: string) => void;
-  onBuildingInfoChange: (field: 'fromBuildingInfo' | 'toBuildingInfo', e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
-}
+export default function Step2MoveInfo() {
+  const { formData, handleInputChange, setFormData, handleBuildingInfoChange } = useRequestForm();
 
-export default function Step2MoveInfo({
-  formData,
-  onInputChange,
-  onValueChange,
-  onBuildingInfoChange
-}: Step2MoveInfoProps) {
   return (
     <SSoKCard>
       <div className="flex items-center gap-3 mb-6">
@@ -38,7 +29,7 @@ export default function Step2MoveInfo({
           <Label className="mb-3 block">이사 종류</Label>
           <RadioGroup
             value={formData.moveType}
-            onValueChange={onValueChange}
+            onValueChange={(value) => setFormData(prev => ({ ...prev, moveType: value }))}
             className="grid grid-cols-2 md:grid-cols-4 gap-3"
           >
             {[
@@ -67,7 +58,7 @@ export default function Step2MoveInfo({
             <SSoKInput
               name="fromAddress"
               value={formData.fromAddress}
-              onChange={onInputChange}
+              onChange={handleInputChange}
               placeholder="도로명 주소 또는 지번 주소"
               required
             />
@@ -75,14 +66,15 @@ export default function Step2MoveInfo({
               <SSoKInput
                 name="fromAddressDetail"
                 value={formData.fromAddressDetail}
-                onChange={onInputChange}
+                onChange={handleInputChange}
                 placeholder="상세 주소"
               />
               <SSoKInput
                 name="floor"
-                value={formData.fromBuildingInfo.floor}
-                onChange={(e) => onBuildingInfoChange('fromBuildingInfo', e)}
-                placeholder="층수"
+                type="number"
+                value={formData.fromBuildingInfo.floor === 0 ? '' : formData.fromBuildingInfo.floor}
+                onChange={(e) => handleBuildingInfoChange('fromBuildingInfo', e)}
+                placeholder="층수 (숫자만)"
               />
             </div>
           </div>
@@ -95,7 +87,7 @@ export default function Step2MoveInfo({
             <SSoKInput
               name="toAddress"
               value={formData.toAddress}
-              onChange={onInputChange}
+              onChange={handleInputChange}
               placeholder="도로명 주소 또는 지번 주소"
               required
             />
@@ -103,14 +95,15 @@ export default function Step2MoveInfo({
               <SSoKInput
                 name="toAddressDetail"
                 value={formData.toAddressDetail}
-                onChange={onInputChange}
+                onChange={handleInputChange}
                 placeholder="상세 주소"
               />
               <SSoKInput
                 name="floor"
-                value={formData.toBuildingInfo.floor}
-                onChange={(e) => onBuildingInfoChange('toBuildingInfo', e)}
-                placeholder="층수"
+                type="number"
+                value={formData.toBuildingInfo.floor === 0 ? '' : formData.toBuildingInfo.floor}
+                onChange={(e) => handleBuildingInfoChange('toBuildingInfo', e)}
+                placeholder="층수 (숫자만)"
               />
             </div>
           </div>
@@ -123,7 +116,7 @@ export default function Step2MoveInfo({
             name="moveDate"
             type="date"
             value={formData.moveDate}
-            onChange={onInputChange}
+            onChange={handleInputChange}
             min={new Date().toISOString().split('T')[0]}
             required
           />
