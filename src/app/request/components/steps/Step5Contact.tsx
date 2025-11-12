@@ -13,20 +13,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useRequestForm } from '../../context/RequestFormContext';
 
-interface Step5ContactProps {
-  formData: any;
-  onInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
-  onPhoneChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onEmailDomainChange: (value: string) => void;
-}
+export default function Step5Contact() {
+  const { formData, handleInputChange, handlePhoneChange, setFormData } = useRequestForm();
 
-export default function Step5Contact({
-  formData,
-  onInputChange,
-  onPhoneChange,
-  onEmailDomainChange
-}: Step5ContactProps) {
+  const handleEmailDomainChange = (value: string) => {
+    setFormData(prev => ({ ...prev, emailDomain: value }));
+  };
+
   return (
     <div className="space-y-6">
       <SSoKCard>
@@ -43,7 +38,7 @@ export default function Step5Contact({
         <SSoKTextarea
           name="additionalRequests"
           value={formData.additionalRequests}
-          onChange={onInputChange}
+          onChange={handleInputChange}
           placeholder="예시:&#10;- 에어컨 분리/설치 필요&#10;- 입주 청소 필요&#10;- 사다리차 사용 시간: 오전 9시~12시&#10;- 주차 공간 협소&#10;- 반려동물 동반 이사&#10;- 정리 서비스 필요&#10;- 냉장고/세탁기 설치 필요&#10;- 기타 특이사항"
           rows={6}
         />
@@ -65,7 +60,7 @@ export default function Step5Contact({
             label="이름"
             name="name"
             value={formData.name}
-            onChange={onInputChange}
+            onChange={handleInputChange}
             placeholder="홍길동"
             required
           />
@@ -75,7 +70,7 @@ export default function Step5Contact({
             name="phone"
             type="tel"
             value={formData.phone}
-            onChange={onPhoneChange}
+            onChange={handlePhoneChange}
             placeholder="010-0000-0000"
             required
           />
@@ -88,7 +83,7 @@ export default function Step5Contact({
                 <SSoKInput
                   name="emailLocal"
                   value={formData.emailLocal}
-                  onChange={onInputChange}
+                  onChange={handleInputChange}
                   placeholder="example"
                   required
                 />
@@ -99,14 +94,14 @@ export default function Step5Contact({
                   <SSoKInput
                     name="customEmailDomain"
                     value={formData.customEmailDomain}
-                    onChange={onInputChange}
+                    onChange={handleInputChange}
                     placeholder="도메인 입력"
                     required
                   />
                 ) : (
                   <Select
                     value={formData.emailDomain}
-                    onValueChange={onEmailDomainChange}
+                    onValueChange={handleEmailDomainChange}
                   >
                     <SelectTrigger className="w-full h-14 rounded-xl border-2 border-input bg-input-background px-4 hover:border-primary/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all">
                       <SelectValue placeholder="선택하세요" />
