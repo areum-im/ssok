@@ -6,6 +6,7 @@ import com.ssok.movequote.ssok.dto.LayoutResponse; // 배치도 리스트 DTO
 import com.ssok.movequote.ssok.dto.UserLoginRequest;
 import com.ssok.movequote.ssok.dto.UserLoginResponse;
 import com.ssok.movequote.ssok.dto.UserSignUpRequest;
+import com.ssok.movequote.ssok.dto.UserUpdateRequest;
 import com.ssok.movequote.ssok.security.JwtTokenProvider;
 import com.ssok.movequote.ssok.service.UserService;
 import com.ssok.movequote.ssok.service.EstimateRequestService;
@@ -108,4 +109,17 @@ public class UserController {
 
   // 💡 참고: 기존에 논의했던 GET /my/dashboard (카운트 요약) 엔드포인트는
   // 요청하신 '리스트 형태'에 맞추기 위해 제거하고, /my/estimates를 사용합니다.
+  // --------------------------------------------------------------------------
+  // 3. 회원 정보 수정
+  // --------------------------------------------------------------------------
+
+  /**
+   * PUT /api/v1/users/my : 현재 인증된 사용자의 정보 수정
+   */
+  @PutMapping("/my")
+  public ResponseEntity<User> updateMyProfile(@AuthenticationPrincipal User user,
+                                              @Valid @RequestBody UserUpdateRequest request) {
+    User updatedUser = userService.updateUser(user.getId(), request);
+    return ResponseEntity.ok(updatedUser);
+  }
 }

@@ -23,7 +23,7 @@ export default function LoginForm() {
         password,
       };
 
-      const response = await loginApi(loginData);
+      const response = await loginApi(loginData); // 이제 response는 UserResponse 객체입니다.
       
       // 서버에서 반환된 role과 UI에서 선택한 role이 일치하는지 확인
       if (response.role !== role) {
@@ -31,7 +31,7 @@ export default function LoginForm() {
         return;
       }
       
-      login(response.email, response.role);
+      login(response); // 전체 사용자 객체를 AuthContext로 전달
       alert("로그인 성공!");
       router.push("/main");
     } catch (error: any) {

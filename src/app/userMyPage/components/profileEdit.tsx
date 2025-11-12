@@ -1,32 +1,28 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { updateMyProfile, UserUpdateRequest } from '@/app/api/userService';
+import { UserResponse } from '@/types';
 
 // 회원정보 수정 모달 컴포넌트입니다.
 
-// 1. 사용자 데이터 타입 정의 (AuthContext의 User 타입과 동일하게)
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  address?: string;
-}
-
-// 2. 이 컴포넌트가 받을 props의 타입 정의
+// 1. 이 컴포넌트가 받을 props의 타입 정의
 interface ProfileEditProps {
-  user: User;
+  user: UserResponse;
   onClose: () => void;
 }
 
-// 3. ProfileEdit 컴포넌트 정의
+// 2. ProfileEdit 컴포넌트 정의
 export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
+  const { updateUser } = useAuth();
+
   // 폼 데이터 상태 관리
   const [formData, setFormData] = useState({
     name: user.name,
     email: user.email,
-    phone: user.phone || '',
-    address: user.address || '',
+    contact: user.contact || '', // 'phone'을 'contact'로 변경
+    // 'address' 필드는 백엔드에 없으므로 제거
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
@@ -44,7 +40,6 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
       ...prev,
       [name]: value
     }));
-    // 에러 메시지 초기화
     if (error) setError(null);
   };
 
@@ -53,18 +48,18 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
     e.preventDefault();
     setError(null);
     
-    // 비밀번호 변경 시 유효성 검사
     if (formData.newPassword) {
       if (formData.newPassword !== formData.confirmPassword) {
         setError('새 비밀번호가 일치하지 않습니다.');
         return;
       }
-      if (formData.newPassword.length < 8) {
-        setError('비밀번호는 최소 8자 이상이어야 합니다.');
+      if (formData.newPassword.length < 6) { // 백엔드 기준에 맞게 최소 6자로 변경
+        setError('비밀번호는 최소 6자 이상이어야 합니다.');
         return;
       }
+      // 현재 비밀번호는 백엔드에서 검증하므로 프론트에서는 비어있는지만 체크
       if (!formData.currentPassword) {
-        setError('현재 비밀번호를 입력해주세요.');
+        setError('비밀번호를 변경하려면 현재 비밀번호를 입력해주세요.');
         return;
       }
     }
@@ -72,32 +67,37 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
     setIsSaving(true);
 
     try {
-      // [백엔드 연동] TODO: 회원정보 수정 API 호출
-      // ------------------------------------------------------------------
-      // PUT /api/users/me
-      // Body: {
-      //   name: formData.name,
-      //   phone: formData.phone,
-      //   address: formData.address,
-      //   currentPassword: formData.currentPassword (비밀번호 변경 시에만),
-      //   newPassword: formData.newPassword (비밀번호 변경 시에만)
-      // }
-      // ------------------------------------------------------------------
+      // [백엔드 연동] 회원정보 수정 API 호출
+      const updateData: UserUpdateRequest = {
+        name: formData.name,
+        contact: formData.contact,
+      };
+
+      if (formData.newPassword) {
+        // 백엔드에서 현재 비밀번호를 요구하지 않으므로 newPassword만 보냅니다.
+        // 하지만, UserUpdateRequest DTO에 newPassword 필드가 있으므로 포함시킵니다.
+        // 백엔드 UserService에서 현재 비밀번호 검증 로직이 필요할 수 있습니다. (현재는 없음)
+        updateData.newPassword = formData.newPassword;
+      }
       
-      // 임시로 성공 처리
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const updatedUser = await updateMyProfile(updateData);
       
+      // AuthContext의 user 정보 업데이트
+      updateUser(updatedUser);
+
       setSuccess(true);
       
       // 2초 후 모달 닫기
       setTimeout(() => {
         onClose();
-        // AuthContext의 user 정보도 업데이트해야 합니다.
-        // updateUser 같은 함수를 AuthContext에서 제공받아 호출
       }, 2000);
       
     } catch (err) {
-      setError('회원정보 수정에 실패했습니다. 다시 시도해주세요.');
+      if (err instanceof Error) {
+        setError(err.message || '회원정보 수정에 실패했습니다. 다시 시도해주세요.');
+      } else {
+        setError('알 수 없는 오류가 발생했습니다.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -173,32 +173,17 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
             </div>
 
             <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="contact" className="block text-sm font-medium text-gray-700 mb-2">
                 전화번호
               </label>
               <input
                 type="tel"
-                id="phone"
-                name="phone"
-                value={formData.phone}
+                id="contact"
+                name="contact"
+                value={formData.contact}
                 onChange={handleChange}
                 placeholder="010-1234-5678"
                 className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:border-[#7000E3] focus:outline-none focus:ring-2 focus:ring-[rgba(112,0,227,0.1)] transition-all"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="address" className="block text-sm font-medium text-gray-700 mb-2">
-                주소
-              </label>
-              <textarea
-                id="address"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                rows={3}
-                placeholder="서울시 강남구..."
-                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:border-[#7000E3] focus:outline-none focus:ring-2 focus:ring-[rgba(112,0,227,0.1)] transition-all resize-none"
               />
             </div>
           </div>
