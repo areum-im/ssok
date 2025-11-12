@@ -5,7 +5,6 @@ import { ReviewSaveRequest, ReviewResponse } from "@/types";
 
 /**
  * [POST /api/v1/reviews] 리뷰 작성
- * ⚠️ 로그인 필수 (JWT 토큰 자동 포함)
  */
 export async function createReview(
   reviewData: ReviewSaveRequest
@@ -63,7 +62,6 @@ export async function getReviewById(reviewId: string): Promise<ReviewResponse> {
 
 /**
  * [PUT /api/v1/reviews/{reviewId}] 리뷰 수정
- * ⚠️ 본인이 작성한 리뷰만 수정 가능
  */
 export async function updateReview(
   reviewId: string,
@@ -84,7 +82,6 @@ export async function updateReview(
 
 /**
  * [DELETE /api/v1/reviews/{reviewId}] 리뷰 삭제
- * ⚠️ 본인이 작성한 리뷰만 삭제 가능
  */
 export async function deleteReview(reviewId: string): Promise<void> {
   try {
@@ -98,7 +95,6 @@ export async function deleteReview(reviewId: string): Promise<void> {
 
 /**
  * [POST /api/v1/reviews/upload-image] 이미지 업로드
- * ⚠️ 로그인 필수 (JWT 토큰 자동 포함)
  */
 export async function uploadReviewImage(file: File): Promise<string> {
   try {
@@ -127,4 +123,41 @@ export async function uploadReviewImage(file: File): Promise<string> {
       error.response?.data?.error || "이미지 업로드 중 오류가 발생했습니다.";
     throw new Error(message);
   }
+}
+
+/**
+ * [GET /api/v1/partners] 모든 활성 파트너 목록 조회
+ */
+export async function getAllPartners(): Promise<PartnerListItem[]> {
+  try {
+    const response = await api.get("/partners");
+    
+    console.log("📦 파트너 API 응답:", response.data);
+    
+    const partners = response.data.content || response.data;
+    
+    console.log("✅ 파트너 목록:", partners);
+    
+    return partners;
+  } catch (error: any) {
+    console.error("❌ 파트너 목록 로딩 실패:", error);
+    console.error("❌ 에러 응답:", error.response?.data);
+    
+    const message =
+      error.response?.data?.message ||
+      "파트너 목록을 불러오는 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
+ * 파트너 목록 아이템 타입
+ */
+export interface PartnerListItem {
+  id: string;
+  name: string;
+  category: string;
+  region: string;
+  rating: number;
+  reviewCount: number;
 }

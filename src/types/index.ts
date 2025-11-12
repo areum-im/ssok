@@ -399,6 +399,7 @@ export interface ReviewResponse {
   projectName: string;
   content: string;
   rating: number;
+  imageUrls?: string[]; // ✅ 추가
 }
 
 

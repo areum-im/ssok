@@ -1,12 +1,12 @@
 // src/app/review/components/ReviewWriteSection.tsx
 'use client';
 
-import React, { useState } from 'react';
-import { createReview, uploadReviewImage } from '@/app/api/reviewService';
+import React, { useState, useEffect } from 'react';
+import { createReview, uploadReviewImage, getAllPartners, PartnerListItem } from '@/app/api/reviewService';
 import { ReviewSaveRequest } from '@/types';
 
 interface ReviewWriteSectionProps {
-  vendorId: string;
+  vendorId?: string;
   estimateRequestId?: string;
   onReviewCreated?: () => void;
 }
@@ -17,14 +17,66 @@ export default function ReviewWriteSection({
   onReviewCreated,
 }: ReviewWriteSectionProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [partners, setPartners] = useState<PartnerListItem[]>([]);
+  const [selectedPartnerId, setSelectedPartnerId] = useState(vendorId || '');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isLoadingPartners, setIsLoadingPartners] = useState(false);
+
+  // 파트너 목록 불러오기
+  useEffect(() => {
+    if (isExpanded && !vendorId) {
+      loadPartners();
+    }
+  }, [isExpanded, vendorId]);
+
+  const loadPartners = async () => {
+    try {
+      setIsLoadingPartners(true);
+      const data = await getAllPartners();
+      
+      console.log('🔍 받아온 파트너 데이터:', data);
+      console.log('🔍 데이터 타입:', typeof data);
+      console.log('🔍 배열인가?', Array.isArray(data));
+      
+      // ✅ 배열인지 확인하고 설정
+      if (Array.isArray(data)) {
+        setPartners(data);
+        if (data.length > 0 && !selectedPartnerId) {
+          setSelectedPartnerId(data[0].id);
+        }
+      } else if (data && typeof data === 'object' && 'content' in data) {
+        // ✅ content 필드가 있는 경우
+        const partners = (data as any).content;
+        if (Array.isArray(partners)) {
+          setPartners(partners);
+          if (partners.length > 0 && !selectedPartnerId) {
+            setSelectedPartnerId(partners[0].id);
+          }
+        }
+      } else {
+        console.error('파트너 데이터가 배열이 아닙니다:', data);
+        setPartners([]);
+        alert('파트너 목록 형식이 올바르지 않습니다.');
+      }
+    } catch (error) {
+      console.error('파트너 목록 로딩 실패:', error);
+      alert('파트너 목록을 불러오는데 실패했습니다.');
+    } finally {
+      setIsLoadingPartners(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!selectedPartnerId) {
+      alert('파트너를 선택해주세요.');
+      return;
+    }
 
     if (comment.trim().length < 10) {
       alert('리뷰 내용은 최소 10자 이상 입력해주세요.');
@@ -35,7 +87,7 @@ export default function ReviewWriteSection({
       setIsSubmitting(true);
 
       const reviewData: ReviewSaveRequest = {
-        partnerId: vendorId,
+        partnerId: selectedPartnerId,
         rating,
         comment: comment.trim(),
         imageUrls: imageUrls.filter((url) => url.trim() !== ''),
@@ -52,7 +104,6 @@ export default function ReviewWriteSection({
       setImageUrls([]);
       setIsExpanded(false);
 
-      // 콜백 호출
       if (onReviewCreated) {
         onReviewCreated();
       }
@@ -67,13 +118,11 @@ export default function ReviewWriteSection({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // 파일 크기 체크 (5MB 제한)
     if (file.size > 5 * 1024 * 1024) {
       alert('파일 크기는 5MB 이하여야 합니다.');
       return;
     }
 
-    // 이미지 파일 형식 체크
     if (!file.type.startsWith('image/')) {
       alert('이미지 파일만 업로드 가능합니다.');
       return;
@@ -140,6 +189,34 @@ export default function ReviewWriteSection({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* 파트너 선택 드롭다운 (vendorId가 없을 때만 표시) */}
+        {!vendorId && (
+          <div>
+            <label className="mb-2 block text-sm font-medium text-text-light dark:text-text-dark">
+              업체 선택 <span className="text-red-500">*</span>
+            </label>
+            {isLoadingPartners ? (
+              <p className="text-subtle-light dark:text-subtle-dark">
+                업체 목록을 불러오는 중...
+              </p>
+            ) : (
+              <select
+                value={selectedPartnerId}
+                onChange={(e) => setSelectedPartnerId(e.target.value)}
+                required
+                className="w-full rounded-lg border-transparent bg-surface-dark/10 px-4 py-3 text-text-light ring-1 ring-inset ring-surface-dark/10 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary dark:bg-surface-light/10 dark:text-text-dark dark:ring-surface-light/10 dark:focus:ring-primary"
+              >
+                <option value="">업체를 선택하세요</option>
+                {partners.length > 0 && partners.map((partner) => (
+                  <option key={partner.id} value={partner.id}>
+                    {partner.name} ({partner.region}) - ⭐ {partner.rating.toFixed(1)} ({partner.reviewCount}개 리뷰)
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+
         {/* 별점 */}
         <div>
           <label className="mb-2 block text-sm font-medium text-text-light dark:text-text-dark">
@@ -180,7 +257,6 @@ export default function ReviewWriteSection({
             </span>
           </label>
           
-          {/* 업로드된 이미지 미리보기 */}
           {imageUrls.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
               {imageUrls.map((url, index) => (
@@ -204,7 +280,6 @@ export default function ReviewWriteSection({
             </div>
           )}
           
-          {/* 파일 업로드 버튼 */}
           {imageUrls.length < 5 && (
             <div>
               <input

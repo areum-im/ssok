@@ -14,8 +14,8 @@ import ReviewWriteSection from './components/ReviewWriteSection';
 export default function ReviewPage() {
   const { isAuthenticated, user } = useAuth();
   
-  // ⚠️ TODO: vendorId를 동적으로 받아야 함 (URL 파라미터 또는 props)
-  const [vendorId] = useState<string>('temp-vendor-id');
+  // ✅ 특정 파트너 ID 사용 (503호스터디오)
+  const vendorId = '6912da34c88ab48b476841ec';
   
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [filteredReviews, setFilteredReviews] = useState<ReviewResponse[]>([]);
@@ -154,6 +154,7 @@ export default function ReviewPage() {
                     key={review.reviewId}
                     review={review}
                     renderStars={renderStars}
+                    onReviewDeleted={loadReviews}
                   />
                 ))}
               </div>
