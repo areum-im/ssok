@@ -104,4 +104,22 @@ public class EstimateRequestController {
 
     return ResponseEntity.noContent().build(); // 💡 204 No Content로 변경
   }
+
+  // --------------------------------------------------------------------------
+  // 3. 💡 [NEW] 견적 목록 조회
+  // --------------------------------------------------------------------------
+
+  /**
+   * GET /api/v1/estimates/{id}/quotes : 특정 견적 요청에 대한 모든 견적 목록을 조회합니다.
+   * 접근 권한(소유자 여부)을 검증합니다.
+   */
+  @GetMapping("/{id}/quotes")
+  public ResponseEntity<List<com.ssok.movequote.ssok.dto.QuoteResponse>> getQuotesForRequest(
+      @PathVariable String id,
+      @AuthenticationPrincipal User user) {
+
+    List<com.ssok.movequote.ssok.dto.QuoteResponse> quotes = estimateRequestService.getQuotesForRequest(id, user.getId());
+
+    return ResponseEntity.ok(quotes);
+  }
 }

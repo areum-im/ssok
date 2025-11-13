@@ -7,23 +7,24 @@ import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKAlert } from '@/components/design-system/SSoKAlert';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Partner } from '@/types';
+import { useRequestForm } from '../../context/RequestFormContext';
 
 interface Step4MethodProps {
-  formData: any;
-  partners: Partner[];
-  onMethodChange: (value: "AUCTION" | "DIRECT") => void;
   onOpenCompanyModal: () => void;
-  onRemoveCompany: (companyId: string) => void;
 }
 
-export default function Step4Method({
-  formData,
-  partners,
-  onMethodChange,
-  onOpenCompanyModal,
-  onRemoveCompany
-}: Step4MethodProps) {
+export default function Step4Method({ onOpenCompanyModal }: Step4MethodProps) {
+  const { formData, partners, setFormData } = useRequestForm();
+
+  const handleMethodChange = (value: "AUCTION" | "DIRECT") => {
+    setFormData(prev => ({ ...prev, requestMethod: value }));
+  };
+
+  const handleRemoveCompany = (companyId: string) => {
+    const newVendorIds = formData.designatedVendorIds.filter((id: string) => id !== companyId);
+    setFormData(prev => ({ ...prev, designatedVendorIds: newVendorIds }));
+  };
+
   return (
     <SSoKCard>
       <div className="flex items-center gap-3 mb-6">
@@ -38,7 +39,7 @@ export default function Step4Method({
 
       <RadioGroup
         value={formData.requestMethod}
-        onValueChange={onMethodChange}
+        onValueChange={handleMethodChange}
         className="grid md:grid-cols-2 gap-4"
       >
         {/* 역경매 방식 */}
@@ -131,7 +132,7 @@ export default function Step4Method({
                         <div className="flex items-center gap-2 mt-0.5">
                           <div className="flex items-center gap-1">
                             <Star className="w-3 h-3 text-primary fill-primary" />
-                            <span className="text-muted text-xs">{company.rating || 'N/A'}</span>
+                            <span className="text-muted text-xs">{company.rating?.toFixed(1) || 'N/A'}</span>
                           </div>
                           <span className="text-muted text-xs">•</span>
                           <span className="text-muted text-xs">{company.reviewCount || 0}개 리뷰</span>
@@ -141,7 +142,7 @@ export default function Step4Method({
                     <SSoKButton
                       type="button"
                       variant="ghost"
-                      onClick={() => onRemoveCompany(companyId)}
+                      onClick={() => handleRemoveCompany(companyId)}
                       className="!py-1 !px-3 text-muted hover:text-foreground"
                     >
                       제거

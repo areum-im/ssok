@@ -7,31 +7,39 @@ import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKAlert } from '@/components/design-system/SSoKAlert';
 import { Label } from '@/components/ui/label';
-
-interface Layout {
-  id: string;
-  name: string;
-  type?: string;
-  area?: string;
-  description?: string | null;
-  thumbnailImage?: string | null;
-  thumbnail?: string;
-}
+import { useRequestForm } from '../../context/RequestFormContext';
+import { useAuth } from '@/context/AuthContext';
+import { LayoutResponse } from '@/types';
 
 interface Step1LayoutProps {
-  layoutId: string;
-  layouts: Layout[];
   onOpenLayoutModal: () => void;
-  isAuthenticated: boolean;
 }
 
-export default function Step1Layout({
-  layoutId,
-  layouts,
-  onOpenLayoutModal,
-  isAuthenticated
-}: Step1LayoutProps) {
-  const selectedLayout = layouts.find(layout => layout.id === layoutId);
+const MOCK_3D_LAYOUTS = [
+    {
+      id: '1',
+      name: '신림동 원룸',
+      type: '원룸',
+      area: '20평',
+      createdAt: '2025.01.15',
+      thumbnail: 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=400&h=300&fit=crop',
+    },
+    {
+      id: '2',
+      name: '강남 투룸 이사 계획',
+      type: '투룸',
+      area: '30평',
+      createdAt: '2025.01.10',
+      thumbnail: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=400&h=300&fit=crop',
+    },
+  ];
+
+export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
+  const { formData, userLayouts } = useRequestForm();
+  const { isAuthenticated } = useAuth();
+
+  const layouts: LayoutResponse[] = isAuthenticated ? userLayouts : MOCK_3D_LAYOUTS;
+  const selectedLayout = layouts.find(layout => String(layout.layoutId) === formData.layoutId);
 
   return (
     <SSoKCard>
@@ -46,7 +54,6 @@ export default function Step1Layout({
       </div>
 
       <div className="space-y-6">
-        {/* 3D 배치 선택 */}
         <div>
           <div className="flex items-center justify-between mb-3">
             <Label>내가 만든 3D 배치 선택 {isAuthenticated ? '(필수)' : '(선택사항)'}</Label>
@@ -64,17 +71,16 @@ export default function Step1Layout({
           </div>
 
           {isAuthenticated ? (
-            // 로그인 상태: 선택된 3D 배치 표시 또는 선택 안내
-            layoutId && selectedLayout ? (
+            formData.layoutId && selectedLayout ? (
               <div className="p-4 rounded-xl border-2 border-primary bg-primary/5 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
                     <Box className="w-6 h-6 text-primary" />
                   </div>
                   <div>
-                    <p className="text-foreground">{selectedLayout.name}</p>
+                    <p className="text-foreground">{selectedLayout.layoutName}</p>
                     <p className="text-muted text-xs mt-0.5">
-                      {selectedLayout.type} • {selectedLayout.area}
+                      생성일: {new Date(selectedLayout.createdAt).toLocaleDateString()}
                     </p>
                   </div>
                 </div>
@@ -96,7 +102,6 @@ export default function Step1Layout({
               </SSoKAlert>
             )
           ) : (
-            // 비로그인 상태: 로그인 필요 안내
             <SSoKAlert>
               <p>3D 배치 선택은 로그인 후 이용 가능합니다.</p>
               <p className="mt-2 text-sm text-muted">이 단계를 건너뛰고 다음 단계로 진행하려면 로그인이 필요합니다.</p>

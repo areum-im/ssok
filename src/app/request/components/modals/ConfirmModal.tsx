@@ -5,25 +5,40 @@ import { Box } from 'lucide-react';
 import { SSoKModal } from '@/components/design-system/SSoKModal';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKAlert } from '@/components/design-system/SSoKAlert';
-import { Partner } from '@/types';
+import { useRequestForm } from '../../context/RequestFormContext';
+import { useAuth } from '@/context/AuthContext';
+import { LayoutResponse } from '@/types';
 
 interface ConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirm: (e: React.FormEvent) => Promise<void>;
-  formData: any;
-  partners: Partner[];
-  MOCK_3D_LAYOUTS: any[];
 }
+
+const MOCK_3D_LAYOUTS = [
+    {
+      id: '1',
+      name: '신림동 원룸',
+      createdAt: '2025.01.15',
+    },
+    {
+        id: '2',
+        name: '강남 투룸 이사 계획',
+        createdAt: '2025.01.10',
+    },
+  ];
 
 export default function ConfirmModal({
   isOpen,
   onClose,
   onConfirm,
-  formData,
-  partners,
-  MOCK_3D_LAYOUTS
 }: ConfirmModalProps) {
+  const { formData, partners, userLayouts } = useRequestForm();
+  const { isAuthenticated } = useAuth();
+
+  const layouts = isAuthenticated ? userLayouts : MOCK_3D_LAYOUTS;
+  const selectedLayout = layouts.find(layout => String(layout.id) === formData.layoutId);
+
   return (
     <SSoKModal
       isOpen={isOpen}
@@ -32,13 +47,13 @@ export default function ConfirmModal({
     >
       <div className="space-y-6">
         {/* 3D 배치 정보 */}
-        {formData.layoutId && (
+        {formData.layoutId && selectedLayout && (
           <div className="pb-6 border-b border-border">
             <h3 className="text-foreground mb-4">선택한 3D 배치</h3>
             <div className="flex items-center gap-3">
               <Box className="w-5 h-5 text-primary" />
               <span className="text-foreground">
-                {MOCK_3D_LAYOUTS.find(layout => layout.id === formData.layoutId)?.name}
+                {selectedLayout.name}
               </span>
             </div>
           </div>
@@ -60,13 +75,13 @@ export default function ConfirmModal({
             <div className="flex">
               <span className="text-muted w-32 flex-shrink-0">출발지</span>
               <span className="text-foreground">
-                {formData.fromAddress} {formData.fromAddressDetail} {formData.fromBuildingInfo.floor && `(${formData.fromBuildingInfo.floor}층)`}
+                {formData.fromAddress} {formData.fromAddressDetail} {formData.fromBuildingInfo.floor > 0 && `(${formData.fromBuildingInfo.floor}층)`}
               </span>
             </div>
             <div className="flex">
               <span className="text-muted w-32 flex-shrink-0">도착지</span>
               <span className="text-foreground">
-                {formData.toAddress} {formData.toAddressDetail} {formData.toBuildingInfo.floor && `(${formData.toBuildingInfo.floor}층)`}
+                {formData.toAddress} {formData.toAddressDetail} {formData.toBuildingInfo.floor > 0 && `(${formData.toBuildingInfo.floor}층)`}
               </span>
             </div>
             <div className="flex">
@@ -122,7 +137,10 @@ export default function ConfirmModal({
           </span>
           {formData.requestMethod === 'DIRECT' && formData.designatedVendorIds && formData.designatedVendorIds.length > 0 && (
             <div className="mt-2 text-sm text-muted">
-              선택한 업체: {formData.designatedVendorIds.map((id: string) => partners.find(p => p.id === id)?.name).join(', ')}
+               선택한 업체: {formData.designatedVendorIds.map((id: string) => {
+                const partner = partners.find(p => p.id === id);
+                return partner ? partner.name : '';
+              }).filter(Boolean).join(', ')}
             </div>
           )}
         </div>
@@ -158,20 +176,11 @@ export default function ConfirmModal({
           <p>위 정보가 정확한지 확인해주세요. 견적 요청 후에는 수정이 제한될 수 있습니다.</p>
         </SSoKAlert>
 
-        {/* 모달 버튼 */}
         <div className="flex gap-3 justify-end pt-4">
-          <SSoKButton
-            type="button"
-            variant="ghost"
-            onClick={onClose}
-          >
+          <SSoKButton type="button" variant="ghost" onClick={onClose}>
             수정하기
           </SSoKButton>
-          <SSoKButton
-            type="button"
-            variant="primary"
-            onClick={(e) => onConfirm(e as React.FormEvent)}
-          >
+          <SSoKButton type="button" variant="primary" onClick={onConfirm}>
             견적 요청하기
           </SSoKButton>
         </div>
