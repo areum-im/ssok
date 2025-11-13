@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Search,
   MapPin,
@@ -85,6 +86,7 @@ function convertToUIPartner(partner: Partner): UIPartner {
 }
 
 export default function PartnerList() {
+  const router = useRouter();
   // 백엔드 데이터 상태
   const [partners, setPartners] = useState<UIPartner[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -103,6 +105,16 @@ export default function PartnerList() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
   const [visibleCount, setVisibleCount] = useState(5); // 모바일용: 처음 보여줄 카드 수
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkIsMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    checkIsMobile();
+    window.addEventListener('resize', checkIsMobile);
+    return () => window.removeEventListener('resize', checkIsMobile);
+  }, []);
 
   // 백엔드 API에서 파트너 데이터 가져오기
   useEffect(() => {
@@ -588,14 +600,11 @@ export default function PartnerList() {
           style={{ transitionTimingFunction: 'ease-in-out' }}
         >
           {/* 모바일: mobilePartners, 데스크톱: currentPartners */}
-          {(typeof window !== 'undefined' && window.innerWidth < 1024 ? mobilePartners : currentPartners).map((partner) => (
+          {(isMobile ? mobilePartners : currentPartners).map((partner) => (
             <div
               key={partner.id}
               className="group cursor-pointer hover:scale-[1.02] lg:hover:scale-105 transition-all duration-300"
-              onClick={() => {
-                // 업체 상세 페이지로 이동하는 로직 추가
-                console.log('Partner clicked:', partner.id);
-              }}
+              onClick={() => router.push(`/partner_detail/${partner.id}`)}
             >
               <SSoKCard className="h-full hover:shadow-xl hover:ring-2 hover:ring-primary/20 transition-all duration-300">
                 {/* 모바일: 가로형 레이아웃, 데스크톱: 세로형 레이아웃 */}
@@ -644,7 +653,7 @@ export default function PartnerList() {
                       {partner.description}
                     </p>
 
-                    {/* 활동 지��� */}
+                    {/* 활동 지 */}
                     <div className="lg:pt-2 lg:border-t lg:border-border/30">
                       <div className="flex items-start gap-1">
                         <MapPin className="w-3 h-3 text-muted flex-shrink-0 mt-0.5" />

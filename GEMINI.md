@@ -251,3 +251,39 @@
 *   ✅ Favicon 오류 수정
 *   ✅ API 응답 구조 처리 개선
 *   ✅ 모든 변경사항 빌드 성공 확인
+
+---
+
+### 2025년 11월 13일 파트너 페이지 코드 리뷰 및 수정
+
+**목표:** `partners` 페이지 코드 리뷰, 불필요한 파일 정리 및 잠재적 버그 수정
+
+**1. 문제 진단**
+*   **불필요한 컴포넌트:** 리팩토링 과정에서 남은 `FilterAndSortControls.tsx`와 `PartnerCard.tsx` 파일이 현재 `page.tsx`에서 사용되지 않고 남아있어 코드에 혼란을 줄 수 있음.
+*   **Hydration 오류 가능성:** `page.tsx`에서 서버사이드 렌더링(SSR)과 호환되지 않는 `window.innerWidth`를 조건부 렌더링에 직접 사용하여, 서버와 클라이언트의 초기 렌더링 결과가 달라지는 Hydration 오류를 유발할 수 있음.
+*   **페이지 이동 기능 부재:** 파트너 카드 클릭 시 `console.log`만 실행되고 실제 상세 페이지로 이동하는 기능이 구현되어 있지 않음.
+
+**2. 해결**
+*   **불필요한 파일 삭제:**
+    *   `src/app/partners/components/FilterAndSortControls.tsx` 파일 삭제.
+    *   `src/app/partners/components/PartnerCard.tsx` 파일 삭제.
+*   **`page.tsx` 리팩토링 및 버그 수정:**
+    *   **Hydration 오류 해결:**
+        *   `isMobile` 상태 변수와 `useEffect` 훅을 추가하여, 컴포넌트가 클라이언트 측에 마운트된 후에만 `window.innerWidth`를 확인하도록 수정.
+        *   조건부 렌더링 로직을 `(isMobile ? mobilePartners : currentPartners)`와 같이 `isMobile` 상태에 의존하도록 변경하여 서버-클라이언트 간 렌더링 불일치 문제 해결.
+    *   **페이지 이동 기능 구현:**
+        *   `next/navigation`에서 `useRouter` 훅을 import.
+        *   파트너 카드 `div`의 `onClick` 핸들러에서 `console.log`를 `router.push(\"/partner_detail/\
+${partner.id}\")`로 교체하여, 카드 클릭 시 해당 파트너의 상세 페이지로 이동하도록 구현.
+
+**3. 기대 효과**
+*   **코드베이스 정리:** 더 이상 사용되지 않는 파일을 제거하여 프로젝트 구조를 깔끔하게 정리.
+*   **안정성 향상:** 잠재적인 Hydration 오류를 제거하여 렌더링 안정성 확보.
+*   **기능 완성:** 파트너 목록 페이지의 핵심 기능인 상세 페이지 이동 기능 구현 완료.
+
+**4. 영향 받은 파일 목록**
+*   **삭제:**
+    *   `src/app/partners/components/FilterAndSortControls.tsx`
+    *   `src/app/partners/components/PartnerCard.tsx`
+*   **수정:**
+    *   `src/app/partners/page.tsx`
