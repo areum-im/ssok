@@ -65,6 +65,33 @@ public class ReviewController {
         return ResponseEntity.ok(reviewResponses);
     }
 
+    // --------------------------------------------------------------------------
+    // ✅ [추가] 모든 리뷰 목록 조회
+    // --------------------------------------------------------------------------
+
+    /**
+     * GET /api/v1/reviews/all : 모든 리뷰 목록 조회 (최신순 정렬)
+     */
+    @GetMapping("/all")
+    public ResponseEntity<List<ReviewResponse>> getAllReviews() {
+
+        List<Review> reviews = reviewService.getAllReviews();
+
+        List<ReviewResponse> reviewResponses = reviews.stream()
+            .map(review -> ReviewResponse.builder()
+                .reviewId(review.getId())
+                .reviewerName(review.getUserId())
+                .createdAt(review.getCreatedAt())
+                .projectName(review.getProjectName())
+                .content(review.getContent())
+                .rating(review.getRating())
+                .imageUrls(review.getImageUrls())
+                .build())
+            .toList();
+
+        return ResponseEntity.ok(reviewResponses);
+    }
+
     /**
      * POST /api/v1/reviews/upload-image : 리뷰 이미지 업로드
      */
@@ -123,5 +150,18 @@ public class ReviewController {
 
         reviewService.deleteReview(reviewId, user.getId());
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * PUT /api/v1/reviews/{reviewId} : 리뷰 수정 (본인만 가능)
+     */
+    @PutMapping("/{reviewId}")
+    public ResponseEntity<Review> updateReview(
+        @PathVariable String reviewId,
+        @Valid @RequestBody ReviewSaveRequest request,
+        @AuthenticationPrincipal User user) {
+
+        Review updatedReview = reviewService.updateReview(reviewId, request, user.getId());
+        return ResponseEntity.ok(updatedReview);
     }
 }

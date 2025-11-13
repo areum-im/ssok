@@ -87,6 +87,17 @@ public class ReviewService {
         return reviewRepository.findAllByVendorIdOrderByCreatedAtDesc(vendorId);
     }
 
+    // --------------------------------------------------------------------------
+    // ✅ [추가] 모든 리뷰 조회 (최신순 정렬)
+    // --------------------------------------------------------------------------
+
+    /**
+     * 모든 리뷰 조회 (최신순 정렬)
+     */
+    public List<Review> getAllReviews() {
+        return reviewRepository.findAllByOrderByCreatedAtDesc();
+    }
+
     /**
      * 리뷰 삭제 (본인만 가능)
      */
@@ -107,5 +118,38 @@ public class ReviewService {
 
         // 4. 파트너 평점 재계산
         updatePartnerRating(vendorId);
+    }
+
+    /**
+     * 리뷰 수정 (본인만 가능)
+     */
+    @Transactional
+    public Review updateReview(String reviewId, ReviewSaveRequest request, String userId) {
+        // 1. 리뷰 존재 여부 확인
+        Review review = reviewRepository.findById(reviewId)
+            .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+
+        System.out.println("======= 리뷰 수정 권한 확인 =======");
+        System.out.println("요청한 사용자 ID: " + userId);
+        System.out.println("리뷰 작성자 ID: " + review.getUserId());
+        System.out.println("================================");
+
+        // 2. 본인 확인
+        if (!review.getUserId().equals(userId)) {
+            throw new IllegalArgumentException("본인이 작성한 리뷰만 수정할 수 있습니다.");
+        }
+
+        // 3. 리뷰 내용 수정
+        review.setRating(request.getRating());
+        review.setContent(request.getComment());
+        review.setImageUrls(request.getImageUrls());
+        review.setUpdatedAt(LocalDateTime.now());
+
+        Review updatedReview = reviewRepository.save(review);
+
+        // 4. 파트너 평점 재계산
+        updatePartnerRating(review.getVendorId());
+
+        return updatedReview;
     }
 }

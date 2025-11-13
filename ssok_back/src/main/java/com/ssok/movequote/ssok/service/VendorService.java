@@ -305,6 +305,28 @@ public class VendorService {
     return PartnerDetailResponse.of(partner, portfolios, recentReviews, ratingDistribution);
   }
 
+  // --------------------------------------------------------------------------
+  // 8. 💡 [추가] 모든 활성 파트너 목록 조회 (리뷰 작성용)
+  // --------------------------------------------------------------------------
+
+  /**
+   * 모든 활성 파트너 목록을 조회합니다. (리뷰 작성 시 업체 선택 드롭다운용)
+   * 페이지네이션 없이 전체 목록을 반환합니다.
+   *
+   * @return 모든 파트너의 기본 정보 목록
+   */
+  @Transactional(readOnly = true)
+  public List<PartnerResponse> getAllPartners() {
+
+    // 1. 모든 파트너 조회 (평점 높은 순으로 정렬)
+    Sort sort = Sort.by(Sort.Direction.DESC, "rating");
+    List<Partner> partners = partnerRepository.findAll(sort);
+
+    // 2. Domain 객체를 Response DTO로 변환
+    return partners.stream()
+        .map(PartnerResponse::of)
+        .collect(Collectors.toList());
+  }
 
 
 

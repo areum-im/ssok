@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { getReviewsByVendor } from '@/app/api/reviewService';
+import { getAllReviews } from '@/app/api/reviewService'; // ✅ 변경
 import { ReviewResponse } from '@/types';
 import ReviewHeader from './components/ReviewHeader';
 import ReviewSearchFilter from './components/ReviewSearchFilter';
@@ -14,9 +14,6 @@ import ReviewWriteSection from './components/ReviewWriteSection';
 export default function ReviewPage() {
   const { isAuthenticated, user } = useAuth();
   
-  // ✅ 특정 파트너 ID 사용 (503호스터디오)
-  const vendorId = '6912da34c88ab48b476841ec';
-  
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [filteredReviews, setFilteredReviews] = useState<ReviewResponse[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -24,10 +21,10 @@ export default function ReviewPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // 리뷰 목록 불러오기
+  // 리뷰 목록 불러오기 (전체 리뷰)
   useEffect(() => {
     loadReviews();
-  }, [vendorId]);
+  }, []);
 
   // 검색 & 필터링
   useEffect(() => {
@@ -54,7 +51,10 @@ export default function ReviewPage() {
     try {
       setIsLoading(true);
       setError(null);
-      const data = await getReviewsByVendor(vendorId);
+      
+      // ✅ 전체 리뷰 불러오기
+      const data = await getAllReviews();
+      
       setReviews(data);
       setFilteredReviews(data);
     } catch (err) {
@@ -102,7 +102,6 @@ export default function ReviewPage() {
         {/* 리뷰 작성 섹션 (로그인한 USER만 표시) */}
         {isAuthenticated && user?.role === 'USER' && (
           <ReviewWriteSection
-            vendorId={vendorId}
             onReviewCreated={loadReviews}
           />
         )}
@@ -155,6 +154,7 @@ export default function ReviewPage() {
                     review={review}
                     renderStars={renderStars}
                     onReviewDeleted={loadReviews}
+                    onReviewUpdated={loadReviews}
                   />
                 ))}
               </div>

@@ -45,6 +45,25 @@ export async function getReviewsByVendor(
   }
 }
 
+// --------------------------------------------------------------------------
+// ✅ [추가] 모든 리뷰 목록 조회
+// --------------------------------------------------------------------------
+
+/**
+ * [GET /api/v1/reviews/all] 모든 리뷰 목록 조회
+ */
+export async function getAllReviews(): Promise<ReviewResponse[]> {
+  try {
+    const response = await api.get<ReviewResponse[]>("/reviews/all");
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message ||
+      "리뷰 목록을 불러오는 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
 /**
  * [GET /api/v1/reviews/{reviewId}] 특정 리뷰 조회
  */
@@ -126,23 +145,23 @@ export async function uploadReviewImage(file: File): Promise<string> {
 }
 
 /**
- * [GET /api/v1/partners] 모든 활성 파트너 목록 조회
+ * [GET /api/v1/partners/all] 모든 활성 파트너 목록 조회 (리뷰 작성용)
  */
 export async function getAllPartners(): Promise<PartnerListItem[]> {
   try {
-    const response = await api.get("/partners");
-    
+    const response = await api.get("/partners/all");
+
     console.log("📦 파트너 API 응답:", response.data);
-    
-    const partners = response.data.content || response.data;
-    
+
+    const partners = response.data;
+
     console.log("✅ 파트너 목록:", partners);
-    
+
     return partners;
   } catch (error: any) {
     console.error("❌ 파트너 목록 로딩 실패:", error);
     console.error("❌ 에러 응답:", error.response?.data);
-    
+
     const message =
       error.response?.data?.message ||
       "파트너 목록을 불러오는 중 오류가 발생했습니다.";

@@ -4,6 +4,7 @@ package com.ssok.movequote.ssok.domain;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
@@ -28,8 +29,11 @@ public class Review {
   private String content;           // 리뷰 내용
   private int rating;               // 별점 (1~5)
 
-  private List<String> imageUrls;     // 리뷰 이미지 URL 목록
+  private List<String> imageUrls;  // 리뷰 이미지 URL 목록
 
   @CreatedDate
   private LocalDateTime createdAt;
+
+  @LastModifiedDate
+  private LocalDateTime updatedAt;  // ✅ 추가
 }
