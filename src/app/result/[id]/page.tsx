@@ -70,22 +70,22 @@ export default function ResultPage() {
   // Main Render Logic
   if (isLoading) {
     return (
-      <div className="w-full min-h-screen flex items-center justify-center bg-gray-50">
-        <p className="text-gray-600">로딩 중...</p>
+      <div className="w-full min-h-screen flex items-center justify-center bg-[#F8FAFC]">
+        <p className="text-[#64748B]">로딩 중...</p>
       </div>
     );
   }
 
   if (error || !requestData) {
     return (
-      <div className="w-full min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="w-full min-h-screen flex items-center justify-center bg-[#F8FAFC]">
         <p className="text-red-500">{error || '데이터를 찾을 수 없습니다.'}</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#F8FAFC]">
       {/* Header */}
       <PageHeader status={requestData.status} quoteCount={quotes.length} />
 

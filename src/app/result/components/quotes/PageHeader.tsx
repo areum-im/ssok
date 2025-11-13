@@ -28,17 +28,17 @@ export default function PageHeader({ status, quoteCount }: PageHeaderProps) {
   const statusInfo = getStatusInfo();
 
   return (
-    <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
-      <div className="max-w-6xl mx-auto px-6 py-6">
-        <div className="flex items-center justify-between">
+    <header className="bg-white border-b border-[#A3B3C1]/30 sticky top-0 z-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">받은 견적</h1>
-            <p className="mt-1 text-sm text-gray-500">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1E293B]">받은 견적</h1>
+            <p className="mt-1 text-sm text-[#64748B]">
               업체들이 보낸 견적을 확인하고 비교해보세요
             </p>
           </div>
           <span
-            className={`px-4 py-2 rounded-lg text-sm font-medium border ${statusInfo.bgColor} ${statusInfo.textColor} ${statusInfo.borderColor}`}
+            className={`px-4 py-2 rounded-xl text-sm font-medium border ${statusInfo.bgColor} ${statusInfo.textColor} ${statusInfo.borderColor} w-fit`}
           >
             {statusInfo.text}
           </span>

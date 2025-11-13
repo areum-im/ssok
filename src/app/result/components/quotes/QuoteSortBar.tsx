@@ -17,19 +17,19 @@ export default function QuoteSortBar({ sortBy, onSortChange }: QuoteSortBarProps
   ];
 
   return (
-    <div className="flex items-center justify-between mb-4">
-      <h2 className="text-xl font-bold text-gray-900">받은 견적 목록</h2>
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+      <h2 className="text-lg sm:text-xl font-bold text-[#1E293B]">받은 견적 목록</h2>
 
       {/* 정렬 버튼들 */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {sortOptions.map((option) => (
           <button
             key={option.value}
             onClick={() => onSortChange(option.value)}
-            className={`flex items-center px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            className={`flex items-center px-3 sm:px-4 py-2 rounded-xl text-sm font-medium transition-all ${
               sortBy === option.value
-                ? 'bg-[#7000E3] text-white shadow-md'
-                : 'bg-white text-gray-700 border border-gray-200 hover:border-[#7000E3] hover:text-[#7000E3]'
+                ? 'bg-[#6366F1] text-white shadow-md'
+                : 'bg-white text-[#64748B] border border-[#A3B3C1]/30 hover:border-[#6366F1] hover:text-[#6366F1]'
             }`}
           >
             {option.icon}

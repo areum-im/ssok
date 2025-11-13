@@ -28,16 +28,16 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
     <>
       {/* 우측 패널 */}
       <div
-        className={`fixed top-0 right-0 h-full w-[500px] bg-white border-l border-gray-200 shadow-2xl transform transition-transform duration-500 ease-in-out z-50 ${
+        className={`fixed top-0 right-0 h-full w-full sm:w-[500px] bg-white border-l border-[#A3B3C1]/30 shadow-2xl transform transition-transform duration-500 ease-in-out z-50 ${
           quote ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="h-full flex flex-col">
           {/* 패널 헤더 */}
-          <div className="px-6 py-6 border-b border-gray-200">
+          <div className="px-4 sm:px-6 py-6 border-b border-[#A3B3C1]/30">
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center text-2xl">
+                <div className="w-12 h-12 rounded-xl bg-[#F8FAFC] flex items-center justify-center text-2xl">
                   {quote.vendorImageUrl || quote.profileImageUrl ? (
                     <img
                       src={quote.vendorImageUrl || quote.profileImageUrl || ''}
@@ -49,21 +49,21 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
                   )}
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-gray-900">{quote.companyName}</h2>
+                  <h2 className="text-lg font-bold text-[#1E293B]">{quote.companyName}</h2>
                   <div className="flex items-center gap-1 mt-0.5">
                     <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                    <span className="text-sm font-medium text-gray-900">
+                    <span className="text-sm font-medium text-[#1E293B]">
                       {quote.rating.toFixed(1)}
                     </span>
-                    <span className="text-sm text-gray-500">({quote.reviewCount}개 리뷰)</span>
+                    <span className="text-sm text-[#64748B]">({quote.reviewCount}개 리뷰)</span>
                   </div>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center transition-colors"
+                className="w-10 h-10 rounded-xl hover:bg-[#F8FAFC] flex items-center justify-center transition-colors"
               >
-                <X className="w-5 h-5 text-gray-500" />
+                <X className="w-5 h-5 text-[#64748B]" />
               </button>
             </div>
 
@@ -71,7 +71,7 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
               {quote.certifications.map((cert) => (
                 <span
                   key={cert}
-                  className="flex items-center gap-1 px-2 py-1 text-xs font-medium bg-green-50 text-green-700 border border-green-200 rounded"
+                  className="flex items-center gap-1 px-2 py-1 text-xs font-medium bg-green-50 text-green-700 border border-green-200 rounded-full"
                 >
                   <CheckCircle2 className="w-3 h-3" />
                   {cert}
@@ -81,42 +81,42 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
           </div>
 
           {/* 패널 내용 - 스크롤 가능 */}
-          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-6">
             {/* 견적 금액 */}
-            <div className="bg-gradient-to-br from-[#7000E3]/10 to-[#7000E3]/5 rounded-xl p-6 border-2 border-[#7000E3]/30">
+            <div className="bg-gradient-to-br from-[#6366F1]/10 to-[#6366F1]/5 rounded-xl p-6 border-2 border-[#6366F1]/30">
               <div className="text-center">
-                <p className="text-sm text-gray-600 mb-2">총 견적 금액</p>
+                <p className="text-sm text-[#64748B] mb-2">총 견적 금액</p>
                 <div className="flex items-baseline justify-center gap-2 mb-2">
-                  <span className="text-4xl font-bold text-[#7000E3]">
+                  <span className="text-4xl font-bold text-[#6366F1]">
                     {formatPrice(quote.quotePrice)}
                   </span>
-                  <span className="text-xl text-gray-900">원</span>
+                  <span className="text-xl text-[#1E293B]">원</span>
                 </div>
-                <p className="text-xs text-gray-500">부가세 포함</p>
+                <p className="text-xs text-[#64748B]">부가세 포함</p>
               </div>
             </div>
 
             {/* 업체 정보 */}
             {(quote.contact || quote.address || quote.businessRegistrationNumber) && (
               <div>
-                <h3 className="text-base font-bold text-gray-900 mb-3">업체 정보</h3>
+                <h3 className="text-base font-bold text-[#1E293B] mb-3">업체 정보</h3>
                 <div className="space-y-2 text-sm">
                   {quote.contact && (
-                    <div className="flex items-center gap-2 p-3 rounded-xl bg-gray-50">
-                      <Phone className="w-4 h-4 text-gray-400" />
-                      <span className="text-gray-900">{quote.contact}</span>
+                    <div className="flex items-center gap-2 p-3 rounded-xl bg-[#F8FAFC]">
+                      <Phone className="w-4 h-4 text-[#64748B]" />
+                      <span className="text-[#1E293B]">{quote.contact}</span>
                     </div>
                   )}
                   {quote.address && (
-                    <div className="flex items-start gap-2 p-3 rounded-xl bg-gray-50">
-                      <MapPin className="w-4 h-4 text-gray-400 mt-0.5" />
-                      <span className="text-gray-900">{quote.address}</span>
+                    <div className="flex items-start gap-2 p-3 rounded-xl bg-[#F8FAFC]">
+                      <MapPin className="w-4 h-4 text-[#64748B] mt-0.5" />
+                      <span className="text-[#1E293B]">{quote.address}</span>
                     </div>
                   )}
                   {quote.businessRegistrationNumber && (
-                    <div className="flex items-center gap-2 p-3 rounded-xl bg-gray-50">
-                      <FileText className="w-4 h-4 text-gray-400" />
-                      <span className="text-gray-900">
+                    <div className="flex items-center gap-2 p-3 rounded-xl bg-[#F8FAFC]">
+                      <FileText className="w-4 h-4 text-[#64748B]" />
+                      <span className="text-[#1E293B]">
                         사업자번호: {quote.businessRegistrationNumber}
                       </span>
                     </div>
@@ -128,11 +128,11 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
             {/* 업체 메시지 */}
             {quote.vendorMessage && (
               <div>
-                <h3 className="text-base font-bold text-gray-900 mb-3">업체 메시지</h3>
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                <h3 className="text-base font-bold text-[#1E293B] mb-3">업체 메시지</h3>
+                <div className="bg-[#F8FAFC] rounded-xl p-4 border border-[#A3B3C1]/30">
                   <div className="flex items-start gap-2">
-                    <MessageCircle className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
-                    <p className="text-sm text-gray-900 leading-relaxed">{quote.vendorMessage}</p>
+                    <MessageCircle className="w-4 h-4 text-[#64748B] mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-[#1E293B] leading-relaxed">{quote.vendorMessage}</p>
                   </div>
                 </div>
               </div>
@@ -140,17 +140,17 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
           </div>
 
           {/* 패널 하단 - 액션 버튼 */}
-          <div className="px-6 py-4 border-t border-gray-200 space-y-2">
-            <button className="w-full py-3 bg-[#7000E3] text-white font-medium rounded-lg hover:bg-[#5a00b8] transition-colors flex items-center justify-center gap-2">
+          <div className="px-4 sm:px-6 py-4 border-t border-[#A3B3C1]/30 space-y-2">
+            <button className="w-full py-3 bg-[#6366F1] text-white font-medium rounded-xl hover:bg-[#5558E3] transition-colors flex items-center justify-center gap-2">
               <CheckCircle2 className="w-4 h-4" />
               이 업체 선택하기
             </button>
             <div className="grid grid-cols-2 gap-2">
-              <button className="py-2 bg-white text-gray-700 font-medium rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+              <button className="py-2 bg-white text-[#64748B] font-medium rounded-xl border border-[#A3B3C1]/30 hover:border-[#6366F1] hover:text-[#6366F1] transition-colors flex items-center justify-center gap-2">
                 <MessageCircle className="w-4 h-4" />
                 문의하기
               </button>
-              <button className="py-2 bg-white text-gray-700 font-medium rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+              <button className="py-2 bg-white text-[#64748B] font-medium rounded-xl border border-[#A3B3C1]/30 hover:border-[#6366F1] hover:text-[#6366F1] transition-colors flex items-center justify-center gap-2">
                 <Phone className="w-4 h-4" />
                 전화하기
               </button>
@@ -159,10 +159,10 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
         </div>
       </div>
 
-      {/* 오버레이 */}
+      {/* 오버레이 - 블러 제거 */}
       {quote && (
         <div
-          className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 transition-opacity duration-300"
+          className="fixed inset-0 bg-black/20 z-40 transition-opacity duration-300"
           onClick={onClose}
         />
       )}

@@ -26,6 +26,9 @@ const cinzel = Cinzel_Decorative({
 export const metadata: Metadata = {
   title: "SSoK",
   description: "3D space design and moving quotes",
+  icons: {
+    icon: '/favicon.ico',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
