@@ -101,3 +101,153 @@
 **4. 영향 받은 파일 목록**
 *   `src/app/request/components/modals/ConfirmModal.tsx`
 *   `src/app/request/components/steps/Step4Method.tsx`
+
+---
+
+### 2025년 11월 13일 작업 요약
+
+**목표:** 견적 결과 페이지 및 파트너 목록 페이지에 Figma 디자인 UI 적용 및 백엔드 연동 완료
+
+#### 1. 견적 결과 페이지 (`/result/[id]`) 구현
+
+**문제점:**
+*   기존 `/result/[id]` 페이지는 요청 정보만 표시하고 업체들의 견적(Quote) 정보를 보여주지 못함.
+*   새로운 Figma 디자인 (`resultList_test` 폴더)이 제공되었으나 적용되지 않음.
+
+**해결:**
+
+*   **백엔드 API 구현:**
+    *   `QuoteResponse.java` DTO 생성: Quote, Partner, User(Vendor) 정보를 결합한 응답 모델.
+    *   `EstimateRequestService.java`에 `getQuotesForRequest()` 메서드 추가: 특정 견적 요청에 대한 모든 견적 정보를 조회하고 DTO로 변환.
+    *   `EstimateRequestController.java`에 `GET /api/v1/estimates/{id}/quotes` 엔드포인트 추가.
+
+*   **프론트엔드 구현:**
+    *   `src/types/request.ts`에 `QuoteResponse` 인터페이스 추가.
+    *   `src/app/api/requestService.ts`에 `getQuotesForRequest()` API 함수 추가.
+    *   **컴포넌트 기반 아키텍처로 견적 결과 페이지 구현:**
+        *   `src/app/result/components/quotes/` 폴더 생성 및 다음 컴포넌트들 개발:
+            *   `PageHeader.tsx`: 페이지 헤더 및 상태 배지
+            *   `RequestInfoSection.tsx`: 견적 요청 정보 카드
+            *   `QuoteStatsCards.tsx`: 견적 통계 카드 (견적 수, 최저가, 최고평점)
+            *   `QuoteSortBar.tsx`: 정렬 버튼
+            *   `QuoteCard.tsx`: 개별 견적 카드
+            *   `QuoteList.tsx`: 견적 카드 리스트 컨테이너
+            *   `QuoteDetailPanel.tsx`: 견적 상세 슬라이딩 패널
+        *   `src/app/result/[id]/page.tsx` 전면 재작성: 위 컴포넌트들을 조합하여 견적 결과 UI 구성.
+
+*   **디자인 시스템 적용:**
+    *   사용자 제공 디자인 컨셉 적용:
+        *   배경색: `#F8FAFC`
+        *   핵심 텍스트: `#1E293B`
+        *   보조 텍스트: `#64748B`
+        *   Primary 버튼: `#6366F1`
+        *   테두리: `#A3B3C1`
+        *   모서리: `rounded-xl`
+    *   모든 견적 결과 컴포넌트에 위 색상 및 스타일 적용.
+    *   반응형 디자인 구현 (모바일/데스크톱).
+    *   AUCTION/DIRECT 선택 버튼을 결과 상세 페이지에서 제거.
+
+*   **Favicon 오류 수정:**
+    *   손상된 `src/app/favicon.ico` 파일 삭제.
+    *   `src/app/icon.tsx` 생성: Next.js의 동적 아이콘 생성 기능 사용하여 "S" 로고 아이콘 생성.
+    *   `src/app/layout.tsx`의 metadata에 `icons` 설정 추가.
+
+**결과:**
+*   견적 결과 페이지가 Figma 디자인대로 구현되어 업체 견적 정보를 시각적으로 표시.
+*   백엔드 API와 완전히 연동되어 실제 데이터 사용.
+*   디자인 시스템이 일관되게 적용됨.
+
+**영향 받은 파일:**
+*   **생성 (백엔드):**
+    *   `ssok_back/src/main/java/.../dto/QuoteResponse.java`
+*   **수정 (백엔드):**
+    *   `ssok_back/src/main/java/.../service/EstimateRequestService.java`
+    *   `ssok_back/src/main/java/.../controller/EstimateRequestController.java`
+*   **생성 (프론트엔드):**
+    *   `src/app/result/components/quotes/PageHeader.tsx`
+    *   `src/app/result/components/quotes/RequestInfoSection.tsx`
+    *   `src/app/result/components/quotes/QuoteStatsCards.tsx`
+    *   `src/app/result/components/quotes/QuoteSortBar.tsx`
+    *   `src/app/result/components/quotes/QuoteCard.tsx`
+    *   `src/app/result/components/quotes/QuoteList.tsx`
+    *   `src/app/result/components/quotes/QuoteDetailPanel.tsx`
+    *   `src/app/icon.tsx`
+*   **수정 (프론트엔드):**
+    *   `src/types/request.ts`
+    *   `src/app/api/requestService.ts`
+    *   `src/app/result/[id]/page.tsx`
+    *   `src/app/layout.tsx`
+
+---
+
+#### 2. 파트너 목록 페이지 (`/partners`) Figma UI 적용 및 리팩토링
+
+**문제점:**
+*   기존 `/partners` 페이지가 간단한 UI를 사용.
+*   새로운 Figma 디자인 (`partners_test` 폴더)이 제공되었으나 적용되지 않음.
+*   `page.tsx` 파일이 1,300줄 이상으로 비대하고 유지보수가 어려움.
+
+**해결:**
+
+*   **SSoK 디자인 시스템 컴포넌트 업데이트:**
+    *   `src/components/design-system/SSoKButton.tsx`: 패딩을 `px-6 py-3`에서 `px-4 py-2.5`로 변경하여 Figma 디자인과 일치.
+    *   `src/components/design-system/SSoKCard.tsx`: 이미 Figma 버전과 동일 확인.
+    *   `src/components/design-system/SSoKBadge.tsx`: 신규 생성 (배지 컴포넌트).
+
+*   **Figma UI 100% 적용:**
+    *   `partners_test/src/pages/PartnerList.tsx`의 전체 UI 코드를 `/partners/page.tsx`로 복사.
+    *   Import 경로를 `@/components/design-system/SSoK*`로 수정.
+    *   `'use client'` 디렉티브 추가.
+
+*   **백엔드 API 연동:**
+    *   Mock 데이터(30개 파트너) 제거.
+    *   `getPartnerList()` API 호출 추가.
+    *   **데이터 매핑 함수 `convertToUIPartner()` 생성:**
+        *   백엔드 `Partner` 타입을 Figma UI에 필요한 `UIPartner` 타입으로 변환.
+        *   서비스 종류에 따라 로고 이모지 자동 매핑.
+        *   평점 및 리뷰 수 기반으로 배지(인증, HOT, TOP) 자동 추론.
+    *   **API 응답 구조 처리:**
+        *   `src/app/api/requestService.ts`의 `getPartnerList()` 함수 수정:
+            *   백엔드가 배열 또는 `{ partners: [...] }` 객체 형태로 응답할 수 있도록 처리.
+            *   항상 배열을 반환하도록 보장.
+
+*   **리팩토링 (코드 구조 개선):**
+    *   **상수 분리:**
+        *   `src/app/partners/constants/partnerConstants.ts` 생성.
+        *   `REGIONS`, `SERVICE_TYPES`, `SERVICE_DATA`, `REGION_DATA` 상수를 별도 파일로 분리 (85줄).
+    *   **컴포넌트 분리:**
+        *   `src/app/partners/components/PartnerListHeader.tsx` 생성: 페이지 헤더.
+        *   `src/app/partners/components/SearchBar.tsx` 생성: 검색바.
+    *   **Mock 데이터 완전 삭제:**
+        *   `page.tsx`에 남아있던 30개 파트너 Mock 데이터 (482줄) 삭제.
+    *   **최종 결과:**
+        *   `page.tsx`: 1,300줄+ → 767줄 (533줄 감소, 41% 감소)
+
+**결과:**
+*   파트너 목록 페이지가 Figma 디자인대로 구현됨.
+*   백엔드 API와 완전히 연동되어 실제 데이터 사용.
+*   반응형 디자인 (모바일 바텀시트, 데스크톱 드롭다운).
+*   지역/서비스 필터링, 정렬 (추천순/평점순/리뷰순/최신순), 페이지네이션 기능 구현.
+*   코드 구조가 개선되어 유지보수성 향상.
+
+**영향 받은 파일:**
+*   **생성:**
+    *   `src/components/design-system/SSoKBadge.tsx`
+    *   `src/app/partners/constants/partnerConstants.ts`
+    *   `src/app/partners/components/PartnerListHeader.tsx`
+    *   `src/app/partners/components/SearchBar.tsx`
+*   **수정:**
+    *   `src/components/design-system/SSoKButton.tsx`
+    *   `src/app/partners/page.tsx` (전면 재작성)
+    *   `src/app/api/requestService.ts` (getPartnerList 함수 개선)
+
+---
+
+**전체 작업 요약:**
+*   ✅ 견적 결과 페이지 Figma UI 적용 및 백엔드 연동 완료
+*   ✅ 파트너 목록 페이지 Figma UI 적용 및 백엔드 연동 완료
+*   ✅ 디자인 시스템 컴포넌트 업데이트 및 통합
+*   ✅ 코드 리팩토링으로 유지보수성 향상 (partners 페이지 533줄 감소)
+*   ✅ Favicon 오류 수정
+*   ✅ API 응답 구조 처리 개선
+*   ✅ 모든 변경사항 빌드 성공 확인
