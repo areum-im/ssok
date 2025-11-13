@@ -394,3 +394,24 @@ export const PARTNER_DETAILS_MOCK: PartnerDetail[] = [
   },
   // 나머지 파트너에 대한 상세 데이터는 필요에 따라 추가될 수 있습니다.
 ];
+
+export interface ReviewSaveRequest {
+  partnerId: string;
+  rating: number; // 1~5
+  comment: string;
+  imageUrls?: string[]; // 최대 5개
+  estimateRequestId?: string; // 선택
+}
+
+/** [응답] 리뷰 정보 */
+export interface ReviewResponse {
+  reviewId: string;
+  reviewerName: string;
+  createdAt: string; // ISO Date String
+  projectName: string;
+  content: string;
+  rating: number;
+  imageUrls?: string[]; // ✅ 추가
+}
+
+
