@@ -38,9 +38,21 @@ export interface UserResponse {
   id: string;
   email: string;
   name: string;
+  contact?: string; // 연락처 필드 추가
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
   // ... 기타 사용자 정보 필드
+}
+
+/** [응답] GET /favorites/my - 찜 목록 */
+export interface FavoriteResponse {
+  partnerId: string;
+  name: string;
+  profileImageUrl: string;
+  rating: number;
+  reviewCount: number;
+  description: string;
+  services: string[];
 }
 
 // ===========================================
@@ -173,6 +185,7 @@ export const CATEGORIES: CategoryOption[] = [
   { name: "일반이사", icon: "Home" as unknown as LucideIcon },
   { name: "보관이사", icon: "Truck" as unknown as LucideIcon },
   { name: "사무실이사", icon: "Building2" as unknown as LucideIcon },
+  { name: "미정", icon: "List" as unknown as LucideIcon },
 ];
 
 export const REGIONS = ["전체", "서울", "경기", "인천", "기타"];
@@ -381,3 +394,24 @@ export const PARTNER_DETAILS_MOCK: PartnerDetail[] = [
   },
   // 나머지 파트너에 대한 상세 데이터는 필요에 따라 추가될 수 있습니다.
 ];
+
+export interface ReviewSaveRequest {
+  partnerId: string;
+  rating: number; // 1~5
+  comment: string;
+  imageUrls?: string[]; // 최대 5개
+  estimateRequestId?: string; // 선택
+}
+
+/** [응답] 리뷰 정보 */
+export interface ReviewResponse {
+  reviewId: string;
+  reviewerName: string;
+  createdAt: string; // ISO Date String
+  projectName: string;
+  content: string;
+  rating: number;
+  imageUrls?: string[]; // ✅ 추가
+}
+
+

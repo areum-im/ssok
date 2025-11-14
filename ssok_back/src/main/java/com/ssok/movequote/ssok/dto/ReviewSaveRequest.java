@@ -1,11 +1,13 @@
 package com.ssok.movequote.ssok.dto;
 
 import jakarta.validation.constraints.*;
+import lombok.Builder;
 import lombok.Data;
 
 import java.util.List;
 
 @Data
+@Builder
 public class ReviewSaveRequest {
 
     @NotBlank(message = "리뷰를 작성할 파트너 ID는 필수입니다.")

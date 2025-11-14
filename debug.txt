@@ -1,18 +1,49 @@
-$ yarn dev
-yarn run v1.22.22
-$ next dev --turbopack
-   ▲ Next.js 15.5.6 (Turbopack)
-   - Local:        http://localhost:3000
-   - Network:      http://10.100.203.41:3000
-   - Environments: .env.local, .env
-
- ✓ Starting...
- ✓ Ready in 1625ms
- ○ Compiling / ...
- ✓ Compiled / in 3.4s
- GET / 200 in 3962ms
- ✓ Compiled /main in 407ms
- GET /main 200 in 508ms
- ✓ Compiled /_not-found/page in 247ms
- GET /images/features/feature-drag-drop.png 404 in 384ms
- ⨯ The requested resource isn't a valid image for /images/features/feature-drag-drop.png received null
+[{
+	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'layoutId' does not exist on type '{ layoutId: string; layoutName: string; createdAt: string; } | LayoutResponse'.\n  Property 'layoutId' does not exist on type 'LayoutResponse'.",
+	"source": "ts",
+	"startLineNumber": 40,
+	"startColumn": 63,
+	"endLineNumber": 40,
+	"endColumn": 71,
+	"modelVersionId": 5
+},{
+	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'layoutName' does not exist on type '{ layoutId: string; layoutName: string; createdAt: string; } | LayoutResponse'.\n  Property 'layoutName' does not exist on type 'LayoutResponse'.",
+	"source": "ts",
+	"startLineNumber": 56,
+	"startColumn": 33,
+	"endLineNumber": 56,
+	"endColumn": 43,
+	"modelVersionId": 5
+},{
+	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'partnerId' does not exist on type 'Partner'.",
+	"source": "ts",
+	"startLineNumber": 140,
+	"startColumn": 101,
+	"endLineNumber": 140,
+	"endColumn": 110,
+	"modelVersionId": 5
+},{
+	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'partnerName' does not exist on type 'Partner'.",
+	"source": "ts",
+	"startLineNumber": 140,
+	"startColumn": 121,
+	"endLineNumber": 140,
+	"endColumn": 132,
+	"modelVersionId": 5
+}]

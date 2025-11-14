@@ -294,7 +294,8 @@ const PersonalInfoForm: React.FC = () => {
         try {
           setIsLoadingPartners(true);
           const partnerList = await getPartnerList();
-          setPartners(partnerList);
+          // API 응답은 페이지네이션 객체이므로, 실제 데이터는 .partners에 있습니다.
+          setPartners(partnerList.partners || []);
         } catch (error) {
           console.error("파트너 목록을 불러오는 데 실패했습니다.", error);
           setValidationError("파트너 목록을 불러올 수 없습니다. 페이지를 새로고침 해주세요.");

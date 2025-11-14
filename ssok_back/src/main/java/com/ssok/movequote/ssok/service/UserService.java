@@ -1,25 +1,31 @@
 package com.ssok.movequote.ssok.service;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.UserLoginRequest;
 import com.ssok.movequote.ssok.dto.UserLoginResponse;
 import com.ssok.movequote.ssok.dto.UserSignUpRequest;
 import com.ssok.movequote.ssok.dto.UserUpdateRequest;
-import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
+
+  private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
@@ -56,13 +62,20 @@ public class UserService {
     // 4. DB에 저장 후 반환
     User savedUser = userRepository.save(user);
 
+    // [DEBUG] Log the roles to check the condition
+    log.info("Request Role: {}", request.getRole());
+    log.info("Saved User Role: {}", savedUser.getRole());
+
     // 5. 역할이 VENDOR인 경우, Partner 객체도 생성 및 저장
     if (savedUser.getRole() == User.Role.VENDOR) {
+      log.info("Creating Partner for VENDOR user: userId={}, companyName={}, serviceAreas={}",
+          savedUser.getId(), savedUser.getCompanyName(), savedUser.getServiceAreas());
+
       Partner partner = Partner.builder()
           .id(savedUser.getId()) // User의 ID를 Partner의 ID로 사용
           .name(savedUser.getCompanyName()) // 상호명을 파트너 이름으로 사용
-          .category("미정") // 기본 카테고리 설정 (필요시 프론트엔드에서 입력받도록 확장)
-          .region(savedUser.getServiceAreas() != null && !savedUser.getServiceAreas().isEmpty() ? savedUser.getServiceAreas().get(0) : "미정") // 첫 번째 서비스 지역을 대표 지역으로 설정
+          .category("포장이사") // 기본 카테고리 설정 (필요시 프론트엔드에서 입력받도록 확장)
+          .region(savedUser.getServiceAreas() != null && !savedUser.getServiceAreas().isEmpty() ? savedUser.getServiceAreas().get(0) : "서울") // 첫 번째 서비스 지역을 대표 지역으로 설정
           .rating(0.0) // 초기 평점 0
           .reviewCount(0L) // 초기 리뷰 수 0
           .profileImageUrl(savedUser.getProfileImageUrl()) // 사용자 프로필 이미지 URL 사용
@@ -71,7 +84,17 @@ public class UserService {
           .isVerified(false) // 검증되지 않은 상태로 초기화
           .isActive(true) // 활성화 상태로 설정
           .build();
-      partnerRepository.save(partner);
+
+      log.info("Partner object created: id={}, name={}, category={}, region={}, isActive={}",
+          partner.getId(), partner.getName(), partner.getCategory(), partner.getRegion(), partner.isActive());
+
+      try {
+        Partner savedPartner = partnerRepository.save(partner);
+        log.info("Partner saved successfully: id={}, isActive={}", savedPartner.getId(), savedPartner.isActive());
+      } catch (Exception e) {
+        log.error("Error saving Partner: ", e);
+        throw new RuntimeException("파트너 정보 저장에 실패했습니다.", e);
+      }
     }
 
     return savedUser;
