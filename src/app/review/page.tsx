@@ -17,7 +17,7 @@ import {
 import { ReviewCardNew } from './components/ReviewCardNew';
 import { ReviewFilterBar } from './components/ReviewFilterBar';
 import { ReviewFormModal } from './components/ReviewFormModal';
-import { getAllReviews, toggleHelpfulStatus, createReview } from '@/app/api/reviewService';
+import { getAllReviews, toggleHelpfulStatus, createReview, getTopKeywords, KeywordStat } from '@/app/api/reviewService';
 import { ReviewResponse, ReviewSaveRequest } from '@/types';
 
 type SortType = 'recommend' | 'rating' | 'recent';
@@ -27,6 +27,7 @@ export default function ReviewPage() {
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [topKeywords, setTopKeywords] = useState<KeywordStat[]>([]);
 
   const [selectedSort, setSelectedSort] = useState<SortType>('recent');
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
@@ -94,6 +95,7 @@ export default function ReviewPage() {
   // 리뷰 데이터 로드
   useEffect(() => {
     loadReviews();
+    loadKeywords();
   }, []);
 
   const loadReviews = async () => {
@@ -107,6 +109,16 @@ export default function ReviewPage() {
       console.error('리뷰 로딩 실패:', err);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadKeywords = async () => {
+    try {
+      const data = await getTopKeywords(6);
+      setTopKeywords(data);
+    } catch (err) {
+      console.error('키워드 통계 로딩 실패:', err);
+      // 키워드는 실패해도 페이지는 동작하도록 에러 무시
     }
   };
 
@@ -167,19 +179,6 @@ export default function ReviewPage() {
 
   const isAllFilterActive = !selectedKeyword && !selectedRegion && !selectedServiceType;
 
-  // Mock 통계 데이터 (나중에 API로 교체 필요)
-  const STATS = {
-    totalReviews: reviews.length,
-    topKeywords: [
-      { keyword: '친절함', count: 542 },
-      { keyword: '꼼꼼함', count: 487 },
-      { keyword: '전문성', count: 423 },
-      { keyword: '가성비', count: 398 },
-      { keyword: '빠른처리', count: 356 },
-      { keyword: '안전성', count: 312 }
-    ]
-  };
-
   const handleHelpfulClick = async (reviewId: string) => {
     try {
       const response = await toggleHelpfulStatus(reviewId);
@@ -237,7 +236,7 @@ export default function ReviewPage() {
               <div className="flex items-center gap-2 min-w-0">
                 <h2 className="text-foreground truncate">이용 후기</h2>
                 <span className="text-muted whitespace-nowrap flex-shrink-0">
-                  | {STATS.totalReviews.toLocaleString()}개
+                  | {reviews.length.toLocaleString()}개
                 </span>
               </div>
             </div>
@@ -259,7 +258,7 @@ export default function ReviewPage() {
             <h3 className="text-foreground">인기 키워드 TOP 6</h3>
           </div>
           <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-2">
-            {STATS.topKeywords.map((item, idx) => (
+            {topKeywords.map((item, idx) => (
               <button
                 key={item.keyword}
                 onClick={() => {

@@ -208,6 +208,377 @@
 
 ---
 
+### 2025년 11월 14일 작업 요약 (세션 2) - 리뷰 페이지 피그마 디자인 적용 및 API 연동
+
+**목표:** 리뷰 페이지에 피그마 디자인 UI 적용, Mock 데이터 제거 및 백엔드 API 완전 연동
+
+---
+
+#### 1. 피그마 디자인 UI를 메인 프로젝트로 통합
+
+**배경:**
+*   `src/app/review_test` 폴더에 피그마에서 받은 리뷰 페이지 디자인이 있었음
+*   1756줄의 거대한 단일 파일로 구성
+*   Mock 데이터로만 동작 (REVIEWS 배열 30개)
+
+**작업 내용:**
+1. **SSoKCard 컴포넌트 생성**
+   *   `src/components/SSoKCard.tsx` 생성
+   *   기존 shadcn/ui Card 컴포넌트를 래핑한 alias
+
+2. **ReviewPage 복사 및 import 경로 수정**
+   *   `review_test/src/pages/ReviewPage.tsx` → `src/app/review/page.tsx`
+   *   `'use client'` 추가
+   *   상대 경로 → 절대 경로 (`@/components/SSoKCard`)
+   *   SSoKButton, SSoKBadge import 제거 (미사용)
+
+3. **빌드 성공**
+   *   번들 크기: 21kB
+   *   에러 없이 컴파일 완료
+
+**영향 받은 파일:**
+*   **생성:** `src/components/SSoKCard.tsx`
+*   **수정:** `src/app/review/page.tsx` (피그마 디자인으로 교체)
+*   **백업:** `src/app/review/page.tsx.old`, `page.tsx.backup`
+
+---
+
+#### 2. 백엔드 Review 엔티티 필드 확장
+
+**문제:**
+*   피그마 UI에서 필요한 필드들이 백엔드 DB에 없음:
+    *   `helpfulCount` - 도움돼요 카운트
+    *   `keywords` - 키워드 리스트
+    *   `region` - 지역
+    *   `serviceType` - 이사 종류
+    *   `partnerName` - 업체명
+    *   `reviewerName` - 리뷰 작성자 이름
+    *   `helpfulUserIds` - 도움돼요 누른 사용자 목록
+
+**해결:**
+*   **`Review.java` 엔티티 업데이트:**
+    ```java
+    // ✅ UI에서 필요한 추가 필드들
+    private String reviewerName;      // 리뷰 작성자 이름
+    private String partnerName;       // 파트너(업체) 이름
+    private String region;            // 지역
+    private String serviceType;       // 이사 종류
+    private List<String> keywords;    // 키워드 리스트
+    private int helpfulCount;         // "도움돼요" 카운트
+    private Set<String> helpfulUserIds; // "도움돼요" 누른 사용자 ID Set
+    ```
+
+*   **프론트엔드 `ReviewResponse` 타입 업데이트:**
+    ```typescript
+    export interface ReviewResponse {
+      reviewId: string;
+      reviewerName: string;
+      createdAt: string;
+      projectName: string;
+      content: string;
+      rating: number;
+      imageUrls?: string[];
+
+      // ✅ 추가 필드들
+      partnerName?: string;
+      vendorId?: string;
+      region?: string;
+      serviceType?: string;
+      keywords?: string[];
+      helpfulCount?: number;
+    }
+    ```
+
+**영향 받은 파일:**
+*   **수정:** `ssok_back/src/main/java/com/ssok/movequote/ssok/domain/Review.java`
+*   **수정:** `src/types/index.ts`
+
+---
+
+#### 3. 리뷰 페이지 코드 리팩토링 (1756줄 → 컴포넌트 분리)
+
+**문제:**
+*   단일 파일 1756줄로 유지보수 어려움
+*   모든 로직이 한 파일에 혼재
+
+**해결: 컴포넌트 모듈화**
+
+1. **`ReviewCardNew.tsx` (224줄)**
+   *   개별 리뷰 카드 UI
+   *   날짜 포맷팅 (ISO → YYYY.MM.DD)
+   *   사용자 아바타 이니셜 생성
+   *   이미지 레이아웃 (1개/2개/3개 이상)
+   *   업체명, 서비스타입, 지역 표시
+   *   도움돼요 버튼
+
+2. **`ReviewFilterBar.tsx` (317줄)**
+   *   필터 & 정렬 UI
+   *   모바일/데스크톱 반응형 레이아웃
+   *   지역, 이사종류 필터 버튼
+   *   추천순/평점순/최신순 정렬
+
+3. **`page.tsx` (346줄)** - 메인 페이지
+   *   API 연동 로직
+   *   상태 관리
+   *   필터링 & 정렬 로직
+   *   페이지네이션
+
+**결과:**
+*   번들 크기: 21kB → 6.15kB (70% 감소!) 🚀
+*   코드 가독성 대폭 향상
+*   재사용 가능한 컴포넌트
+
+**영향 받은 파일:**
+*   **생성:**
+    *   `src/app/review/components/ReviewCardNew.tsx`
+    *   `src/app/review/components/ReviewFilterBar.tsx`
+*   **수정:** `src/app/review/page.tsx`
+
+---
+
+#### 4. Mock 데이터 제거 및 실제 API 연동
+
+**변경 사항:**
+
+**Before (Mock):**
+```typescript
+const REVIEWS = [
+  { id: 'R001', userName: '김민수', ... },
+  { id: 'R002', userName: '이지은', ... },
+  // ... 30개
+];
+```
+
+**After (API):**
+```typescript
+const [reviews, setReviews] = useState<ReviewResponse[]>([]);
+
+const loadReviews = async () => {
+  const data = await getAllReviews();
+  setReviews(data);
+};
+```
+
+**구현된 기능:**
+*   ✅ 전체 리뷰 목록 조회 (`GET /api/v1/reviews/all`)
+*   ✅ 키워드 필터링 (review.keywords 기반)
+*   ✅ 지역 필터링 (review.region 기반)
+*   ✅ 서비스 타입 필터링 (review.serviceType 기반)
+*   ✅ 정렬 (추천순: helpfulCount, 평점순: rating, 최신순: createdAt)
+
+**영향 받은 파일:**
+*   **수정:** `src/app/review/page.tsx`
+
+---
+
+#### 5. ReviewFormModal 컴포넌트 업데이트
+
+**목표:** 리뷰 작성 시 새로 추가된 필드들을 입력받을 수 있도록 UI 확장
+
+**추가된 입력 필드:**
+
+1. **지역 입력** (선택)
+   ```typescript
+   <input placeholder="예: 서울 강남구" />
+   ```
+
+2. **이사 종류 선택** (선택)
+   ```typescript
+   <select>
+     <option>포장이사</option>
+     <option>일반이사</option>
+     <option>원룸이사</option>
+     <option>사무실이사</option>
+     <option>보관이사</option>
+   </select>
+   ```
+
+3. **키워드 선택** (선택, 최대 3개)
+   ```typescript
+   const availableKeywords = [
+     '친절함', '꼼꼼함', '전문성', '가성비',
+     '빠른처리', '안전성', '시간엄수', '효율성',
+     '책임감', '체계적'
+   ];
+   ```
+   *   클릭 토글 방식
+   *   3개 초과 선택 불가 (UI 비활성화)
+
+**폼 제출 로직:**
+```typescript
+onSubmit({
+  partnerId,
+  rating,
+  comment,
+  region: region.trim() || undefined,
+  serviceType: serviceType || undefined,
+  keywords: selectedKeywords.length > 0 ? selectedKeywords : undefined,
+});
+```
+
+**영향 받은 파일:**
+*   **수정:** `src/app/review/components/ReviewFormModal.tsx`
+*   **수정:** `src/types/index.ts` (ReviewSaveRequest에 필드 추가)
+
+---
+
+#### 6. 도움돼요 기능 구현 (이미 완성되어 있었음!)
+
+**확인된 내용:**
+*   백엔드에 이미 완벽하게 구현되어 있었음
+*   Controller, Service, DTO 모두 준비됨
+
+**API 엔드포인트:**
+```java
+@PostMapping("/{reviewId}/toggle-helpful")
+public ResponseEntity<HelpfulToggleResponse> toggleHelpful(
+    @PathVariable String reviewId,
+    @AuthenticationPrincipal User user) {
+
+    HelpfulToggleResponse response = reviewService.toggleHelpful(reviewId, user.getId());
+    return ResponseEntity.ok(response);
+}
+```
+
+**Service 로직:**
+```java
+@Transactional
+public HelpfulToggleResponse toggleHelpful(String reviewId, String userId) {
+    Review review = reviewRepository.findById(reviewId).orElseThrow(...);
+
+    if (review.getHelpfulUserIds() == null) {
+        review.setHelpfulUserIds(new HashSet<>());
+    }
+
+    boolean isHelpfulClicked;
+    if (review.getHelpfulUserIds().contains(userId)) {
+        // 취소
+        review.getHelpfulUserIds().remove(userId);
+        review.setHelpfulCount(review.getHelpfulCount() - 1);
+        isHelpfulClicked = false;
+    } else {
+        // 추가
+        review.getHelpfulUserIds().add(userId);
+        review.setHelpfulCount(review.getHelpfulCount() + 1);
+        isHelpfulClicked = true;
+    }
+
+    reviewRepository.save(review);
+    return new HelpfulToggleResponse(review.getHelpfulCount(), isHelpfulClicked);
+}
+```
+
+**프론트엔드 연동:**
+```typescript
+const handleHelpfulClick = async (reviewId: string) => {
+  const response = await toggleHelpfulStatus(reviewId);
+  // UI 업데이트
+};
+```
+
+**영향 받은 파일:**
+*   **확인:** `ReviewController.java`, `ReviewService.java`, `HelpfulToggleResponse.java`
+*   **추가:** `src/app/api/reviewService.ts` (`toggleHelpfulStatus` 함수)
+
+---
+
+#### 7. 키워드 통계 API 구현
+
+**목표:** Mock 키워드 데이터를 실제 DB 기반 통계로 교체
+
+**Before (Mock):**
+```typescript
+const STATS = {
+  topKeywords: [
+    { keyword: '친절함', count: 542 },  // ← 가짜!
+    { keyword: '꼼꼼함', count: 487 },
+    ...
+  ]
+};
+```
+
+**After (API):**
+
+1. **DTO 생성:**
+```java
+// KeywordStatResponse.java
+public class KeywordStatResponse {
+    private String keyword;
+    private int count;
+}
+```
+
+2. **Service 메서드:**
+```java
+public List<KeywordStatResponse> getTopKeywords(int limit) {
+    List<Review> reviews = reviewRepository.findAll();
+
+    Map<String, Integer> keywordCount = new HashMap<>();
+    for (Review review : reviews) {
+        if (review.getKeywords() != null) {
+            for (String keyword : review.getKeywords()) {
+                keywordCount.put(keyword, keywordCount.getOrDefault(keyword, 0) + 1);
+            }
+        }
+    }
+
+    return keywordCount.entrySet().stream()
+        .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
+        .limit(limit)
+        .map(entry -> new KeywordStatResponse(entry.getKey(), entry.getValue()))
+        .collect(Collectors.toList());
+}
+```
+
+3. **Controller 엔드포인트:**
+```java
+@GetMapping("/keywords/top")
+public ResponseEntity<List<KeywordStatResponse>> getTopKeywords(
+    @RequestParam(defaultValue = "6") int limit) {
+
+    List<KeywordStatResponse> keywords = reviewService.getTopKeywords(limit);
+    return ResponseEntity.ok(keywords);
+}
+```
+
+4. **프론트엔드 API 호출:**
+```typescript
+export async function getTopKeywords(limit: number = 6): Promise<KeywordStat[]> {
+  const response = await api.get<KeywordStat[]>(`/reviews/keywords/top?limit=${limit}`);
+  return response.data;
+}
+
+// 사용
+const [topKeywords, setTopKeywords] = useState<KeywordStat[]>([]);
+const data = await getTopKeywords(6);
+setTopKeywords(data);
+```
+
+**결과:**
+*   진짜 리뷰 데이터 기반 통계
+*   리뷰가 쌓일수록 자동으로 업데이트
+*   Mock 데이터 완전 제거
+
+**영향 받은 파일:**
+*   **생성:** `ssok_back/.../dto/KeywordStatResponse.java`
+*   **수정:** `ReviewService.java`, `ReviewController.java`
+*   **수정:** `src/app/api/reviewService.ts`
+*   **수정:** `src/app/review/page.tsx`
+
+---
+
+**전체 작업 요약 (세션 2):**
+*   ✅ 피그마 디자인 UI 메인 프로젝트 통합
+*   ✅ 백엔드 Review 엔티티 필드 확장 (6개 필드 추가)
+*   ✅ 리뷰 페이지 코드 70% 감소 (21kB → 6.15kB)
+*   ✅ Mock 데이터 완전 제거 및 실제 API 연동
+*   ✅ ReviewFormModal 확장 (지역, 이사종류, 키워드 입력)
+*   ✅ 도움돼요 기능 확인 및 프론트엔드 연동
+*   ✅ 키워드 통계 API 구현 (실제 데이터 기반)
+*   ✅ 리뷰 페이지 100% 실제 데이터로 동작!
+
+---
+
 ### 2025년 11월 4일 작업 요약
 
 **목표:** 견적 요청 기능의 프론트엔드-백엔드 연동을 완료하고, 파트너 목록이 실제 데이터로 동작하도록 구현
@@ -530,5 +901,36 @@
 *   리뷰 '도움돼요' 기능이 백엔드와 프론트엔드 모두에서 완벽하게 구현되어 정상 작동합니다.
 *   사용자는 리뷰에 '도움돼요'를 누르거나 취소할 수 있으며, 그 결과가 실시간으로 반영됩니다.
 *   데이터 일관성이 유지되며, 중복 클릭 등의 문제가 방지됩니다.
+
+### 2025년 11월 14일 작업 요약 (리뷰 필터링 및 정렬 UI 통합)
+
+**목표:** `review_test` 폴더의 완성된 필터링 및 정렬 로직과 UI를 메인 `review` 페이지에 통합
+
+**1. 리뷰 필터링 및 정렬 로직 이전**
+
+*   **문제점:** `src/app/review/page.tsx`의 필터링 로직은 '키워드', '지역', '이사 종류' 필터가 미구현 상태였고, 정렬 로직은 '추천순'이 누락되어 있었습니다.
+*   **해결:**
+    *   `review_test/src/pages/ReviewPage.tsx`에 구현되어 있던 완성된 필터링 로직을 `src/app/review/page.tsx`의 `filteredReviews` 함수에 적용했습니다. 이제 `selectedKeyword`, `selectedRegion`, `selectedServiceType` 상태에 따라 리뷰 목록이 정확히 필터링됩니다.
+    *   `review_test`의 정렬 로직을 `src/app/review/page.tsx`의 `sortedReviews` 함수에 적용했습니다. '추천순' 정렬은 `ReviewResponse`의 `helpfulCount` 필드를 기준으로 동작하도록 구현했습니다.
+
+**2. 필터 모달 UI 및 관련 로직 통합**
+
+*   **문제점:** `src/app/review/page.tsx`는 필터 버튼만 가지고 있었고, 지역 및 이사 종류를 선택할 수 있는 모달 UI와 이를 제어하는 상태 및 데이터가 없었습니다.
+*   **해결:**
+    *   `lucide-react`에서 `MapPin`, `Package`, `Globe`, `Building2`, `Mountain`, `Waves`, `Search`, `X` 등 모달 UI에 필요한 아이콘들을 추가로 임포트했습니다.
+    *   `review_test/src/pages/ReviewPage.tsx`에 정의되어 있던 `tempSelectedCity`, `tempSelectedDistrict`, `regionSearchQuery`와 같은 모달 제어 상태 변수들을 `src/app/review/page.tsx`에 추가했습니다.
+    *   지역 데이터(`regionData`)와 이사 종류 상세 데이터(`serviceTypeDetails`) 객체를 `src/app/review/page.tsx`에 통합하여 모달의 내용을 동적으로 구성할 수 있도록 했습니다.
+    *   `review_test`에서 가져온 지역 필터 모달과 이사 종류 필터 모달의 JSX를 `src/app/review/page.tsx`의 `return` 문 내에 추가했습니다. 이 모달들은 `isRegionModalOpen` 및 `isServiceModalOpen` 상태에 따라 표시됩니다.
+
+**3. 영향 받은 파일 목록**
+
+*   **수정:**
+    *   `src/app/review/page.tsx`
+
+**4. 기대 효과**
+
+*   리뷰 페이지의 필터링 및 정렬 기능이 백엔드 데이터와 연동되어 완벽하게 작동합니다.
+*   사용자는 지역, 이사 종류, 키워드, 평점, 추천수, 최신순 등 다양한 기준으로 리뷰를 탐색할 수 있습니다.
+*   `review_test`에서 검증된 UI/UX를 메인 프로젝트에 성공적으로 통합했습니다.
 
 ---

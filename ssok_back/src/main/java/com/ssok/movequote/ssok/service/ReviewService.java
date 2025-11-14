@@ -4,6 +4,7 @@ import com.ssok.movequote.ssok.domain.Notification;
 import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.Review;
 import com.ssok.movequote.ssok.dto.HelpfulToggleResponse;
+import com.ssok.movequote.ssok.dto.KeywordStatResponse;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.ReviewRepository;
@@ -12,9 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -188,5 +188,33 @@ public class ReviewService {
         reviewRepository.save(review); // 변경사항 저장
 
         return new HelpfulToggleResponse(review.getHelpfulCount(), isHelpfulClicked);
+    }
+
+    /**
+     * 인기 키워드 TOP N 조회
+     *
+     * @param limit 반환할 키워드 개수 (기본값: 6)
+     * @return 키워드와 카운트 리스트 (많은 순서대로 정렬)
+     */
+    public List<KeywordStatResponse> getTopKeywords(int limit) {
+        // 1. 모든 리뷰 가져오기
+        List<Review> reviews = reviewRepository.findAll();
+
+        // 2. 키워드 카운트 맵 만들기
+        Map<String, Integer> keywordCount = new HashMap<>();
+        for (Review review : reviews) {
+            if (review.getKeywords() != null) {
+                for (String keyword : review.getKeywords()) {
+                    keywordCount.put(keyword, keywordCount.getOrDefault(keyword, 0) + 1);
+                }
+            }
+        }
+
+        // 3. 카운트 많은 순으로 정렬해서 상위 N개만 리턴
+        return keywordCount.entrySet().stream()
+            .sorted((a, b) -> b.getValue().compareTo(a.getValue())) // 내림차순 정렬
+            .limit(limit)
+            .map(entry -> new KeywordStatResponse(entry.getKey(), entry.getValue()))
+            .collect(Collectors.toList());
     }
 }

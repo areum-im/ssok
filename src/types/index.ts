@@ -401,6 +401,11 @@ export interface ReviewSaveRequest {
   comment: string;
   imageUrls?: string[]; // 최대 5개
   estimateRequestId?: string; // 선택
+
+  // ✅ UI에서 필요한 추가 필드들
+  region?: string; // 지역 (예: "서울 강남구")
+  serviceType?: string; // 이사 종류 (예: "포장이사")
+  keywords?: string[]; // 키워드 리스트 (최대 3개)
 }
 
 /** [응답] 리뷰 정보 */

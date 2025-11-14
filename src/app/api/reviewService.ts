@@ -200,3 +200,27 @@ export interface PartnerListItem {
   rating: number;
   reviewCount: number;
 }
+
+/**
+ * [GET /api/v1/reviews/keywords/top] 인기 키워드 TOP N 조회
+ */
+export async function getTopKeywords(limit: number = 6): Promise<KeywordStat[]> {
+  try {
+    const response = await api.get<KeywordStat[]>(`/reviews/keywords/top?limit=${limit}`);
+    return response.data;
+  } catch (error: any) {
+    console.error("❌ 키워드 통계 조회 실패:", error);
+    const message =
+      error.response?.data?.message ||
+      "키워드 통계를 불러오는 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
+ * 키워드 통계 타입
+ */
+export interface KeywordStat {
+  keyword: string;
+  count: number;
+}

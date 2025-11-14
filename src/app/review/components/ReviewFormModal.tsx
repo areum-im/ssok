@@ -18,6 +18,11 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
   const [partners, setPartners] = useState<PartnerListItem[]>([]);
   const [isLoadingPartners, setIsLoadingPartners] = useState(false);
 
+  // ✅ 추가 필드들
+  const [region, setRegion] = useState('');
+  const [serviceType, setServiceType] = useState('');
+  const [selectedKeywords, setSelectedKeywords] = useState<string[]>([]);
+
   useEffect(() => {
     if (isOpen) {
       const fetchPartners = async () => {
@@ -55,8 +60,35 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
       partnerId,
       rating,
       comment,
+      region: region.trim() || undefined,
+      serviceType: serviceType || undefined,
+      keywords: selectedKeywords.length > 0 ? selectedKeywords : undefined,
       // TODO: 이미지 업로드 기능 추가
     });
+
+    // Reset form
+    setRating(0);
+    setComment('');
+    setPartnerId('');
+    setRegion('');
+    setServiceType('');
+    setSelectedKeywords([]);
+  };
+
+  const availableKeywords = [
+    '친절함', '꼼꼼함', '전문성', '가성비',
+    '빠른처리', '안전성', '시간엄수', '효율성',
+    '책임감', '체계적'
+  ];
+
+  const serviceTypes = ['포장이사', '일반이사', '원룸이사', '사무실이사', '보관이사'];
+
+  const toggleKeyword = (keyword: string) => {
+    setSelectedKeywords(prev =>
+      prev.includes(keyword)
+        ? prev.filter(k => k !== keyword)
+        : [...prev, keyword]
+    );
   };
 
   if (!isOpen) return null;
@@ -119,7 +151,7 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
           </div>
 
           {/* 리뷰 내용 */}
-          <div className="mb-6">
+          <div className="mb-4">
             <label htmlFor="comment" className="block text-sm font-medium text-foreground mb-2">
               리뷰 내용
             </label>
@@ -131,6 +163,64 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
               placeholder="솔직한 리뷰를 남겨주세요."
               className="w-full px-4 py-2 bg-background border border-border/30 rounded-lg resize-none"
             />
+          </div>
+
+          {/* 지역 입력 */}
+          <div className="mb-4">
+            <label htmlFor="region" className="block text-sm font-medium text-foreground mb-2">
+              지역 (선택)
+            </label>
+            <input
+              id="region"
+              type="text"
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
+              placeholder="예: 서울 강남구"
+              className="w-full px-4 py-2 bg-background border border-border/30 rounded-lg"
+            />
+          </div>
+
+          {/* 이사 종류 선택 */}
+          <div className="mb-4">
+            <label htmlFor="serviceType" className="block text-sm font-medium text-foreground mb-2">
+              이사 종류 (선택)
+            </label>
+            <select
+              id="serviceType"
+              value={serviceType}
+              onChange={(e) => setServiceType(e.target.value)}
+              className="w-full px-4 py-2 bg-background border border-border/30 rounded-lg appearance-none"
+            >
+              <option value="">선택하세요</option>
+              {serviceTypes.map((type) => (
+                <option key={type} value={type}>
+                  {type}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* 키워드 선택 */}
+          <div className="mb-6">
+            <label className="block text-sm font-medium text-foreground mb-2">
+              키워드 선택 (선택, 최대 3개)
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {availableKeywords.map((keyword) => (
+                <button
+                  key={keyword}
+                  type="button"
+                  onClick={() => selectedKeywords.length < 3 || selectedKeywords.includes(keyword) ? toggleKeyword(keyword) : null}
+                  className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                    selectedKeywords.includes(keyword)
+                      ? 'bg-primary text-white'
+                      : 'bg-accent text-foreground hover:bg-primary/20'
+                  } ${selectedKeywords.length >= 3 && !selectedKeywords.includes(keyword) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  {keyword}
+                </button>
+              ))}
+            </div>
           </div>
           
           {/* 이미지 업로드 (UI만) */}

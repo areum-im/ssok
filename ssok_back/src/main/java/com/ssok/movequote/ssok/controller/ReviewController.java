@@ -5,6 +5,7 @@ import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.ReviewResponse;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.dto.HelpfulToggleResponse;
+import com.ssok.movequote.ssok.dto.KeywordStatResponse;
 import com.ssok.movequote.ssok.service.ReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -176,5 +177,16 @@ public class ReviewController {
 
         HelpfulToggleResponse response = reviewService.toggleHelpful(reviewId, user.getId());
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * GET /api/v1/reviews/keywords/top : 인기 키워드 TOP N 조회
+     */
+    @GetMapping("/keywords/top")
+    public ResponseEntity<List<KeywordStatResponse>> getTopKeywords(
+        @RequestParam(defaultValue = "6") int limit) {
+
+        List<KeywordStatResponse> keywords = reviewService.getTopKeywords(limit);
+        return ResponseEntity.ok(keywords);
     }
 }
