@@ -1,7 +1,7 @@
 // /src/app/api/reviewService.ts
 
 import { api } from "./authConfig";
-import { ReviewSaveRequest, ReviewResponse } from "@/types";
+import { ReviewSaveRequest, ReviewResponse, HelpfulToggleResponse } from "@/types";
 
 /**
  * [POST /api/v1/reviews] 리뷰 작성
@@ -140,6 +140,26 @@ export async function uploadReviewImage(file: File): Promise<string> {
 
     const message =
       error.response?.data?.error || "이미지 업로드 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
+ * [POST /api/v1/reviews/{reviewId}/toggle-helpful] 리뷰 '도움돼요' 상태 토글
+ */
+export async function toggleHelpfulStatus(reviewId: string): Promise<HelpfulToggleResponse> {
+  try {
+    console.log(`📤 리뷰 ID ${reviewId} '도움돼요' 토글 요청`);
+
+    const response = await api.post<HelpfulToggleResponse>(`/reviews/${reviewId}/toggle-helpful`);
+
+    console.log(`✅ 리뷰 ID ${reviewId} '도움돼요' 토글 성공:`, response.data);
+    return response.data;
+  } catch (error: any) {
+    console.error(`❌ 리뷰 ID ${reviewId} '도움돼요' 토글 실패:`, error);
+    console.error("❌ 응답 데이터:", error.response?.data);
+
+    const message = error.response?.data?.message || "'도움돼요' 처리 중 오류가 발생했습니다.";
     throw new Error(message);
   }
 }

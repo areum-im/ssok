@@ -4,6 +4,7 @@ import com.ssok.movequote.ssok.domain.Review;
 import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.ReviewResponse;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
+import com.ssok.movequote.ssok.dto.HelpfulToggleResponse;
 import com.ssok.movequote.ssok.service.ReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -163,5 +164,17 @@ public class ReviewController {
 
         Review updatedReview = reviewService.updateReview(reviewId, request, user.getId());
         return ResponseEntity.ok(updatedReview);
+    }
+
+    /**
+     * POST /api/v1/reviews/{reviewId}/toggle-helpful : 리뷰 '도움돼요' 상태 토글
+     */
+    @PostMapping("/{reviewId}/toggle-helpful")
+    public ResponseEntity<HelpfulToggleResponse> toggleHelpful(
+        @PathVariable String reviewId,
+        @AuthenticationPrincipal User user) {
+
+        HelpfulToggleResponse response = reviewService.toggleHelpful(reviewId, user.getId());
+        return ResponseEntity.ok(response);
     }
 }

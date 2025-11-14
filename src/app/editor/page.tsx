@@ -147,7 +147,7 @@ function EditorPageContent({ layoutIdFromUrl }: EditorPageContentProps) {
 
         const convertedLayout = convertHorizonNetToLayout(testData, {
           roomName: `horizon-${selectedTestFile.replace('.json', '')}`,
-          scale: 0.03,
+          scale: 0.1,
         });
         console.log("[테스트] 데이터 변환 완료:", convertedLayout);
 
@@ -374,16 +374,24 @@ function EditorPageContent({ layoutIdFromUrl }: EditorPageContentProps) {
               />
             )}
 
-            {isRoomSelectionModalOpen && <RoomSelectionModal onSelectRoom={handleSelectRoom} layouts={layouts} />}
+            {/* 기존 방 선택 모달 제거 - 파노라마 업로드로 대체 */}
+            {/* {isRoomSelectionModalOpen && <RoomSelectionModal onSelectRoom={handleSelectRoom} layouts={layouts} />} */}
+
             <CustomFurnitureModal isOpen={isCustomModalOpen} onClose={closeCustomModal} onAdd={addCustomFurniture} />
             <PlacementGuide isVisible={!!placementInfo} />
 
-            {/* Panorama Uploader Modal */}
-            {showPanoramaUploader && (
+            {/* Panorama Uploader Modal - 앱 시작 시 자동으로 표시 */}
+            {(showPanoramaUploader || isRoomSelectionModalOpen) && (
               <PanoramaUploader
                 onPanoramaUploaded={handlePanoramaUploaded}
                 onJsonUploaded={handleJsonUploaded}
-                onClose={() => setShowPanoramaUploader(false)}
+                onClose={() => {
+                  setShowPanoramaUploader(false);
+                  // 방을 선택하지 않고 닫으면 도시 뷰로 돌아가기
+                  if (!currentLayoutId && !generatedLayout) {
+                    setShowCityView(true);
+                  }
+                }}
               />
             )}
 

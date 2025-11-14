@@ -3,6 +3,7 @@ package com.ssok.movequote.ssok.service;
 import com.ssok.movequote.ssok.domain.Notification;
 import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.Review;
+import com.ssok.movequote.ssok.dto.HelpfulToggleResponse;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.ReviewRepository;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 
@@ -151,5 +153,40 @@ public class ReviewService {
         updatePartnerRating(review.getVendorId());
 
         return updatedReview;
+    }
+
+    /**
+     * 리뷰의 '도움돼요' 상태를 토글하고 helpfulCount를 업데이트합니다.
+     *
+     * @param reviewId 리뷰 ID
+     * @param userId   '도움돼요'를 누른 사용자 ID
+     * @return 업데이트된 helpfulCount와 현재 사용자의 '도움돼요' 상태 (true: 누름, false: 안 누름)
+     */
+    @Transactional
+    public HelpfulToggleResponse toggleHelpful(String reviewId, String userId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+
+        // helpfulUserIds가 null이면 빈 HashSet으로 초기화
+        if (review.getHelpfulUserIds() == null) {
+            review.setHelpfulUserIds(new HashSet<>());
+        }
+
+        boolean isHelpfulClicked;
+        if (review.getHelpfulUserIds().contains(userId)) {
+            // 이미 '도움돼요'를 눌렀으면 취소
+            review.getHelpfulUserIds().remove(userId);
+            review.setHelpfulCount(review.getHelpfulCount() - 1);
+            isHelpfulClicked = false;
+        } else {
+            // '도움돼요'를 누르지 않았으면 추가
+            review.getHelpfulUserIds().add(userId);
+            review.setHelpfulCount(review.getHelpfulCount() + 1);
+            isHelpfulClicked = true;
+        }
+
+        reviewRepository.save(review); // 변경사항 저장
+
+        return new HelpfulToggleResponse(review.getHelpfulCount(), isHelpfulClicked);
     }
 }
