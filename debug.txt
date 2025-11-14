@@ -1,49 +1,1531 @@
-[{
-	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
-	"owner": "typescript",
-	"code": "2339",
-	"severity": 8,
-	"message": "Property 'layoutId' does not exist on type '{ layoutId: string; layoutName: string; createdAt: string; } | LayoutResponse'.\n  Property 'layoutId' does not exist on type 'LayoutResponse'.",
-	"source": "ts",
-	"startLineNumber": 40,
-	"startColumn": 63,
-	"endLineNumber": 40,
-	"endColumn": 71,
-	"modelVersionId": 5
-},{
-	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
-	"owner": "typescript",
-	"code": "2339",
-	"severity": 8,
-	"message": "Property 'layoutName' does not exist on type '{ layoutId: string; layoutName: string; createdAt: string; } | LayoutResponse'.\n  Property 'layoutName' does not exist on type 'LayoutResponse'.",
-	"source": "ts",
-	"startLineNumber": 56,
-	"startColumn": 33,
-	"endLineNumber": 56,
-	"endColumn": 43,
-	"modelVersionId": 5
-},{
-	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
-	"owner": "typescript",
-	"code": "2339",
-	"severity": 8,
-	"message": "Property 'partnerId' does not exist on type 'Partner'.",
-	"source": "ts",
-	"startLineNumber": 140,
-	"startColumn": 101,
-	"endLineNumber": 140,
-	"endColumn": 110,
-	"modelVersionId": 5
-},{
-	"resource": "/c:/workspace/ssok/src/app/request/components/modals/ConfirmModal.tsx",
-	"owner": "typescript",
-	"code": "2339",
-	"severity": 8,
-	"message": "Property 'partnerName' does not exist on type 'Partner'.",
-	"source": "ts",
-	"startLineNumber": 140,
-	"startColumn": 121,
-	"endLineNumber": 140,
-	"endColumn": 132,
-	"modelVersionId": 5
-}]
+ Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
+ Image with src "/boxmodi.svg" was detected as the Largest Contentful Paint (LCP). Please add the "priority" property if this image is above the fold.
+Read more: https://nextjs.org/docs/api-reference/next/image#priority
+warnOnce @ node_modules_next_dist_b0daae9a._.js:969
+ [테스트] HorizonNet 테스트 데이터 로드: test_1.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 99.87m
+ 📍 바닥 코너 개수: 6개
+ 📍 바닥 UV 좌표: Array(6)
+   코너 1: u=0.018, v=0.693 → θ=6.3°, r=4.33 → (4.30, 0.48)
+   코너 2: u=0.016, v=0.677 → θ=5.6°, r=4.83 → (4.81, 0.47)
+   코너 3: u=0.105, v=0.645 → θ=37.9°, r=6.12 → (4.82, 3.76)
+   코너 4: u=0.372, v=0.665 → θ=133.8°, r=5.24 → (-3.62, 3.78)
+   코너 5: u=0.546, v=0.713 → θ=196.7°, r=3.80 → (-3.63, -1.09)
+   코너 6: u=0.960, v=0.689 → θ=345.4°, r=4.44 → (4.30, -1.12)
+ 📐 방 면적: 40.35m²
+ [테스트] 데이터 변환 완료: Object
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_1] 레이아웃이 활성화되었습니다.
+ RGBELoader has been deprecated. Please use HDRLoader instead.
+RGBELoader @ node_modules_three_e…_18adfba0._.js:1461
+ RGBELoader has been deprecated. Please use HDRLoader instead.
+RGBELoader @ node_modules_three_e…_18adfba0._.js:1461
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+ 📍 [바닥 좌표] floorPoints: Array(6)
+   점 1: (4.30, 0.48)
+   점 2: (4.81, 0.47)
+   점 3: (4.82, 3.76)
+   점 4: (-3.62, 3.78)
+   점 5: (-3.63, -1.09)
+   점 6: (4.30, -1.12)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (4.30, 0.48) → (4.81, 0.47)
+   벽 2: (4.81, 0.47) → (4.82, 3.76)
+   벽 3: (4.82, 3.76) → (-3.62, 3.78)
+   벽 4: (-3.62, 3.78) → (-3.63, -1.09)
+   벽 5: (-3.63, -1.09) → (4.30, -1.12)
+   벽 6: (4.30, -1.12) → (4.30, 0.48)
+ ✅ HDR 환경맵 로드 완료
+ ✅ HDR 환경맵 로드 완료
+ 새 작업 시작 - savedLayoutId 초기화
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+ 📍 [바닥 좌표] floorPoints: Array(6)
+   점 1: (4.30, 0.48)
+   점 2: (4.81, 0.47)
+   점 3: (4.82, 3.76)
+   점 4: (-3.62, 3.78)
+   점 5: (-3.63, -1.09)
+   점 6: (4.30, -1.12)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (4.30, 0.48) → (4.81, 0.47)
+   벽 2: (4.81, 0.47) → (4.82, 3.76)
+   벽 3: (4.82, 3.76) → (-3.62, 3.78)
+   벽 4: (-3.62, 3.78) → (-3.63, -1.09)
+   벽 5: (-3.63, -1.09) → (4.30, -1.12)
+   벽 6: (4.30, -1.12) → (4.30, 0.48)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+ 📍 [바닥 좌표] floorPoints: Array(6)
+   점 1: (4.30, 0.48)
+   점 2: (4.81, 0.47)
+   점 3: (4.82, 3.76)
+   점 4: (-3.62, 3.78)
+   점 5: (-3.63, -1.09)
+   점 6: (4.30, -1.12)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (4.30, 0.48) → (4.81, 0.47)
+   벽 2: (4.81, 0.47) → (4.82, 3.76)
+   벽 3: (4.82, 3.76) → (-3.62, 3.78)
+   벽 4: (-3.62, 3.78) → (-3.63, -1.09)
+   벽 5: (-3.63, -1.09) → (4.30, -1.12)
+   벽 6: (4.30, -1.12) → (4.30, 0.48)
+ [테스트] HorizonNet 테스트 데이터 로드: test_2.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 96.69m
+ 📍 바닥 코너 개수: 10개
+ 📍 바닥 UV 좌표: Array(10)
+   코너 1: u=0.004, v=0.593 → θ=1.4°, r=9.62 → (9.62, 0.24)
+   코너 2: u=0.006, v=0.628 → θ=2.1°, r=6.80 → (6.79, 0.24)
+   코너 3: u=0.128, v=0.591 → θ=46.1°, r=9.84 → (6.83, 7.09)
+   코너 4: u=0.335, v=0.608 → θ=120.5°, r=8.25 → (-4.18, 7.11)
+   코너 5: u=0.601, v=0.662 → θ=216.2°, r=5.21 → (-4.20, -3.08)
+   코너 6: u=0.690, v=0.729 → θ=248.2°, r=3.32 → (-1.23, -3.08)
+   코너 7: u=0.714, v=0.654 → θ=257.0°, r=5.51 → (-1.24, -5.37)
+   코너 8: u=0.780, v=0.655 → θ=280.9°, r=5.47 → (1.03, -5.38)
+   코너 9: u=0.796, v=0.715 → θ=286.7°, r=3.61 → (1.04, -3.46)
+   코너 10: u=0.944, v=0.588 → θ=340.0°, r=10.23 → (9.61, -3.51)
+ 📐 방 면적: 129.97m²
+ [테스트] 데이터 변환 완료: Object
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_2] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+ 📍 [바닥 좌표] floorPoints: Array(10)
+   점 1: (9.62, 0.24)
+   점 2: (6.79, 0.24)
+   점 3: (6.83, 7.09)
+   점 4: (-4.18, 7.11)
+   점 5: (-4.20, -3.08)
+   점 6: (-1.23, -3.08)
+   점 7: (-1.24, -5.37)
+   점 8: (1.03, -5.38)
+   점 9: (1.04, -3.46)
+   점 10: (9.61, -3.51)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (9.62, 0.24) → (6.79, 0.24)
+   벽 2: (6.79, 0.24) → (6.83, 7.09)
+   벽 3: (6.83, 7.09) → (-4.18, 7.11)
+   벽 4: (-4.18, 7.11) → (-4.20, -3.08)
+   벽 5: (-4.20, -3.08) → (-1.23, -3.08)
+   벽 6: (-1.23, -3.08) → (-1.24, -5.37)
+   벽 7: (-1.24, -5.37) → (1.03, -5.38)
+   벽 8: (1.03, -5.38) → (1.04, -3.46)
+   벽 9: (1.04, -3.46) → (9.61, -3.51)
+   벽 10: (9.61, -3.51) → (9.62, 0.24)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+ 📍 [바닥 좌표] floorPoints: Array(10)
+   점 1: (9.62, 0.24)
+   점 2: (6.79, 0.24)
+   점 3: (6.83, 7.09)
+   점 4: (-4.18, 7.11)
+   점 5: (-4.20, -3.08)
+   점 6: (-1.23, -3.08)
+   점 7: (-1.24, -5.37)
+   점 8: (1.03, -5.38)
+   점 9: (1.04, -3.46)
+   점 10: (9.61, -3.51)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (9.62, 0.24) → (6.79, 0.24)
+   벽 2: (6.79, 0.24) → (6.83, 7.09)
+   벽 3: (6.83, 7.09) → (-4.18, 7.11)
+   벽 4: (-4.18, 7.11) → (-4.20, -3.08)
+   벽 5: (-4.20, -3.08) → (-1.23, -3.08)
+   벽 6: (-1.23, -3.08) → (-1.24, -5.37)
+   벽 7: (-1.24, -5.37) → (1.03, -5.38)
+   벽 8: (1.03, -5.38) → (1.04, -3.46)
+   벽 9: (1.04, -3.46) → (9.61, -3.51)
+   벽 10: (9.61, -3.51) → (9.62, 0.24)
+ [테스트] HorizonNet 테스트 데이터 로드: test_3.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 86.70m
+ 📍 바닥 코너 개수: 4개
+ 📍 바닥 UV 좌표: Array(4)
+   코너 1: u=0.118, v=0.688 → θ=42.5°, r=3.88 → (2.86, 2.62)
+   코너 2: u=0.421, v=0.639 → θ=151.6°, r=5.57 → (-4.89, 2.65)
+   코너 3: u=0.679, v=0.571 → θ=244.5°, r=11.52 → (-4.96, -10.39)
+   코너 4: u=0.792, v=0.575 → θ=285.3°, r=10.79 → (2.84, -10.41)
+ 📐 방 면적: 101.47m²
+ [테스트] 데이터 변환 완료: Object
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_3] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+ 📍 [바닥 좌표] floorPoints: Array(4)
+   점 1: (2.86, 2.62)
+   점 2: (-4.89, 2.65)
+   점 3: (-4.96, -10.39)
+   점 4: (2.84, -10.41)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.86, 2.62) → (-4.89, 2.65)
+   벽 2: (-4.89, 2.65) → (-4.96, -10.39)
+   벽 3: (-4.96, -10.39) → (2.84, -10.41)
+   벽 4: (2.84, -10.41) → (2.86, 2.62)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+ 📍 [바닥 좌표] floorPoints: Array(4)
+   점 1: (2.86, 2.62)
+   점 2: (-4.89, 2.65)
+   점 3: (-4.96, -10.39)
+   점 4: (2.84, -10.41)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.86, 2.62) → (-4.89, 2.65)
+   벽 2: (-4.89, 2.65) → (-4.96, -10.39)
+   벽 3: (-4.96, -10.39) → (2.84, -10.41)
+   벽 4: (2.84, -10.41) → (2.86, 2.62)
+ [테스트] HorizonNet 테스트 데이터 로드: test_5.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 86.35m
+ 📍 바닥 코너 개수: 6개
+ 📍 바닥 UV 좌표: Array(6)
+   코너 1: u=0.130, v=0.663 → θ=46.9°, r=4.61 → (3.15, 3.37)
+   코너 2: u=0.396, v=0.639 → θ=142.4°, r=5.56 → (-4.40, 3.39)
+   코너 3: u=0.386, v=0.633 → θ=138.9°, r=5.84 → (-4.40, 3.85)
+   코너 4: u=0.441, v=0.575 → θ=158.9°, r=10.79 → (-10.06, 3.88)
+   코너 5: u=0.546, v=0.577 → θ=196.7°, r=10.53 → (-10.08, -3.02)
+   코너 6: u=0.877, v=0.671 → θ=315.8°, r=4.36 → (3.13, -3.04)
+ 📐 방 면적: 87.41m²
+ [테스트] 데이터 변환 완료: Object
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_5] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_5
+ 📍 [바닥 좌표] floorPoints: Array(6)
+   점 1: (3.15, 3.37)
+   점 2: (-4.40, 3.39)
+   점 3: (-4.40, 3.85)
+   점 4: (-10.06, 3.88)
+   점 5: (-10.08, -3.02)
+   점 6: (3.13, -3.04)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (3.15, 3.37) → (-4.40, 3.39)
+   벽 2: (-4.40, 3.39) → (-4.40, 3.85)
+   벽 3: (-4.40, 3.85) → (-10.06, 3.88)
+   벽 4: (-10.06, 3.88) → (-10.08, -3.02)
+   벽 5: (-10.08, -3.02) → (3.13, -3.04)
+   벽 6: (3.13, -3.04) → (3.15, 3.37)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_5
+ 📍 [바닥 좌표] floorPoints: Array(6)
+   점 1: (3.15, 3.37)
+   점 2: (-4.40, 3.39)
+   점 3: (-4.40, 3.85)
+   점 4: (-10.06, 3.88)
+   점 5: (-10.08, -3.02)
+   점 6: (3.13, -3.04)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (3.15, 3.37) → (-4.40, 3.39)
+   벽 2: (-4.40, 3.39) → (-4.40, 3.85)
+   벽 3: (-4.40, 3.85) → (-10.06, 3.88)
+   벽 4: (-10.06, 3.88) → (-10.08, -3.02)
+   벽 5: (-10.08, -3.02) → (3.13, -3.04)
+   벽 6: (3.13, -3.04) → (3.15, 3.37)
+ [테스트] HorizonNet 테스트 데이터 로드: test_6.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 79.11m
+ 📍 바닥 코너 개수: 4개
+ 📍 바닥 UV 좌표: Array(4)
+   코너 1: u=0.448, v=0.601 → θ=161.4°, r=7.26 → (-6.88, 2.32)
+   코너 2: u=0.609, v=0.583 → θ=219.3°, r=8.94 → (-6.92, -5.66)
+   코너 3: u=0.886, v=0.585 → θ=318.9°, r=8.67 → (6.53, -5.70)
+   코너 4: u=0.053, v=0.605 → θ=19.2°, r=6.93 → (6.54, 2.28)
+ 📐 방 면적: 107.24m²
+ [테스트] 데이터 변환 완료: Object
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_6] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_6
+ 📍 [바닥 좌표] floorPoints: Array(4)
+   점 1: (-6.88, 2.32)
+   점 2: (-6.92, -5.66)
+   점 3: (6.53, -5.70)
+   점 4: (6.54, 2.28)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (-6.88, 2.32) → (-6.92, -5.66)
+   벽 2: (-6.92, -5.66) → (6.53, -5.70)
+   벽 3: (6.53, -5.70) → (6.54, 2.28)
+   벽 4: (6.54, 2.28) → (-6.88, 2.32)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_6
+ 📍 [바닥 좌표] floorPoints: Array(4)
+   점 1: (-6.88, 2.32)
+   점 2: (-6.92, -5.66)
+   점 3: (6.53, -5.70)
+   점 4: (6.54, 2.28)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (-6.88, 2.32) → (-6.92, -5.66)
+   벽 2: (-6.92, -5.66) → (6.53, -5.70)
+   벽 3: (6.53, -5.70) → (6.54, 2.28)
+   벽 4: (6.54, 2.28) → (-6.88, 2.32)
+ [테스트] HorizonNet 테스트 데이터 로드: test_4.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 111.66m
+ 📍 바닥 코너 개수: 4개
+ 📍 바닥 UV 좌표: Array(4)
+   코너 1: u=0.127, v=0.714 → θ=45.8°, r=4.20 → (2.92, 3.01)
+   코너 2: u=0.371, v=0.715 → θ=133.7°, r=4.19 → (-2.90, 3.03)
+   코너 3: u=0.608, v=0.733 → θ=218.8°, r=3.74 → (-2.91, -2.34)
+   코너 4: u=0.891, v=0.732 → θ=320.9°, r=3.74 → (2.91, -2.36)
+ 📐 방 면적: 31.26m²
+ [테스트] 데이터 변환 완료: Object
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_4] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_4
+ 📍 [바닥 좌표] floorPoints: Array(4)
+   점 1: (2.92, 3.01)
+   점 2: (-2.90, 3.03)
+   점 3: (-2.91, -2.34)
+   점 4: (2.91, -2.36)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.92, 3.01) → (-2.90, 3.03)
+   벽 2: (-2.90, 3.03) → (-2.91, -2.34)
+   벽 3: (-2.91, -2.34) → (2.91, -2.36)
+   벽 4: (2.91, -2.36) → (2.92, 3.01)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_4
+ 📍 [바닥 좌표] floorPoints: Array(4)
+   점 1: (2.92, 3.01)
+   점 2: (-2.90, 3.03)
+   점 3: (-2.91, -2.34)
+   점 4: (2.91, -2.36)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.92, 3.01) → (-2.90, 3.03)
+   벽 2: (-2.90, 3.03) → (-2.91, -2.34)
+   벽 3: (-2.91, -2.34) → (2.91, -2.36)
+   벽 4: (2.91, -2.36) → (2.92, 3.01)
+ [테스트] HorizonNet 테스트 데이터 로드: test_2.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 96.69m
+ 📍 바닥 코너 개수: 10개
+ 📍 바닥 UV 좌표: Array(10)
+   코너 1: u=0.004, v=0.593 → θ=1.4°, r=9.62 → (9.62, 0.24)
+   코너 2: u=0.006, v=0.628 → θ=2.1°, r=6.80 → (6.79, 0.24)
+   코너 3: u=0.128, v=0.591 → θ=46.1°, r=9.84 → (6.83, 7.09)
+   코너 4: u=0.335, v=0.608 → θ=120.5°, r=8.25 → (-4.18, 7.11)
+   코너 5: u=0.601, v=0.662 → θ=216.2°, r=5.21 → (-4.20, -3.08)
+   코너 6: u=0.690, v=0.729 → θ=248.2°, r=3.32 → (-1.23, -3.08)
+   코너 7: u=0.714, v=0.654 → θ=257.0°, r=5.51 → (-1.24, -5.37)
+   코너 8: u=0.780, v=0.655 → θ=280.9°, r=5.47 → (1.03, -5.38)
+   코너 9: u=0.796, v=0.715 → θ=286.7°, r=3.61 → (1.04, -3.46)
+   코너 10: u=0.944, v=0.588 → θ=340.0°, r=10.23 → (9.61, -3.51)
+ 📐 방 면적: 129.97m²
+ [테스트] 데이터 변환 완료: Object
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_2] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+ 📍 [바닥 좌표] floorPoints: Array(10)
+   점 1: (9.62, 0.24)
+   점 2: (6.79, 0.24)
+   점 3: (6.83, 7.09)
+   점 4: (-4.18, 7.11)
+   점 5: (-4.20, -3.08)
+   점 6: (-1.23, -3.08)
+   점 7: (-1.24, -5.37)
+   점 8: (1.03, -5.38)
+   점 9: (1.04, -3.46)
+   점 10: (9.61, -3.51)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (9.62, 0.24) → (6.79, 0.24)
+   벽 2: (6.79, 0.24) → (6.83, 7.09)
+   벽 3: (6.83, 7.09) → (-4.18, 7.11)
+   벽 4: (-4.18, 7.11) → (-4.20, -3.08)
+   벽 5: (-4.20, -3.08) → (-1.23, -3.08)
+   벽 6: (-1.23, -3.08) → (-1.24, -5.37)
+   벽 7: (-1.24, -5.37) → (1.03, -5.38)
+   벽 8: (1.03, -5.38) → (1.04, -3.46)
+   벽 9: (1.04, -3.46) → (9.61, -3.51)
+   벽 10: (9.61, -3.51) → (9.62, 0.24)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+ 📍 [바닥 좌표] floorPoints: Array(10)
+   점 1: (9.62, 0.24)
+   점 2: (6.79, 0.24)
+   점 3: (6.83, 7.09)
+   점 4: (-4.18, 7.11)
+   점 5: (-4.20, -3.08)
+   점 6: (-1.23, -3.08)
+   점 7: (-1.24, -5.37)
+   점 8: (1.03, -5.38)
+   점 9: (1.04, -3.46)
+   점 10: (9.61, -3.51)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (9.62, 0.24) → (6.79, 0.24)
+   벽 2: (6.79, 0.24) → (6.83, 7.09)
+   벽 3: (6.83, 7.09) → (-4.18, 7.11)
+   벽 4: (-4.18, 7.11) → (-4.20, -3.08)
+   벽 5: (-4.20, -3.08) → (-1.23, -3.08)
+   벽 6: (-1.23, -3.08) → (-1.24, -5.37)
+   벽 7: (-1.24, -5.37) → (1.03, -5.38)
+   벽 8: (1.03, -5.38) → (1.04, -3.46)
+   벽 9: (1.04, -3.46) → (9.61, -3.51)
+   벽 10: (9.61, -3.51) → (9.62, 0.24)
+ [테스트] HorizonNet 테스트 데이터 로드: test_3.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 86.70m
+ 📍 바닥 코너 개수: 4개
+ 📍 바닥 UV 좌표: Array(4)
+   코너 1: u=0.118, v=0.688 → θ=42.5°, r=3.88 → (2.86, 2.62)
+   코너 2: u=0.421, v=0.639 → θ=151.6°, r=5.57 → (-4.89, 2.65)
+   코너 3: u=0.679, v=0.571 → θ=244.5°, r=11.52 → (-4.96, -10.39)
+   코너 4: u=0.792, v=0.575 → θ=285.3°, r=10.79 → (2.84, -10.41)
+ 📐 방 면적: 101.47m²
+ [테스트] 데이터 변환 완료: Object
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_3] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+ 📍 [바닥 좌표] floorPoints: Array(4)
+   점 1: (2.86, 2.62)
+   점 2: (-4.89, 2.65)
+   점 3: (-4.96, -10.39)
+   점 4: (2.84, -10.41)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.86, 2.62) → (-4.89, 2.65)
+   벽 2: (-4.89, 2.65) → (-4.96, -10.39)
+   벽 3: (-4.96, -10.39) → (2.84, -10.41)
+   벽 4: (2.84, -10.41) → (2.86, 2.62)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+ 📍 [바닥 좌표] floorPoints: Array(4)
+   점 1: (2.86, 2.62)
+   점 2: (-4.89, 2.65)
+   점 3: (-4.96, -10.39)
+   점 4: (2.84, -10.41)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.86, 2.62) → (-4.89, 2.65)
+   벽 2: (-4.89, 2.65) → (-4.96, -10.39)
+   벽 3: (-4.96, -10.39) → (2.84, -10.41)
+   벽 4: (2.84, -10.41) → (2.86, 2.62)
+ [테스트] HorizonNet 테스트 데이터 로드: test_2.json
+ [테스트] 데이터 로드 완료: Object
+ 🏠 방 높이: 96.69m
+ 📍 바닥 코너 개수: 10개
+ 📍 바닥 UV 좌표: Array(10)
+   코너 1: u=0.004, v=0.593 → θ=1.4°, r=9.62 → (9.62, 0.24)
+   코너 2: u=0.006, v=0.628 → θ=2.1°, r=6.80 → (6.79, 0.24)
+   코너 3: u=0.128, v=0.591 → θ=46.1°, r=9.84 → (6.83, 7.09)
+   코너 4: u=0.335, v=0.608 → θ=120.5°, r=8.25 → (-4.18, 7.11)
+   코너 5: u=0.601, v=0.662 → θ=216.2°, r=5.21 → (-4.20, -3.08)
+   코너 6: u=0.690, v=0.729 → θ=248.2°, r=3.32 → (-1.23, -3.08)
+   코너 7: u=0.714, v=0.654 → θ=257.0°, r=5.51 → (-1.24, -5.37)
+   코너 8: u=0.780, v=0.655 → θ=280.9°, r=5.47 → (1.03, -5.38)
+   코너 9: u=0.796, v=0.715 → θ=286.7°, r=3.61 → (1.04, -3.46)
+   코너 10: u=0.944, v=0.588 → θ=340.0°, r=10.23 → (9.61, -3.51)
+horizonNetConverter.ts:101 📐 방 면적: 129.97m²
+page.tsx:146 [테스트] 데이터 변환 완료: Object
+horizonNetConverter.ts:244 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_2] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: Array(10)
+useThreeSetup.ts:148   점 1: (9.62, 0.24)
+useThreeSetup.ts:148   점 2: (6.79, 0.24)
+useThreeSetup.ts:148   점 3: (6.83, 7.09)
+useThreeSetup.ts:148   점 4: (-4.18, 7.11)
+useThreeSetup.ts:148   점 5: (-4.20, -3.08)
+useThreeSetup.ts:148   점 6: (-1.23, -3.08)
+useThreeSetup.ts:148   점 7: (-1.24, -5.37)
+useThreeSetup.ts:148   점 8: (1.03, -5.38)
+useThreeSetup.ts:148   점 9: (1.04, -3.46)
+useThreeSetup.ts:148   점 10: (9.61, -3.51)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (9.62, 0.24) → (6.79, 0.24)
+useThreeSetup.ts:252   벽 2: (6.79, 0.24) → (6.83, 7.09)
+useThreeSetup.ts:252   벽 3: (6.83, 7.09) → (-4.18, 7.11)
+useThreeSetup.ts:252   벽 4: (-4.18, 7.11) → (-4.20, -3.08)
+useThreeSetup.ts:252   벽 5: (-4.20, -3.08) → (-1.23, -3.08)
+useThreeSetup.ts:252   벽 6: (-1.23, -3.08) → (-1.24, -5.37)
+useThreeSetup.ts:252   벽 7: (-1.24, -5.37) → (1.03, -5.38)
+useThreeSetup.ts:252   벽 8: (1.03, -5.38) → (1.04, -3.46)
+useThreeSetup.ts:252   벽 9: (1.04, -3.46) → (9.61, -3.51)
+useThreeSetup.ts:252   벽 10: (9.61, -3.51) → (9.62, 0.24)
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 246ms
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: Array(10)
+useThreeSetup.ts:148   점 1: (9.62, 0.24)
+useThreeSetup.ts:148   점 2: (6.79, 0.24)
+useThreeSetup.ts:148   점 3: (6.83, 7.09)
+useThreeSetup.ts:148   점 4: (-4.18, 7.11)
+useThreeSetup.ts:148   점 5: (-4.20, -3.08)
+useThreeSetup.ts:148   점 6: (-1.23, -3.08)
+useThreeSetup.ts:148   점 7: (-1.24, -5.37)
+useThreeSetup.ts:148   점 8: (1.03, -5.38)
+useThreeSetup.ts:148   점 9: (1.04, -3.46)
+useThreeSetup.ts:148   점 10: (9.61, -3.51)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (9.62, 0.24) → (6.79, 0.24)
+useThreeSetup.ts:252   벽 2: (6.79, 0.24) → (6.83, 7.09)
+useThreeSetup.ts:252   벽 3: (6.83, 7.09) → (-4.18, 7.11)
+useThreeSetup.ts:252   벽 4: (-4.18, 7.11) → (-4.20, -3.08)
+useThreeSetup.ts:252   벽 5: (-4.20, -3.08) → (-1.23, -3.08)
+useThreeSetup.ts:252   벽 6: (-1.23, -3.08) → (-1.24, -5.37)
+useThreeSetup.ts:252   벽 7: (-1.24, -5.37) → (1.03, -5.38)
+useThreeSetup.ts:252   벽 8: (1.03, -5.38) → (1.04, -3.46)
+useThreeSetup.ts:252   벽 9: (1.04, -3.46) → (9.61, -3.51)
+useThreeSetup.ts:252   벽 10: (9.61, -3.51) → (9.62, 0.24)
+report-hmr-latency.ts:26 [Fast Refresh] done in 461ms
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: Array(10)
+useThreeSetup.ts:148   점 1: (9.62, 0.24)
+useThreeSetup.ts:148   점 2: (6.79, 0.24)
+useThreeSetup.ts:148   점 3: (6.83, 7.09)
+useThreeSetup.ts:148   점 4: (-4.18, 7.11)
+useThreeSetup.ts:148   점 5: (-4.20, -3.08)
+useThreeSetup.ts:148   점 6: (-1.23, -3.08)
+useThreeSetup.ts:148   점 7: (-1.24, -5.37)
+useThreeSetup.ts:148   점 8: (1.03, -5.38)
+useThreeSetup.ts:148   점 9: (1.04, -3.46)
+useThreeSetup.ts:148   점 10: (9.61, -3.51)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: Object
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (9.62, 0.24) → (6.79, 0.24)
+useThreeSetup.ts:252   벽 2: (6.79, 0.24) → (6.83, 7.09)
+useThreeSetup.ts:252   벽 3: (6.83, 7.09) → (-4.18, 7.11)
+useThreeSetup.ts:252   벽 4: (-4.18, 7.11) → (-4.20, -3.08)
+useThreeSetup.ts:252   벽 5: (-4.20, -3.08) → (-1.23, -3.08)
+useThreeSetup.ts:252   벽 6: (-1.23, -3.08) → (-1.24, -5.37)
+useThreeSetup.ts:252   벽 7: (-1.24, -5.37) → (1.03, -5.38)
+useThreeSetup.ts:252   벽 8: (1.03, -5.38) → (1.04, -3.46)
+useThreeSetup.ts:252   벽 9: (1.04, -3.46) → (9.61, -3.51)
+useThreeSetup.ts:252   벽 10: (9.61, -3.51) → (9.62, 0.24)
+report-hmr-latency.ts:26 [Fast Refresh] done in 466ms
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 252ms
+requestService.ts:67 [API CALL] 파트너 업체 목록 조회
+requestService.ts:67 [API CALL] 파트너 업체 목록 조회
+requestService.ts:71 파트너 업체 목록 조회 API 응답: Object
+requestService.ts:72 응답 타입: object 배열 여부: false
+requestService.ts:81 객체 구조 확인: Array(2)
+requestService.ts:71 파트너 업체 목록 조회 API 응답: Object
+requestService.ts:72 응답 타입: object 배열 여부: false
+requestService.ts:81 객체 구조 확인: Array(2)
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 134ms
+page.tsx:135 [테스트] HorizonNet 테스트 데이터 로드: test_1.json
+ [테스트] HorizonNet 테스트 데이터 로드: test_1.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -49.873992919921875, uv: Array(12)}
+ 🏠 방 높이: 99.87m
+ 📍 바닥 코너 개수: 6개
+ 📍 바닥 UV 좌표: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.018, v=0.693 → θ=6.3°, vertAngle=34.7°, h=49.9m, r=2.16 → (2.15, 0.24)
+   코너 2: u=0.016, v=0.677 → θ=5.6°, vertAngle=31.8°, h=49.9m, r=2.41 → (2.40, 0.24)
+   코너 3: u=0.105, v=0.645 → θ=37.9°, vertAngle=26.1°, h=49.9m, r=3.05 → (2.41, 1.88)
+   코너 4: u=0.372, v=0.665 → θ=133.8°, vertAngle=29.8°, h=49.9m, r=2.62 → (-1.81, 1.89)
+   코너 5: u=0.546, v=0.713 → θ=196.7°, vertAngle=38.3°, h=49.9m, r=1.90 → (-1.82, -0.55)
+   코너 6: u=0.960, v=0.689 → θ=345.4°, vertAngle=34.0°, h=49.9m, r=2.22 → (2.15, -0.56)
+ 📐 방 면적: 10.06m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_1', area: 10.063026572421188, floorPoints: Array(6)}
+horizonNetConverter.ts:249 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_1] 레이아웃이 활성화되었습니다.
+page.tsx:139 [테스트] 데이터 로드 완료: {z0: 50, z1: -49.873992919921875, uv: Array(12)}
+horizonNetConverter.ts:44 🏠 방 높이: 99.87m
+horizonNetConverter.ts:53 📍 바닥 코너 개수: 6개
+horizonNetConverter.ts:54 📍 바닥 UV 좌표: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+horizonNetConverter.ts:92   코너 1: u=0.018, v=0.693 → θ=6.3°, vertAngle=34.7°, h=49.9m, r=2.16 → (2.15, 0.24)
+horizonNetConverter.ts:92   코너 2: u=0.016, v=0.677 → θ=5.6°, vertAngle=31.8°, h=49.9m, r=2.41 → (2.40, 0.24)
+horizonNetConverter.ts:92   코너 3: u=0.105, v=0.645 → θ=37.9°, vertAngle=26.1°, h=49.9m, r=3.05 → (2.41, 1.88)
+horizonNetConverter.ts:92   코너 4: u=0.372, v=0.665 → θ=133.8°, vertAngle=29.8°, h=49.9m, r=2.62 → (-1.81, 1.89)
+horizonNetConverter.ts:92   코너 5: u=0.546, v=0.713 → θ=196.7°, vertAngle=38.3°, h=49.9m, r=1.90 → (-1.82, -0.55)
+horizonNetConverter.ts:92   코너 6: u=0.960, v=0.689 → θ=345.4°, vertAngle=34.0°, h=49.9m, r=2.22 → (2.15, -0.56)
+horizonNetConverter.ts:105 📐 방 면적: 10.06m²
+page.tsx:146 [테스트] 데이터 변환 완료: {name: 'horizon-test_1', area: 10.063026572421188, floorPoints: Array(6)}
+horizonNetConverter.ts:249 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_1] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:290 RGBELoader has been deprecated. Please use HDRLoader instead.
+RGBELoader @ RGBELoader.js:9
+useThreeSetup.useEffect @ useThreeSetup.ts:290
+react_stack_bottom_frame @ react-dom-client.development.js:23668
+runWithFiberInDEV @ react-dom-client.development.js:871
+commitHookEffectListMount @ react-dom-client.development.js:12344
+commitHookPassiveMountEffects @ react-dom-client.development.js:12465
+commitPassiveMountOnFiber @ react-dom-client.development.js:14386
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14484
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14457
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14389
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14379
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14513
+recursivelyTraversePassiveMountEffects @ react-dom-client.development.js:14359
+commitPassiveMountOnFiber @ react-dom-client.development.js:14398
+flushPassiveEffects @ react-dom-client.development.js:16337
+flushPendingEffects @ react-dom-client.development.js:16298
+performSyncWorkOnRoot @ react-dom-client.development.js:16827
+flushSyncWorkAcrossRoots_impl @ react-dom-client.development.js:16676
+flushSpawnedWork @ react-dom-client.development.js:16273
+commitRoot @ react-dom-client.development.js:15997
+commitRootWhenReady @ react-dom-client.development.js:15227
+performWorkOnRoot @ react-dom-client.development.js:15146
+performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
+performWorkUntilDeadline @ scheduler.development.js:45
+<ThreeDCanvas>
+exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
+EditorPageContent @ page.tsx:360
+react_stack_bottom_frame @ react-dom-client.development.js:23583
+renderWithHooksAgain @ react-dom-client.development.js:6892
+renderWithHooks @ react-dom-client.development.js:6804
+updateFunctionComponent @ react-dom-client.development.js:9246
+beginWork @ react-dom-client.development.js:10857
+runWithFiberInDEV @ react-dom-client.development.js:871
+performUnitOfWork @ react-dom-client.development.js:15726
+workLoopSync @ react-dom-client.development.js:15546
+renderRootSync @ react-dom-client.development.js:15526
+performWorkOnRoot @ react-dom-client.development.js:14990
+performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
+performWorkUntilDeadline @ scheduler.development.js:45
+ RGBELoader has been deprecated. Please use HDRLoader instead.
+RGBELoader @ node_modules_three_e…_18adfba0._.js:1461
+useThreeSetup.useEffect @ src_6c55af8e._.js:1693
+react_stack_bottom_frame @ node_modules_next_di…1e674e59._.js:13122
+runWithFiberInDEV @ node_modules_next_di…m_1e674e59._.js:886
+commitHookEffectListMount @ node_modules_next_di…_1e674e59._.js:6640
+commitHookPassiveMountEffects @ node_modules_next_di…_1e674e59._.js:6675
+reconnectPassiveEffects @ node_modules_next_di…_1e674e59._.js:7688
+recursivelyTraverseReconnectPassiveEffects @ node_modules_next_di…_1e674e59._.js:7679
+reconnectPassiveEffects @ node_modules_next_di…_1e674e59._.js:7702
+recursivelyTraverseReconnectPassiveEffects @ node_modules_next_di…_1e674e59._.js:7679
+reconnectPassiveEffects @ node_modules_next_di…_1e674e59._.js:7702
+doubleInvokeEffectsOnFiber @ node_modules_next_di…_1e674e59._.js:8747
+runWithFiberInDEV @ node_modules_next_di…m_1e674e59._.js:886
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+runWithFiberInDEV @ node_modules_next_di…m_1e674e59._.js:886
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+recursivelyTraverseAndDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8740
+commitDoubleInvokeEffectsInDEV @ node_modules_next_di…_1e674e59._.js:8755
+flushPassiveEffects @ node_modules_next_di…_1e674e59._.js:8639
+flushPendingEffects @ node_modules_next_di…_1e674e59._.js:8608
+performSyncWorkOnRoot @ node_modules_next_di…_1e674e59._.js:8887
+flushSyncWorkAcrossRoots_impl @ node_modules_next_di…_1e674e59._.js:8809
+flushSpawnedWork @ node_modules_next_di…_1e674e59._.js:8586
+commitRoot @ node_modules_next_di…_1e674e59._.js:8447
+commitRootWhenReady @ node_modules_next_di…_1e674e59._.js:8005
+performWorkOnRoot @ node_modules_next_di…_1e674e59._.js:7983
+performWorkOnRootViaSchedulerTask @ node_modules_next_di…_1e674e59._.js:8882
+performWorkUntilDeadline @ node_modules_next_di…_5150ccfd._.js:2601
+<ThreeDCanvas>
+exports.jsxDEV @ node_modules_ef880358._.js:203
+EditorPageContent @ src_6c55af8e._.js:8575
+react_stack_bottom_frame @ node_modules_next_di…1e674e59._.js:13072
+renderWithHooksAgain @ node_modules_next_di…_1e674e59._.js:4146
+renderWithHooks @ node_modules_next_di…_1e674e59._.js:4097
+updateFunctionComponent @ node_modules_next_di…_1e674e59._.js:5523
+beginWork @ node_modules_next_di…_1e674e59._.js:6111
+runWithFiberInDEV @ node_modules_next_di…m_1e674e59._.js:886
+performUnitOfWork @ node_modules_next_di…_1e674e59._.js:8298
+workLoopSync @ node_modules_next_di…_1e674e59._.js:8190
+renderRootSync @ node_modules_next_di…_1e674e59._.js:8173
+performWorkOnRoot @ node_modules_next_di…_1e674e59._.js:7908
+performWorkOnRootViaSchedulerTask @ node_modules_next_di…_1e674e59._.js:8882
+performWorkUntilDeadline @ node_modules_next_di…_5150ccfd._.js:2601
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (2.15, 0.24)
+useThreeSetup.ts:148   점 2: (2.40, 0.24)
+useThreeSetup.ts:148   점 3: (2.41, 1.88)
+useThreeSetup.ts:148   점 4: (-1.81, 1.89)
+useThreeSetup.ts:148   점 5: (-1.82, -0.55)
+useThreeSetup.ts:148   점 6: (2.15, -0.56)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.8151473193644392, maxX: 2.4094394332381497, minZ: -0.5573857431341784, maxZ: 1.8886641722313775}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (2.15, 0.24) → (2.40, 0.24)
+useThreeSetup.ts:252   벽 2: (2.40, 0.24) → (2.41, 1.88)
+useThreeSetup.ts:252   벽 3: (2.41, 1.88) → (-1.81, 1.89)
+useThreeSetup.ts:252   벽 4: (-1.81, 1.89) → (-1.82, -0.55)
+useThreeSetup.ts:252   벽 5: (-1.82, -0.55) → (2.15, -0.56)
+useThreeSetup.ts:252   벽 6: (2.15, -0.56) → (2.15, 0.24)
+useThreeSetup.ts:294 ✅ HDR 환경맵 로드 완료
+useThreeSetup.ts:294 ✅ HDR 환경맵 로드 완료
+useEditorState.ts:58 새 작업 시작 - savedLayoutId 초기화
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (2.15, 0.24)
+useThreeSetup.ts:148   점 2: (2.40, 0.24)
+useThreeSetup.ts:148   점 3: (2.41, 1.88)
+useThreeSetup.ts:148   점 4: (-1.81, 1.89)
+useThreeSetup.ts:148   점 5: (-1.82, -0.55)
+useThreeSetup.ts:148   점 6: (2.15, -0.56)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.8151473193644392, maxX: 2.4094394332381497, minZ: -0.5573857431341784, maxZ: 1.8886641722313775}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (2.15, 0.24) → (2.40, 0.24)
+useThreeSetup.ts:252   벽 2: (2.40, 0.24) → (2.41, 1.88)
+useThreeSetup.ts:252   벽 3: (2.41, 1.88) → (-1.81, 1.89)
+useThreeSetup.ts:252   벽 4: (-1.81, 1.89) → (-1.82, -0.55)
+useThreeSetup.ts:252   벽 5: (-1.82, -0.55) → (2.15, -0.56)
+useThreeSetup.ts:252   벽 6: (2.15, -0.56) → (2.15, 0.24)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (2.15, 0.24)
+useThreeSetup.ts:148   점 2: (2.40, 0.24)
+useThreeSetup.ts:148   점 3: (2.41, 1.88)
+useThreeSetup.ts:148   점 4: (-1.81, 1.89)
+useThreeSetup.ts:148   점 5: (-1.82, -0.55)
+useThreeSetup.ts:148   점 6: (2.15, -0.56)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.8151473193644392, maxX: 2.4094394332381497, minZ: -0.5573857431341784, maxZ: 1.8886641722313775}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.15, 0.24) → (2.40, 0.24)
+   벽 2: (2.40, 0.24) → (2.41, 1.88)
+   벽 3: (2.41, 1.88) → (-1.81, 1.89)
+   벽 4: (-1.81, 1.89) → (-1.82, -0.55)
+   벽 5: (-1.82, -0.55) → (2.15, -0.56)
+   벽 6: (2.15, -0.56) → (2.15, 0.24)
+ [테스트] HorizonNet 테스트 데이터 로드: test_2.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -46.69397735595703, uv: Array(20)}
+ 🏠 방 높이: 96.69m
+ 📍 바닥 코너 개수: 10개
+ 📍 바닥 UV 좌표: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.004, v=0.593 → θ=1.4°, vertAngle=16.8°, h=46.7m, r=4.65 → (4.64, 0.11)
+   코너 2: u=0.006, v=0.628 → θ=2.1°, vertAngle=23.1°, h=46.7m, r=3.28 → (3.28, 0.12)
+   코너 3: u=0.128, v=0.591 → θ=46.1°, vertAngle=16.4°, h=46.7m, r=4.75 → (3.30, 3.42)
+   코너 4: u=0.335, v=0.608 → θ=120.5°, vertAngle=19.4°, h=46.7m, r=3.98 → (-2.02, 3.43)
+   코너 5: u=0.601, v=0.662 → θ=216.2°, vertAngle=29.1°, h=46.7m, r=2.52 → (-2.03, -1.49)
+   코너 6: u=0.690, v=0.729 → θ=248.2°, vertAngle=41.1°, h=46.7m, r=1.60 → (-0.59, -1.49)
+   코너 7: u=0.714, v=0.654 → θ=257.0°, vertAngle=27.8°, h=46.7m, r=2.66 → (-0.60, -2.59)
+   코너 8: u=0.780, v=0.655 → θ=280.9°, vertAngle=27.9°, h=46.7m, r=2.64 → (0.50, -2.60)
+   코너 9: u=0.796, v=0.715 → θ=286.7°, vertAngle=38.8°, h=46.7m, r=1.74 → (0.50, -1.67)
+   코너 10: u=0.944, v=0.588 → θ=340.0°, vertAngle=15.8°, h=46.7m, r=4.94 → (4.64, -1.69)
+ 📐 방 면적: 30.31m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_2', area: 30.3075156064561, floorPoints: Array(10)}
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_2] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+ 📍 [바닥 좌표] floorPoints: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   점 1: (4.64, 0.11)
+   점 2: (3.28, 0.12)
+   점 3: (3.30, 3.42)
+   점 4: (-2.02, 3.43)
+   점 5: (-2.03, -1.49)
+   점 6: (-0.59, -1.49)
+useThreeSetup.ts:148   점 7: (-0.60, -2.59)
+useThreeSetup.ts:148   점 8: (0.50, -2.60)
+useThreeSetup.ts:148   점 9: (0.50, -1.67)
+useThreeSetup.ts:148   점 10: (4.64, -1.69)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.0294839551322563, maxX: 4.643843933305147, minZ: -2.5956857779149343, maxZ: 3.433444621906843}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (4.64, 0.11) → (3.28, 0.12)
+useThreeSetup.ts:252   벽 2: (3.28, 0.12) → (3.30, 3.42)
+useThreeSetup.ts:252   벽 3: (3.30, 3.42) → (-2.02, 3.43)
+useThreeSetup.ts:252   벽 4: (-2.02, 3.43) → (-2.03, -1.49)
+useThreeSetup.ts:252   벽 5: (-2.03, -1.49) → (-0.59, -1.49)
+useThreeSetup.ts:252   벽 6: (-0.59, -1.49) → (-0.60, -2.59)
+useThreeSetup.ts:252   벽 7: (-0.60, -2.59) → (0.50, -2.60)
+useThreeSetup.ts:252   벽 8: (0.50, -2.60) → (0.50, -1.67)
+useThreeSetup.ts:252   벽 9: (0.50, -1.67) → (4.64, -1.69)
+useThreeSetup.ts:252   벽 10: (4.64, -1.69) → (4.64, 0.11)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (4.64, 0.11)
+useThreeSetup.ts:148   점 2: (3.28, 0.12)
+useThreeSetup.ts:148   점 3: (3.30, 3.42)
+useThreeSetup.ts:148   점 4: (-2.02, 3.43)
+useThreeSetup.ts:148   점 5: (-2.03, -1.49)
+useThreeSetup.ts:148   점 6: (-0.59, -1.49)
+useThreeSetup.ts:148   점 7: (-0.60, -2.59)
+   점 8: (0.50, -2.60)
+   점 9: (0.50, -1.67)
+   점 10: (4.64, -1.69)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.0294839551322563, maxX: 4.643843933305147, minZ: -2.5956857779149343, maxZ: 3.433444621906843}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (4.64, 0.11) → (3.28, 0.12)
+   벽 2: (3.28, 0.12) → (3.30, 3.42)
+   벽 3: (3.30, 3.42) → (-2.02, 3.43)
+   벽 4: (-2.02, 3.43) → (-2.03, -1.49)
+   벽 5: (-2.03, -1.49) → (-0.59, -1.49)
+   벽 6: (-0.59, -1.49) → (-0.60, -2.59)
+   벽 7: (-0.60, -2.59) → (0.50, -2.60)
+   벽 8: (0.50, -2.60) → (0.50, -1.67)
+   벽 9: (0.50, -1.67) → (4.64, -1.69)
+   벽 10: (4.64, -1.69) → (4.64, 0.11)
+ [테스트] HorizonNet 테스트 데이터 로드: test_3.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -36.69892120361328, uv: Array(8)}
+ 🏠 방 높이: 86.70m
+ 📍 바닥 코너 개수: 4개
+ 📍 바닥 UV 좌표: (4) [Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.118, v=0.688 → θ=42.5°, vertAngle=33.8°, h=36.7m, r=1.64 → (1.21, 1.11)
+   코너 2: u=0.421, v=0.639 → θ=151.6°, vertAngle=25.0°, h=36.7m, r=2.36 → (-2.07, 1.12)
+   코너 3: u=0.679, v=0.571 → θ=244.5°, vertAngle=12.7°, h=36.7m, r=4.88 → (-2.10, -4.40)
+   코너 4: u=0.792, v=0.575 → θ=285.3°, vertAngle=13.6°, h=36.7m, r=4.57 → (1.20, -4.41)
+horizonNetConverter.ts:105 📐 방 면적: 18.18m²
+page.tsx:146 [테스트] 데이터 변환 완료: {name: 'horizon-test_3', area: 18.18167454878828, floorPoints: Array(4)}
+horizonNetConverter.ts:249 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_3] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.21, 1.11)
+useThreeSetup.ts:148   점 2: (-2.07, 1.12)
+useThreeSetup.ts:148   점 3: (-2.10, -4.40)
+useThreeSetup.ts:148   점 4: (1.20, -4.41)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.1015856834724604, maxX: 1.2124230369231448, minZ: -4.406009648210648, maxZ: 1.1214697401836016}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.21, 1.11) → (-2.07, 1.12)
+useThreeSetup.ts:252   벽 2: (-2.07, 1.12) → (-2.10, -4.40)
+useThreeSetup.ts:252   벽 3: (-2.10, -4.40) → (1.20, -4.41)
+useThreeSetup.ts:252   벽 4: (1.20, -4.41) → (1.21, 1.11)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.21, 1.11)
+useThreeSetup.ts:148   점 2: (-2.07, 1.12)
+useThreeSetup.ts:148   점 3: (-2.10, -4.40)
+useThreeSetup.ts:148   점 4: (1.20, -4.41)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.1015856834724604, maxX: 1.2124230369231448, minZ: -4.406009648210648, maxZ: 1.1214697401836016}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (1.21, 1.11) → (-2.07, 1.12)
+   벽 2: (-2.07, 1.12) → (-2.10, -4.40)
+   벽 3: (-2.10, -4.40) → (1.20, -4.41)
+   벽 4: (1.20, -4.41) → (1.21, 1.11)
+ [테스트] HorizonNet 테스트 데이터 로드: test_4.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -61.65538024902344, uv: Array(8)}
+ 🏠 방 높이: 111.66m
+ 📍 바닥 코너 개수: 4개
+ 📍 바닥 UV 좌표: (4) [Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.127, v=0.714 → θ=45.8°, vertAngle=38.6°, h=61.7m, r=2.32 → (1.61, 1.66)
+   코너 2: u=0.371, v=0.715 → θ=133.7°, vertAngle=38.6°, h=61.7m, r=2.31 → (-1.60, 1.67)
+   코너 3: u=0.608, v=0.733 → θ=218.8°, vertAngle=41.9°, h=61.7m, r=2.06 → (-1.61, -1.29)
+   코너 4: u=0.891, v=0.732 → θ=320.9°, vertAngle=41.8°, h=61.7m, r=2.07 → (1.60, -1.30)
+horizonNetConverter.ts:105 📐 방 면적: 9.53m²
+page.tsx:146 [테스트] 데이터 변환 완료: {name: 'horizon-test_4', area: 9.531137497642778, floorPoints: Array(4)}
+horizonNetConverter.ts:249 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_4] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_4
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.61, 1.66)
+useThreeSetup.ts:148   점 2: (-1.60, 1.67)
+useThreeSetup.ts:148   점 3: (-1.61, -1.29)
+useThreeSetup.ts:148   점 4: (1.60, -1.30)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.608410982507506, maxX: 1.6142638130019755, minZ: -1.3035441041530489, maxZ: 1.67218511968872}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.61, 1.66) → (-1.60, 1.67)
+useThreeSetup.ts:252   벽 2: (-1.60, 1.67) → (-1.61, -1.29)
+useThreeSetup.ts:252   벽 3: (-1.61, -1.29) → (1.60, -1.30)
+useThreeSetup.ts:252   벽 4: (1.60, -1.30) → (1.61, 1.66)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_4
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.61, 1.66)
+useThreeSetup.ts:148   점 2: (-1.60, 1.67)
+useThreeSetup.ts:148   점 3: (-1.61, -1.29)
+useThreeSetup.ts:148   점 4: (1.60, -1.30)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.608410982507506, maxX: 1.6142638130019755, minZ: -1.3035441041530489, maxZ: 1.67218511968872}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.61, 1.66) → (-1.60, 1.67)
+useThreeSetup.ts:252   벽 2: (-1.60, 1.67) → (-1.61, -1.29)
+   벽 3: (-1.61, -1.29) → (1.60, -1.30)
+   벽 4: (1.60, -1.30) → (1.61, 1.66)
+ [테스트] HorizonNet 테스트 데이터 로드: test_5.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -36.35075378417969, uv: Array(12)}
+ 🏠 방 높이: 86.35m
+ 📍 바닥 코너 개수: 6개
+ 📍 바닥 UV 좌표: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.130, v=0.663 → θ=46.9°, vertAngle=29.4°, h=36.4m, r=1.94 → (1.32, 1.42)
+   코너 2: u=0.396, v=0.639 → θ=142.4°, vertAngle=25.0°, h=36.4m, r=2.34 → (-1.85, 1.43)
+   코너 3: u=0.386, v=0.633 → θ=138.9°, vertAngle=23.9°, h=36.4m, r=2.46 → (-1.85, 1.62)
+   코너 4: u=0.441, v=0.575 → θ=158.9°, vertAngle=13.5°, h=36.4m, r=4.54 → (-4.24, 1.63)
+   코너 5: u=0.546, v=0.577 → θ=196.7°, vertAngle=13.8°, h=36.4m, r=4.43 → (-4.24, -1.27)
+   코너 6: u=0.877, v=0.671 → θ=315.8°, vertAngle=30.7°, h=36.4m, r=1.84 → (1.32, -1.28)
+ 📐 방 면적: 15.49m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_5', area: 15.489748856558553, floorPoints: Array(6)}
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_5] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_5
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.32, 1.42)
+useThreeSetup.ts:148   점 2: (-1.85, 1.43)
+useThreeSetup.ts:148   점 3: (-1.85, 1.62)
+useThreeSetup.ts:148   점 4: (-4.24, 1.63)
+useThreeSetup.ts:148   점 5: (-4.24, -1.27)
+useThreeSetup.ts:148   점 6: (1.32, -1.28)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -4.244505835812628, maxX: 1.3243528887498435, minZ: -1.2802628785836458, maxZ: 1.634320479849653}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.32, 1.42) → (-1.85, 1.43)
+useThreeSetup.ts:252   벽 2: (-1.85, 1.43) → (-1.85, 1.62)
+useThreeSetup.ts:252   벽 3: (-1.85, 1.62) → (-4.24, 1.63)
+useThreeSetup.ts:252   벽 4: (-4.24, 1.63) → (-4.24, -1.27)
+useThreeSetup.ts:252   벽 5: (-4.24, -1.27) → (1.32, -1.28)
+useThreeSetup.ts:252   벽 6: (1.32, -1.28) → (1.32, 1.42)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_5
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.32, 1.42)
+useThreeSetup.ts:148   점 2: (-1.85, 1.43)
+useThreeSetup.ts:148   점 3: (-1.85, 1.62)
+useThreeSetup.ts:148   점 4: (-4.24, 1.63)
+useThreeSetup.ts:148   점 5: (-4.24, -1.27)
+useThreeSetup.ts:148   점 6: (1.32, -1.28)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -4.244505835812628, maxX: 1.3243528887498435, minZ: -1.2802628785836458, maxZ: 1.634320479849653}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (1.32, 1.42) → (-1.85, 1.43)
+   벽 2: (-1.85, 1.43) → (-1.85, 1.62)
+   벽 3: (-1.85, 1.62) → (-4.24, 1.63)
+   벽 4: (-4.24, 1.63) → (-4.24, -1.27)
+   벽 5: (-4.24, -1.27) → (1.32, -1.28)
+   벽 6: (1.32, -1.28) → (1.32, 1.42)
+ [테스트] HorizonNet 테스트 데이터 로드: test_6.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -29.11158561706543, uv: Array(8)}
+ 🏠 방 높이: 79.11m
+ 📍 바닥 코너 개수: 4개
+horizonNetConverter.ts:54 📍 바닥 UV 좌표: (4) [Array(2), Array(2), Array(2), Array(2)]
+horizonNetConverter.ts:92   코너 1: u=0.448, v=0.601 → θ=161.4°, vertAngle=18.1°, h=29.1m, r=2.67 → (-2.53, 0.85)
+horizonNetConverter.ts:92   코너 2: u=0.609, v=0.583 → θ=219.3°, vertAngle=14.9°, h=29.1m, r=3.29 → (-2.55, -2.08)
+horizonNetConverter.ts:92   코너 3: u=0.886, v=0.585 → θ=318.9°, vertAngle=15.3°, h=29.1m, r=3.19 → (2.40, -2.10)
+horizonNetConverter.ts:92   코너 4: u=0.053, v=0.605 → θ=19.2°, vertAngle=18.9°, h=29.1m, r=2.55 → (2.41, 0.84)
+horizonNetConverter.ts:105 📐 방 면적: 14.52m²
+page.tsx:146 [테스트] 데이터 변환 완료: {name: 'horizon-test_6', area: 14.521373532148395, floorPoints: Array(4)}
+horizonNetConverter.ts:249 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_6] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_6
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (-2.53, 0.85)
+useThreeSetup.ts:148   점 2: (-2.55, -2.08)
+useThreeSetup.ts:148   점 3: (2.40, -2.10)
+useThreeSetup.ts:148   점 4: (2.41, 0.84)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.545307700131416, maxX: 2.4073579978743167, minZ: -2.0988784645656673, maxZ: 0.8534969016632712}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (-2.53, 0.85) → (-2.55, -2.08)
+useThreeSetup.ts:252   벽 2: (-2.55, -2.08) → (2.40, -2.10)
+useThreeSetup.ts:252   벽 3: (2.40, -2.10) → (2.41, 0.84)
+useThreeSetup.ts:252   벽 4: (2.41, 0.84) → (-2.53, 0.85)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_6
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (-2.53, 0.85)
+useThreeSetup.ts:148   점 2: (-2.55, -2.08)
+useThreeSetup.ts:148   점 3: (2.40, -2.10)
+useThreeSetup.ts:148   점 4: (2.41, 0.84)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.545307700131416, maxX: 2.4073579978743167, minZ: -2.0988784645656673, maxZ: 0.8534969016632712}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (-2.53, 0.85) → (-2.55, -2.08)
+   벽 2: (-2.55, -2.08) → (2.40, -2.10)
+   벽 3: (2.40, -2.10) → (2.41, 0.84)
+   벽 4: (2.41, 0.84) → (-2.53, 0.85)
+ [테스트] HorizonNet 테스트 데이터 로드: test_1.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -49.873992919921875, uv: Array(12)}
+ 🏠 방 높이: 99.87m
+ 📍 바닥 코너 개수: 6개
+ 📍 바닥 UV 좌표: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.018, v=0.693 → θ=6.3°, vertAngle=34.7°, h=49.9m, r=2.16 → (2.15, 0.24)
+   코너 2: u=0.016, v=0.677 → θ=5.6°, vertAngle=31.8°, h=49.9m, r=2.41 → (2.40, 0.24)
+   코너 3: u=0.105, v=0.645 → θ=37.9°, vertAngle=26.1°, h=49.9m, r=3.05 → (2.41, 1.88)
+   코너 4: u=0.372, v=0.665 → θ=133.8°, vertAngle=29.8°, h=49.9m, r=2.62 → (-1.81, 1.89)
+   코너 5: u=0.546, v=0.713 → θ=196.7°, vertAngle=38.3°, h=49.9m, r=1.90 → (-1.82, -0.55)
+   코너 6: u=0.960, v=0.689 → θ=345.4°, vertAngle=34.0°, h=49.9m, r=2.22 → (2.15, -0.56)
+ 📐 방 면적: 10.06m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_1', area: 10.063026572421188, floorPoints: Array(6)}
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_1] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (2.15, 0.24)
+useThreeSetup.ts:148   점 2: (2.40, 0.24)
+useThreeSetup.ts:148   점 3: (2.41, 1.88)
+useThreeSetup.ts:148   점 4: (-1.81, 1.89)
+useThreeSetup.ts:148   점 5: (-1.82, -0.55)
+useThreeSetup.ts:148   점 6: (2.15, -0.56)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.8151473193644392, maxX: 2.4094394332381497, minZ: -0.5573857431341784, maxZ: 1.8886641722313775}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (2.15, 0.24) → (2.40, 0.24)
+useThreeSetup.ts:252   벽 2: (2.40, 0.24) → (2.41, 1.88)
+useThreeSetup.ts:252   벽 3: (2.41, 1.88) → (-1.81, 1.89)
+useThreeSetup.ts:252   벽 4: (-1.81, 1.89) → (-1.82, -0.55)
+useThreeSetup.ts:252   벽 5: (-1.82, -0.55) → (2.15, -0.56)
+useThreeSetup.ts:252   벽 6: (2.15, -0.56) → (2.15, 0.24)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (2.15, 0.24)
+useThreeSetup.ts:148   점 2: (2.40, 0.24)
+useThreeSetup.ts:148   점 3: (2.41, 1.88)
+useThreeSetup.ts:148   점 4: (-1.81, 1.89)
+useThreeSetup.ts:148   점 5: (-1.82, -0.55)
+useThreeSetup.ts:148   점 6: (2.15, -0.56)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.8151473193644392, maxX: 2.4094394332381497, minZ: -0.5573857431341784, maxZ: 1.8886641722313775}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.15, 0.24) → (2.40, 0.24)
+   벽 2: (2.40, 0.24) → (2.41, 1.88)
+   벽 3: (2.41, 1.88) → (-1.81, 1.89)
+   벽 4: (-1.81, 1.89) → (-1.82, -0.55)
+   벽 5: (-1.82, -0.55) → (2.15, -0.56)
+   벽 6: (2.15, -0.56) → (2.15, 0.24)
+ [테스트] HorizonNet 테스트 데이터 로드: test_2.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -46.69397735595703, uv: Array(20)}
+ 🏠 방 높이: 96.69m
+ 📍 바닥 코너 개수: 10개
+ 📍 바닥 UV 좌표: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.004, v=0.593 → θ=1.4°, vertAngle=16.8°, h=46.7m, r=4.65 → (4.64, 0.11)
+   코너 2: u=0.006, v=0.628 → θ=2.1°, vertAngle=23.1°, h=46.7m, r=3.28 → (3.28, 0.12)
+   코너 3: u=0.128, v=0.591 → θ=46.1°, vertAngle=16.4°, h=46.7m, r=4.75 → (3.30, 3.42)
+   코너 4: u=0.335, v=0.608 → θ=120.5°, vertAngle=19.4°, h=46.7m, r=3.98 → (-2.02, 3.43)
+   코너 5: u=0.601, v=0.662 → θ=216.2°, vertAngle=29.1°, h=46.7m, r=2.52 → (-2.03, -1.49)
+   코너 6: u=0.690, v=0.729 → θ=248.2°, vertAngle=41.1°, h=46.7m, r=1.60 → (-0.59, -1.49)
+   코너 7: u=0.714, v=0.654 → θ=257.0°, vertAngle=27.8°, h=46.7m, r=2.66 → (-0.60, -2.59)
+   코너 8: u=0.780, v=0.655 → θ=280.9°, vertAngle=27.9°, h=46.7m, r=2.64 → (0.50, -2.60)
+   코너 9: u=0.796, v=0.715 → θ=286.7°, vertAngle=38.8°, h=46.7m, r=1.74 → (0.50, -1.67)
+   코너 10: u=0.944, v=0.588 → θ=340.0°, vertAngle=15.8°, h=46.7m, r=4.94 → (4.64, -1.69)
+ 📐 방 면적: 30.31m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_2', area: 30.3075156064561, floorPoints: Array(10)}
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_2] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+ 📍 [바닥 좌표] floorPoints: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   점 1: (4.64, 0.11)
+   점 2: (3.28, 0.12)
+   점 3: (3.30, 3.42)
+   점 4: (-2.02, 3.43)
+   점 5: (-2.03, -1.49)
+   점 6: (-0.59, -1.49)
+useThreeSetup.ts:148   점 7: (-0.60, -2.59)
+useThreeSetup.ts:148   점 8: (0.50, -2.60)
+useThreeSetup.ts:148   점 9: (0.50, -1.67)
+useThreeSetup.ts:148   점 10: (4.64, -1.69)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.0294839551322563, maxX: 4.643843933305147, minZ: -2.5956857779149343, maxZ: 3.433444621906843}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (4.64, 0.11) → (3.28, 0.12)
+useThreeSetup.ts:252   벽 2: (3.28, 0.12) → (3.30, 3.42)
+useThreeSetup.ts:252   벽 3: (3.30, 3.42) → (-2.02, 3.43)
+useThreeSetup.ts:252   벽 4: (-2.02, 3.43) → (-2.03, -1.49)
+useThreeSetup.ts:252   벽 5: (-2.03, -1.49) → (-0.59, -1.49)
+useThreeSetup.ts:252   벽 6: (-0.59, -1.49) → (-0.60, -2.59)
+useThreeSetup.ts:252   벽 7: (-0.60, -2.59) → (0.50, -2.60)
+useThreeSetup.ts:252   벽 8: (0.50, -2.60) → (0.50, -1.67)
+useThreeSetup.ts:252   벽 9: (0.50, -1.67) → (4.64, -1.69)
+useThreeSetup.ts:252   벽 10: (4.64, -1.69) → (4.64, 0.11)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (4.64, 0.11)
+useThreeSetup.ts:148   점 2: (3.28, 0.12)
+useThreeSetup.ts:148   점 3: (3.30, 3.42)
+useThreeSetup.ts:148   점 4: (-2.02, 3.43)
+useThreeSetup.ts:148   점 5: (-2.03, -1.49)
+useThreeSetup.ts:148   점 6: (-0.59, -1.49)
+useThreeSetup.ts:148   점 7: (-0.60, -2.59)
+   점 8: (0.50, -2.60)
+   점 9: (0.50, -1.67)
+   점 10: (4.64, -1.69)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.0294839551322563, maxX: 4.643843933305147, minZ: -2.5956857779149343, maxZ: 3.433444621906843}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (4.64, 0.11) → (3.28, 0.12)
+   벽 2: (3.28, 0.12) → (3.30, 3.42)
+   벽 3: (3.30, 3.42) → (-2.02, 3.43)
+   벽 4: (-2.02, 3.43) → (-2.03, -1.49)
+   벽 5: (-2.03, -1.49) → (-0.59, -1.49)
+   벽 6: (-0.59, -1.49) → (-0.60, -2.59)
+   벽 7: (-0.60, -2.59) → (0.50, -2.60)
+   벽 8: (0.50, -2.60) → (0.50, -1.67)
+   벽 9: (0.50, -1.67) → (4.64, -1.69)
+   벽 10: (4.64, -1.69) → (4.64, 0.11)
+ [테스트] HorizonNet 테스트 데이터 로드: test_3.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -36.69892120361328, uv: Array(8)}
+ 🏠 방 높이: 86.70m
+ 📍 바닥 코너 개수: 4개
+ 📍 바닥 UV 좌표: (4) [Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.118, v=0.688 → θ=42.5°, vertAngle=33.8°, h=36.7m, r=1.64 → (1.21, 1.11)
+   코너 2: u=0.421, v=0.639 → θ=151.6°, vertAngle=25.0°, h=36.7m, r=2.36 → (-2.07, 1.12)
+   코너 3: u=0.679, v=0.571 → θ=244.5°, vertAngle=12.7°, h=36.7m, r=4.88 → (-2.10, -4.40)
+   코너 4: u=0.792, v=0.575 → θ=285.3°, vertAngle=13.6°, h=36.7m, r=4.57 → (1.20, -4.41)
+ 📐 방 면적: 18.18m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_3', area: 18.18167454878828, floorPoints: Array(4)}
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_3] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+ 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+   점 1: (1.21, 1.11)
+   점 2: (-2.07, 1.12)
+   점 3: (-2.10, -4.40)
+   점 4: (1.20, -4.41)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.1015856834724604, maxX: 1.2124230369231448, minZ: -4.406009648210648, maxZ: 1.1214697401836016}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (1.21, 1.11) → (-2.07, 1.12)
+   벽 2: (-2.07, 1.12) → (-2.10, -4.40)
+   벽 3: (-2.10, -4.40) → (1.20, -4.41)
+   벽 4: (1.20, -4.41) → (1.21, 1.11)
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+ 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+   점 1: (1.21, 1.11)
+   점 2: (-2.07, 1.12)
+   점 3: (-2.10, -4.40)
+   점 4: (1.20, -4.41)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.1015856834724604, maxX: 1.2124230369231448, minZ: -4.406009648210648, maxZ: 1.1214697401836016}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (1.21, 1.11) → (-2.07, 1.12)
+   벽 2: (-2.07, 1.12) → (-2.10, -4.40)
+   벽 3: (-2.10, -4.40) → (1.20, -4.41)
+   벽 4: (1.20, -4.41) → (1.21, 1.11)
+ [테스트] HorizonNet 테스트 데이터 로드: test_2.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -46.69397735595703, uv: Array(20)}
+ 🏠 방 높이: 96.69m
+ 📍 바닥 코너 개수: 10개
+ 📍 바닥 UV 좌표: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.004, v=0.593 → θ=1.4°, vertAngle=16.8°, h=46.7m, r=4.65 → (4.64, 0.11)
+   코너 2: u=0.006, v=0.628 → θ=2.1°, vertAngle=23.1°, h=46.7m, r=3.28 → (3.28, 0.12)
+   코너 3: u=0.128, v=0.591 → θ=46.1°, vertAngle=16.4°, h=46.7m, r=4.75 → (3.30, 3.42)
+   코너 4: u=0.335, v=0.608 → θ=120.5°, vertAngle=19.4°, h=46.7m, r=3.98 → (-2.02, 3.43)
+   코너 5: u=0.601, v=0.662 → θ=216.2°, vertAngle=29.1°, h=46.7m, r=2.52 → (-2.03, -1.49)
+   코너 6: u=0.690, v=0.729 → θ=248.2°, vertAngle=41.1°, h=46.7m, r=1.60 → (-0.59, -1.49)
+   코너 7: u=0.714, v=0.654 → θ=257.0°, vertAngle=27.8°, h=46.7m, r=2.66 → (-0.60, -2.59)
+   코너 8: u=0.780, v=0.655 → θ=280.9°, vertAngle=27.9°, h=46.7m, r=2.64 → (0.50, -2.60)
+   코너 9: u=0.796, v=0.715 → θ=286.7°, vertAngle=38.8°, h=46.7m, r=1.74 → (0.50, -1.67)
+   코너 10: u=0.944, v=0.588 → θ=340.0°, vertAngle=15.8°, h=46.7m, r=4.94 → (4.64, -1.69)
+ 📐 방 면적: 30.31m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_2', area: 30.3075156064561, floorPoints: Array(10)}
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_2] 레이아웃이 활성화되었습니다.
+ 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+ 📍 [바닥 좌표] floorPoints: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   점 1: (4.64, 0.11)
+   점 2: (3.28, 0.12)
+   점 3: (3.30, 3.42)
+   점 4: (-2.02, 3.43)
+   점 5: (-2.03, -1.49)
+   점 6: (-0.59, -1.49)
+useThreeSetup.ts:148   점 7: (-0.60, -2.59)
+useThreeSetup.ts:148   점 8: (0.50, -2.60)
+useThreeSetup.ts:148   점 9: (0.50, -1.67)
+useThreeSetup.ts:148   점 10: (4.64, -1.69)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.0294839551322563, maxX: 4.643843933305147, minZ: -2.5956857779149343, maxZ: 3.433444621906843}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (4.64, 0.11) → (3.28, 0.12)
+useThreeSetup.ts:252   벽 2: (3.28, 0.12) → (3.30, 3.42)
+useThreeSetup.ts:252   벽 3: (3.30, 3.42) → (-2.02, 3.43)
+useThreeSetup.ts:252   벽 4: (-2.02, 3.43) → (-2.03, -1.49)
+useThreeSetup.ts:252   벽 5: (-2.03, -1.49) → (-0.59, -1.49)
+useThreeSetup.ts:252   벽 6: (-0.59, -1.49) → (-0.60, -2.59)
+useThreeSetup.ts:252   벽 7: (-0.60, -2.59) → (0.50, -2.60)
+useThreeSetup.ts:252   벽 8: (0.50, -2.60) → (0.50, -1.67)
+useThreeSetup.ts:252   벽 9: (0.50, -1.67) → (4.64, -1.69)
+useThreeSetup.ts:252   벽 10: (4.64, -1.69) → (4.64, 0.11)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_2
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (10) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (4.64, 0.11)
+useThreeSetup.ts:148   점 2: (3.28, 0.12)
+useThreeSetup.ts:148   점 3: (3.30, 3.42)
+useThreeSetup.ts:148   점 4: (-2.02, 3.43)
+useThreeSetup.ts:148   점 5: (-2.03, -1.49)
+useThreeSetup.ts:148   점 6: (-0.59, -1.49)
+useThreeSetup.ts:148   점 7: (-0.60, -2.59)
+useThreeSetup.ts:148   점 8: (0.50, -2.60)
+useThreeSetup.ts:148   점 9: (0.50, -1.67)
+useThreeSetup.ts:148   점 10: (4.64, -1.69)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.0294839551322563, maxX: 4.643843933305147, minZ: -2.5956857779149343, maxZ: 3.433444621906843}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (4.64, 0.11) → (3.28, 0.12)
+   벽 2: (3.28, 0.12) → (3.30, 3.42)
+   벽 3: (3.30, 3.42) → (-2.02, 3.43)
+   벽 4: (-2.02, 3.43) → (-2.03, -1.49)
+   벽 5: (-2.03, -1.49) → (-0.59, -1.49)
+   벽 6: (-0.59, -1.49) → (-0.60, -2.59)
+   벽 7: (-0.60, -2.59) → (0.50, -2.60)
+   벽 8: (0.50, -2.60) → (0.50, -1.67)
+   벽 9: (0.50, -1.67) → (4.64, -1.69)
+   벽 10: (4.64, -1.69) → (4.64, 0.11)
+ [테스트] HorizonNet 테스트 데이터 로드: test_1.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -49.873992919921875, uv: Array(12)}
+ 🏠 방 높이: 99.87m
+ 📍 바닥 코너 개수: 6개
+ 📍 바닥 UV 좌표: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.018, v=0.693 → θ=6.3°, vertAngle=34.7°, h=49.9m, r=2.16 → (2.15, 0.24)
+   코너 2: u=0.016, v=0.677 → θ=5.6°, vertAngle=31.8°, h=49.9m, r=2.41 → (2.40, 0.24)
+   코너 3: u=0.105, v=0.645 → θ=37.9°, vertAngle=26.1°, h=49.9m, r=3.05 → (2.41, 1.88)
+   코너 4: u=0.372, v=0.665 → θ=133.8°, vertAngle=29.8°, h=49.9m, r=2.62 → (-1.81, 1.89)
+   코너 5: u=0.546, v=0.713 → θ=196.7°, vertAngle=38.3°, h=49.9m, r=1.90 → (-1.82, -0.55)
+   코너 6: u=0.960, v=0.689 → θ=345.4°, vertAngle=34.0°, h=49.9m, r=2.22 → (2.15, -0.56)
+ 📐 방 면적: 10.06m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_1', area: 10.063026572421188, floorPoints: Array(6)}
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_1] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (2.15, 0.24)
+useThreeSetup.ts:148   점 2: (2.40, 0.24)
+useThreeSetup.ts:148   점 3: (2.41, 1.88)
+useThreeSetup.ts:148   점 4: (-1.81, 1.89)
+useThreeSetup.ts:148   점 5: (-1.82, -0.55)
+useThreeSetup.ts:148   점 6: (2.15, -0.56)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.8151473193644392, maxX: 2.4094394332381497, minZ: -0.5573857431341784, maxZ: 1.8886641722313775}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (2.15, 0.24) → (2.40, 0.24)
+useThreeSetup.ts:252   벽 2: (2.40, 0.24) → (2.41, 1.88)
+useThreeSetup.ts:252   벽 3: (2.41, 1.88) → (-1.81, 1.89)
+useThreeSetup.ts:252   벽 4: (-1.81, 1.89) → (-1.82, -0.55)
+useThreeSetup.ts:252   벽 5: (-1.82, -0.55) → (2.15, -0.56)
+useThreeSetup.ts:252   벽 6: (2.15, -0.56) → (2.15, 0.24)
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 245ms
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_1
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (2.15, 0.24)
+useThreeSetup.ts:148   점 2: (2.40, 0.24)
+useThreeSetup.ts:148   점 3: (2.41, 1.88)
+useThreeSetup.ts:148   점 4: (-1.81, 1.89)
+useThreeSetup.ts:148   점 5: (-1.82, -0.55)
+useThreeSetup.ts:148   점 6: (2.15, -0.56)
+ 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.8151473193644392, maxX: 2.4094394332381497, minZ: -0.5573857431341784, maxZ: 1.8886641722313775}
+ 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+   벽 1: (2.15, 0.24) → (2.40, 0.24)
+   벽 2: (2.40, 0.24) → (2.41, 1.88)
+   벽 3: (2.41, 1.88) → (-1.81, 1.89)
+   벽 4: (-1.81, 1.89) → (-1.82, -0.55)
+   벽 5: (-1.82, -0.55) → (2.15, -0.56)
+   벽 6: (2.15, -0.56) → (2.15, 0.24)
+ [테스트] HorizonNet 테스트 데이터 로드: test_3.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -36.69892120361328, uv: Array(8)}
+ 🏠 방 높이: 86.70m
+ 📍 바닥 코너 개수: 4개
+ 📍 바닥 UV 좌표: (4) [Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.118, v=0.688 → θ=42.5°, vertAngle=33.8°, h=36.7m, r=1.64 → (1.21, 1.11)
+   코너 2: u=0.421, v=0.639 → θ=151.6°, vertAngle=25.0°, h=36.7m, r=2.36 → (-2.07, 1.12)
+   코너 3: u=0.679, v=0.571 → θ=244.5°, vertAngle=12.7°, h=36.7m, r=4.88 → (-2.10, -4.40)
+   코너 4: u=0.792, v=0.575 → θ=285.3°, vertAngle=13.6°, h=36.7m, r=4.57 → (1.20, -4.41)
+horizonNetConverter.ts:105 📐 방 면적: 18.18m²
+page.tsx:146 [테스트] 데이터 변환 완료: {name: 'horizon-test_3', area: 18.18167454878828, floorPoints: Array(4)}
+horizonNetConverter.ts:249 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_3] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.21, 1.11)
+useThreeSetup.ts:148   점 2: (-2.07, 1.12)
+useThreeSetup.ts:148   점 3: (-2.10, -4.40)
+useThreeSetup.ts:148   점 4: (1.20, -4.41)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.1015856834724604, maxX: 1.2124230369231448, minZ: -4.406009648210648, maxZ: 1.1214697401836016}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.21, 1.11) → (-2.07, 1.12)
+useThreeSetup.ts:252   벽 2: (-2.07, 1.12) → (-2.10, -4.40)
+useThreeSetup.ts:252   벽 3: (-2.10, -4.40) → (1.20, -4.41)
+useThreeSetup.ts:252   벽 4: (1.20, -4.41) → (1.21, 1.11)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_3
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.21, 1.11)
+useThreeSetup.ts:148   점 2: (-2.07, 1.12)
+useThreeSetup.ts:148   점 3: (-2.10, -4.40)
+useThreeSetup.ts:148   점 4: (1.20, -4.41)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.1015856834724604, maxX: 1.2124230369231448, minZ: -4.406009648210648, maxZ: 1.1214697401836016}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.21, 1.11) → (-2.07, 1.12)
+   벽 2: (-2.07, 1.12) → (-2.10, -4.40)
+   벽 3: (-2.10, -4.40) → (1.20, -4.41)
+   벽 4: (1.20, -4.41) → (1.21, 1.11)
+ [테스트] HorizonNet 테스트 데이터 로드: test_5.json
+ [테스트] 데이터 로드 완료: {z0: 50, z1: -36.35075378417969, uv: Array(12)}
+ 🏠 방 높이: 86.35m
+ 📍 바닥 코너 개수: 6개
+ 📍 바닥 UV 좌표: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+   코너 1: u=0.130, v=0.663 → θ=46.9°, vertAngle=29.4°, h=36.4m, r=1.94 → (1.32, 1.42)
+   코너 2: u=0.396, v=0.639 → θ=142.4°, vertAngle=25.0°, h=36.4m, r=2.34 → (-1.85, 1.43)
+   코너 3: u=0.386, v=0.633 → θ=138.9°, vertAngle=23.9°, h=36.4m, r=2.46 → (-1.85, 1.62)
+   코너 4: u=0.441, v=0.575 → θ=158.9°, vertAngle=13.5°, h=36.4m, r=4.54 → (-4.24, 1.63)
+   코너 5: u=0.546, v=0.577 → θ=196.7°, vertAngle=13.8°, h=36.4m, r=4.43 → (-4.24, -1.27)
+   코너 6: u=0.877, v=0.671 → θ=315.8°, vertAngle=30.7°, h=36.4m, r=1.84 → (1.32, -1.28)
+ 📐 방 면적: 15.49m²
+ [테스트] 데이터 변환 완료: {name: 'horizon-test_5', area: 15.489748856558553, floorPoints: Array(6)}
+ ✅ 검증 통과: 유효한 RoomLayout입니다.
+ ✅ [horizon-test_5] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_5
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.32, 1.42)
+useThreeSetup.ts:148   점 2: (-1.85, 1.43)
+useThreeSetup.ts:148   점 3: (-1.85, 1.62)
+useThreeSetup.ts:148   점 4: (-4.24, 1.63)
+useThreeSetup.ts:148   점 5: (-4.24, -1.27)
+useThreeSetup.ts:148   점 6: (1.32, -1.28)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -4.244505835812628, maxX: 1.3243528887498435, minZ: -1.2802628785836458, maxZ: 1.634320479849653}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.32, 1.42) → (-1.85, 1.43)
+useThreeSetup.ts:252   벽 2: (-1.85, 1.43) → (-1.85, 1.62)
+useThreeSetup.ts:252   벽 3: (-1.85, 1.62) → (-4.24, 1.63)
+useThreeSetup.ts:252   벽 4: (-4.24, 1.63) → (-4.24, -1.27)
+useThreeSetup.ts:252   벽 5: (-4.24, -1.27) → (1.32, -1.28)
+useThreeSetup.ts:252   벽 6: (1.32, -1.28) → (1.32, 1.42)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_5
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (6) [Array(2), Array(2), Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.32, 1.42)
+useThreeSetup.ts:148   점 2: (-1.85, 1.43)
+useThreeSetup.ts:148   점 3: (-1.85, 1.62)
+useThreeSetup.ts:148   점 4: (-4.24, 1.63)
+useThreeSetup.ts:148   점 5: (-4.24, -1.27)
+useThreeSetup.ts:148   점 6: (1.32, -1.28)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -4.244505835812628, maxX: 1.3243528887498435, minZ: -1.2802628785836458, maxZ: 1.634320479849653}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.32, 1.42) → (-1.85, 1.43)
+useThreeSetup.ts:252   벽 2: (-1.85, 1.43) → (-1.85, 1.62)
+useThreeSetup.ts:252   벽 3: (-1.85, 1.62) → (-4.24, 1.63)
+useThreeSetup.ts:252   벽 4: (-4.24, 1.63) → (-4.24, -1.27)
+useThreeSetup.ts:252   벽 5: (-4.24, -1.27) → (1.32, -1.28)
+useThreeSetup.ts:252   벽 6: (1.32, -1.28) → (1.32, 1.42)
+page.tsx:135 [테스트] HorizonNet 테스트 데이터 로드: test_6.json
+page.tsx:139 [테스트] 데이터 로드 완료: {z0: 50, z1: -29.11158561706543, uv: Array(8)}
+horizonNetConverter.ts:44 🏠 방 높이: 79.11m
+horizonNetConverter.ts:53 📍 바닥 코너 개수: 4개
+horizonNetConverter.ts:54 📍 바닥 UV 좌표: (4) [Array(2), Array(2), Array(2), Array(2)]
+horizonNetConverter.ts:92   코너 1: u=0.448, v=0.601 → θ=161.4°, vertAngle=18.1°, h=29.1m, r=2.67 → (-2.53, 0.85)
+horizonNetConverter.ts:92   코너 2: u=0.609, v=0.583 → θ=219.3°, vertAngle=14.9°, h=29.1m, r=3.29 → (-2.55, -2.08)
+horizonNetConverter.ts:92   코너 3: u=0.886, v=0.585 → θ=318.9°, vertAngle=15.3°, h=29.1m, r=3.19 → (2.40, -2.10)
+horizonNetConverter.ts:92   코너 4: u=0.053, v=0.605 → θ=19.2°, vertAngle=18.9°, h=29.1m, r=2.55 → (2.41, 0.84)
+horizonNetConverter.ts:105 📐 방 면적: 14.52m²
+page.tsx:146 [테스트] 데이터 변환 완료: {name: 'horizon-test_6', area: 14.521373532148395, floorPoints: Array(4)}
+horizonNetConverter.ts:249 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_6] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_6
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (-2.53, 0.85)
+useThreeSetup.ts:148   점 2: (-2.55, -2.08)
+useThreeSetup.ts:148   점 3: (2.40, -2.10)
+useThreeSetup.ts:148   점 4: (2.41, 0.84)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.545307700131416, maxX: 2.4073579978743167, minZ: -2.0988784645656673, maxZ: 0.8534969016632712}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (-2.53, 0.85) → (-2.55, -2.08)
+useThreeSetup.ts:252   벽 2: (-2.55, -2.08) → (2.40, -2.10)
+useThreeSetup.ts:252   벽 3: (2.40, -2.10) → (2.41, 0.84)
+useThreeSetup.ts:252   벽 4: (2.41, 0.84) → (-2.53, 0.85)
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_6
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (-2.53, 0.85)
+useThreeSetup.ts:148   점 2: (-2.55, -2.08)
+useThreeSetup.ts:148   점 3: (2.40, -2.10)
+useThreeSetup.ts:148   점 4: (2.41, 0.84)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -2.545307700131416, maxX: 2.4073579978743167, minZ: -2.0988784645656673, maxZ: 0.8534969016632712}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (-2.53, 0.85) → (-2.55, -2.08)
+useThreeSetup.ts:252   벽 2: (-2.55, -2.08) → (2.40, -2.10)
+useThreeSetup.ts:252   벽 3: (2.40, -2.10) → (2.41, 0.84)
+useThreeSetup.ts:252   벽 4: (2.41, 0.84) → (-2.53, 0.85)
+page.tsx:135 [테스트] HorizonNet 테스트 데이터 로드: test_4.json
+page.tsx:139 [테스트] 데이터 로드 완료: {z0: 50, z1: -61.65538024902344, uv: Array(8)}
+horizonNetConverter.ts:44 🏠 방 높이: 111.66m
+horizonNetConverter.ts:53 📍 바닥 코너 개수: 4개
+horizonNetConverter.ts:54 📍 바닥 UV 좌표: (4) [Array(2), Array(2), Array(2), Array(2)]
+horizonNetConverter.ts:92   코너 1: u=0.127, v=0.714 → θ=45.8°, vertAngle=38.6°, h=61.7m, r=2.32 → (1.61, 1.66)
+horizonNetConverter.ts:92   코너 2: u=0.371, v=0.715 → θ=133.7°, vertAngle=38.6°, h=61.7m, r=2.31 → (-1.60, 1.67)
+horizonNetConverter.ts:92   코너 3: u=0.608, v=0.733 → θ=218.8°, vertAngle=41.9°, h=61.7m, r=2.06 → (-1.61, -1.29)
+horizonNetConverter.ts:92   코너 4: u=0.891, v=0.732 → θ=320.9°, vertAngle=41.8°, h=61.7m, r=2.07 → (1.60, -1.30)
+horizonNetConverter.ts:105 📐 방 면적: 9.53m²
+page.tsx:146 [테스트] 데이터 변환 완료: {name: 'horizon-test_4', area: 9.531137497642778, floorPoints: Array(4)}
+horizonNetConverter.ts:249 ✅ 검증 통과: 유효한 RoomLayout입니다.
+page.tsx:150 ✅ [horizon-test_4] 레이아웃이 활성화되었습니다.
+useThreeSetup.ts:123 🏗️ [바닥 생성] 레이아웃: horizon-test_4
+useThreeSetup.ts:124 📍 [바닥 좌표] floorPoints: (4) [Array(2), Array(2), Array(2), Array(2)]
+useThreeSetup.ts:148   점 1: (1.61, 1.66)
+useThreeSetup.ts:148   점 2: (-1.60, 1.67)
+useThreeSetup.ts:148   점 3: (-1.61, -1.29)
+useThreeSetup.ts:148   점 4: (1.60, -1.30)
+useThreeSetup.ts:185 🏠 [useThreeSetup] roomBoundaries 계산 완료: {minX: -1.608410982507506, maxX: 1.6142638130019755, minZ: -1.3035441041530489, maxZ: 1.67218511968872}
+useThreeSetup.ts:247 🧱 [벽 생성] 외벽 생성 시작 (벽 두께: 0.2m)
+useThreeSetup.ts:252   벽 1: (1.61, 1.66) → (-1.60, 1.67)
+useThreeSetup.ts:252   벽 2: (-1.60, 1.67) → (-1.61, -1.29)
+useThreeSetup.ts:252   벽 3: (-1.61, -1.29) → (1.60, -1.30)
+useThreeSetup.ts:252   벽 4: (1.60, -1.30) → (1.61, 1.66)

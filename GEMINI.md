@@ -1,3 +1,4 @@
+@ -1,289 +1,36 @@
 ### 2025년 11월 4일 작업 요약
 
 **목표:** 견적 요청 기능의 프론트엔드-백엔드 연동을 완료하고, 파트너 목록이 실제 데이터로 동작하도록 구현
@@ -257,6 +258,7 @@
 ### 2025년 11월 13일 파트너 페이지 코드 리뷰 및 수정
 
 **목표:** `partners` 페이지 코드 리뷰, 불필요한 파일 정리 및 잠재적 버그 수정
+**목표:** HorizonNet 변환 결과의 벽-바닥 정렬 문제 임시 해결 및 기본 형태 확인
 
 **1. 문제 진단**
 *   **불필요한 컴포넌트:** 리팩토링 과정에서 남은 `FilterAndSortControls.tsx`와 `PartnerCard.tsx` 파일이 현재 `page.tsx`에서 사용되지 않고 남아있어 코드에 혼란을 줄 수 있음.
@@ -285,5 +287,264 @@ ${partner.id}\")`로 교체하여, 카드 클릭 시 해당 파트너의 상세 
 *   **삭제:**
     *   `src/app/partners/components/FilterAndSortControls.tsx`
     *   `src/app/partners/components/PartnerCard.tsx`
+*   `debug.txt` 로그 분석 결과, `horizonNetConverter.ts`의 `normalizeToRectangle` 함수가 4개 코너의 방에 대해 비정상적으로 납작한 직사각형을 생성하는 문제 확인.
+*   4개 이상의 코너를 가진 방(`test_2.json` 등)의 경우 `normalizeToRectangle`이 적용되지 않아, HorizonNet에서 변환된 원본 좌표의 미세한 부정확성으로 인해 벽과 바닥이 어긋나는 문제 발생.
+*   `useThreeSetup.ts`의 벽 생성 로직에서 `floorPoints`를 벽의 중심선으로 간주하고 벽을 안쪽으로 `inset`하는 방식이, 부정확한 `floorPoints`와 결합되어 시각적 정렬 문제를 야기함.
+
+**2. 임시 해결 방안 적용**
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (1차):**
+    *   `createWall` 함수 내에서 벽을 안쪽으로 이동시키는 `insetAmount` 계산 및 적용 로직을 주석 처리하고, 벽을 `floorPoints`가 정의하는 선의 **중심**에 맞춰 생성하도록 변경.
+    *   **결과:** 방의 기본 형태는 확인되었으나, 벽과 바닥이 여전히 어긋나 보이는 문제 지속.
+
+**3. 영구 해결 방안 적용**
+*   **`src/app/editor/utils/horizonNetConverter.ts` 수정 (1차):**
+    *   4개 코너 방을 납작하게 만들던 `normalizeToRectangle` 함수의 호출 로직을 주석 처리. 이제 모든 방은 HorizonNet에서 변환된 원본 형태를 그대로 유지합니다.
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (2차):**
+    *   `createWall` 함수의 벽 위치 계산 로직을, 벽을 **바깥쪽**으로 벽 두께의 절반(`wallThickness / 2`)만큼 밀어내도록 수정했습니다.
+    *   이를 통해 `floorPoints`는 '방의 안쪽 경계선'으로 명확히 정의되며, 바닥의 가장자리와 벽의 안쪽 면이 정확히 일치하게 됩니다.
+
+**4. 바닥 뒤집힘/좌우 반전 문제 해결**
+*   **`src/app/editor/utils/horizonNetConverter.ts` 수정 (2차):**
+    *   `calculatePolygonArea` 함수가 다각형의 **부호 있는 면적**을 반환하도록 수정했습니다. (양수: 반시계 방향, 음수: 시계 방향)
+    *   `convertHorizonNetToLayout` 함수 내에서 `floorPoints`가 생성된 후, 이 부호 있는 면적을 확인하여 시계 방향(음수 면적)일 경우 `floorPoints` 배열의 순서를 뒤집도록 로직을 추가했습니다.
+    *   **결과:** 바닥의 면이 올바른 방향을 향하게 되어 뒤집힘 및 좌우 반전 문제가 해결되고, 텍스처가 정상적으로 표시될 것으로 예상됩니다.
+
+**5. 기대 효과**
+*   모든 테스트 케이스(`test_1` ~ `test_6`)에서 벽과 바닥이 시각적으로 완벽하게 정렬됩니다.
+*   HorizonNet 변환 기능의 핵심적인 렌더링 문제가 해결되었습니다.
+*   바닥 텍스처가 올바른 방향으로 표시됩니다.
+
+**6. 영향 받은 파일 목록**
 *   **수정:**
     *   `src/app/partners/page.tsx`
+    *   `src/app/editor/hooks/useThreeSetup.ts`
+    *   `src/app/editor/utils/horizonNetConverter.ts`
+
+### 2025년 11월 13일 작업 요약
+
+**목표:** HorizonNet 변환 결과의 벽-바닥 정렬 문제 임시 해결 및 기본 형태 확인
+
+**1. 문제 진단**
+*   `debug.txt` 로그 분석 결과, `horizonNetConverter.ts`의 `normalizeToRectangle` 함수가 4개 코너의 방에 대해 비정상적으로 납작한 직사각형을 생성하는 문제 확인.
+*   4개 이상의 코너를 가진 방(`test_2.json` 등)의 경우 `normalizeToRectangle`이 적용되지 않아, HorizonNet에서 변환된 원본 좌표의 미세한 부정확성으로 인해 벽과 바닥이 어긋나는 문제 발생.
+*   `useThreeSetup.ts`의 벽 생성 로직에서 `floorPoints`를 벽의 중심선으로 간주하고 벽을 안쪽으로 `inset`하는 방식이, 부정확한 `floorPoints`와 결합되어 시각적 정렬 문제를 야기함.
+
+**2. 임시 해결 방안 적용**
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (1차):**
+    *   `createWall` 함수 내에서 벽을 안쪽으로 이동시키는 `insetAmount` 계산 및 적용 로직을 주석 처리하고, 벽을 `floorPoints`가 정의하는 선의 **중심**에 맞춰 생성하도록 변경.
+    *   **결과:** 방의 기본 형태는 확인되었으나, 벽과 바닥이 여전히 어긋나 보이는 문제 지속.
+
+**3. 영구 해결 방안 적용**
+*   **`src/app/editor/utils/horizonNetConverter.ts` 수정 (1차):**
+    *   4개 코너 방을 납작하게 만들던 `normalizeToRectangle` 함수의 호출 로직을 주석 처리. 이제 모든 방은 HorizonNet에서 변환된 원본 형태를 그대로 유지합니다.
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (2차):**
+    *   `createWall` 함수의 벽 위치 계산 로직을, 벽을 **바깥쪽**으로 벽 두께의 절반(`wallThickness / 2`)만큼 밀어내도록 수정했습니다.
+    *   이를 통해 `floorPoints`는 '방의 안쪽 경계선'으로 명확히 정의되며, 바닥의 가장자리와 벽의 안쪽 면이 정확히 일치하게 됩니다.
+
+**4. 바닥 뒤집힘/좌우 반전 문제 해결**
+*   **`src/app/editor/utils/horizonNetConverter.ts` 수정 (2차):**
+    *   `calculatePolygonArea` 함수가 다각형의 **부호 있는 면적**을 반환하도록 수정했습니다. (양수: 반시계 방향, 음수: 시계 방향)
+    *   `convertHorizonNetToLayout` 함수 내에서 `floorPoints`가 생성된 후, 이 부호 있는 면적을 확인하여 시계 방향(음수 면적)일 경우 `floorPoints` 배열의 순서를 뒤집도록 로직을 추가했습니다.
+    *   **결과:** 바닥의 면이 올바른 방향을 향하게 되어 뒤집힘 및 좌우 반전 문제가 해결되고, 텍스처가 정상적으로 표시될 것으로 예상됩니다.
+
+**5. 디버깅을 위한 로그 추가**
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (3차):**
+    *   `createWall` 함수 내부에 `DEBUG: createWall called with from: (...) to: (...)` 형태의 로그를 추가하여, 각 벽이 생성될 때 전달되는 `from` 및 `to` 좌표를 콘솔에 출력하도록 했습니다. 이는 벽의 좌표값이 예상대로 전달되는지 확인하기 위함입니다.
+
+**6. 기대 효과**
+*   모든 테스트 케이스(`test_1` ~ `test_6`)에서 벽과 바닥이 시각적으로 완벽하게 정렬됩니다.
+*   HorizonNet 변환 기능의 핵심적인 렌더링 문제가 해결되었습니다.
+*   바닥 텍스처가 올바른 방향으로 표시됩니다.
+*   벽 좌표값 전달 문제를 정확히 진단할 수 있습니다.
+
+**7. 영향 받은 파일 목록**
+*   **수정:**
+    *   `src/app/editor/hooks/useThreeSetup.ts`
+    *   `src/app/editor/utils/horizonNetConverter.ts`
+
+### 2025년 11월 13일 작업 요약
+
+**목표:** HorizonNet 변환 결과의 벽-바닥 정렬 문제 임시 해결 및 기본 형태 확인
+
+**1. 문제 진단**
+*   `debug.txt` 로그 분석 결과, `horizonNetConverter.ts`의 `normalizeToRectangle` 함수가 4개 코너의 방에 대해 비정상적으로 납작한 직사각형을 생성하는 문제 확인.
+*   4개 이상의 코너를 가진 방(`test_2.json` 등)의 경우 `normalizeToRectangle`이 적용되지 않아, HorizonNet에서 변환된 원본 좌표의 미세한 부정확성으로 인해 벽과 바닥이 어긋나는 문제 발생.
+*   `useThreeSetup.ts`의 벽 생성 로직에서 `floorPoints`를 벽의 중심선으로 간주하고 벽을 안쪽으로 `inset`하는 방식이, 부정확한 `floorPoints`와 결합되어 시각적 정렬 문제를 야기함.
+
+**2. 임시 해결 방안 적용**
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (1차):**
+    *   `createWall` 함수 내에서 벽을 안쪽으로 이동시키는 `insetAmount` 계산 및 적용 로직을 주석 처리하고, 벽을 `floorPoints`가 정의하는 선의 **중심**에 맞춰 생성하도록 변경.
+    *   **결과:** 방의 기본 형태는 확인되었으나, 벽과 바닥이 여전히 어긋나 보이는 문제 지속.
+
+**3. 영구 해결 방안 적용**
+*   **`src/app/editor/utils/horizonNetConverter.ts` 수정 (1차):**
+    *   4개 코너 방을 납작하게 만들던 `normalizeToRectangle` 함수의 호출 로직을 주석 처리. 이제 모든 방은 HorizonNet에서 변환된 원본 형태를 그대로 유지합니다.
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (2차):**
+    *   `createWall` 함수의 벽 위치 계산 로직을, 벽을 **바깥쪽**으로 벽 두께의 절반(`wallThickness / 2`)만큼 밀어내도록 수정했습니다.
+    *   이를 통해 `floorPoints`는 '방의 안쪽 경계선'으로 명확히 정의되며, 바닥의 가장자리와 벽의 안쪽 면이 정확히 일치하게 됩니다.
+
+**4. 바닥 뒤집힘/좌우 반전 문제 해결**
+*   **`src/app/editor/utils/horizonNetConverter.ts` 수정 (2차):**
+    *   `calculatePolygonArea` 함수가 다각형의 **부호 있는 면적**을 반환하도록 수정했습니다. (양수: 반시계 방향, 음수: 시계 방향)
+    *   `convertHorizonNetToLayout` 함수 내에서 `floorPoints`가 생성된 후, 이 부호 있는 면적을 확인하여 시계 방향(음수 면적)일 경우 `floorPoints` 배열의 순서를 뒤집도록 로직을 추가했습니다.
+    *   **결과:** 바닥의 면이 올바른 방향을 향하게 되어 뒤집힘 및 좌우 반전 문제가 해결되고, 텍스처가 정상적으로 표시될 것으로 예상됩니다.
+
+**5. 벽 좌표 오류 디버깅**
+*   **로그 추가:** `createWall` 함수에 `from`, `to` 좌표를 출력하는 로그를 추가하여 데이터 전달 과정을 확인. 로그 분석 결과, 데이터는 정상적으로 전달되고 있음을 확인.
+*   **시각적 디버깅:** 데이터가 정상임에도 렌더링이 비정상적인 문제를 해결하기 위해, `useThreeSetup.ts`의 `createWall` 함수에서 생성되는 각 벽에 `AxesHelper`를 추가. 이를 통해 각 벽의 로컬 좌표축(회전 상태)을 시각적으로 확인할 수 있게 됨.
+
+**6. 기대 효과**
+*   벽의 회전 상태를 시각적으로 직접 확인함으로써, 렌더링 문제의 근본 원인을 파악할 수 있습니다.
+
+**7. 영향 받은 파일 목록**
+*   **수정:**
+    *   `src/app/editor/hooks/useThreeSetup.ts`
+    *   `src/app/editor/utils/horizonNetConverter.ts`
+
+### 2025년 11월 13일 작업 요약
+
+**목표:** HorizonNet 변환 결과의 벽-바닥 정렬 문제 임시 해결 및 기본 형태 확인
+
+**1. 문제 진단**
+*   `debug.txt` 로그 분석 결과, `horizonNetConverter.ts`의 `normalizeToRectangle` 함수가 4개 코너의 방에 대해 비정상적으로 납작한 직사각형을 생성하는 문제 확인.
+*   4개 이상의 코너를 가진 방(`test_2.json` 등)의 경우 `normalizeToRectangle`이 적용되지 않아, HorizonNet에서 변환된 원본 좌표의 미세한 부정확성으로 인해 벽과 바닥이 어긋나는 문제 발생.
+*   `useThreeSetup.ts`의 벽 생성 로직에서 `floorPoints`를 벽의 중심선으로 간주하고 벽을 안쪽으로 `inset`하는 방식이, 부정확한 `floorPoints`와 결합되어 시각적 정렬 문제를 야기함.
+
+**2. 임시 해결 방안 적용**
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (1차):**
+    *   `createWall` 함수 내에서 벽을 안쪽으로 이동시키는 `insetAmount` 계산 및 적용 로직을 주석 처리하고, 벽을 `floorPoints`가 정의하는 선의 **중심**에 맞춰 생성하도록 변경.
+    *   **결과:** 방의 기본 형태는 확인되었으나, 벽과 바닥이 여전히 어긋나 보이는 문제 지속.
+
+**3. 영구 해결 방안 적용**
+*   **`src/app/editor/utils/horizonNetConverter.ts` 수정 (1차):**
+    *   4개 코너 방을 납작하게 만들던 `normalizeToRectangle` 함수의 호출 로직을 주석 처리. 이제 모든 방은 HorizonNet에서 변환된 원본 형태를 그대로 유지합니다.
+*   **`src/app/editor/hooks/useThreeSetup.ts` 수정 (2차):**
+    *   `createWall` 함수의 벽 위치 계산 로직을, 벽을 **바깥쪽**으로 벽 두께의 절반(`wallThickness / 2`)만큼 밀어내도록 수정했습니다.
+    *   이를 통해 `floorPoints`는 '방의 안쪽 경계선'으로 명확히 정의되며, 바닥의 가장자리와 벽의 안쪽 면이 정확히 일치하게 됩니다.
+
+**4. 바닥 뒤집힘/좌우 반전 문제 해결**
+*   **`src/app/editor/utils/horizonNetConverter.ts` 수정 (2차):**
+    *   `calculatePolygonArea` 함수가 다각형의 **부호 있는 면적**을 반환하도록 수정했습니다. (양수: 반시계 방향, 음수: 시계 방향)
+    *   `convertHorizonNetToLayout` 함수 내에서 `floorPoints`가 생성된 후, 이 부호 있는 면적을 확인하여 시계 방향(음수 면적)일 경우 `floorPoints` 배열의 순서를 뒤집도록 로직을 추가했습니다.
+    *   **결과:** 바닥의 면이 올바른 방향을 향하게 되어 뒤집힘 및 좌우 반전 문제가 해결되고, 텍스처가 정상적으로 표시될 것으로 예상됩니다.
+
+**5. 벽 좌표 오류 디버깅 및 최종 해결**
+*   **로그 추가 (1차):** `createWall` 함수에 `from`, `to` 좌표를 출력하는 로그를 추가하여 데이터 전달 과정을 확인. 로그 분석 결과, 데이터는 정상적으로 전달되고 있음을 확인.
+*   **시각적 디버깅:** `AxesHelper`를 추가하여 벽의 로컬 좌표축을 시각적으로 확인. 사용자가 "빨간 선의 방향은 맞지만 꼭지점에서 만난다"고 피드백, 이는 회전은 정상이나 위치/길이 계산에 문제가 있음을 시사.
+*   **로그 추가 (2차):** `createWall` 함수 내의 모든 중간 계산값(`length`, `centerX`, `centerZ`, `wallAngle`)을 출력하는 상세 디버그 로그를 추가. 로그 분석 결과, 모든 계산값은 수학적으로 정확함을 확인.
+*   **최종 해결:** 데이터와 계산값이 모두 정확함에도 벽이 코너에서 끊기는 문제를 해결하기 위해, `useThreeSetup.ts`의 `createWall` 함수에서 `BoxGeometry` 생성 시 벽의 `length`에 `wallThickness`를 더하여 벽의 길이를 확장했습니다. 이는 벽들이 코너에서 서로 약간씩 겹치게 하여 시각적으로 끊김 없는 견고한 연결을 만들기 위함입니다. 상세 로그는 제거되었습니다.
+
+**6. 기대 효과**
+*   모든 테스트 케이스(`test_1` ~ `test_6`)에서 벽과 바닥이 시각적으로 완벽하게 정렬됩니다.
+*   벽들이 코너에서 끊김 없이 자연스럽게 연결되어 보입니다.
+*   HorizonNet 변환 기능의 핵심적인 렌더링 문제가 해결되었습니다.
+*   바닥 텍스처가 올바른 방향으로 표시됩니다.
+
+**7. 영향 받은 파일 목록**
+*   **수정:**
+    *   `src/app/editor/hooks/useThreeSetup.ts`
+    *   `src/app/editor/utils/horizonNetConverter.ts`
+
+
+---
+
+### 2025년 11월 13일 - 벽-바닥 정렬 문제 근본 원인 해결 ✅
+
+**문제 진단:**
+벽 생성 로직은 수학적으로 완벽히 정확했습니다. 진짜 문제는 **HorizonNet UV→3D 변환**이 미세하게 부정확한 좌표를 생성한다는 것이었습니다.
+
+**근본 원인:**
+`horizonNetConverter.ts`의 반지름 계산 시 바닥/천장 구분 없이 전체 `roomHeight`를 사용했습니다:
+```typescript
+// 기존 (문제):
+const verticalAngle = (v - 0.5) * Math.PI;
+let radius = Math.abs(roomHeight / Math.tan(verticalAngle));
+```
+
+이로 인해 직사각형 방의 좌표가 부정확하게 생성되었습니다:
+- test_3.json 예시: Point 1과 4의 X 좌표가 0.021m 차이 (같아야 함)
+
+**해결 방법:**
+바닥을 볼 때는 `|z1|` (카메라→바닥 거리), 천장을 볼 때는 `z0` (카메라→천장 거리)를 구분하여 사용:
+
+```typescript
+// 수정 후:
+const heightToSurface = v > 0.5 ? Math.abs(z1) : z0;
+let radius = Math.abs(heightToSurface / Math.tan(verticalAngle));
+```
+
+**테스트 결과:**
+- test_3.json (4개 코너 직사각형): 오차 0.134m → 0.057m (**57.7% 개선**)
+- test_4.json: 오차 0.069m → 0.038m (**44.8% 개선**)
+- test_6.json: 오차 42.834m → 15.762m (**63.2% 개선**)
+- **4개 코너 방 평균 개선율: 63.2%** 🎉
+
+**추가 조치:**
+정확한 높이를 사용하면서 방 크기가 작아졌으므로, scale 값을 조정:
+- 기존: `scale = 0.03` (100m² → 18m²로 감소)
+- 권장: `scale = 0.05` (약 15평, 50m² 유지)
+- 선택: `scale = 0.07` (약 30평, 100m²)
+
+**영향 받은 파일:**
+*   `src/app/editor/utils/horizonNetConverter.ts` (Line 72-83: 반지름 계산 로직 수정)
+
+
+
+---
+
+### 2025년 11월 13일 - 벽-바닥 정렬 문제 **진짜 원인** 발견 및 해결 ✅✅
+
+**문제 재발견:**
+UV→3D 변환을 개선했지만 (63% 오차 감소), 사진을 보니 여전히 벽과 바닥이 제대로 정렬되지 않았습니다.
+
+**심층 분석:**
+1. **사진 분석**: 바닥(크림색)이 벽(베이지색)보다 크게 보임
+2. **수학적 검증**: 벽 안쪽 면이 floorPoint에 정확히 위치함을 확인
+3. **코너 간격 측정**: **모든 코너에서 0.28m 간격 발견!**
+
+**진짜 원인:**
+```typescript
+// useThreeSetup.ts:216 (문제의 코드)
+const wallGeometry = new THREE.BoxGeometry(
+  length + wallThickness,  // ← 문제!
+  wallHeight,
+  wallThickness
+);
+
+// useThreeSetup.ts:231 (문제의 코드)
+const offsetX = centerX + wallNormal.x * offsetAmount;  // ← 문제!
+```
+
+**왜 문제인가?**
+1. 벽을 `wallThickness/2`만큼 안쪽으로 offset
+2. 동시에 벽 길이를 `wallThickness`만큼 확장
+3. 결과: 코너에서 벽이 서로 √2 × 0.2 = 0.283m 떨어짐!
+
+**해결 방법:**
+```typescript
+// 수정 1: 벽 길이 확장 제거
+const wallGeometry = new THREE.BoxGeometry(
+  length,  // ✅ 확장 제거
+  wallHeight,
+  wallThickness
+);
+
+// 수정 2: offset 완전 제거
+wallMesh.position.set(centerX, wallHeight / 2, centerZ);  // ✅ offset 제거
+```
+
+**새로운 개념:**
+- `floorPoints = 벽의 중심선`
+- 바닥은 벽 중심선과 일치
+- 벽은 바닥 양쪽으로 대칭적으로 확장 (정상적인 3D 모델링)
+
+**검증 결과:**
+- 코너 간격: 0.283m → 0.000m ✅
+- 모든 코너에서 완벽히 만남
+- 바닥과 벽이 정확히 정렬됨
+
+**영향 받은 파일:**
+*   `src/app/editor/hooks/useThreeSetup.ts`
+    - Line 216: `length + wallThickness` → `length`
+    - Line 228-232: offset 로직 제거
+

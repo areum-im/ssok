@@ -165,11 +165,11 @@ export default function ReviewCard({ review, renderStars, onReviewDeleted, onRev
   const isOwnReview = true; // TODO: AuthContext 수정 후 위 줄로 변경
   
   // 디버깅용 로그
-  if (process.env.NODE_ENV === 'development') {
-    console.log('👤 현재 사용자 ID:', currentUserId);
-    console.log('📝 리뷰 작성자 ID:', review.reviewerName);
-    console.log('✅ 본인 리뷰인가?', currentUserId === review.reviewerName);
-  }
+  // if (process.env.NODE_ENV === 'development') {
+  //   console.log('👤 현재 사용자 ID:', currentUserId);
+  //   console.log('📝 리뷰 작성자 ID:', review.reviewerName);
+  //   console.log('✅ 본인 리뷰인가?', currentUserId === review.reviewerName);
+  // }
 
   // 편집 모드일 때
   if (isEditing) {
