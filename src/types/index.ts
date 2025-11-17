@@ -156,8 +156,29 @@ export interface PartnerDetail extends Partner {
   experience: string;
   teamSize: string;
   insurance: string;
-  portfolioImages: string[];
-  reviews: Review[];
+  portfolios: PortfolioSummaryResponse[]; // 백엔드 PortfolioSummaryResponse[]와 일치
+  ratingDistribution: { [key: number]: number }; // 백엔드 Map<Integer, Long>과 일치
+  // reviews 필드는 별도 API로 가져오므로 PartnerDetail에서는 제거
+}
+
+/** 포트폴리오 요약 정보 타입 (백엔드 PortfolioSummaryResponse와 일치) */
+export interface PortfolioSummaryResponse {
+  id: string;
+  title: string;
+  description: string;
+  imageUrls: string[];
+}
+
+/** 리뷰 요약 정보 타입 (백엔드 ReviewSummaryResponse와 일치) */
+export interface ReviewSummaryResponse {
+  reviewId: string;
+  reviewerName: string;
+  createdAt: string;
+  content: string;
+  rating: number;
+  imageUrls?: string[];
+  keywords?: string[];
+  helpfulCount?: number;
 }
 
 /** 카테고리 필터 옵션 타입 */

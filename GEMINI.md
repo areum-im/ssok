@@ -400,3 +400,68 @@ MongoDB         Python ML Server
 - 명확한 문서화: 기획서, 아키텍처, 화면설계서로 프로젝트 전체 구조 파악 용이
 
 ---
+### 2025년 11월 17일 - 3D 에디터 모달 버그 수정 및 파트너 상세 페이지 구현/오류 해결
+
+**목표:**
+1.  3D 에디터 내 테스트용 JSON 선택 모달 및 파노라마 업로더 모달이 닫히지 않는 버그 수정.
+2.  '파트너 업체 상세 페이지' 구현 및 백엔드 연동, 발생한 오류 해결.
+3.  프로젝트 기획서 프롬프트 업데이트.
+
+**1. 3D 에디터 모달 버그 수정**
+
+*   **문제점:**
+    *   `HorizonNetTestRunner` (테스트 JSON 선택 카드)가 선택 후 닫히지 않음.
+    *   `PanoramaUploader` 모달이 파일 업로드 후 또는 'X' 버튼 클릭 시 닫히지 않음.
+    *   `isRoomSelectionModalOpen` 상태가 모달을 계속 열어두는 원인 파악.
+*   **해결:**
+    *   `src/app/editor/page.tsx`에 `showTestRunner` 상태를 추가하고, 선택 시 `false`로 설정하여 `HorizonNetTestRunner`가 닫히도록 수정. 다시 열 수 있는 버튼 추가.
+    *   `useEditorState.ts`에서 `setIsRoomSelectionModalOpen`을 export.
+    *   `src/app/editor/page.tsx`의 `PanoramaUploader` `onClose` 핸들러 및 업로드 성공 핸들러에서 `setShowPanoramaUploader(false)`와 `setIsRoomSelectionModalOpen(false)`를 모두 호출하도록 수정하여 모달이 정상적으로 닫히도록 함.
+*   **영향 받은 파일:**
+    *   `src/app/editor/page.tsx`
+    *   `src/app/editor/hooks/useEditorState.ts`
+
+**2. 파트너 업체 상세 페이지 (`/partner_detail/[id]`) 구현 및 오류 해결**
+
+*   **목표:** 파트너 상세 정보 및 리뷰를 표시하는 페이지 구현 및 백엔드 연동.
+*   **구현 내용:**
+    *   `src/app/partner_detail/[id]/page.tsx` 파일 생성 및 프로젝트 디자인 원칙에 맞는 UI 구현.
+    *   API 서비스 리팩토링:
+        *   `src/app/api/partnerService.ts` 파일 생성.
+        *   `getAllPartners` 및 `PartnerListItem`을 `reviewService.ts`에서 `partnerService.ts`로 이동.
+        *   `ReviewFormModal.tsx`가 `partnerService.ts`에서 `getAllPartners`를 import하도록 업데이트.
+    *   `PartnerDetailPage`를 실제 백엔드 API와 연결:
+        *   `partnerService.ts`의 `getPartnerDetails` 함수를 `GET /api/v1/partners/{id}` 실제 API 호출로 업데이트.
+        *   `reviewService.ts`의 `getReviewsByVendor` 함수는 이미 실제 API를 호출하고 있음을 확인.
+*   **발생 및 해결된 오류:**
+    *   **백엔드 500 에러 (Null/Duplicate Key):**
+        *   `Null key for a Map not allowed in JSON` 및 `Duplicate key null` 오류 진단.
+        *   `ssok_back/src/main/java/com/ssok/movequote/ssok/repository/ReviewRepositoryImpl.java`의 `getRatingDistributionByVendorId` 메소드를 수정하여 `null` 키를 필터링하고 중복 키 발생 시 값을 합산하도록 로직 강화.
+    *   **프론트엔드 `TypeError`:**
+        *   `partner.rating`에서 `TypeError: Cannot read properties of undefined (reading 'toFixed')` 발생.
+        *   `src/app/partner_detail/[id]/page.tsx`에 `partner.rating ? partner.rating.toFixed(1) : 'N/A'` 방어적 코드 추가.
+        *   `partner.portfolioImages`에서 `TypeError: Cannot read properties of undefined (reading 'map')` 발생.
+        *   `src/types/index.ts`를 업데이트하여 `PortfolioSummaryResponse`, `ReviewSummaryResponse` 인터페이스를 정의하고, `PartnerDetail` 인터페이스를 백엔드 DTO와 일치하도록 수정 (`portfolios: PortfolioSummaryResponse[]` 및 `ratingDistribution` 추가).
+        *   `src/app/partner_detail/[id]/page.tsx`의 포트폴리오 이미지 렌더링 로직을 `partner.portfolios.map`을 사용하도록 수정.
+    *   **데이터 불일치:** "파트너 쇼쇼쇼"의 `reviewCount`와 실제 리뷰 개수 불일치 문제 발생. 사용자께서 직접 테스트 데이터를 정리하고 새로운 파트너 및 리뷰를 생성하여 문제 해결.
+*   **영향 받은 파일:**
+    *   `src/app/editor/page.tsx`
+    *   `src/app/editor/hooks/useEditorState.ts`
+    *   `src/app/partner_detail/[id]/page.tsx` (생성 및 수정)
+    *   `src/app/api/partnerService.ts` (생성 및 수정)
+    *   `src/app/api/reviewService.ts` (수정)
+    *   `src/app/review/components/ReviewFormModal.tsx` (수정)
+    *   `src/types/index.ts` (수정)
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/service/VendorService.java` (수정)
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/repository/ReviewRepositoryImpl.java` (수정)
+
+**3. 프로젝트 기획서 프롬프트 (`PROJECT_PLAN_PROMPT.md`) 업데이트**
+
+*   **내용:**
+    *   프로젝트 목표, 핵심 기능, 기술 스택, UI/UX 디자인 원칙, 시스템 아키텍처 및 데이터 흐름에 대한 상세 프롬프트 생성.
+    *   "경쟁사 분석: '오늘의집'과의 차별점" 섹션 추가.
+    *   AI 기술 스택에 `CNN (Convolutional Neural Network)` 계열의 `ResNet` 및 `Skip Connection` 활용 상세 내용 추가.
+*   **영향 받은 파일:**
+    *   `PROJECT_PLAN_PROMPT.md` (생성 및 수정)
+
+---

@@ -301,6 +301,9 @@ public class VendorService {
     // 4. 리뷰 평점 분포 통계 조회 (ReviewRepositoryCustom의 Aggregation 사용)
     Map<Integer, Long> ratingDistribution = reviewRepository.getRatingDistributionByVendorId(vendorId);
 
+    // 💡 [수정] null 키로 인한 JSON 직렬화 오류 방지
+    ratingDistribution.remove(null);
+
     // 5. 모든 데이터를 취합하여 DTO로 변환
     return PartnerDetailResponse.of(partner, portfolios, recentReviews, ratingDistribution);
   }

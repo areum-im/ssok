@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Star, Phone, MapPin, Clock } from 'lucide-react';
 import { ReviewCardNew } from '@/app/review/components/ReviewCardNew';
+import { PartnerDetail, ReviewResponse } from '@/types';
 import { getPartnerDetails } from '@/app/api/partnerService';
 import { getReviewsByVendor } from '@/app/api/reviewService';
 
@@ -27,6 +28,10 @@ export default function PartnerDetailPage() {
         const reviewsData = await getReviewsByVendor(id);
         setPartner(partnerData);
         setReviews(reviewsData);
+
+        console.log(`[DEBUG] 파트너 ID: ${id}`);
+        console.log(`[DEBUG] PartnerData.reviewCount (파트너 엔티티에 저장된 리뷰 개수): ${partnerData.reviewCount}`);
+        console.log(`[DEBUG] reviewsData.length (실제로 불러온 리뷰 데이터 개수): ${reviewsData.length}`);
       } catch (error) {
         console.error('데이터를 불러오는 중 오류가 발생했습니다:', error);
       } finally {
@@ -62,7 +67,7 @@ export default function PartnerDetailPage() {
               <div className="mt-4 flex items-center gap-4 text-sm">
                 <div className="flex items-center gap-1.5 text-foreground">
                   <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
-                  <span className="font-bold">{partner.rating.toFixed(1)}</span>
+                  <span className="font-bold">{partner.rating ? partner.rating.toFixed(1) : 'N/A'}</span>
                   <span className="text-muted-foreground">({partner.reviewCount}개 리뷰)</span>
                 </div>
                 <span className="text-muted-foreground">|</span>
@@ -85,11 +90,11 @@ export default function PartnerDetailPage() {
             <div>
               <h2 className="text-2xl font-bold text-foreground mb-4">포트폴리오</h2>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {partner.portfolioImages.map((img, index) => (
+                {partner.portfolios.map((portfolio, index) => (
                   <img
                     key={index}
-                    src={img}
-                    alt={`포트폴리오 ${index + 1}`}
+                    src={portfolio.imageUrls[0]} // 첫 번째 이미지를 대표 이미지로 사용
+                    alt={`${partner.name} 포트폴리오 ${index + 1}`}
                     className="rounded-xl aspect-video object-cover w-full h-full"
                   />
                 ))}
