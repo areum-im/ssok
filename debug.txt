@@ -2,16 +2,44 @@ react-dom-client.development.js:25630 Download the React DevTools for a better d
 warn-once.ts:6 Image with src "/boxmodi.svg" was detected as the Largest Contentful Paint (LCP). Please add the "priority" property if this image is above the fold.
 Read more: https://nextjs.org/docs/api-reference/next/image#priority
 warnOnce @ warn-once.ts:6
-userService.ts:51 Fetched user profile successfully: Object
-turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
-report-hmr-latency.ts:26 [Fast Refresh] done in 106ms
-reviewService.ts:13 📤 리뷰 작성 요청: Object
-:8080/api/v1/reviews:1  Failed to load resource: the server responded with a status of 500 ()
-intercept-console-error.ts:44 ❌ 리뷰 작성 실패: AxiosError
+(anonymous) @ get-img-props.ts:631
+reviewService.ts:174 📦 파트너 API 응답: (10) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
+reviewService.ts:178 ✅ 파트너 목록: (10) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
+reviewService.ts:13 📤 리뷰 작성 요청: {partnerId: '690990721cb7ab29028d7093', rating: 5, comment: 'ggzz', region: 'gg', serviceType: undefined, …}
+reviewService.ts:17 ✅ 리뷰 작성 성공: {id: '691a705c98b817548418539d', estimateRequestId: null, vendorId: '690990721cb7ab29028d7093', userId: '69099438ef89e76c1f185885', projectName: null, …}
+page.tsx:323 Each child in a list should have a unique "key" prop.
+
+Check the render method of `ReviewPage`. See https://react.dev/link/warning-keys for more information.
 error @ intercept-console-error.ts:44
-intercept-console-error.ts:44 ❌ 응답 데이터: Object
-error @ intercept-console-error.ts:44
-intercept-console-error.ts:44 리뷰 작성 실패: Error: 리뷰를 작성할 파트너를 찾을 수 없습니다: 123123
-    at createReview (reviewService.ts:25:11)
-    at async handleReviewSubmit (page.tsx:159:7)
-error @ intercept-console-error.ts:44
+(anonymous) @ react-dom-client.development.js:23763
+runWithFiberInDEV @ react-dom-client.development.js:871
+warnForMissingKey @ react-dom-client.development.js:23762
+warnOnInvalidKey @ react-dom-client.development.js:5721
+reconcileChildrenArray @ react-dom-client.development.js:5833
+reconcileChildFibersImpl @ react-dom-client.development.js:6123
+(anonymous) @ react-dom-client.development.js:6228
+reconcileChildren @ react-dom-client.development.js:8783
+beginWork @ react-dom-client.development.js:11128
+runWithFiberInDEV @ react-dom-client.development.js:871
+performUnitOfWork @ react-dom-client.development.js:15726
+workLoopSync @ react-dom-client.development.js:15546
+renderRootSync @ react-dom-client.development.js:15526
+performWorkOnRoot @ react-dom-client.development.js:14990
+performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
+performWorkUntilDeadline @ scheduler.development.js:45
+<ReviewCardNew>
+exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
+(anonymous) @ page.tsx:323
+ReviewPage @ page.tsx:322
+react_stack_bottom_frame @ react-dom-client.development.js:23583
+renderWithHooksAgain @ react-dom-client.development.js:6892
+renderWithHooks @ react-dom-client.development.js:6804
+updateFunctionComponent @ react-dom-client.development.js:9246
+beginWork @ react-dom-client.development.js:10857
+runWithFiberInDEV @ react-dom-client.development.js:871
+performUnitOfWork @ react-dom-client.development.js:15726
+workLoopSync @ react-dom-client.development.js:15546
+renderRootSync @ react-dom-client.development.js:15526
+performWorkOnRoot @ react-dom-client.development.js:14990
+performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
+performWorkUntilDeadline @ scheduler.development.js:45

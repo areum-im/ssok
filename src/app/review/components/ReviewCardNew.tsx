@@ -9,10 +9,10 @@ interface ReviewCardNewProps {
   animationDelay: number;
   isHelpfulClicked: boolean;
   onHelpfulClick: () => void;
-  onKeywordClick: (keyword: string) => void;
-  onPartnerNameClick: (partnerName: string) => void;
-  onServiceTypeClick: (serviceType: string) => void;
-  onRegionClick: (region: string) => void;
+  onKeywordClick: (keyword: string | null) => void;
+  onPartnerNameClick: (partnerName: string | null) => void;
+  onServiceTypeClick: (serviceType: string | null) => void;
+  onRegionClick: (region: string | null) => void;
 }
 
 export function ReviewCardNew({

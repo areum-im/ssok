@@ -30,8 +30,6 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  console.log('Errors state:', errors);
-
   useEffect(() => {
     if (isOpen) {
       const fetchPartners = async () => {
@@ -77,14 +75,12 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
       newErrors.keywords = '키워드를 1개 이상 선택해주세요.';
     }
     
-    console.log('Validating...', newErrors);
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Submitting...');
     if (!validate()) {
       return;
     }
