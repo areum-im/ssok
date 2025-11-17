@@ -2,7 +2,6 @@ import React from 'react';
 import { Star, ThumbsUp } from 'lucide-react';
 import { SSoKCard } from '@/components/SSoKCard';
 import { ReviewResponse } from '@/types';
-
 interface ReviewCardNewProps {
   review: ReviewResponse;
   onClick: () => void;
@@ -14,7 +13,6 @@ interface ReviewCardNewProps {
   onServiceTypeClick: (serviceType: string | null) => void;
   onRegionClick: (region: string | null) => void;
 }
-
 export function ReviewCardNew({
   review,
   onClick,
@@ -34,14 +32,11 @@ export function ReviewCardNew({
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}.${month}.${day}`;
   };
-
   // 사용자 아바타 이니셜 생성
   const getInitial = (name: string) => {
     return name.charAt(0).toUpperCase();
   };
-
   const buttonClass = "px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-xs hover:bg-gray-200 transition-colors dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700";
-
   return (
     <SSoKCard
       onClick={onClick}
@@ -69,7 +64,6 @@ export function ReviewCardNew({
               </div>
             </div>
           </div>
-
           {/* 오른쪽: 별점 */}
           <div className="flex flex-col items-end gap-1 flex-shrink-0">
             <div className="flex items-center gap-1 bg-gradient-to-r from-yellow-500/20 to-amber-500/20 px-2 py-0.5 rounded-lg border border-yellow-500/30">
@@ -78,7 +72,6 @@ export function ReviewCardNew({
             </div>
           </div>
         </div>
-
         {/* 업체명, 서비스 종류, 지역 */}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted mb-3">
           {review.partnerName && (
@@ -115,12 +108,10 @@ export function ReviewCardNew({
             </button>
           )}
         </div>
-
         {/* 리뷰 내용 (2줄 제한) */}
         <p className="text-foreground text-sm leading-relaxed line-clamp-2 mb-3">
           {review.content}
         </p>
-
         {/* 키워드 */}
         {review.keywords && review.keywords.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-3">
@@ -139,7 +130,6 @@ export function ReviewCardNew({
           </div>
         )}
       </div>
-
       {/* 포토 리뷰 이미지 */}
       {review.imageUrls && review.imageUrls.length > 0 && (
         <div className="px-4 pb-3">
@@ -152,7 +142,6 @@ export function ReviewCardNew({
               />
             </div>
           )}
-
           {review.imageUrls.length === 2 && (
             <div className="grid grid-cols-2 gap-2">
               {review.imageUrls.map((url, idx) => (
@@ -169,7 +158,6 @@ export function ReviewCardNew({
               ))}
             </div>
           )}
-
           {review.imageUrls.length >= 3 && (
             <div className="grid grid-cols-3 gap-2">
               {/* 메인 이미지 (왼쪽, 2칸 차지) */}
@@ -180,7 +168,6 @@ export function ReviewCardNew({
                   className="w-full h-full object-cover"
                 />
               </div>
-
               {/* 서브 이미지 (오른쪽, 세로 2개) */}
               <div className="col-span-1 flex flex-col gap-2">
                 <div className="flex-1 bg-gradient-to-br from-accent to-accent/50 rounded-lg overflow-hidden">
@@ -210,7 +197,6 @@ export function ReviewCardNew({
           )}
         </div>
       )}
-
       {/* 카드 하단: 도움됨 */}
       <div className="mt-auto p-4 pt-3 flex items-center justify-between border-t border-border/30">
         <button
