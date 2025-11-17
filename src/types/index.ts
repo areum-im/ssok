@@ -401,6 +401,11 @@ export interface ReviewSaveRequest {
   comment: string;
   imageUrls?: string[]; // 최대 5개
   estimateRequestId?: string; // 선택
+
+  // ✅ UI에서 필요한 추가 필드들
+  region?: string; // 지역 (예: "서울 강남구")
+  serviceType?: string; // 이사 종류 (예: "포장이사")
+  keywords?: string[]; // 키워드 리스트 (최대 3개)
 }
 
 /** [응답] 리뷰 정보 */
@@ -411,7 +416,21 @@ export interface ReviewResponse {
   projectName: string;
   content: string;
   rating: number;
-  imageUrls?: string[]; // ✅ 추가
+  imageUrls?: string[]; // 리뷰 이미지 URL 목록
+
+  // ✅ UI에서 필요한 추가 필드들
+  partnerName?: string;       // 파트너(업체) 이름
+  vendorId?: string;          // 파트너 ID
+  region?: string;            // 지역 (예: "서울 강남구")
+  serviceType?: string;       // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
+  keywords?: string[];        // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
+  helpfulCount?: number;      // "도움돼요" 카운트
+}
+
+/** [응답] 리뷰 '도움돼요' 토글 결과 */
+export interface HelpfulToggleResponse {
+  helpfulCount: number;
+  isHelpfulClicked: boolean;
 }
 
 

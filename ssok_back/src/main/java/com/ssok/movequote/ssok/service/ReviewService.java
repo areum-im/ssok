@@ -3,16 +3,19 @@ package com.ssok.movequote.ssok.service;
 import com.ssok.movequote.ssok.domain.Notification;
 import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.Review;
+import com.ssok.movequote.ssok.dto.HelpfulToggleResponse;
+import com.ssok.movequote.ssok.dto.KeywordStatResponse;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.ReviewRepository;
+import com.ssok.movequote.ssok.service.UserService; // UserService 임포트 추가
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -21,6 +24,7 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final PartnerRepository partnerRepository;
     private final NotificationService notificationService;
+    private final UserService userService; // UserService 주입
 
     @Transactional
     public Review createReview(ReviewSaveRequest request, String userId) {
@@ -28,7 +32,10 @@ public class ReviewService {
         Partner partner = partnerRepository.findById(request.getPartnerId())
             .orElseThrow(() -> new NoSuchElementException("리뷰를 작성할 파트너를 찾을 수 없습니다: " + request.getPartnerId()));
 
-        // 2. 리뷰(Review) 엔티티 생성 및 저장
+        // 2. 리뷰어 이름 가져오기
+        String reviewerName = userService.getUserNameById(userId); // 가정: UserService에 getUserNameById 메서드가 있음
+
+        // 3. 리뷰(Review) 엔티티 생성 및 저장
         Review review = Review.builder()
             .vendorId(request.getPartnerId())
             .userId(userId)
@@ -36,6 +43,11 @@ public class ReviewService {
             .rating(request.getRating())
             .content(request.getComment())
             .imageUrls(request.getImageUrls())
+            .reviewerName(reviewerName) // 리뷰어 이름 추가
+            .partnerName(partner.getName()) // 파트너 이름 추가
+            .region(request.getRegion()) // 지역 추가
+            .serviceType(request.getServiceType()) // 서비스 타입 추가
+            .keywords(request.getKeywords()) // 키워드 추가
             .createdAt(LocalDateTime.now())
             .build();
         Review savedReview = reviewRepository.save(review);
@@ -151,5 +163,68 @@ public class ReviewService {
         updatePartnerRating(review.getVendorId());
 
         return updatedReview;
+    }
+
+    /**
+     * 리뷰의 '도움돼요' 상태를 토글하고 helpfulCount를 업데이트합니다.
+     *
+     * @param reviewId 리뷰 ID
+     * @param userId   '도움돼요'를 누른 사용자 ID
+     * @return 업데이트된 helpfulCount와 현재 사용자의 '도움돼요' 상태 (true: 누름, false: 안 누름)
+     */
+    @Transactional
+    public HelpfulToggleResponse toggleHelpful(String reviewId, String userId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+
+        // helpfulUserIds가 null이면 빈 HashSet으로 초기화
+        if (review.getHelpfulUserIds() == null) {
+            review.setHelpfulUserIds(new HashSet<>());
+        }
+
+        boolean isHelpfulClicked;
+        if (review.getHelpfulUserIds().contains(userId)) {
+            // 이미 '도움돼요'를 눌렀으면 취소
+            review.getHelpfulUserIds().remove(userId);
+            review.setHelpfulCount(review.getHelpfulCount() - 1);
+            isHelpfulClicked = false;
+        } else {
+            // '도움돼요'를 누르지 않았으면 추가
+            review.getHelpfulUserIds().add(userId);
+            review.setHelpfulCount(review.getHelpfulCount() + 1);
+            isHelpfulClicked = true;
+        }
+
+        reviewRepository.save(review); // 변경사항 저장
+
+        return new HelpfulToggleResponse(review.getHelpfulCount(), isHelpfulClicked);
+    }
+
+    /**
+     * 인기 키워드 TOP N 조회
+     *
+     * @param limit 반환할 키워드 개수 (기본값: 6)
+     * @return 키워드와 카운트 리스트 (많은 순서대로 정렬)
+     */
+    public List<KeywordStatResponse> getTopKeywords(int limit) {
+        // 1. 모든 리뷰 가져오기
+        List<Review> reviews = reviewRepository.findAll();
+
+        // 2. 키워드 카운트 맵 만들기
+        Map<String, Integer> keywordCount = new HashMap<>();
+        for (Review review : reviews) {
+            if (review.getKeywords() != null) {
+                for (String keyword : review.getKeywords()) {
+                    keywordCount.put(keyword, keywordCount.getOrDefault(keyword, 0) + 1);
+                }
+            }
+        }
+
+        // 3. 카운트 많은 순으로 정렬해서 상위 N개만 리턴
+        return keywordCount.entrySet().stream()
+            .sorted((a, b) -> b.getValue().compareTo(a.getValue())) // 내림차순 정렬
+            .limit(limit)
+            .map(entry -> new KeywordStatResponse(entry.getKey(), entry.getValue()))
+            .collect(Collectors.toList());
     }
 }
