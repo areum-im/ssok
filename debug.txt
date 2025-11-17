@@ -2,44 +2,39 @@ react-dom-client.development.js:25630 Download the React DevTools for a better d
 warn-once.ts:6 Image with src "/boxmodi.svg" was detected as the Largest Contentful Paint (LCP). Please add the "priority" property if this image is above the fold.
 Read more: https://nextjs.org/docs/api-reference/next/image#priority
 warnOnce @ warn-once.ts:6
-(anonymous) @ get-img-props.ts:631
-reviewService.ts:174 📦 파트너 API 응답: (10) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
-reviewService.ts:178 ✅ 파트너 목록: (10) [{…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}, {…}]
-reviewService.ts:13 📤 리뷰 작성 요청: {partnerId: '690990721cb7ab29028d7093', rating: 5, comment: 'ggzz', region: 'gg', serviceType: undefined, …}
-reviewService.ts:17 ✅ 리뷰 작성 성공: {id: '691a705c98b817548418539d', estimateRequestId: null, vendorId: '690990721cb7ab29028d7093', userId: '69099438ef89e76c1f185885', projectName: null, …}
-page.tsx:323 Each child in a list should have a unique "key" prop.
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 893ms
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 429ms
+error-boundary-callbacks.ts:90 TypeError: Cannot read properties of null (reading 'charAt')
+    at getInitial (ReviewCardNew.tsx:37:17)
+    at ReviewCardNew (ReviewCardNew.tsx:54:16)
+    at Object.react_stack_bottom_frame (react-dom-client.development.js:23583:20)
+    at renderWithHooks (react-dom-client.development.js:6792:22)
+    at updateFunctionComponent (react-dom-client.development.js:9246:19)
+    at beginWork (react-dom-client.development.js:10857:18)
+    at runWithFiberInDEV (react-dom-client.development.js:871:30)
+    at performUnitOfWork (react-dom-client.development.js:15726:22)
+    at workLoopSync (react-dom-client.development.js:15546:41)
+    at renderRootSync (react-dom-client.development.js:15526:11)
+    at performWorkOnRoot (react-dom-client.development.js:15033:44)
+    at performWorkOnRootViaSchedulerTask (react-dom-client.development.js:16815:7)
+    at MessagePort.performWorkUntilDeadline (scheduler.development.js:45:48)
 
-Check the render method of `ReviewPage`. See https://react.dev/link/warning-keys for more information.
+The above error occurred in the <ReviewCardNew> component. It was handled by the <ErrorBoundary> error boundary.
+onCaughtError @ error-boundary-callbacks.ts:90
+intercept-console-error.ts:44 Uncaught error: TypeError: Cannot read properties of null (reading 'charAt')
+    at getInitial (ReviewCardNew.tsx:37:17)
+    at ReviewCardNew (ReviewCardNew.tsx:54:16)
+    at Object.react_stack_bottom_frame (react-dom-client.development.js:23583:20)
+    at renderWithHooks (react-dom-client.development.js:6792:22)
+    at updateFunctionComponent (react-dom-client.development.js:9246:19)
+    at beginWork (react-dom-client.development.js:10857:18)
+    at runWithFiberInDEV (react-dom-client.development.js:871:30)
+    at performUnitOfWork (react-dom-client.development.js:15726:22)
+    at workLoopSync (react-dom-client.development.js:15546:41)
+    at renderRootSync (react-dom-client.development.js:15526:11)
+    at performWorkOnRoot (react-dom-client.development.js:15033:44)
+    at performWorkOnRootViaSchedulerTask (react-dom-client.development.js:16815:7)
+    at MessagePort.performWorkUntilDeadline (scheduler.development.js:45:48) Object
 error @ intercept-console-error.ts:44
-(anonymous) @ react-dom-client.development.js:23763
-runWithFiberInDEV @ react-dom-client.development.js:871
-warnForMissingKey @ react-dom-client.development.js:23762
-warnOnInvalidKey @ react-dom-client.development.js:5721
-reconcileChildrenArray @ react-dom-client.development.js:5833
-reconcileChildFibersImpl @ react-dom-client.development.js:6123
-(anonymous) @ react-dom-client.development.js:6228
-reconcileChildren @ react-dom-client.development.js:8783
-beginWork @ react-dom-client.development.js:11128
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopSync @ react-dom-client.development.js:15546
-renderRootSync @ react-dom-client.development.js:15526
-performWorkOnRoot @ react-dom-client.development.js:14990
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45
-<ReviewCardNew>
-exports.jsxDEV @ react-jsx-dev-runtime.development.js:323
-(anonymous) @ page.tsx:323
-ReviewPage @ page.tsx:322
-react_stack_bottom_frame @ react-dom-client.development.js:23583
-renderWithHooksAgain @ react-dom-client.development.js:6892
-renderWithHooks @ react-dom-client.development.js:6804
-updateFunctionComponent @ react-dom-client.development.js:9246
-beginWork @ react-dom-client.development.js:10857
-runWithFiberInDEV @ react-dom-client.development.js:871
-performUnitOfWork @ react-dom-client.development.js:15726
-workLoopSync @ react-dom-client.development.js:15546
-renderRootSync @ react-dom-client.development.js:15526
-performWorkOnRoot @ react-dom-client.development.js:14990
-performWorkOnRootViaSchedulerTask @ react-dom-client.development.js:16815
-performWorkUntilDeadline @ scheduler.development.js:45

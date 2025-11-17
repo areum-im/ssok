@@ -36,7 +36,10 @@ export function ReviewCardNew({
   };
 
   // 사용자 아바타 이니셜 생성
-  const getInitial = (name: string) => {
+  const getInitial = (name: string | null | undefined) => {
+    if (!name) {
+      return '?';
+    }
     return name.charAt(0).toUpperCase();
   };
 
