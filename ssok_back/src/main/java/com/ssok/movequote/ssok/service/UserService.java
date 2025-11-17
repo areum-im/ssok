@@ -151,7 +151,19 @@ public class UserService {
     }
 
     // 5. DB에 저장 (더티 체킹에 의해 자동 업데이트되지만, 명시적으로 save를 호출)
-    return userRepository.save(user);
-  }
-
-}
+        return userRepository.save(user);
+      }
+    
+      /**
+       * 사용자 ID로 사용자 이름을 조회합니다.
+       * @param userId 사용자 ID
+       * @return 사용자 이름
+       * @throws IllegalArgumentException 사용자를 찾을 수 없을 경우
+       */
+      @Transactional(readOnly = true)
+      public String getUserNameById(String userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
+        return user.getName();
+      }
+    }
