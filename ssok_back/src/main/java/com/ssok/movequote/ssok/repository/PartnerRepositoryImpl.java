@@ -32,9 +32,18 @@ public class PartnerRepositoryImpl implements PartnerRepositoryCustom {
       criteriaList.add(Criteria.where("category").is(category));
     }
 
-    // 2. 지역 필터링
+    // 2. 지역 필터링 (개선된 로직)
     if (!"전체".equals(region) && StringUtils.hasText(region)) {
-      criteriaList.add(Criteria.where("region").is(region));
+      List<String> searchRegions = new ArrayList<>();
+      searchRegions.add(region); // 1. 정확히 일치하는 지역 추가 (예: "서울시 강남구")
+
+      // 2. 공백을 기준으로 분리하여 상위 지역 추가 (예: "서울시")
+      String[] parts = region.split(" ");
+      if (parts.length > 1) {
+        searchRegions.add(parts[0]);
+      }
+      
+      criteriaList.add(Criteria.where("region").in(searchRegions));
     }
 
     // 3. 검색어 필터링 (OR 조건)

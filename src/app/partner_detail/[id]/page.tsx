@@ -4,6 +4,13 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Star, Phone, MapPin, Clock } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { ReviewCardNew } from '@/app/review/components/ReviewCardNew';
 import { PartnerDetail, ReviewResponse } from '@/types';
 import { getPartnerDetails } from '@/app/api/partnerService';
@@ -17,6 +24,10 @@ export default function PartnerDetailPage() {
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // 리뷰 정렬 및 필터링 상태 추가
+  const [reviewSort, setReviewSort] = useState<'latest' | 'rating_desc' | 'rating_asc'>('latest');
+  const [ratingFilter, setRatingFilter] = useState<number>(0); // 0 = 전체
+
   useEffect(() => {
     if (!id) return;
 
@@ -29,9 +40,6 @@ export default function PartnerDetailPage() {
         setPartner(partnerData);
         setReviews(reviewsData);
 
-        console.log(`[DEBUG] 파트너 ID: ${id}`);
-        console.log(`[DEBUG] PartnerData.reviewCount (파트너 엔티티에 저장된 리뷰 개수): ${partnerData.reviewCount}`);
-        console.log(`[DEBUG] reviewsData.length (실제로 불러온 리뷰 데이터 개수): ${reviewsData.length}`);
       } catch (error) {
         console.error('데이터를 불러오는 중 오류가 발생했습니다:', error);
       } finally {
@@ -41,6 +49,32 @@ export default function PartnerDetailPage() {
 
     fetchData();
   }, [id]);
+
+  // 정렬 및 필터링된 리뷰 목록 생성
+  const sortedAndFilteredReviews = React.useMemo(() => {
+    let result = [...reviews];
+
+    // 1. 필터링
+    if (ratingFilter > 0) {
+      result = result.filter(review => review.rating === ratingFilter);
+    }
+
+    // 2. 정렬
+    result.sort((a, b) => {
+      switch (reviewSort) {
+        case 'rating_desc':
+          return b.rating - a.rating;
+        case 'rating_asc':
+          return a.rating - b.rating;
+        case 'latest':
+        default:
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+    });
+
+    return result;
+  }, [reviews, ratingFilter, reviewSort]);
+
 
   if (isLoading) {
     return <div className="flex items-center justify-center h-screen bg-background">로딩 중...</div>;
@@ -111,47 +145,93 @@ export default function PartnerDetailPage() {
 
             {/* 리뷰 목록 */}
             <div>
-              <h2 className="text-2xl font-bold text-foreground mb-4">최신 리뷰 ({partner.reviewCount})</h2>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-2xl font-bold text-foreground">
+                  리뷰 <span className="text-primary">{sortedAndFilteredReviews.length}</span>개
+                </h2>
+                <Select value={reviewSort} onValueChange={(value) => setReviewSort(value as any)}>
+                  <SelectTrigger className="w-[140px]">
+                    <SelectValue placeholder="정렬" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="latest">최신순</SelectItem>
+                    <SelectItem value="rating_desc">별점 높은 순</SelectItem>
+                    <SelectItem value="rating_asc">별점 낮은 순</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {ratingFilter > 0 && (
+                <div className="mb-4">
+                  <span className="inline-flex items-center gap-x-2 bg-primary/10 text-primary text-sm font-medium px-3 py-1 rounded-full">
+                    {ratingFilter}점 리뷰만 보기
+                    <button
+                      onClick={() => setRatingFilter(0)}
+                      className="group relative -mr-1 h-5 w-5 rounded-full hover:bg-primary/20"
+                    >
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-primary/70 group-hover:text-primary">
+                          <path d="M4 4l6 6m0-6l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></path>
+                        </svg>
+                      </span>
+                    </button>
+                  </span>
+                </div>
+              )}
+
               <div className="space-y-4">
-                {reviews.map((review) => (
-                  <ReviewCardNew
-                    key={review.reviewId}
-                    review={review}
-                    onClick={() => { /* 리뷰 상세 모달 열기 (미구현) */ }}
-                    animationDelay={0}
-                    isHelpfulClicked={false} // [백엔드 연동] TODO: 사용자의 '도움돼요' 여부
-                    onHelpfulClick={() => { /* '도움돼요' 토글 (미구현) */ }}
-                    onKeywordClick={() => { /* 키워드 필터링 (미구현) */ }}
-                    onPartnerNameClick={() => {}}
-                    onServiceTypeClick={() => {}}
-                    onRegionClick={() => {}}
-                  />
-                ))}
+                {sortedAndFilteredReviews.length > 0 ? (
+                  sortedAndFilteredReviews.map((review, index) => (
+                    <ReviewCardNew
+                      key={review.reviewId}
+                      review={review}
+                      onClick={() => { /* 리뷰 상세 모달 열기 (미구현) */ }}
+                      animationDelay={index * 0.05}
+                      isHelpfulClicked={false} // [백엔드 연동] TODO: 사용자의 '도움돼요' 여부
+                      onHelpfulClick={() => { /* '도움돼요' 토글 (미구현) */ }}
+                      onKeywordClick={() => { /* 키워드 필터링 (미구현) */ }}
+                      onPartnerNameClick={() => {}}
+                      onServiceTypeClick={() => {}}
+                      onRegionClick={() => {}}
+                    />
+                  ))
+                ) : (
+                  <div className="text-center py-16 text-muted-foreground">
+                    <p>{ratingFilter > 0 ? '선택하신 별점의 리뷰가 없습니다.' : '아직 작성된 리뷰가 없습니다.'}</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
           {/* 오른쪽: 요약 정보 카드 */}
           <aside className="lg:col-span-1">
-            <div className="sticky top-24 bg-card p-6 rounded-xl shadow">
-              <h3 className="text-xl font-bold text-foreground mb-4">서비스 정보</h3>
-              <ul className="space-y-3 text-sm">
-                <li className="flex items-start">
-                  <MapPin className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" />
-                  <span className="font-semibold mr-2 text-foreground">서비스 지역:</span>
-                  <span className="text-muted-foreground">{partner.serviceArea}</span>
-                </li>
-                <li className="flex items-start">
-                  <Clock className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" />
-                  <span className="font-semibold mr-2 text-foreground">영업 시간:</span>
-                  <span className="text-muted-foreground">{partner.workingHours}</span>
-                </li>
-                {/* 추가 정보들 */}
-              </ul>
-              <div className="mt-6 pt-6 border-t border-border">
-                <button className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-lg hover:bg-primary/90 transition-colors">
-                  견적 요청하기
-                </button>
+            <div className="sticky top-24">
+              {/* 리뷰 평점 분포 */}
+              <div className="bg-card p-6 rounded-xl shadow mb-6">
+                <h3 className="text-xl font-bold text-foreground mb-4">리뷰 평점</h3>
+                <RatingDistributionChart distribution={partner.ratingDistribution} onBarClick={setRatingFilter} />
+              </div>
+              <div className="bg-card p-6 rounded-xl shadow">
+                <h3 className="text-xl font-bold text-foreground mb-4">서비스 정보</h3>
+                <ul className="space-y-3 text-sm">
+                  <li className="flex items-start">
+                    <MapPin className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" />
+                    <span className="font-semibold mr-2 text-foreground">서비스 지역:</span>
+                    <span className="text-muted-foreground">{partner.serviceArea}</span>
+                  </li>
+                  <li className="flex items-start">
+                    <Clock className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" />
+                    <span className="font-semibold mr-2 text-foreground">영업 시간:</span>
+                    <span className="text-muted-foreground">{partner.workingHours}</span>
+                  </li>
+                  {/* 추가 정보들 */}
+                </ul>
+                <div className="mt-6 pt-6 border-t border-border">
+                  <button className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-lg hover:bg-primary/90 transition-colors">
+                    견적 요청하기
+                  </button>
+                </div>
               </div>
             </div>
           </aside>
@@ -160,3 +240,29 @@ export default function PartnerDetailPage() {
     </div>
   );
 }
+
+const RatingDistributionChart = ({ distribution, onBarClick }: { distribution: { [key: number]: number }, onBarClick: (rating: number) => void }) => {
+  const total = Object.values(distribution).reduce((sum, count) => sum + count, 0);
+  if (total === 0) return <div className="text-center text-sm text-muted-foreground py-4">리뷰 데이터가 없습니다.</div>;
+
+  return (
+    <div className="space-y-1.5">
+      {[5, 4, 3, 2, 1].map(star => {
+        const count = distribution[star] || 0;
+        const percentage = total > 0 ? (count / total) * 100 : 0;
+        return (
+          <div key={star} className="flex items-center gap-2 group cursor-pointer" onClick={() => onBarClick(star)}>
+            <div className="text-sm text-muted-foreground w-6 text-right">{star}점</div>
+            <div className="flex-1 bg-gray-200 rounded-full h-3 overflow-hidden group-hover:opacity-80 transition-opacity">
+              <div
+                className="bg-yellow-400 h-full rounded-full transition-all duration-300"
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+            <div className="text-sm text-muted-foreground w-8 text-left">{count}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};

@@ -4,7 +4,9 @@ import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.annotation.CreatedDate; // CreatedDate import 추가
 
+import java.time.LocalDateTime;
 import java.util.List;
 //파트너 목록페이지용
 /**
@@ -41,4 +43,7 @@ public class Partner {
 
   private boolean isVerified; // 검증 여부
   private boolean isActive; // 서비스 활성화 여부
+
+  @CreatedDate // 생성일시 자동 주입
+  private LocalDateTime createdAt; // 생성일시
 }

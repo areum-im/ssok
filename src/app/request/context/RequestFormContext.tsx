@@ -3,7 +3,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useRouter } from "next/navigation";
 import { useAuth } from '@/context/AuthContext';
-import { getPartnerList, submitEstimateRequest } from "@/app/api/requestService";
+import { submitEstimateRequest } from "@/app/api/requestService";
+import { getAllPartners } from "@/app/api/partnerService";
 import { getLayouts } from "@/app/api/layoutService";
 import { BuildingInfo, EstimateRequest } from "@/types/request";
 import { Partner, LayoutResponse } from "@/types";
@@ -127,8 +128,8 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       const fetchPartners = async () => {
         try {
           setIsLoadingPartners(true);
-          const partnerList = await getPartnerList();
-          setPartners(partnerList.partners || []);
+          const partnerList = await getAllPartners();
+          setPartners(partnerList || []);
         } catch (error: any) {
           if (error?.response?.status !== 401) {
             console.error("❌ Failed to load partners:", error);

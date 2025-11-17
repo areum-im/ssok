@@ -5,6 +5,8 @@ import com.ssok.movequote.ssok.dto.PartnerPageResponse;
 import com.ssok.movequote.ssok.dto.PartnerResponse;
 import com.ssok.movequote.ssok.service.VendorService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +18,7 @@ import java.util.List;
 public class PartnerController {
 
   private final VendorService vendorService;
+  private static final Logger log = LoggerFactory.getLogger(PartnerController.class);
 
   // --------------------------------------------------------------------------
   // 1. 파트너 목록 조회 (페이지네이션)
@@ -30,11 +33,15 @@ public class PartnerController {
       @RequestParam(defaultValue = "전체") String region,
       @RequestParam(defaultValue = "") String search,
       @RequestParam(defaultValue = "rating") String sortKey,
+      @RequestParam(defaultValue = "desc") String sortDirection, // 정렬 방향 추가
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "8") int size) {
 
+    log.info(">> getPartners: category={}, region={}, search={}, sortKey={}, sortDirection={}, page={}, size={}",
+        category, region, search, sortKey, sortDirection, page, size);
+
     PartnerPageResponse partners = vendorService.getFilteredAndSortedPartners(
-        category, region, search, sortKey, page, size);
+        category, region, search, sortKey, sortDirection, page, size);
 
     return ResponseEntity.ok(partners);
   }

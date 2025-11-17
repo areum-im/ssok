@@ -1,6 +1,6 @@
 // src/app/api/partnerService.ts
 import { api } from "./authConfig";
-import { PartnerDetail } from "@/types";
+import { PartnerDetail, PartnerResponse, PartnerPageResponse } from "@/types";
 
 /**
  * [GET /api/v1/partners/{id}] 특정 파트너의 상세 정보 조회
@@ -21,19 +21,37 @@ export async function getPartnerDetails(id: string): Promise<PartnerDetail> {
 }
 
 /**
- * 파트너 목록 아이템 타입 (리뷰 작성용)
+ * [GET /api/v1/partners] 필터링 및 정렬된 파트너 목록 조회
  */
-export interface PartnerListItem {
-  id: string;
-  name: string;
+export async function getFilteredPartners(params: {
+  category?: string;
+  region?: string;
+  search?: string;
+  sortKey?: string;
+  sortDirection?: 'asc' | 'desc';
+  page?: number;
+  size?: number;
+}): Promise<PartnerPageResponse> {
+  try {
+    console.log(`[백엔드 연동] 필터링/정렬된 파트너 목록 조회 요청:`, JSON.stringify(params, null, 2));
+    const response = await api.get<PartnerPageResponse>("/partners", { params });
+    console.log(`✅ 필터링/정렬된 파트너 목록 응답:`, response.data);
+    return response.data;
+  } catch (error: any) {
+    console.error("❌ 필터링/정렬된 파트너 목록 조회 실패:", error);
+    const message =
+      error.response?.data?.message ||
+      "파트너 목록을 불러오는 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
 }
 
 /**
- * [GET /api/v1/partners/all] 모든 활성 파트너 목록 조회 (리뷰 작성용)
+ * [GET /api/v1/partners/all] 모든 활성 파트너 목록 조회 (리뷰 작성용 등)
  */
-export async function getAllPartners(): Promise<PartnerListItem[]> {
+export async function getAllPartners(): Promise<PartnerResponse[]> {
   try {
-    const response = await api.get<PartnerListItem[]>("/partners/all");
+    const response = await api.get<PartnerResponse[]>("/partners/all");
     return response.data;
   } catch (error: any) {
     console.error("❌ 파트너 목록 로딩 실패:", error);

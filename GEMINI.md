@@ -309,7 +309,7 @@ MongoDB         Python ML Server
    ↓
 4. HorizonNet CNN 처리
    - ResNet Encoder
-   - 천장/바닥 경계선 예측
+   - 천장/바닥 경계선 예측 (ceiling-wall, floor-wall)
    - Depth estimation
    ↓
 5. JSON 응답
@@ -463,5 +463,83 @@ MongoDB         Python ML Server
     *   AI 기술 스택에 `CNN (Convolutional Neural Network)` 계열의 `ResNet` 및 `Skip Connection` 활용 상세 내용 추가.
 *   **영향 받은 파일:**
     *   `PROJECT_PLAN_PROMPT.md` (생성 및 수정)
+
+---
+## 2025년 11월 17일 - 파트너 목록 페이지 기능 개선 및 파트너 상세 페이지 리뷰 기능 추가
+
+### 목표
+1.  파트너 목록 페이지에 '최신순' 정렬 기능 구현 및 페이지네이션 로직 개선.
+2.  파트너 상세 페이지에 리뷰 정렬 및 필터링 기능 추가.
+3.  파트너 목록 페이지의 지역 필터 로직 개선.
+4.  디자인 일관성 문제 해결 시도 및 되돌리기.
+
+### 작업 내용
+
+#### 1. 파트너 목록 페이지 - '최신순' 정렬 및 페이지네이션 개선
+
+*   **문제점:**
+    *   '최신순' 정렬이 작동하지 않음 (백엔드 `Partner` 엔티티에 `createdAt` 필드 부재).
+    *   데스크톱 페이지네이션 `itemsPerPage`가 12개로 설정되어 8개(2줄) 대신 3줄로 표시됨.
+    *   모바일 '더보기' 기능이 기존 목록에 추가하는 대신 교체하는 문제.
+*   **해결:**
+    *   **백엔드:**
+        *   `ssok_back/src/main/java/com/ssok/movequote/ssok/domain/Partner.java`: `createdAt: LocalDateTime` 필드 및 `@CreatedDate` 추가.
+        *   `ssok_back/src/main/java/com/ssok/movequote/ssok/service/VendorService.java`: `getFilteredAndSortedPartners`에서 `createdAt` 정렬 처리 로직 추가.
+        *   `ssok_back/src/main/java/com/ssok/movequote/ssok/service/UserService.java`: `signUp` 시 `createdAt` 초기화.
+        *   `ssok_back/src/main/java/com/ssok/movequote/ssok/controller/PartnerController.java`: `sortDirection` 파라미터 추가.
+        *   `ssok_back/src/main/java/com/ssok/movequote/ssok/config/MongoAuditingConfig.java`: `@EnableMongoAuditing` 설정 추가.
+        *   `ssok_back/src/main/java/com/ssok/movequote/ssok/dto/PartnerResponse.java`: `createdAt: String` 필드 추가 및 매핑 로직 업데이트.
+    *   **프론트엔드:**
+        *   `src/app/partners/page.tsx`: `itemsPerPage`를 8로 변경. 모바일 '더보기' 시 기존 목록에 추가하는 로직 구현. `getFilteredPartners` 사용.
+        *   `src/app/api/partnerService.ts`: `getFilteredPartners` 함수 추가 및 `getAllPartners` 반환 타입 수정.
+        *   `src/types/index.ts`: `PartnerResponse`, `PartnerPageResponse` 정의 및 `Partner` 인터페이스 조정.
+        *   `src/app/api/requestService.ts`: `getPartnerList` 함수 제거.
+        *   `src/app/request/context/RequestFormContext.tsx`: `getAllPartners` 사용하도록 업데이트.
+        *   `src/types/index.ts`: `PARTNERS_DATA` 및 `PARTNER_DETAILS_MOCK` 데이터 업데이트 및 `PartnerDetail` 인터페이스에 `longDescription?: string;` 추가.
+*   **영향 받은 파일:**
+    *   `src/app/partners/page.tsx`
+    *   `src/app/api/partnerService.ts`
+    *   `src/types/index.ts`
+    *   `src/app/api/requestService.ts`
+    *   `src/app/request/context/RequestFormContext.tsx`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/domain/Partner.java`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/service/VendorService.java`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/service/UserService.java`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/controller/PartnerController.java`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/config/MongoAuditingConfig.java`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/dto/PartnerResponse.java`
+
+#### 2. 파트너 상세 페이지 - 리뷰 정렬 및 필터링 기능 추가
+
+*   **목표:** 파트너 상세 페이지에 리뷰를 '최신순', '별점 높은 순', '별점 낮은 순'으로 정렬하고, 특정 별점으로 필터링하는 기능 구현.
+*   **해결:**
+    *   `src/app/partner_detail/[id]/page.tsx`:
+        *   `reviewSort` 및 `ratingFilter` 상태 변수 추가.
+        *   `useMemo`를 사용하여 `sortedAndFilteredReviews`를 구현, 프론트엔드에서 정렬 및 필터링 처리.
+        *   정렬을 위한 드롭다운 UI 및 필터링을 위한 클릭 가능한 평점 분포 차트 UI 추가.
+        *   네이티브 `<select>`를 `shadcn/ui`의 `Select` 컴포넌트로 교체하여 디자인 통일성 확보.
+        *   `ReviewCardNew` 컴포넌트의 `onHelpfulClick` 등 props 업데이트.
+    *   `src/types/index.ts`: `PartnerDetail` 인터페이스에 `longDescription?: string;` 필드 추가 (임시).
+*   **영향 받은 파일:**
+    *   `src/app/partner_detail/[id]/page.tsx`
+    *   `src/types/index.ts`
+
+#### 3. 파트너 목록 페이지 - 지역 필터 로직 개선
+
+*   **문제점:** 지역 필터가 너무 엄격하여 '서울시 강남구' 선택 시 '서울시' 전체를 서비스하는 파트너가 검색되지 않는 문제.
+*   **해결:**
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/repository/PartnerRepositoryImpl.java`: `findPartnersByCriteria` 메소드 수정. `region` 파라미터가 '서울시 강남구'와 같이 상세 지역일 경우, '서울시 강남구'와 '서울시'를 모두 검색하도록 로직 변경.
+*   **영향 받은 파일:**
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/repository/PartnerRepositoryImpl.java`
+
+#### 4. 디자인 일관성 문제 해결 시도 및 되돌리기
+
+*   **문제점:** '파트너 업체 보기' 페이지의 필터 버튼 디자인이 '이용 후기' 페이지의 드롭다운 버튼 디자인과 일관성이 없다는 사용자 피드백.
+*   **시도:**
+    *   '파트너 업체 보기' 페이지의 지역 및 서비스 종류 필터 버튼(`SSoKButton`)의 `variant`를 `ghost`에서 `outline`으로 변경하고, `w-[140px] justify-between` 클래스를 추가하여 `SelectTrigger`와 유사하게 만들려고 시도.
+*   **결과:** 사용자께서 여전히 만족하지 못하고 되돌리기를 요청.
+*   **조치:** 모든 관련 변경 사항을 원래 상태로 되돌림.
+*   **영향 받은 파일:**
+    *   `src/app/partners/page.tsx` (변경 후 되돌림)
 
 ---
