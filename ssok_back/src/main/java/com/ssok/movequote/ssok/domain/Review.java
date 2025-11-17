@@ -4,10 +4,12 @@ package com.ssok.movequote.ssok.domain;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Document(collection = "reviews")
 @Getter
@@ -28,8 +30,20 @@ public class Review {
   private String content;           // 리뷰 내용
   private int rating;               // 별점 (1~5)
 
-  private List<String> imageUrls;     // 리뷰 이미지 URL 목록
+  private List<String> imageUrls;  // 리뷰 이미지 URL 목록
+
+  // ✅ UI에서 필요한 추가 필드들
+  private String reviewerName;      // 리뷰 작성자 이름
+  private String partnerName;       // 파트너(업체) 이름
+  private String region;            // 지역 (예: "서울 강남구")
+  private String serviceType;       // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
+  private List<String> keywords;    // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
+  private int helpfulCount;         // "도움돼요" 카운트
+  private Set<String> helpfulUserIds; // "도움돼요"를 누른 사용자 ID 목록
 
   @CreatedDate
   private LocalDateTime createdAt;
+
+  @LastModifiedDate
+  private LocalDateTime updatedAt;  // ✅ 추가
 }

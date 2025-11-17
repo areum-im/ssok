@@ -3,16 +3,19 @@ package com.ssok.movequote.ssok.service;
 import com.ssok.movequote.ssok.domain.Notification;
 import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.Review;
+import com.ssok.movequote.ssok.dto.HelpfulToggleResponse;
+import com.ssok.movequote.ssok.dto.KeywordStatResponse;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.ReviewRepository;
+import com.ssok.movequote.ssok.service.UserService; // UserService 임포트 추가
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,70 +23,208 @@ public class ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final PartnerRepository partnerRepository;
-    private final NotificationService notificationService; // 💡 알림 서비스 주입
+    private final NotificationService notificationService;
+    private final UserService userService; // UserService 주입
 
     @Transactional
     public Review createReview(ReviewSaveRequest request, String userId) {
         // 1. 리뷰를 작성할 파트너가 존재하는지 확인
         Partner partner = partnerRepository.findById(request.getPartnerId())
-                .orElseThrow(() -> new NoSuchElementException("리뷰를 작성할 파트너를 찾을 수 없습니다: " + request.getPartnerId()));
+            .orElseThrow(() -> new NoSuchElementException("리뷰를 작성할 파트너를 찾을 수 없습니다: " + request.getPartnerId()));
 
-        // TODO: 사용자가 이 파트너와 실제로 계약을 완료했는지 확인하는 로직 추가 (예: EstimateRequest의 상태가 'COMPLETED'이고, finalVendorId가 일치하는지 검증)
+        // 2. 리뷰어 이름 가져오기
+        String reviewerName = userService.getUserNameById(userId); // 가정: UserService에 getUserNameById 메서드가 있음
 
-        // 2. 리뷰(Review) 엔티티 생성 및 저장
+        // 3. 리뷰(Review) 엔티티 생성 및 저장
         Review review = Review.builder()
-                .vendorId(request.getPartnerId())
-                .userId(userId)
-                .estimateRequestId(request.getEstimateRequestId())
-                .rating(request.getRating())
-                .content(request.getComment()) // DTO의 comment를 content 필드에 매핑
-                .imageUrls(request.getImageUrls()) // 💡 이미지 URL 목록 추가
-                .createdAt(LocalDateTime.now())
-                .build();
+            .vendorId(request.getPartnerId())
+            .userId(userId)
+            .estimateRequestId(request.getEstimateRequestId())
+            .rating(request.getRating())
+            .content(request.getComment())
+            .imageUrls(request.getImageUrls())
+            .reviewerName(reviewerName) // 리뷰어 이름 추가
+            .partnerName(partner.getName()) // 파트너 이름 추가
+            .region(request.getRegion()) // 지역 추가
+            .serviceType(request.getServiceType()) // 서비스 타입 추가
+            .keywords(request.getKeywords()) // 키워드 추가
+            .createdAt(LocalDateTime.now())
+            .build();
         Review savedReview = reviewRepository.save(review);
 
         // 3. 파트너의 평균 평점 및 리뷰 개수 업데이트
         updatePartnerRating(request.getPartnerId());
 
-        // 4. 💡 [알림 생성] 파트너에게 새로운 리뷰가 등록되었음을 알림
+        // 4. 알림 생성
         String message = "새로운 리뷰가 등록되었습니다: \"" + savedReview.getContent().substring(0, Math.min(savedReview.getContent().length(), 20)) + "...\"";
         notificationService.createNotification(
-                partner.getId(),
-                Notification.RecipientRole.VENDOR,
-                Notification.NotificationType.NEW_REVIEW,
-                message,
-                savedReview.getId() // 관련 객체 ID로 리뷰 ID를 전달
+            partner.getId(),
+            Notification.RecipientRole.VENDOR,
+            Notification.NotificationType.NEW_REVIEW,
+            message,
+            savedReview.getId()
         );
 
         return savedReview;
     }
 
     /**
-     * 특정 파트너의 모든 리뷰를 기반으로 평균 평점과 리뷰 개수를 다시 계산하고 업데이트합니다.
-     * @param partnerId 업데이트할 파트너의 ID
+     * 파트너의 평균 평점과 리뷰 개수를 다시 계산하고 업데이트
      */
     private void updatePartnerRating(String partnerId) {
-        // 파트너의 모든 리뷰를 가져옴
         List<Review> reviews = reviewRepository.findAllByVendorIdOrderByCreatedAtDesc(partnerId);
 
         if (reviews.isEmpty()) {
-            return; // 리뷰가 없으면 업데이트하지 않음
+            return;
         }
 
-        // 평균 평점 계산
         double averageRating = reviews.stream()
-                .mapToInt(Review::getRating)
-                .average()
-                .orElse(0.0);
+            .mapToInt(Review::getRating)
+            .average()
+            .orElse(0.0);
 
-        // 리뷰 개수
         long reviewCount = reviews.size();
 
-        // 파트너 정보 업데이트
-        Partner partner = partnerRepository.findById(partnerId).get(); // 위에서 존재 확인했으므로 .get() 사용
+        Partner partner = partnerRepository.findById(partnerId).get();
         partner.setRating(averageRating);
         partner.setReviewCount(reviewCount);
 
         partnerRepository.save(partner);
+    }
+
+    /**
+     * 특정 업체의 모든 리뷰 조회
+     */
+    public List<Review> getReviewsByVendor(String vendorId) {
+        return reviewRepository.findAllByVendorIdOrderByCreatedAtDesc(vendorId);
+    }
+
+    // --------------------------------------------------------------------------
+    // ✅ [추가] 모든 리뷰 조회 (최신순 정렬)
+    // --------------------------------------------------------------------------
+
+    /**
+     * 모든 리뷰 조회 (최신순 정렬)
+     */
+    public List<Review> getAllReviews() {
+        return reviewRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    /**
+     * 리뷰 삭제 (본인만 가능)
+     */
+    @Transactional
+    public void deleteReview(String reviewId, String userId) {
+        // 1. 리뷰 존재 여부 확인
+        Review review = reviewRepository.findById(reviewId)
+            .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+
+        // 2. 본인 확인
+        if (!review.getUserId().equals(userId)) {
+            throw new IllegalArgumentException("본인이 작성한 리뷰만 삭제할 수 있습니다.");
+        }
+
+        // 3. 리뷰 삭제
+        String vendorId = review.getVendorId();
+        reviewRepository.deleteById(reviewId);
+
+        // 4. 파트너 평점 재계산
+        updatePartnerRating(vendorId);
+    }
+
+    /**
+     * 리뷰 수정 (본인만 가능)
+     */
+    @Transactional
+    public Review updateReview(String reviewId, ReviewSaveRequest request, String userId) {
+        // 1. 리뷰 존재 여부 확인
+        Review review = reviewRepository.findById(reviewId)
+            .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+
+        System.out.println("======= 리뷰 수정 권한 확인 =======");
+        System.out.println("요청한 사용자 ID: " + userId);
+        System.out.println("리뷰 작성자 ID: " + review.getUserId());
+        System.out.println("================================");
+
+        // 2. 본인 확인
+        if (!review.getUserId().equals(userId)) {
+            throw new IllegalArgumentException("본인이 작성한 리뷰만 수정할 수 있습니다.");
+        }
+
+        // 3. 리뷰 내용 수정
+        review.setRating(request.getRating());
+        review.setContent(request.getComment());
+        review.setImageUrls(request.getImageUrls());
+        review.setUpdatedAt(LocalDateTime.now());
+
+        Review updatedReview = reviewRepository.save(review);
+
+        // 4. 파트너 평점 재계산
+        updatePartnerRating(review.getVendorId());
+
+        return updatedReview;
+    }
+
+    /**
+     * 리뷰의 '도움돼요' 상태를 토글하고 helpfulCount를 업데이트합니다.
+     *
+     * @param reviewId 리뷰 ID
+     * @param userId   '도움돼요'를 누른 사용자 ID
+     * @return 업데이트된 helpfulCount와 현재 사용자의 '도움돼요' 상태 (true: 누름, false: 안 누름)
+     */
+    @Transactional
+    public HelpfulToggleResponse toggleHelpful(String reviewId, String userId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+
+        // helpfulUserIds가 null이면 빈 HashSet으로 초기화
+        if (review.getHelpfulUserIds() == null) {
+            review.setHelpfulUserIds(new HashSet<>());
+        }
+
+        boolean isHelpfulClicked;
+        if (review.getHelpfulUserIds().contains(userId)) {
+            // 이미 '도움돼요'를 눌렀으면 취소
+            review.getHelpfulUserIds().remove(userId);
+            review.setHelpfulCount(review.getHelpfulCount() - 1);
+            isHelpfulClicked = false;
+        } else {
+            // '도움돼요'를 누르지 않았으면 추가
+            review.getHelpfulUserIds().add(userId);
+            review.setHelpfulCount(review.getHelpfulCount() + 1);
+            isHelpfulClicked = true;
+        }
+
+        reviewRepository.save(review); // 변경사항 저장
+
+        return new HelpfulToggleResponse(review.getHelpfulCount(), isHelpfulClicked);
+    }
+
+    /**
+     * 인기 키워드 TOP N 조회
+     *
+     * @param limit 반환할 키워드 개수 (기본값: 6)
+     * @return 키워드와 카운트 리스트 (많은 순서대로 정렬)
+     */
+    public List<KeywordStatResponse> getTopKeywords(int limit) {
+        // 1. 모든 리뷰 가져오기
+        List<Review> reviews = reviewRepository.findAll();
+
+        // 2. 키워드 카운트 맵 만들기
+        Map<String, Integer> keywordCount = new HashMap<>();
+        for (Review review : reviews) {
+            if (review.getKeywords() != null) {
+                for (String keyword : review.getKeywords()) {
+                    keywordCount.put(keyword, keywordCount.getOrDefault(keyword, 0) + 1);
+                }
+            }
+        }
+
+        // 3. 카운트 많은 순으로 정렬해서 상위 N개만 리턴
+        return keywordCount.entrySet().stream()
+            .sorted((a, b) -> b.getValue().compareTo(a.getValue())) // 내림차순 정렬
+            .limit(limit)
+            .map(entry -> new KeywordStatResponse(entry.getKey(), entry.getValue()))
+            .collect(Collectors.toList());
     }
 }

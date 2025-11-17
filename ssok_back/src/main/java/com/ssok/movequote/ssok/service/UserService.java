@@ -1,21 +1,25 @@
 package com.ssok.movequote.ssok.service;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.UserLoginRequest;
 import com.ssok.movequote.ssok.dto.UserLoginResponse;
 import com.ssok.movequote.ssok.dto.UserSignUpRequest;
 import com.ssok.movequote.ssok.dto.UserUpdateRequest;
-import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -147,7 +151,19 @@ public class UserService {
     }
 
     // 5. DB에 저장 (더티 체킹에 의해 자동 업데이트되지만, 명시적으로 save를 호출)
-    return userRepository.save(user);
-  }
-
-}
+        return userRepository.save(user);
+      }
+    
+      /**
+       * 사용자 ID로 사용자 이름을 조회합니다.
+       * @param userId 사용자 ID
+       * @return 사용자 이름
+       * @throws IllegalArgumentException 사용자를 찾을 수 없을 경우
+       */
+      @Transactional(readOnly = true)
+      public String getUserNameById(String userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
+        return user.getName();
+      }
+    }

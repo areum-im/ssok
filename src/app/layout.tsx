@@ -26,13 +26,16 @@ const cinzel = Cinzel_Decorative({
 export const metadata: Metadata = {
   title: "SSoK",
   description: "3D space design and moving quotes",
+  icons: {
+    icon: '/favicon.ico',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const fontClasses = `${spaceGrotesk.variable} ${cinzel.variable}`;
 
   return (
-    <html lang="ko">
+    <html lang="ko" suppressHydrationWarning>
       <body className={`${fontClasses} antialiased font-display`}>
         <AuthProvider> {/* AuthProvider가 최상위를 감싸도록 수정 */}
           <RootLayoutComponent>{children}</RootLayoutComponent>

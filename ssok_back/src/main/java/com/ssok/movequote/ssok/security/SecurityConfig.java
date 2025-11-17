@@ -16,7 +16,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.http.HttpMethod; // 💡 필수 추가
+import org.springframework.http.HttpMethod;
 
 import lombok.RequiredArgsConstructor;
 
@@ -67,17 +67,21 @@ public class SecurityConfig {
         // 요청별 접근 권한 설정
         .authorizeHttpRequests(authorize -> authorize
 
-            // 💡 [핵심 수정] 1순위: CORS Preflight (OPTIONS) 요청은 모든 경로(/**)에서 인증 없이 허용
+            // 💡 CORS Preflight (OPTIONS) 요청은 모든 경로에서 인증 없이 허용
             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 
             // Public 경로: 회원가입, 로그인 등 인증 없이 접근 가능
             .requestMatchers("/error").permitAll()
             .requestMatchers("/api/v1/users/signup", "/api/v1/users/login", "/api/public/**","/swagger-ui/**","/v3/api-docs/**").permitAll()
 
+            // 💡 [리뷰 추가] 리뷰 조회는 인증 없이 가능 (GET만)
+            .requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
+
+            // 💡 [이미지 업로드 추가] 업로드된 이미지 파일 접근 허용
+            .requestMatchers("/uploads/**").permitAll()
 
             // 파트너(VENDOR) 전용 경로: ROLE_VENDOR 권한만 허용
-            .requestMatchers("/api/v1/vendors/**") .hasRole("VENDOR")
-
+            .requestMatchers("/api/v1/vendors/**").hasRole("VENDOR")
 
             // 기타 모든 요청은 인증(JWT 검증)을 요구합니다.
             .anyRequest().authenticated()
@@ -88,7 +92,6 @@ public class SecurityConfig {
         jwtAuthenticationFilter,
         UsernamePasswordAuthenticationFilter.class
     );
-
 
     return http.build();
   }

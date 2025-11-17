@@ -1,4 +1,40 @@
-2025-11-04T15:04:34.984+09:00  INFO 5344 --- [ssok] [MessageBroker-1] o.s.w.s.c.WebSocketMessageBrokerStats    : WebSocketSession[0 current WS(0)-HttpStream(0)-HttpPoll(0), 0 total, 0 closed abnormally (0 connect failure, 0 send limit, 0 transport error)], stompSubProtocol[processed CONNECT(0)-CONNECTED(0)-DISCONNECT(0)], stompBrokerRelay[null], inboundChannel[pool size = 0, active threads = 0, queued tasks = 0, completed tasks = 0], outboundChannel[pool size = 0, active threads = 0, queued tasks = 0, completed tasks = 0], sockJsScheduler[pool size = 1, active threads = 1, queued tasks = 0, completed tasks = 0]
-2025-11-04T15:05:07.087+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2025-11-04T15:05:07.088+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2025-11-04T15:05:07.089+09:00  INFO 5344 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
+warn-once.ts:6 Image with src "/boxmodi.svg" was detected as the Largest Contentful Paint (LCP). Please add the "priority" property if this image is above the fold.
+Read more: https://nextjs.org/docs/api-reference/next/image#priority
+warnOnce @ warn-once.ts:6
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 893ms
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 429ms
+error-boundary-callbacks.ts:90 TypeError: Cannot read properties of null (reading 'charAt')
+    at getInitial (ReviewCardNew.tsx:37:17)
+    at ReviewCardNew (ReviewCardNew.tsx:54:16)
+    at Object.react_stack_bottom_frame (react-dom-client.development.js:23583:20)
+    at renderWithHooks (react-dom-client.development.js:6792:22)
+    at updateFunctionComponent (react-dom-client.development.js:9246:19)
+    at beginWork (react-dom-client.development.js:10857:18)
+    at runWithFiberInDEV (react-dom-client.development.js:871:30)
+    at performUnitOfWork (react-dom-client.development.js:15726:22)
+    at workLoopSync (react-dom-client.development.js:15546:41)
+    at renderRootSync (react-dom-client.development.js:15526:11)
+    at performWorkOnRoot (react-dom-client.development.js:15033:44)
+    at performWorkOnRootViaSchedulerTask (react-dom-client.development.js:16815:7)
+    at MessagePort.performWorkUntilDeadline (scheduler.development.js:45:48)
+
+The above error occurred in the <ReviewCardNew> component. It was handled by the <ErrorBoundary> error boundary.
+onCaughtError @ error-boundary-callbacks.ts:90
+intercept-console-error.ts:44 Uncaught error: TypeError: Cannot read properties of null (reading 'charAt')
+    at getInitial (ReviewCardNew.tsx:37:17)
+    at ReviewCardNew (ReviewCardNew.tsx:54:16)
+    at Object.react_stack_bottom_frame (react-dom-client.development.js:23583:20)
+    at renderWithHooks (react-dom-client.development.js:6792:22)
+    at updateFunctionComponent (react-dom-client.development.js:9246:19)
+    at beginWork (react-dom-client.development.js:10857:18)
+    at runWithFiberInDEV (react-dom-client.development.js:871:30)
+    at performUnitOfWork (react-dom-client.development.js:15726:22)
+    at workLoopSync (react-dom-client.development.js:15546:41)
+    at renderRootSync (react-dom-client.development.js:15526:11)
+    at performWorkOnRoot (react-dom-client.development.js:15033:44)
+    at performWorkOnRootViaSchedulerTask (react-dom-client.development.js:16815:7)
+    at MessagePort.performWorkUntilDeadline (scheduler.development.js:45:48) Object
+error @ intercept-console-error.ts:44

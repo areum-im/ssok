@@ -1,11 +1,13 @@
 package com.ssok.movequote.ssok.dto;
 
 import jakarta.validation.constraints.*;
+import lombok.Builder;
 import lombok.Data;
 
 import java.util.List;
 
 @Data
+@Builder
 public class ReviewSaveRequest {
 
     @NotBlank(message = "리뷰를 작성할 파트너 ID는 필수입니다.")
@@ -26,4 +28,9 @@ public class ReviewSaveRequest {
 
     // 어떤 견적 요청에 대한 리뷰인지 연결 (선택적)
     private String estimateRequestId;
+
+    // ✅ 추가된 필드들
+    private String region;
+    private String serviceType;
+    private List<String> keywords;
 }

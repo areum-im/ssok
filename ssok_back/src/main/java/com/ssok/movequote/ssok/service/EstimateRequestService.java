@@ -30,6 +30,7 @@ public class EstimateRequestService {
   private final QuoteRepository quoteRepository;
   private final NotificationService notificationService; // 💡 알림 서비스 주입
   private final PartnerRepository partnerRepository; // 💡 파트너 리포지토리 주입
+  private final com.ssok.movequote.ssok.repository.UserRepository userRepository; // 💡 사용자 리포지토리 주입
 
   // --------------------------------------------------------------------------
   // 1. 견적 요청 생성 및 조회
@@ -235,5 +236,44 @@ public class EstimateRequestService {
         message,
         request.getId()
     );
+  }
+
+  // --------------------------------------------------------------------------
+  // 3. 💡 [NEW] 견적 목록 조회 (Quote + Partner + Vendor 정보 조합)
+  // --------------------------------------------------------------------------
+
+  /**
+   * 특정 견적 요청에 대해 파트너들이 제출한 견적 목록을 조회합니다.
+   * Quote, Partner, Vendor(User) 정보를 조합하여 QuoteResponse 리스트로 반환합니다.
+   *
+   * @param requestId 견적 요청 ID
+   * @param userId 요청한 사용자 ID (권한 검증용)
+   * @return QuoteResponse 리스트
+   */
+  @Transactional(readOnly = true)
+  public List<com.ssok.movequote.ssok.dto.QuoteResponse> getQuotesForRequest(String requestId, String userId) {
+    // 1. 견적 요청 존재 및 권한 검증
+    EstimateRequest request = estimateRequestRepository.findById(requestId)
+        .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+    if (!request.getUserId().equals(userId)) {
+      throw new AccessDeniedException("해당 견적 요청에 접근할 권한이 없습니다.");
+    }
+
+    // 2. 해당 견적 요청에 대한 모든 Quote 조회
+    List<Quote> quotes = quoteRepository.findAllByEstimateRequestId(requestId);
+
+    // 3. 각 Quote에 대해 Partner와 Vendor(User) 정보를 조합하여 QuoteResponse 생성
+    return quotes.stream()
+        .map(quote -> {
+          // Partner 정보 조회 (vendorId로)
+          Partner partner = partnerRepository.findById(quote.getVendorId()).orElse(null);
+
+          // Vendor(User) 정보 조회
+          com.ssok.movequote.ssok.domain.User vendor = userRepository.findById(quote.getVendorId()).orElse(null);
+
+          return com.ssok.movequote.ssok.dto.QuoteResponse.of(quote, partner, vendor);
+        })
+        .collect(Collectors.toList());
   }
 }

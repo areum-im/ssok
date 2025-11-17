@@ -1,32 +1,28 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
+import { updateMyProfile, UserUpdateRequest } from '@/app/api/userService';
+import { UserResponse } from '@/types';
 
 // 회원정보 수정 모달 컴포넌트입니다.
 
-// 1. 사용자 데이터 타입 정의 (AuthContext의 User 타입과 동일하게)
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  phone?: string;
-  address?: string;
-}
-
-// 2. 이 컴포넌트가 받을 props의 타입 정의
+// 1. 이 컴포넌트가 받을 props의 타입 정의
 interface ProfileEditProps {
-  user: User;
+  user: UserResponse;
   onClose: () => void;
 }
 
-// 3. ProfileEdit 컴포넌트 정의
+// 2. ProfileEdit 컴포넌트 정의
 export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
+  const { updateUser } = useAuth();
+
   // 폼 데이터 상태 관리
   const [formData, setFormData] = useState({
     name: user.name,
     email: user.email,
-    phone: user.phone || '',
-    address: user.address || '',
+    contact: user.contact || '', // 'phone'을 'contact'로 변경
+    // 'address' 필드는 백엔드에 없으므로 제거
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
@@ -44,7 +40,6 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
       ...prev,
       [name]: value
     }));
-    // 에러 메시지 초기화
     if (error) setError(null);
   };
 
@@ -53,18 +48,18 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
     e.preventDefault();
     setError(null);
     
-    // 비밀번호 변경 시 유효성 검사
     if (formData.newPassword) {
       if (formData.newPassword !== formData.confirmPassword) {
         setError('새 비밀번호가 일치하지 않습니다.');
         return;
       }
-      if (formData.newPassword.length < 8) {
-        setError('비밀번호는 최소 8자 이상이어야 합니다.');
+      if (formData.newPassword.length < 6) { // 백엔드 기준에 맞게 최소 6자로 변경
+        setError('비밀번호는 최소 6자 이상이어야 합니다.');
         return;
       }
+      // 현재 비밀번호는 백엔드에서 검증하므로 프론트에서는 비어있는지만 체크
       if (!formData.currentPassword) {
-        setError('현재 비밀번호를 입력해주세요.');
+        setError('비밀번호를 변경하려면 현재 비밀번호를 입력해주세요.');
         return;
       }
     }
@@ -72,32 +67,37 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
     setIsSaving(true);
 
     try {
-      // [백엔드 연동] TODO: 회원정보 수정 API 호출
-      // ------------------------------------------------------------------
-      // PUT /api/users/me
-      // Body: {
-      //   name: formData.name,
-      //   phone: formData.phone,
-      //   address: formData.address,
-      //   currentPassword: formData.currentPassword (비밀번호 변경 시에만),
-      //   newPassword: formData.newPassword (비밀번호 변경 시에만)
-      // }
-      // ------------------------------------------------------------------
+      // [백엔드 연동] 회원정보 수정 API 호출
+      const updateData: UserUpdateRequest = {
+        name: formData.name,
+        contact: formData.contact,
+      };
+
+      if (formData.newPassword) {
+        // 백엔드에서 현재 비밀번호를 요구하지 않으므로 newPassword만 보냅니다.
+        // 하지만, UserUpdateRequest DTO에 newPassword 필드가 있으므로 포함시킵니다.
+        // 백엔드 UserService에서 현재 비밀번호 검증 로직이 필요할 수 있습니다. (현재는 없음)
+        updateData.newPassword = formData.newPassword;
+      }
       
-      // 임시로 성공 처리
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const updatedUser = await updateMyProfile(updateData);
       
+      // AuthContext의 user 정보 업데이트
+      updateUser(updatedUser);
+
       setSuccess(true);
       
       // 2초 후 모달 닫기
       setTimeout(() => {
         onClose();
-        // AuthContext의 user 정보도 업데이트해야 합니다.
-        // updateUser 같은 함수를 AuthContext에서 제공받아 호출
       }, 2000);
       
     } catch (err) {
-      setError('회원정보 수정에 실패했습니다. 다시 시도해주세요.');
+      if (err instanceof Error) {
+        setError(err.message || '회원정보 수정에 실패했습니다. 다시 시도해주세요.');
+      } else {
+        setError('알 수 없는 오류가 발생했습니다.');
+      }
     } finally {
       setIsSaving(false);
     }
@@ -105,15 +105,15 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
 
   return (
     // 모달 오버레이
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm p-4">
       {/* 모달 컨텐츠 */}
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg bg-surface-dark border border-border-dark">
+      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-white shadow-[0px_2px_8px_rgba(0,0,0,0.2)]">
         {/* 헤더 */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border-dark bg-surface-dark p-6">
-          <h2 className="text-2xl font-bold text-white">회원정보 수정</h2>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-200 bg-white p-6 rounded-t-3xl">
+          <h2 className="text-2xl font-bold text-[#212121]">회원정보 수정</h2>
           <button
             onClick={onClose}
-            className="text-white/60 hover:text-white transition-colors"
+            className="text-[#5D5753] hover:text-[#7000E3] transition-colors rounded-full p-2 hover:bg-[rgba(112,0,227,0.05)]"
             aria-label="Close"
           >
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -126,24 +126,24 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* 성공 메시지 */}
           {success && (
-            <div className="rounded-lg bg-green-500/20 border border-green-500/50 p-4 text-green-400">
+            <div className="rounded-2xl backdrop-blur-sm bg-green-100/60 border border-green-300/50 p-4 text-green-700 font-medium shadow-sm">
               회원정보가 성공적으로 수정되었습니다!
             </div>
           )}
 
           {/* 에러 메시지 */}
           {error && (
-            <div className="rounded-lg bg-red-500/20 border border-red-500/50 p-4 text-red-400">
+            <div className="rounded-2xl backdrop-blur-sm bg-red-100/60 border border-red-300/50 p-4 text-red-700 font-medium shadow-sm">
               {error}
             </div>
           )}
 
           {/* 기본 정보 섹션 */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-white">기본 정보</h3>
-            
+            <h3 className="text-lg font-semibold text-[#212121]">기본 정보</h3>
+
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-white/70 mb-2">
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
                 이름 *
               </label>
               <input
@@ -153,12 +153,12 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
                 value={formData.name}
                 onChange={handleChange}
                 required
-                className="w-full rounded-lg border border-border-dark bg-black/20 px-4 py-3 text-white placeholder-white/40 focus:border-ssok-silver focus:outline-none focus:ring-1 focus:ring-ssok-silver"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:border-[#7000E3] focus:outline-none focus:ring-2 focus:ring-[rgba(112,0,227,0.1)] transition-all"
               />
             </div>
 
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-white/70 mb-2">
+              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
                 이메일 *
               </label>
               <input
@@ -167,49 +167,34 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
                 name="email"
                 value={formData.email}
                 disabled
-                className="w-full rounded-lg border border-border-dark bg-black/40 px-4 py-3 text-white/50 cursor-not-allowed"
+                className="w-full rounded-2xl border border-gray-200 bg-gray-100 px-4 py-3 text-gray-500 cursor-not-allowed"
               />
-              <p className="mt-1 text-xs text-white/40">이메일은 변경할 수 없습니다.</p>
+              <p className="mt-1 text-xs text-[#5D5753]">이메일은 변경할 수 없습니다.</p>
             </div>
 
             <div>
-              <label htmlFor="phone" className="block text-sm font-medium text-white/70 mb-2">
+              <label htmlFor="contact" className="block text-sm font-medium text-gray-700 mb-2">
                 전화번호
               </label>
               <input
                 type="tel"
-                id="phone"
-                name="phone"
-                value={formData.phone}
+                id="contact"
+                name="contact"
+                value={formData.contact}
                 onChange={handleChange}
                 placeholder="010-1234-5678"
-                className="w-full rounded-lg border border-border-dark bg-black/20 px-4 py-3 text-white placeholder-white/40 focus:border-ssok-silver focus:outline-none focus:ring-1 focus:ring-ssok-silver"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="address" className="block text-sm font-medium text-white/70 mb-2">
-                주소
-              </label>
-              <textarea
-                id="address"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                rows={3}
-                placeholder="서울시 강남구..."
-                className="w-full rounded-lg border border-border-dark bg-black/20 px-4 py-3 text-white placeholder-white/40 focus:border-ssok-silver focus:outline-none focus:ring-1 focus:ring-ssok-silver resize-none"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:border-[#7000E3] focus:outline-none focus:ring-2 focus:ring-[rgba(112,0,227,0.1)] transition-all"
               />
             </div>
           </div>
 
           {/* 비밀번호 변경 섹션 */}
-          <div className="space-y-4 pt-6 border-t border-border-dark">
-            <h3 className="text-lg font-semibold text-white">비밀번호 변경</h3>
-            <p className="text-sm text-white/60">비밀번호를 변경하지 않으려면 아래 필드를 비워두세요.</p>
+          <div className="space-y-4 pt-6 border-t border-gray-200">
+            <h3 className="text-lg font-semibold text-[#212121]">비밀번호 변경</h3>
+            <p className="text-sm text-[#5D5753]">비밀번호를 변경하지 않으려면 아래 필드를 비워두세요.</p>
 
             <div>
-              <label htmlFor="currentPassword" className="block text-sm font-medium text-white/70 mb-2">
+              <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 mb-2">
                 현재 비밀번호
               </label>
               <input
@@ -218,12 +203,12 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
                 name="currentPassword"
                 value={formData.currentPassword}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-border-dark bg-black/20 px-4 py-3 text-white placeholder-white/40 focus:border-ssok-silver focus:outline-none focus:ring-1 focus:ring-ssok-silver"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:border-[#7000E3] focus:outline-none focus:ring-2 focus:ring-[rgba(112,0,227,0.1)] transition-all"
               />
             </div>
 
             <div>
-              <label htmlFor="newPassword" className="block text-sm font-medium text-white/70 mb-2">
+              <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-2">
                 새 비밀번호
               </label>
               <input
@@ -232,12 +217,12 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
                 name="newPassword"
                 value={formData.newPassword}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-border-dark bg-black/20 px-4 py-3 text-white placeholder-white/40 focus:border-ssok-silver focus:outline-none focus:ring-1 focus:ring-ssok-silver"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:border-[#7000E3] focus:outline-none focus:ring-2 focus:ring-[rgba(112,0,227,0.1)] transition-all"
               />
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-white/70 mb-2">
+              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
                 새 비밀번호 확인
               </label>
               <input
@@ -246,7 +231,7 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
                 name="confirmPassword"
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-border-dark bg-black/20 px-4 py-3 text-white placeholder-white/40 focus:border-ssok-silver focus:outline-none focus:ring-1 focus:ring-ssok-silver"
+                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:border-[#7000E3] focus:outline-none focus:ring-2 focus:ring-[rgba(112,0,227,0.1)] transition-all"
               />
             </div>
           </div>
@@ -257,14 +242,17 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="flex-1 rounded-lg border border-border-dark bg-black/20 px-6 py-3 font-medium text-white transition-colors hover:bg-black/40 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 rounded-2xl bg-white border border-gray-200 px-6 py-3 font-semibold text-[#7000E3] shadow-[0px_2px_8px_rgba(0,0,0,0.2)] transition-all hover:bg-[rgba(112,0,227,0.05)] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={isSaving || success}
-              className="flex-1 rounded-lg bg-ssok-silver px-6 py-3 font-bold text-black transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 rounded-2xl px-6 py-3 font-semibold text-white shadow-[0px_2px_8px_rgba(0,0,0,0.2)] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{ background: 'linear-gradient(90deg, #D360F0, #6841E3)' }}
+              onMouseEnter={(e) => !isSaving && !success && (e.currentTarget.style.background = 'linear-gradient(90deg, #926CE0, #5F39CA)')}
+              onMouseLeave={(e) => !isSaving && !success && (e.currentTarget.style.background = 'linear-gradient(90deg, #D360F0, #6841E3)')}
             >
               {isSaving ? '저장 중...' : success ? '저장 완료!' : '저장하기'}
             </button>

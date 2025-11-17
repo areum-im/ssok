@@ -17,6 +17,7 @@ export interface Partner {
   description: string;
   longDescription: string;
   profileImageUrl: string;
+  region: string; // 파트너 활동 지역 추가
   metrics: Metric[];
   details: Details;
   portfolio: PortfolioItem[];

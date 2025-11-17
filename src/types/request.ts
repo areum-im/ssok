@@ -44,3 +44,32 @@ export interface EstimateRequestResponse {
   fromBuildingInfo: BuildingInfo;
   toBuildingInfo: BuildingInfo;
 }
+
+/**
+ * [응답] GET /api/v1/estimates/{id}/quotes - 견적 목록 조회 응답
+ * 백엔드 QuoteResponse DTO와 매핑됩니다.
+ */
+export interface QuoteResponse {
+  // Quote 기본 정보
+  id: string;
+  estimateRequestId: string;
+  vendorId: string;
+  quotePrice: number;
+  vendorMessage: string | null;
+  quotedAt: string; // LocalDateTime -> string (ISO format)
+
+  // Partner/Vendor 정보
+  companyName: string;
+  rating: number;
+  reviewCount: number;
+  profileImageUrl: string | null;
+  vendorImageUrl: string | null;
+  certifications: string[];
+
+  // 추가 정보
+  contact: string | null;
+  address: string | null;
+  businessRegistrationNumber: string | null;
+  responseTime: string; // "15분 전", "1시간 전" 등
+  isNew: boolean; // 24시간 이내 견적 여부
+}
