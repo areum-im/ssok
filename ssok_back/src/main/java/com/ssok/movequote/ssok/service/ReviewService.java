@@ -8,6 +8,7 @@ import com.ssok.movequote.ssok.dto.KeywordStatResponse;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.ReviewRepository;
+import com.ssok.movequote.ssok.service.UserService; // UserService 임포트 추가
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +24,7 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final PartnerRepository partnerRepository;
     private final NotificationService notificationService;
+    private final UserService userService; // UserService 주입
 
     @Transactional
     public Review createReview(ReviewSaveRequest request, String userId) {
@@ -30,7 +32,10 @@ public class ReviewService {
         Partner partner = partnerRepository.findById(request.getPartnerId())
             .orElseThrow(() -> new NoSuchElementException("리뷰를 작성할 파트너를 찾을 수 없습니다: " + request.getPartnerId()));
 
-        // 2. 리뷰(Review) 엔티티 생성 및 저장
+        // 2. 리뷰어 이름 가져오기
+        String reviewerName = userService.getUserNameById(userId); // 가정: UserService에 getUserNameById 메서드가 있음
+
+        // 3. 리뷰(Review) 엔티티 생성 및 저장
         Review review = Review.builder()
             .vendorId(request.getPartnerId())
             .userId(userId)
@@ -38,6 +43,11 @@ public class ReviewService {
             .rating(request.getRating())
             .content(request.getComment())
             .imageUrls(request.getImageUrls())
+            .reviewerName(reviewerName) // 리뷰어 이름 추가
+            .partnerName(partner.getName()) // 파트너 이름 추가
+            .region(request.getRegion()) // 지역 추가
+            .serviceType(request.getServiceType()) // 서비스 타입 추가
+            .keywords(request.getKeywords()) // 키워드 추가
             .createdAt(LocalDateTime.now())
             .build();
         Review savedReview = reviewRepository.save(review);

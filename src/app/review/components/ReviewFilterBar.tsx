@@ -17,7 +17,7 @@ interface ReviewFilterBarProps {
   selectedRegion: string | null;
   selectedServiceType: string | null;
   isAllFilterActive: boolean;
-  handleFilterChange: () => void;
+  handleClearFilters: () => void;
   setIsRegionModalOpen: (open: boolean) => void;
   setIsServiceModalOpen: (open: boolean) => void;
   isRegionModalOpen: boolean;
@@ -31,7 +31,7 @@ export function ReviewFilterBar({
   selectedRegion,
   selectedServiceType,
   isAllFilterActive,
-  handleFilterChange,
+  handleClearFilters,
   setIsRegionModalOpen,
   setIsServiceModalOpen,
   isRegionModalOpen,
@@ -45,7 +45,7 @@ export function ReviewFilterBar({
         {/* 1줄: 필터들 */}
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
           <button
-            onClick={handleFilterChange}
+            onClick={handleClearFilters}
             className={`px-3 py-2 rounded-xl border transition-all flex-shrink-0 flex items-center gap-2 text-sm ${
               isAllFilterActive
                 ? 'bg-primary text-white border-primary shadow-md'
@@ -136,7 +136,7 @@ export function ReviewFilterBar({
         {/* 왼쪽: 필터들 */}
         <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide flex-1">
           <button
-            onClick={handleFilterChange}
+            onClick={handleClearFilters}
             className={`px-4 py-3 rounded-xl border transition-all flex-shrink-0 flex items-center gap-2.5 min-w-[140px] ${
               isAllFilterActive
                 ? 'bg-primary text-white border-primary shadow-md'

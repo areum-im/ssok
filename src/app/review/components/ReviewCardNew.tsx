@@ -9,6 +9,10 @@ interface ReviewCardNewProps {
   animationDelay: number;
   isHelpfulClicked: boolean;
   onHelpfulClick: () => void;
+  onKeywordClick: (keyword: string) => void;
+  onPartnerNameClick: (partnerName: string) => void;
+  onServiceTypeClick: (serviceType: string) => void;
+  onRegionClick: (region: string) => void;
 }
 
 export function ReviewCardNew({
@@ -16,7 +20,11 @@ export function ReviewCardNew({
   onClick,
   animationDelay,
   isHelpfulClicked,
-  onHelpfulClick
+  onHelpfulClick,
+  onKeywordClick,
+  onPartnerNameClick,
+  onServiceTypeClick,
+  onRegionClick,
 }: ReviewCardNewProps) {
   // 날짜 포맷팅 (ISO -> YYYY.MM.DD)
   const formatDate = (isoDate: string) => {
@@ -31,6 +39,8 @@ export function ReviewCardNew({
   const getInitial = (name: string) => {
     return name.charAt(0).toUpperCase();
   };
+
+  const buttonClass = "px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-xs hover:bg-gray-200 transition-colors dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700";
 
   return (
     <SSoKCard
@@ -70,19 +80,39 @@ export function ReviewCardNew({
         </div>
 
         {/* 업체명, 서비스 종류, 지역 */}
-        <div className="flex items-center gap-2 text-xs text-muted mb-3">
-          {review.partnerName && <span className="truncate">{review.partnerName}</span>}
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted mb-3">
+          {review.partnerName && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onPartnerNameClick(review.partnerName!);
+              }}
+              className={buttonClass}
+            >
+              {review.partnerName}
+            </button>
+          )}
           {review.serviceType && (
-            <>
-              {review.partnerName && <span>·</span>}
-              <span>{review.serviceType}</span>
-            </>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onServiceTypeClick(review.serviceType!);
+              }}
+              className={buttonClass}
+            >
+              {review.serviceType}
+            </button>
           )}
           {review.region && (
-            <>
-              <span>·</span>
-              <span className="truncate">{review.region}</span>
-            </>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onRegionClick(review.region!);
+              }}
+              className={buttonClass}
+            >
+              {review.region}
+            </button>
           )}
         </div>
 
@@ -90,6 +120,24 @@ export function ReviewCardNew({
         <p className="text-foreground text-sm leading-relaxed line-clamp-2 mb-3">
           {review.content}
         </p>
+
+        {/* 키워드 */}
+        {review.keywords && review.keywords.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-3">
+            {review.keywords.map((keyword, index) => (
+              <button
+                key={index}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onKeywordClick(keyword);
+                }}
+                className="px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs hover:bg-primary/20 transition-colors"
+              >
+                #{keyword}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* 포토 리뷰 이미지 */}

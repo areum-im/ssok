@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   ChevronLeft, 
   Sparkles, 
@@ -33,6 +33,8 @@ export default function ReviewPage() {
   const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
   const [selectedServiceType, setSelectedServiceType] = useState<string | null>(null);
+  const [selectedPartnerName, setSelectedPartnerName] = useState<string | null>(null);
+
 
   const [currentPage, setCurrentPage] = useState(1);
   const [visibleCount, setVisibleCount] = useState(5);
@@ -125,7 +127,7 @@ export default function ReviewPage() {
   const itemsPerPage = 6;
 
   // 필터링된 리뷰
-  const filteredReviews = reviews.filter((review) => {
+  const filteredReviews = useMemo(() => reviews.filter((review) => {
     if (selectedKeyword && (!review.keywords || !review.keywords.includes(selectedKeyword))) {
       return false;
     }
@@ -135,11 +137,14 @@ export default function ReviewPage() {
     if (selectedServiceType && review.serviceType !== selectedServiceType) {
       return false;
     }
+    if (selectedPartnerName && review.partnerName !== selectedPartnerName) {
+      return false;
+    }
     return true;
-  });
+  }), [reviews, selectedKeyword, selectedRegion, selectedServiceType, selectedPartnerName]);
 
   // 정렬된 리뷰
-  const sortedReviews = [...filteredReviews].sort((a, b) => {
+  const sortedReviews = useMemo(() => [...filteredReviews].sort((a, b) => {
     if (selectedSort === 'recommend') {
       return (b.helpfulCount || 0) - (a.helpfulCount || 0);
     } else if (selectedSort === 'rating') {
@@ -148,7 +153,7 @@ export default function ReviewPage() {
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     }
     return 0;
-  });
+  }), [filteredReviews, selectedSort]);
 
   const totalPages = Math.ceil(sortedReviews.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
@@ -169,15 +174,40 @@ export default function ReviewPage() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleFilterChange = () => {
+  const handleClearFilters = () => {
     setSelectedKeyword(null);
     setSelectedRegion(null);
     setSelectedServiceType(null);
+    setSelectedPartnerName(null);
     setCurrentPage(1);
     setVisibleCount(5);
   };
 
-  const isAllFilterActive = !selectedKeyword && !selectedRegion && !selectedServiceType;
+  const handleKeywordClick = (keyword: string) => {
+    setSelectedKeyword(keyword);
+    setCurrentPage(1);
+    setVisibleCount(5);
+  };
+
+  const handlePartnerNameClick = (partnerName: string) => {
+    setSelectedPartnerName(partnerName);
+    setCurrentPage(1);
+    setVisibleCount(5);
+  };
+
+  const handleServiceTypeClick = (serviceType: string) => {
+    setSelectedServiceType(serviceType);
+    setCurrentPage(1);
+    setVisibleCount(5);
+  };
+
+  const handleRegionClick = (region: string) => {
+    setSelectedRegion(region);
+    setCurrentPage(1);
+    setVisibleCount(5);
+  };
+
+  const isAllFilterActive = !selectedKeyword && !selectedRegion && !selectedServiceType && !selectedPartnerName;
 
   const handleHelpfulClick = async (reviewId: string) => {
     try {
@@ -211,9 +241,9 @@ export default function ReviewPage() {
 
   const handleReviewSubmit = async (reviewData: ReviewSaveRequest) => {
     try {
-      await createReview(reviewData);
+      const newReview = await createReview(reviewData);
+      setReviews(prevReviews => [newReview, ...prevReviews]);
       setIsReviewModalOpen(false);
-      loadReviews(); // 리뷰 목록 새로고침
     } catch (error) {
       console.error("리뷰 작성 실패:", error);
       alert(`리뷰 작성에 실패했습니다: ${(error as Error).message}`);
@@ -287,13 +317,51 @@ export default function ReviewPage() {
           selectedRegion={selectedRegion}
           selectedServiceType={selectedServiceType}
           isAllFilterActive={isAllFilterActive}
-          handleFilterChange={handleFilterChange}
+          handleClearFilters={handleClearFilters}
           setIsRegionModalOpen={setIsRegionModalOpen}
           setIsServiceModalOpen={setIsServiceModalOpen}
           isRegionModalOpen={isRegionModalOpen}
           isServiceModalOpen={isServiceModalOpen}
           isMobile={isMobile}
         />
+
+        {/* 활성 필터 표시 */}
+        {!isAllFilterActive && (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {selectedKeyword && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs">
+                <span>키워드: {selectedKeyword}</span>
+                <button onClick={() => setSelectedKeyword(null)} className="w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+            {selectedRegion && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs">
+                <span>지역: {selectedRegion}</span>
+                <button onClick={() => setSelectedRegion(null)} className="w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+            {selectedServiceType && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs">
+                <span>이사종류: {selectedServiceType}</span>
+                <button onClick={() => setSelectedServiceType(null)} className="w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+            {selectedPartnerName && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs">
+                <span>업체명: {selectedPartnerName}</span>
+                <button onClick={() => setSelectedPartnerName(null)} className="w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* 로딩 상태 */}
         {isLoading && (
@@ -327,6 +395,10 @@ export default function ReviewPage() {
                   animationDelay={idx * 0.05}
                   isHelpfulClicked={helpfulClickedSet.has(review.reviewId)}
                   onHelpfulClick={() => handleHelpfulClick(review.reviewId)}
+                  onKeywordClick={handleKeywordClick}
+                  onPartnerNameClick={handlePartnerNameClick}
+                  onServiceTypeClick={handleServiceTypeClick}
+                  onRegionClick={handleRegionClick}
                 />
               ))}
             </div>
@@ -334,7 +406,7 @@ export default function ReviewPage() {
             {/* 리뷰 없음 */}
             {visibleReviews.length === 0 && (
               <div className="py-12 text-center">
-                <p className="text-muted">아직 작성된 리뷰가 없습니다.</p>
+                <p className="text-muted">필터 조건에 맞는 리뷰가 없습니다.</p>
               </div>
             )}
 

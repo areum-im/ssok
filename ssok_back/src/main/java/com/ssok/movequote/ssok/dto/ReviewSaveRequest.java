@@ -28,4 +28,9 @@ public class ReviewSaveRequest {
 
     // 어떤 견적 요청에 대한 리뷰인지 연결 (선택적)
     private String estimateRequestId;
+
+    // ✅ 추가된 필드들
+    private String region;
+    private String serviceType;
+    private List<String> keywords;
 }

@@ -17,4 +17,12 @@ public class ReviewResponse {
   private String content;               // 댓글 내용
   private int rating;                   // 별의 개수
   private List<String> imageUrls;
+
+  // ✅ UI에서 필요한 추가 필드들
+  private String partnerName;           // 파트너(업체) 이름
+  private String vendorId;              // 업체 ID
+  private String region;                // 지역
+  private String serviceType;           // 서비스 타입
+  private List<String> keywords;        // 키워드
+  private Integer helpfulCount;         // 도움돼요 카운트
 }
