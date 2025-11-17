@@ -33,7 +33,10 @@ export function ReviewCardNew({
     return `${year}.${month}.${day}`;
   };
   // 사용자 아바타 이니셜 생성
-  const getInitial = (name: string) => {
+  const getInitial = (name: string | null | undefined) => {
+    if (!name) {
+      return '?';
+    }
     return name.charAt(0).toUpperCase();
   };
   const buttonClass = "px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 text-xs hover:bg-gray-200 transition-colors dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700";
