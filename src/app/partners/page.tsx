@@ -25,8 +25,8 @@ import {
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
-import { getPartnerList } from '@/app/api/requestService';
-import { Partner } from '@/types';
+import { getFilteredPartners } from '@/app/api/partnerService';
+import { PartnerResponse } from '@/types';
 import { REGIONS, SERVICE_TYPES, SERVICE_DATA, REGION_DATA } from './constants/partnerConstants';
 import PartnerListHeader from './components/PartnerListHeader';
 import SearchBar from './components/SearchBar';
@@ -49,8 +49,8 @@ interface UIPartner {
   image: string | null;
 }
 
-// 백엔드 Partner를 UI Partner로 변환
-function convertToUIPartner(partner: Partner): UIPartner {
+// 백엔드 PartnerResponse를 UI Partner로 변환
+function convertToUIPartner(partner: PartnerResponse): UIPartner {
   // 로고 이모지 매핑 (서비스 종류에 따라)
   const getLogo = (services: string[]) => {
     if (services.includes('프리미엄')) return '⭐';
@@ -77,7 +77,7 @@ function convertToUIPartner(partner: Partner): UIPartner {
     description: partner.description,
     services: partner.services,
     region: [partner.region], // 단일 string을 배열로 변환
-    isNew: false, // 백엔드에서 정보 없음
+    isNew: false, // 백엔드에서 정보 없음 (백엔드에서 createdAt 필드 추가 후 사용 가능)
     isCertified,
     isHot,
     isTopRated,
@@ -90,6 +90,7 @@ export default function PartnerList() {
   // 백엔드 데이터 상태
   const [partners, setPartners] = useState<UIPartner[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [totalElements, setTotalElements] = useState(0); // 전체 파트너 수
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState('전체');
@@ -103,7 +104,7 @@ export default function PartnerList() {
   const [showServiceFilter, setShowServiceFilter] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 12;
+  const itemsPerPage = 8; // 2줄 * 4개 = 8개
   const [visibleCount, setVisibleCount] = useState(5); // 모바일용: 처음 보여줄 카드 수
   const [isMobile, setIsMobile] = useState(false);
 
@@ -121,19 +122,61 @@ export default function PartnerList() {
     const fetchPartners = async () => {
       setIsLoading(true);
       try {
-        const backendPartners = await getPartnerList();
-        const uiPartners = backendPartners.map(convertToUIPartner);
-        setPartners(uiPartners);
+        const params: { [key: string]: any } = {
+          page: currentPage - 1, // 백엔드는 0부터 시작
+          size: itemsPerPage,
+        };
+
+        if (selectedService !== '전체') {
+          params.category = selectedService;
+        }
+        if (selectedRegion !== '전체') {
+          params.region = selectedRegion; // 시/도만
+          if (selectedSubRegion !== '전체') {
+            params.region = `${selectedRegion} ${selectedSubRegion}`; // 시/도 구/시
+          }
+        }
+        if (searchQuery) {
+          params.search = searchQuery;
+        }
+
+        // 정렬 기준 매핑
+        let backendSortKey = '';
+        let sortDirection = 'desc'; // 기본 내림차순
+        if (sortBy === 'rating') {
+          backendSortKey = 'rating';
+        } else if (sortBy === 'reviews') {
+          backendSortKey = 'reviewCount';
+        } else if (sortBy === 'latest') {
+          backendSortKey = 'createdAt'; // 백엔드에 createdAt 필드 추가 필요
+        }
+        // recommended는 프론트엔드에서 처리 (또는 백엔드에서 복합 로직 구현)
+        if (backendSortKey) {
+          params.sortKey = backendSortKey;
+          params.sortDirection = sortDirection;
+        }
+
+        const response = await getFilteredPartners(params);
+        const uiPartners = response.partners.map(convertToUIPartner);
+
+        if (isMobile && currentPage > 1) {
+          setPartners(prevPartners => [...prevPartners, ...uiPartners]);
+        } else {
+          setPartners(uiPartners);
+        }
+        
+        setTotalElements(response.totalElements);
       } catch (error) {
         console.error('파트너 목록 조회 실패:', error);
-        // 에러 시 빈 배열 유지
+        setPartners([]);
+        setTotalElements(0);
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchPartners();
-  }, []);
+  }, [currentPage, itemsPerPage, selectedService, selectedRegion, selectedSubRegion, searchQuery, sortBy, isMobile]);
 
   // 지역별 TOP 업체 계산 (시/도 기준)
   const getTopPartnersByRegion = () => {
@@ -179,33 +222,16 @@ export default function PartnerList() {
 
   const topPartnerIds = getTopPartnersByRegion();
 
-  // 필터링 및 정렬 로직
-  const filteredPartners = partners.filter((partner) => {
-    const matchSearch = partner.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                       partner.description.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    // 지역 필터링 로직 수정: 시/도와 구/시 모두 고려
-    let matchRegion = selectedRegion === '전체';
-    if (!matchRegion) {
-      if (selectedSubRegion === '전체') {
-        // 시/도만 선택된 경우
-        matchRegion = partner.region.some(r => r.startsWith(selectedRegion));
-      } else {
-        // 시/도와 구/시 모두 선택된 경우
-        matchRegion = partner.region.some(r => r.includes(`${selectedRegion} ${selectedSubRegion}`));
-      }
-    }
-    
-    const matchService = selectedService === '전체' || partner.services.includes(selectedService);
-    
-    return matchSearch && matchRegion && matchService;
-  });
+  // 필터링 및 정렬 로직 (프론트엔드 필터링은 백엔드 API로 대체)
+  // 이제 partners 상태는 이미 필터링되고 정렬된 백엔드 응답을 담고 있음
+  const displayedPartners = partners;
 
   // 지역 필터 적용 핸들러
   const handleApplyRegionFilter = () => {
     setSelectedRegion(tempSelectedRegion);
     setSelectedSubRegion(tempSelectedSubRegion);
     setShowRegionFilter(false);
+    setCurrentPage(1); // 필터 변경 시 1페이지로
   };
 
   // 지역 필터 초기화 핸들러
@@ -223,29 +249,13 @@ export default function PartnerList() {
     return provinceMatch || subRegionMatch;
   });
 
-  const sortedPartners = [...filteredPartners].sort((a, b) => {
-    if (sortBy === 'recommended') {
-      // 추천순: SSoK인증 > HOT > 평점 > 리뷰수
-      if (a.isCertified !== b.isCertified) return a.isCertified ? -1 : 1;
-      if (a.isHot !== b.isHot) return a.isHot ? -1 : 1;
-      if (a.rating !== b.rating) return b.rating - a.rating;
-      return b.reviewCount - a.reviewCount;
-    } else if (sortBy === 'rating') {
-      return b.rating - a.rating;
-    } else if (sortBy === 'reviews') {
-      return b.reviewCount - a.reviewCount;
-    } else {
-      // 최신순
-      return a.isNew ? -1 : 1;
-    }
-  });
-
   // 정렬 변경 시 전환 애니메이션
   const handleSortChange = (newSort: 'recommended' | 'rating' | 'reviews' | 'latest') => {
     if (newSort !== sortBy) {
       setIsTransitioning(true);
       setTimeout(() => {
         setSortBy(newSort);
+        setCurrentPage(1); // 정렬 변경 시 1페이지로
         setTimeout(() => setIsTransitioning(false), 30);
       }, 120);
     }
@@ -256,26 +266,31 @@ export default function PartnerList() {
     setIsTransitioning(true);
     setTimeout(() => {
       setSelectedRegion('전체');
+      setSelectedSubRegion('전체');
       setSelectedService('전체');
+      setSearchQuery('');
+      setCurrentPage(1); // 필터 초기화 시 1페이지로
       setTimeout(() => setIsTransitioning(false), 30);
     }, 120);
   };
 
   // 페이징 로직 (데스크톱)
-  const totalPages = Math.ceil(sortedPartners.length / itemsPerPage);
-  const currentPartners = sortedPartners.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const totalPages = Math.ceil(totalElements / itemsPerPage); // totalElements 사용
+  const currentPartners = partners; // partners 상태가 이미 현재 페이지 데이터
 
   // 모바일 더보기 로직
-  const mobilePartners = sortedPartners.slice(0, visibleCount);
-  const hasMore = visibleCount < sortedPartners.length;
+  const mobilePartners = partners; // partners 상태가 이미 현재 페이지 데이터
+  const hasMore = (currentPage * itemsPerPage) < totalElements; // totalElements 사용
 
-  // 더보기 핸들러
+  // 더보기 핸들러 (모바일)
   const handleLoadMore = () => {
-    setIsTransitioning(true);
-    setTimeout(() => {
-      setVisibleCount(prev => Math.min(prev + 5, sortedPartners.length));
-      setTimeout(() => setIsTransitioning(false), 30);
-    }, 120);
+    if (hasMore) {
+      setIsTransitioning(true);
+      setTimeout(() => {
+        setCurrentPage(prev => prev + 1); // 다음 페이지 로드
+        setTimeout(() => setIsTransitioning(false), 30);
+      }, 120);
+    }
   };
 
   // 페이지 변경 핸들러
@@ -293,8 +308,8 @@ export default function PartnerList() {
   // 필터나 검색 변경 시 첫 페이지로 & 모바일 visible count 초기화
   React.useEffect(() => {
     setCurrentPage(1);
-    setVisibleCount(5); // 필터 변경 시 모바일 카드도 초기화
-  }, [searchQuery, selectedRegion, selectedService, sortBy]);
+    // 모바일 visibleCount는 더보기 버튼으로 제어되므로 여기서는 초기화하지 않음
+  }, [searchQuery, selectedRegion, selectedSubRegion, selectedService, sortBy]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -319,12 +334,12 @@ export default function PartnerList() {
                 {/* 지역 필터 */}
                 <div className="relative">
                   <SSoKButton
-                    variant={selectedRegion !== '전체' ? 'primary' : 'ghost'}
+                    variant={selectedRegion !== '전체' || selectedSubRegion !== '전체' ? 'primary' : 'ghost'}
                     onClick={() => setShowRegionFilter(!showRegionFilter)}
                     className="text-sm"
                   >
                     <MapPin className="w-4 h-4 mr-1.5" />
-                    {selectedRegion}
+                    {selectedRegion === '전체' ? '지역' : `${selectedRegion} ${selectedSubRegion !== '전체' ? selectedSubRegion : ''}`}
                     <ChevronDown className="w-4 h-4 ml-1.5" />
                   </SSoKButton>
                   
@@ -535,7 +550,7 @@ export default function PartnerList() {
                 </div>
 
                 {/* 활성 필터 초기화 */}
-                {(selectedRegion !== '전체' || selectedService !== '전체') && (
+                {(selectedRegion !== '전체' || selectedSubRegion !== '전체' || selectedService !== '전체' || searchQuery) && (
                   <SSoKButton
                     variant="ghost"
                     onClick={handleFilterReset}
@@ -547,7 +562,7 @@ export default function PartnerList() {
                 )}
 
                 <span className="text-muted text-sm">
-                  총 <span className="text-primary">{sortedPartners.length}</span>개의 업체
+                  총 <span className="text-primary">{totalElements}</span>개의 업체
                 </span>
               </div>
 
@@ -676,7 +691,7 @@ export default function PartnerList() {
               onClick={handleLoadMore}
               className="text-muted text-sm hover:text-foreground transition-colors"
             >
-              더보기 ({visibleCount} / {sortedPartners.length})
+              더보기 ({partners.length} / {totalElements})
             </button>
           </div>
         )}
@@ -752,7 +767,7 @@ export default function PartnerList() {
         )}
 
         {/* 검색 결과 없음 */}
-        {sortedPartners.length === 0 && (
+        {totalElements === 0 && (
           <div className="text-center py-20">
             <div className="w-20 h-20 rounded-xl bg-accent flex items-center justify-center mx-auto mb-4">
               <Search className="w-10 h-10 text-muted" />

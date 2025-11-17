@@ -69,22 +69,25 @@
 │  ┌─────────────────────────────────────────────────────┐   │
 │  │                  Service Layer                        │   │
 │  │          (비즈니스 로직 - @Service)                    │   │
-│  └──────────────────────┬──────────────────────────────┘   │
-│                         ↓                                    │
-│  ┌─────────────────────────────────────────────────────┐   │
-│  │                Repository Layer                       │   │
-│  │      (MongoDB 접근 - MongoRepository)                │   │
-│  └──────────────────────┬──────────────────────────────┘   │
-└────────────────────────┼────────────────────────────────────┘
-                         │ MongoDB Driver
-                         ↓
-┌─────────────────────────────────────────────────────────────┐
-│                MongoDB (NoSQL Database)                     │
-│  ┌───────────────┐  ┌─────────────┐  ┌─────────────────┐  │
-│  │ users         │  │ layouts     │  │ estimate_       │  │
-│  │ collection    │  │ collection  │  │ requests        │  │
-│  └───────────────┘  └─────────────┘  └─────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
+│  └──────────┬──────────────────────┬────────────────────┘   │
+│             ↓                      ↓                         │
+│  ┌──────────────────┐   ┌──────────────────────────────┐   │
+│  │ Repository Layer │   │ ⭐ HorizonNet Python API      │   │
+│  │ (MongoRepository)│   │   (HTTP 호출 또는 gRPC)       │   │
+│  └────────┬─────────┘   └──────────┬───────────────────┘   │
+└───────────┼────────────────────────┼───────────────────────┘
+            │                        │
+            │ MongoDB Driver         │ HTTP/gRPC
+            ↓                        ↓
+┌──────────────────────┐   ┌─────────────────────────────────┐
+│ MongoDB (NoSQL DB)   │   │  ⭐ Python ML Server             │
+│ ┌──────┐ ┌─────────┐│   │  ┌────────────────────────────┐ │
+│ │users │ │layouts  ││   │  │ HorizonNet Model (PyTorch) │ │
+│ └──────┘ └─────────┘│   │  │ - CNN (ResNet backbone)    │ │
+│ ┌─────────────────┐ │   │  │ - 파노라마 → 좌표 변환      │ │
+│ │estimate_requests│ │   │  │ - Flask/FastAPI 서버        │ │
+│ └─────────────────┘ │   │  └────────────────────────────┘ │
+└──────────────────────┘   └─────────────────────────────────┘
 ```
 
 ### 기술 스택 맵핑
@@ -93,11 +96,13 @@
 | --------------------- | ---------------------------------- | ------------------------ |
 | **Presentation**      | Next.js 15, React 19, Tailwind CSS | UI 렌더링, 라우팅        |
 | **3D Rendering**      | Three.js 0.180                     | 3D 씬 렌더링, 객체 조작  |
+| **AI/ML**             | **HorizonNet (CNN/ResNet)** ⭐      | 파노라마 → 방 구조 추출  |
 | **Client Logic**      | TypeScript, React Hooks            | 상태 관리, 비즈니스 로직 |
 | **API Communication** | Axios                              | HTTP 요청, JWT 관리      |
 | **API Gateway**       | Spring Boot 3.5.6                  | RESTful API 엔드포인트   |
 | **Security**          | Spring Security 6.x, JWT           | 인증/인가                |
 | **Business Logic**    | Java 17, Spring Service            | 비즈니스 규칙 처리       |
+| **ML Inference**      | **Python 3.10, PyTorch** ⭐         | HorizonNet 모델 실행     |
 | **Data Access**       | Spring Data MongoDB                | CRUD 연산                |
 | **Database**          | MongoDB 6.0/7.0                    | 문서 저장                |
 
@@ -159,7 +164,7 @@ src/
 │   │   └── utils/              # 유틸리티
 │   ├── login/                  # 로그인 페이지
 │   ├── join/                   # 회원가입 페이지
-│   └── api/                    # API 서비스 레이어 ⭐
+│   └── api/                    # API 서비스 레이어 
 │       ├── authConfig.ts       # Axios 설정 + JWT 인터셉터
 │       ├── authService.ts      # 인증 API
 │       └── layoutService.ts    # 레이아웃 API
@@ -400,42 +405,65 @@ LayoutResponse 반환
 프론트엔드: alert("저장 완료!")
 ```
 
-### 3. DXF 파일 불러오기 흐름
+### 3. 파노라마 업로드 → HorizonNet 처리 흐름 ⭐ 핵심
 
 ```
-사용자가 DXF 파일 선택
+사용자가 360도 파노라마 사진 선택
   ↓
-EditorToolbar: <input type="file" onChange={handleFileChange} />
+EditorToolbar: <input type="file" accept="image/*" onChange={handleFileChange} />
   ↓
-FileReader.readAsText(file)
+FileReader.readAsDataURL(file) (이미지 → Base64)
   ↓
-useEditorState.handleDxfLoad(fileContent)
+axios.post('/api/v1/panorama/process', { image: base64 })
   ↓
-dxf-parser: parseSync(fileContent)
-  ├─ LINE 엔티티 추출
-  ├─ LWPOLYLINE 엔티티 추출
-  └─ vertices 좌표 변환
+백엔드: PanoramaController.processPanorama()
+  ├─ 이미지 저장 (임시 파일 또는 S3)
+  ├─ HorizonNet 모델 호출
+  │   ├─ CNN (ResNet backbone) 실행
+  │   ├─ 파노라마 → 방 구조 분석
+  │   │   - 벽/천장/바닥 경계선 검출
+  │   │   - Depth estimation
+  │   └─ 2D 좌표 추출 (JSON)
+  └─ RoomLayoutResponse 반환
+      {
+        "layoutId": "pano_1730123456",
+        "floorPoints": [[x1,z1], [x2,z2], ...],
+        "walls": [
+          { "from": [x1,z1], "to": [x2,z2], "height": 2.8 },
+          ...
+        ],
+        "roomDimensions": { "width": 4.5, "depth": 3.2, "height": 2.8 }
+      }
   ↓
-스케일 입력 (window.prompt)
-  ↓
-벽 좌표 변환 및 중심 이동
-  ├─ from: [x1, z1], to: [x2, z2]
-  ├─ offsetX = -(minX + (maxX - minX) / 2)
-  └─ offsetZ = -(minZ + (maxZ - minZ) / 2)
+프론트엔드: useEditorState.handlePanoramaResult(layoutData)
   ↓
 새 레이아웃 생성
-  ├─ layouts[`dxf_${Date.now()}`] = { floorPoints, walls }
-  └─ setCurrentLayoutId(`dxf_${Date.now()}`)
+  ├─ layouts[layoutId] = { floorPoints, walls, roomDimensions }
+  └─ setCurrentLayoutId(layoutId)
   ↓
 useThreeSetup (layoutId 변화 감지)
   ├─ 기존 벽 제거
   ├─ 새 벽 Mesh 생성 (BoxGeometry)
-  │   - length, angle 계산
+  │   - wall.from, wall.to 좌표로 length, angle 계산
   │   - position, rotation 설정
+  │   - height = wall.height
   └─ scene.add(wallMesh)
   ↓
-3D 씬에 벽 렌더링 완료
+3D 씬에 벽 자동 렌더링 완료!
+  ↓
+사용자가 가구/짐 배치 시작
 ```
+
+**HorizonNet 모델 처리 단계**:
+1. **Input**: 360도 파노라마 이미지 (512x256 또는 1024x512)
+2. **CNN Processing**:
+   - ResNet 기반 Encoder
+   - 천장/바닥 경계선 예측 (ceiling-wall, floor-wall)
+   - 각 픽셀의 depth 추정
+3. **Output**:
+   - Corner coordinates (방 모서리 좌표)
+   - Wall segments (벽 구간 좌표)
+   - Room dimensions (방 크기)
 
 ---
 
