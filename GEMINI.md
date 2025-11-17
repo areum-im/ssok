@@ -242,3 +242,161 @@ Check the render method of `ReviewPage`.
 *   **수정:**
     *   `src/app/review/page.tsx`
 ---
+## 2025년 11월 17일 - 프로젝트 기획서 작성 및 HorizonNet(CNN) 적용 방향 설정
+
+### 목표
+프로젝트 화면 설계서를 작성하고, DXF 방식에서 HorizonNet(CNN) 기반 파노라마 처리 방식으로 핵심 기능 변경
+
+### 작업 내용
+
+#### 1. SCREEN_DESIGN.md 작성 (신규)
+**파일**: `SCREEN_DESIGN.md`
+
+전체 15개 화면에 대한 상세 UI/UX 설계서 작성:
+
+**주요 섹션**:
+- 프로젝트 개요 및 서비스 컨셉
+- 사용자 플로우 (일반 사용자 / 업체 사용자)
+- 전체 화면 목록 및 접근 권한
+- 화면별 상세 설계 (레이아웃, UI 요소, 인터랙션)
+- 공통 컴포넌트 (헤더, 푸터, 모달, 버튼, 카드 등)
+- 반응형 디자인 (모바일/태블릿/데스크톱)
+- 디자인 시스템 (컬러, 타이포그래피, 스페이싱, 애니메이션)
+- 접근성 (ARIA, 키보드 네비게이션)
+
+**핵심 화면 설계**:
+1. **3D 에디터 (`/editor`)** - 파노라마 기반 배치도 작성
+2. **리뷰 페이지 (`/review`)** - 필터링, 키워드, 도움돼요 기능
+
+#### 2. ARCHITECTURE.md 수정 - HorizonNet 적용
+
+**변경 사항**:
+
+##### 기존 방식 (제거됨)
+- DXF 파일 업로드
+- dxf-parser 라이브러리
+- 수동 스케일 입력
+
+##### 신규 방식 (HorizonNet CNN)
+- 360도 파노라마 사진 업로드
+- HorizonNet 모델 (CNN/ResNet) - 방 구조 자동 추출
+- Python ML 서버 (Flask/FastAPI)
+- JSON 좌표 데이터 반환
+
+**시스템 구성도 업데이트**:
+```
+Spring Boot 백엔드
+    ↓
+  ┌─────────────────┬─────────────────┐
+  │                 │                 │
+MongoDB         Python ML Server
+              (HorizonNet PyTorch)
+```
+
+**기술 스택 추가**:
+- AI/ML: HorizonNet (CNN/ResNet) - 파노라마 → 방 구조 추출
+- ML Inference: Python 3.10, PyTorch - HorizonNet 모델 실행
+
+**데이터 흐름 (신규)**:
+```
+1. 사용자가 360도 파노라마 사진 업로드
+   ↓
+2. 프론트엔드 → Spring Boot
+   POST /api/v1/panorama/process
+   ↓
+3. Spring Boot → Python ML Server
+   HTTP/gRPC 호출
+   ↓
+4. HorizonNet CNN 처리
+   - ResNet Encoder
+   - 천장/바닥 경계선 예측
+   - Depth estimation
+   ↓
+5. JSON 응답
+   {
+     "layoutId": "pano_xxx",
+     "floorPoints": [[x1,z1], [x2,z2], ...],
+     "walls": [
+       { "from": [x1,z1], "to": [x2,z2], "height": 2.8 }
+     ],
+     "roomDimensions": { "width": 4.5, "depth": 3.2, "height": 2.8 }
+   }
+   ↓
+6. Three.js로 3D 벽 자동 생성
+   ↓
+7. 사용자가 가구/짐 배치
+```
+
+#### 3. SCREEN_DESIGN.md - 3D 에디터 화면 수정
+
+**변경 사항**:
+
+**사이드바 (좌측)**:
+- 추가: 파노라마 업로드 섹션
+  - 파일 업로드 버튼 (JPG, PNG)
+  - 처리 상태 표시 (업로드 중 → HorizonNet 분석 중 → 완료)
+
+**3D Canvas (중앙)**:
+- 변경: 벽 생성 방식
+  - 기존: 수동 룸 레이아웃 선택 또는 DXF 파일
+  - 신규: HorizonNet으로 자동 생성
+
+**하단 툴바**:
+- 제거: "룸 레이아웃 선택" 드롭다운
+- 제거: "DXF 파일 불러오기"
+
+**인터랙션 (신규 1순위)**:
+```
+1. 파노라마 업로드 (핵심 기능)
+   - 사이드바에서 "파노라마 업로드" 클릭
+   - 파일 선택 (JPG, PNG)
+   - 서버로 전송 → HorizonNet 모델 처리
+   - CNN이 방 구조 분석 (벽/천장/바닥 경계)
+   - 좌표 데이터 반환 (JSON)
+   - Three.js로 3D 벽 자동 생성
+```
+
+### HorizonNet CNN 모델 이해
+
+**CNN (Convolutional Neural Network)**:
+- 공간적 구조(이미지/영상)를 잘 이해하는 모델
+- ResNet backbone 사용 → skip connection → 깊은 네트워크에서도 안정적 학습
+
+**HorizonNet 처리 단계**:
+1. Input: 360도 파노라마 이미지 (512x256 또는 1024x512)
+2. CNN Processing:
+   - ResNet 기반 Encoder
+   - 천장/바닥 경계선 예측 (ceiling-wall, floor-wall)
+   - 각 픽셀의 depth 추정
+3. Output:
+   - Corner coordinates (방 모서리 좌표)
+   - Wall segments (벽 구간 좌표)
+   - Room dimensions (방 크기)
+
+### 수정된 파일 목록
+1. 신규 작성:
+   - SCREEN_DESIGN.md - 전체 화면 설계서 (15개 화면)
+
+2. 수정:
+   - ARCHITECTURE.md
+     - 시스템 구성도에 Python ML Server 추가
+     - 기술 스택에 HorizonNet, PyTorch 추가
+     - DXF 처리 플로우 → 파노라마 처리 플로우 변경
+
+   - SCREEN_DESIGN.md - 3D 에디터 섹션
+     - 파노라마 업로드 UI 추가
+     - DXF 관련 내용 제거
+     - HorizonNet 처리 플로우 설명 추가
+
+### 결과
+- 전체 프로젝트 화면 설계서 완성 (15개 화면)
+- DXF 방식에서 CNN 기반 파노라마 방식으로 전환
+- 아키텍처 문서에 ML 서버 통합
+- JSON 기반 데이터 통신 명확화
+
+### 교훈
+- AI/ML 통합: 기존 수동 입력(DXF) → AI 자동화(CNN)로 UX 향상
+- 마이크로서비스: Spring Boot + Python ML Server 분리 아키텍처
+- 명확한 문서화: 기획서, 아키텍처, 화면설계서로 프로젝트 전체 구조 파악 용이
+
+---
