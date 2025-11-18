@@ -1,40 +1,9 @@
-react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
-warn-once.ts:6 Image with src "/boxmodi.svg" was detected as the Largest Contentful Paint (LCP). Please add the "priority" property if this image is above the fold.
-Read more: https://nextjs.org/docs/api-reference/next/image#priority
-warnOnce @ warn-once.ts:6
-turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
-report-hmr-latency.ts:26 [Fast Refresh] done in 893ms
-turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
-report-hmr-latency.ts:26 [Fast Refresh] done in 429ms
-error-boundary-callbacks.ts:90 TypeError: Cannot read properties of null (reading 'charAt')
-    at getInitial (ReviewCardNew.tsx:37:17)
-    at ReviewCardNew (ReviewCardNew.tsx:54:16)
-    at Object.react_stack_bottom_frame (react-dom-client.development.js:23583:20)
-    at renderWithHooks (react-dom-client.development.js:6792:22)
-    at updateFunctionComponent (react-dom-client.development.js:9246:19)
-    at beginWork (react-dom-client.development.js:10857:18)
-    at runWithFiberInDEV (react-dom-client.development.js:871:30)
-    at performUnitOfWork (react-dom-client.development.js:15726:22)
-    at workLoopSync (react-dom-client.development.js:15546:41)
-    at renderRootSync (react-dom-client.development.js:15526:11)
-    at performWorkOnRoot (react-dom-client.development.js:15033:44)
-    at performWorkOnRootViaSchedulerTask (react-dom-client.development.js:16815:7)
-    at MessagePort.performWorkUntilDeadline (scheduler.development.js:45:48)
 
-The above error occurred in the <ReviewCardNew> component. It was handled by the <ErrorBoundary> error boundary.
-onCaughtError @ error-boundary-callbacks.ts:90
-intercept-console-error.ts:44 Uncaught error: TypeError: Cannot read properties of null (reading 'charAt')
-    at getInitial (ReviewCardNew.tsx:37:17)
-    at ReviewCardNew (ReviewCardNew.tsx:54:16)
-    at Object.react_stack_bottom_frame (react-dom-client.development.js:23583:20)
-    at renderWithHooks (react-dom-client.development.js:6792:22)
-    at updateFunctionComponent (react-dom-client.development.js:9246:19)
-    at beginWork (react-dom-client.development.js:10857:18)
-    at runWithFiberInDEV (react-dom-client.development.js:871:30)
-    at performUnitOfWork (react-dom-client.development.js:15726:22)
-    at workLoopSync (react-dom-client.development.js:15546:41)
-    at renderRootSync (react-dom-client.development.js:15526:11)
-    at performWorkOnRoot (react-dom-client.development.js:15033:44)
-    at performWorkOnRootViaSchedulerTask (react-dom-client.development.js:16815:7)
-    at MessagePort.performWorkUntilDeadline (scheduler.development.js:45:48) Object
-error @ intercept-console-error.ts:44
+2025-11-17T18:21:57.495+09:00  INFO 8572 --- [ssok] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2025-11-17T18:21:57.495+09:00  INFO 8572 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2025-11-17T18:21:57.496+09:00  INFO 8572 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
+2025-11-17T18:21:57.781+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Request Role: VENDOR
+2025-11-17T18:21:57.782+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Saved User Role: VENDOR
+2025-11-17T18:21:57.782+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Creating Partner for VENDOR user: userId=691ae9356118fc4450cb2fc8, companyName=테테테테테, serviceAreas=[서울]
+2025-11-17T18:21:57.783+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Partner object created: id=691ae9356118fc4450cb2fc8, name=테테테테테, category=포장이사, region=서울, isActive=true2025-11-17T18:21:57.783+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : >> [DEBUG] Saving Partner object. createdAt: 2025-11-17T18:21:57.783805200
+2025-11-17T18:21:57.794+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Partner saved successfully: id=691ae9356118fc4450cb2fc8, isActive=true

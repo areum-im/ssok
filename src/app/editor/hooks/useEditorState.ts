@@ -389,6 +389,7 @@ export const useEditorState = (initialLayoutId: string | null) => {
     setSelectedObjectId,
     setHoveredObjectId,
     setPlacementInfo,
+    setIsRoomSelectionModalOpen, // Expose setter
     onDragStart,
     onDragEnd,
     handleSelectRoom,

@@ -3,6 +3,7 @@ package com.ssok.movequote.ssok.service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.time.LocalDateTime;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,12 +87,14 @@ public class UserService {
           .services(new ArrayList<>()) // 빈 서비스 목록으로 초기화
           .isVerified(false) // 검증되지 않은 상태로 초기화
           .isActive(true) // 활성화 상태로 설정
+          .createdAt(LocalDateTime.now()) // 생성일시 추가
           .build();
 
       log.info("Partner object created: id={}, name={}, category={}, region={}, isActive={}",
           partner.getId(), partner.getName(), partner.getCategory(), partner.getRegion(), partner.isActive());
 
       try {
+        log.info(">> [DEBUG] Saving Partner object. createdAt: {}", partner.getCreatedAt()); // 저장 직전 로그 추가
         Partner savedPartner = partnerRepository.save(partner);
         log.info("Partner saved successfully: id={}, isActive={}", savedPartner.getId(), savedPartner.isActive());
       } catch (Exception e) {
