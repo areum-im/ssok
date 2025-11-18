@@ -1,121 +1,53 @@
-// 이 페이지는 사용자 데이터에 따라 동적으로 내용이 바뀌므로 클라이언트 컴포넌트로 선언합니다.
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
-import DesignList from './components/DesignList';
-import QuoteList from './components/QuoteList';
-import FavoriteList from './components/favoriteList';
-import ProfileEdit from './components/profileEdit';
+import Link from 'next/link';
+import { 
+  User, 
+  FileText, 
+  Receipt, 
+  MessageSquare, 
+  Settings,
+} from 'lucide-react';
+import { SSoKCard } from '@/components/SSoKCard';
+import OverviewTab from './components/OverviewTab';
+import DesignsTab from './components/DesignsTab';
+import QuotesTab from './components/QuotesTab';
+import ReviewsTab from './components/ReviewsTab';
+import SettingsTab from './components/SettingsTab';
 import { getLayouts } from '@/app/api/layoutService';
-import { getMyEstimateRequests } from '@/app/api/requestService'; // 견적 요청 목록 API 임포트
-import { getMyFavorites } from '@/app/api/favoriteService'; // 찜 목록 API 임포트
-import { EstimateRequestResponse } from '@/types/request';
-import { LayoutResponse, FavoriteResponse } from '@/types';
+import { fetchReverseAuctions, fetchDirectQuotes } from '@/app/api/quoteService';
+import { LayoutResponse, ReverseAuctionResponse, DirectQuoteResponse } from '@/types';
 
-// SectionCard 컴포넌트 타입 정의
-interface SectionCardProps {
-  icon: string;
-  title: string;
-  count?: number;
-  isActive: boolean;
-  onClick: () => void;
-}
+type TabType = 'overview' | 'designs' | 'quotes' | 'reviews' | 'settings';
 
-// SectionCard 컴포넌트
-function SectionCard({ icon, title, count, isActive, onClick }: SectionCardProps) {
-  const [isHovered, setIsHovered] = useState(false);
-  const shouldExpand = isActive || isHovered;
-
-  return (
-    <button
-      onClick={onClick}
-      onMouseEnter={(e) => {
-        setIsHovered(true);
-        if (isActive && e.currentTarget instanceof HTMLElement) {
-          e.currentTarget.style.background = 'linear-gradient(90deg, #926CE0, #5F39CA)';
-        }
-      }}
-      onMouseLeave={(e) => {
-        setIsHovered(false);
-        if (isActive && e.currentTarget instanceof HTMLElement) {
-          e.currentTarget.style.background = 'linear-gradient(90deg, #D360F0, #6841E3)';
-        }
-      }}
-      className={`
-        text-left rounded-3xl
-        shadow-[0px_2px_8px_rgba(0,0,0,0.2)]
-        transition-all duration-300 ease-in-out
-        overflow-hidden
-        ${isActive
-          ? 'text-white'
-          : 'bg-[#FAFAFA] hover:bg-[rgba(112,0,227,0.05)]'
-        }
-        ${shouldExpand ? 'w-full p-6' : 'w-20 h-20 p-4'}
-      `}
-      style={isActive ? {
-        background: 'linear-gradient(90deg, #D360F0, #6841E3)'
-      } : {}}
-    >
-      <div className={`flex items-center ${shouldExpand ? 'gap-4' : 'justify-center'}`}>
-        {/* 아이콘 */}
-        <span className={`transition-all duration-300 ${shouldExpand ? 'text-3xl' : 'text-2xl'}`}>
-          {icon}
-        </span>
-
-        {/* 제목 및 카운트 - 펼쳐질 때만 표시 */}
-        {shouldExpand && (
-          <div className="flex-1 overflow-hidden">
-            <h3 className={`font-bold text-lg ${isActive ? 'text-white' : 'text-[#212121]'} whitespace-nowrap`}>
-              {title}
-            </h3>
-            {count !== undefined && (
-              <p className={`text-sm mt-1 ${isActive ? 'text-white/90' : 'text-[#5D5753]'}`}>
-                {count}개
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* 화살표 - 활성이고 펼쳐진 경우만 */}
-        {isActive && shouldExpand && (
-          <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-        )}
-      </div>
-    </button>
-  );
-}
-
-// 사용자 마이페이지 (페이지 컴포넌트)
 export default function UserMyPage() {
   const { user, isAuthenticated } = useAuth();
-  
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [isMobile, setIsMobile] = useState(false);
+
   // 3D 디자인(레이아웃) 상태
   const [designs, setDesigns] = useState<LayoutResponse[]>([]);
   const [isLoadingDesigns, setIsLoadingDesigns] = useState(true);
 
-  // 견적 요청 목록 상태
-  const [quotes, setQuotes] = useState<EstimateRequestResponse[]>([]);
+  // 견적(Quotes) 상태
+  const [reverseAuctions, setReverseAuctions] = useState<ReverseAuctionResponse[]>([]);
+  const [directQuotes, setDirectQuotes] = useState<DirectQuoteResponse[]>([]);
   const [isLoadingQuotes, setIsLoadingQuotes] = useState(true);
 
-  // 찜 목록 상태
-  const [favorites, setFavorites] = useState<FavoriteResponse[]>([]);
-  const [isLoadingFavorites, setIsLoadingFavorites] = useState(true);
-
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-
-  // 활성화된 섹션 상태 (2단 레이아웃용)
-  const [activeSection, setActiveSection] = useState<'designs' | 'favorites' | 'quotes'>('designs');
+  React.useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // 레이아웃 데이터 불러오기 함수
   const fetchDesigns = useCallback(async () => {
     try {
       setIsLoadingDesigns(true);
       const layoutData = await getLayouts();
-
       setDesigns(layoutData);
     } catch (error) {
       console.error('레이아웃 불러오기 실패:', error);
@@ -125,137 +57,226 @@ export default function UserMyPage() {
     }
   }, []);
 
-  // 견적 요청 목록 데이터 불러오기 함수
+  // 견적 데이터 불러오기 함수
   const fetchQuotes = useCallback(async () => {
     try {
       setIsLoadingQuotes(true);
-      const quoteData = await getMyEstimateRequests();
-      setQuotes(quoteData);
+      const [reverseAuctionData, directQuoteData] = await Promise.all([
+        fetchReverseAuctions(),
+        fetchDirectQuotes(),
+      ]);
+
+      console.log('### 디버깅: fetchReverseAuctions() 결과:', JSON.stringify(reverseAuctionData, null, 2));
+
+      // 백엔드에서 가져온 각 역경매 요청의 quotes 배열이 비어있을 경우 목업 데이터로 대체
+      // [백엔드 연동] TODO: 파트너 업체 쪽에서 견적을 보내는 기능이 구현되면, 이 목업 데이터를 제거하고 실제 데이터를 사용해야 합니다.
+      const processedReverseAuctions = reverseAuctionData.map(auction => {
+        if (!auction.quotes || auction.quotes.length === 0) {
+          console.log(`### 디버깅: 역경매 요청 ID ${auction.id}의 quotes가 비어있어 목업 데이터로 대체합니다.`);
+          return {
+            ...auction,
+            quotes: mockReverseAuctionWithQuotes.quotes, // 목업 견적 목록으로 대체
+            quotesReceived: mockReverseAuctionWithQuotes.quotes.length, // 받은 견적 수 업데이트
+            status: 'ACTIVE' as const, // 상태도 ACTIVE로 변경하여 견적이 도착했음을 표시
+          };
+        }
+        return auction;
+      });
+      
+      setReverseAuctions(processedReverseAuctions);
+      setDirectQuotes(directQuoteData);
     } catch (error) {
-      console.error('내 견적 요청 목록 불러오기 실패:', error);
-      setQuotes([]);
+      console.error('견적 목록을 불러오는 데 실패했습니다:', error);
+      setReverseAuctions([]);
+      setDirectQuotes([]);
     } finally {
       setIsLoadingQuotes(false);
     }
   }, []);
 
-  // 찜 목록 데이터 불러오기 함수
-  const fetchFavorites = useCallback(async () => {
-    try {
-      setIsLoadingFavorites(true);
-      const favoriteData = await getMyFavorites();
-      setFavorites(favoriteData);
-    } catch (error) {
-      console.error('찜 목록 불러오기 실패:', error);
-      setFavorites([]);
-    } finally {
-      setIsLoadingFavorites(false);
-    }
-  }, []);
-
   useEffect(() => {
     if (isAuthenticated) {
-      // 데이터 병렬로 불러오기
       fetchDesigns();
       fetchQuotes();
-      fetchFavorites();
     }
-  }, [isAuthenticated, fetchDesigns, fetchQuotes, fetchFavorites]);
+  }, [isAuthenticated, fetchDesigns, fetchQuotes]);
 
-  // 찜 목록에서 아이템 제거는 favoriteList.tsx에서 처리
+  // 목업 ReverseAuctionResponse (견적 포함)
+  const mockReverseAuctionWithQuotes: ReverseAuctionResponse = {
+    id: 'RA001',
+    designName: '우리집 거실 이사',
+    createdAt: '2025-11-10T10:00:00Z',
+    quotesReceived: 3,
+    status: 'ACTIVE',
+    quotes: [
+      {
+        id: 'QRA001',
+        companyName: '든든 이사',
+        amount: 500000,
+        createdAt: '2025-11-12T11:00:00Z',
+        status: 'PENDING',
+        rating: 4.8,
+        reviewCount: 120,
+        estimatedDuration: '3시간',
+        availableTime: '오전',
+        includedServices: ['포장', '운반', '정리'],
+        additionalServices: ['에어컨 설치', '벽걸이 TV 설치'],
+        comment: '고객님의 소중한 짐, 안전하게 옮겨드리겠습니다.',
+        certifications: ['친환경 포장', '전문 운반'],
+        companyInfo: {
+          phone: '010-1234-5678',
+          address: '서울시 강남구',
+          businessNumber: '123-45-67890',
+        },
+      },
+      {
+        id: 'QRA002',
+        companyName: '스마트 무빙',
+        amount: 520000,
+        createdAt: '2025-11-12T12:00:00Z',
+        status: 'PENDING',
+        rating: 4.7,
+        reviewCount: 90,
+        estimatedDuration: '3.5시간',
+        availableTime: '오후',
+        includedServices: ['포장', '운반'],
+        additionalServices: ['가구 분해/조립'],
+        comment: '합리적인 가격으로 최고의 서비스를 제공합니다.',
+        certifications: ['신속 정확'],
+        companyInfo: {
+          phone: '010-9876-5432',
+          address: '서울시 서초구',
+          businessNumber: '098-76-54321',
+        },
+      },
+      {
+        id: 'QRA003',
+        companyName: '행복 이사',
+        amount: 550000,
+        createdAt: '2025-11-12T13:00:00Z',
+        status: 'PENDING',
+        rating: 4.9,
+        reviewCount: 150,
+        estimatedDuration: '4시간',
+        availableTime: '오전',
+        includedServices: ['포장', '운반', '정리', '청소'],
+        additionalServices: [],
+        comment: '고객 만족 100%를 목표로 합니다.',
+        certifications: ['고객 만족'],
+        companyInfo: {
+          phone: '010-5678-1234',
+          address: '서울시 송파구',
+          businessNumber: '456-78-90123',
+        },
+      },
+    ],
+  };
 
-  // 로그인 보호 로직
   if (!isAuthenticated || !user) {
     return (
-      <div className="text-center py-20">
-        <p className="text-lg">로그인이 필요한 페이지입니다.</p>
-        <Link href="/login" className="text-ssok-silver hover:underline mt-4 inline-block">로그인 페이지로 이동</Link>
+      <div className="w-full min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-muted-foreground">로그인이 필요한 페이지입니다.</p>
+          <Link href="/login" className="text-primary hover:underline mt-4 inline-block">
+            로그인 페이지로 이동
+          </Link>
+        </div>
       </div>
     );
   }
 
-  // JSX 렌더링
+  const tabs = [
+    { id: 'overview' as TabType, label: '개요', icon: User },
+    { id: 'designs' as TabType, label: '내 3D 도면', icon: FileText },
+    { id: 'quotes' as TabType, label: '견적 현황', icon: Receipt },
+    { id: 'reviews' as TabType, label: '내 리뷰', icon: MessageSquare },
+    { id: 'settings' as TabType, label: '회원정보', icon: Settings }
+  ];
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'overview':
+        return <OverviewTab setActiveTab={setActiveTab} />;
+      case 'designs':
+        return <DesignsTab designs={designs} isLoading={isLoadingDesigns} onRefresh={fetchDesigns} />;
+      case 'quotes':
+        return <QuotesTab 
+          reverseAuctions={reverseAuctions} 
+          directQuotes={directQuotes} 
+          isLoading={isLoadingQuotes} 
+          onRefresh={fetchQuotes} 
+        />;
+      case 'reviews':
+        return <ReviewsTab />;
+      case 'settings':
+        return <SettingsTab />;
+      default:
+        return <OverviewTab setActiveTab={setActiveTab} />;
+    }
+  };
+
   return (
-    <div className="w-full min-h-screen bg-[#F5EBE4] p-8">
-      <div className="mb-12 flex items-start justify-between bg-[#FAFAFA] rounded-3xl p-8 shadow-[0px_2px_8px_rgba(0,0,0,0.2)]">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tighter text-[#212121]">Welcome back, {user.name}</h1>
-          <p className="mt-2 text-[#5D5753]">{user.email}</p>
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="flex flex-col md:flex-row gap-6 lg:gap-8">
+          {/* 사이드바 (데스크톱) */}
+          {!isMobile && (
+            <aside className="w-full md:w-64 flex-shrink-0">
+              <SSoKCard className="p-4 sticky top-8">
+                <nav className="space-y-1">
+                  {tabs.map((tab) => {
+                    const Icon = tab.icon;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left ${
+                          activeTab === tab.id
+                            ? 'bg-primary text-white shadow-md'
+                            : 'hover:bg-accent/50 text-foreground'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5 flex-shrink-0" />
+                        <span className="flex-1">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              </SSoKCard>
+            </aside>
+          )}
+
+          {/* 메인 콘텐츠 */}
+          <main className="flex-1 min-w-0">
+            {/* 모바일 탭 */}
+            {isMobile && (
+              <div className="mb-6">
+                <div className="flex gap-2 pb-2 overflow-x-auto scrollbar-hide">
+                  {tabs.map((tab) => {
+                    const Icon = tab.icon;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap transition-all text-sm ${
+                          activeTab === tab.id
+                            ? 'bg-primary text-white shadow-md'
+                            : 'bg-card border border-border'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span>{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            
+            {/* 탭 콘텐츠 렌더링 */}
+            {renderContent()}
+          </main>
         </div>
-        <button
-          onClick={() => setIsEditingProfile(true)}
-          className="flex items-center gap-2 rounded-2xl bg-white px-6 py-3 text-sm font-semibold text-[#7000E3] shadow-[0px_2px_8px_rgba(0,0,0,0.2)] transition-all hover:bg-[rgba(112,0,227,0.05)]"
-        >
-          회원정보 수정
-        </button>
-      </div>
-
-      {/* 회원정보 수정 모달 */}
-      {isEditingProfile && (
-        <ProfileEdit
-          user={user}
-          onClose={() => setIsEditingProfile(false)}
-        />
-      )}
-
-      {/* 2단 레이아웃 */}
-      <div className="flex flex-col lg:flex-row gap-8">
-        {/* 왼쪽 사이드바 */}
-        <aside className="w-full lg:w-80 flex-shrink-0">
-          <nav className="lg:sticky lg:top-8 flex flex-col gap-3">
-            <SectionCard
-              icon="🎨"
-              title="3D 디자인"
-              count={designs.length}
-              isActive={activeSection === 'designs'}
-              onClick={() => setActiveSection('designs')}
-            />
-            <SectionCard
-              icon="❤️"
-              title="찜 목록"
-              count={favorites.length}
-              isActive={activeSection === 'favorites'}
-              onClick={() => setActiveSection('favorites')}
-            />
-            <SectionCard
-              icon="📋"
-              title="견적 요청"
-              count={quotes.length}
-              isActive={activeSection === 'quotes'}
-              onClick={() => setActiveSection('quotes')}
-            />
-            <SectionCard
-              icon="👤"
-              title="회원정보"
-              isActive={false}
-              onClick={() => setIsEditingProfile(true)}
-            />
-          </nav>
-        </aside>
-
-        {/* 오른쪽 메인 컨텐츠 */}
-        <main className="flex-1 min-w-0">
-          {activeSection === 'designs' && (
-            <DesignList
-              designs={designs}
-              isLoading={isLoadingDesigns}
-              onRefresh={fetchDesigns}
-            />
-          )}
-          {activeSection === 'favorites' && (
-            <FavoriteList
-              favorites={favorites}
-              isLoading={isLoadingFavorites}
-              onRefresh={fetchFavorites}
-            />
-          )}
-          {activeSection === 'quotes' && (
-            <QuoteList
-              quotes={quotes}
-              isLoading={isLoadingQuotes}
-            />
-          )}
-        </main>
       </div>
     </div>
   );

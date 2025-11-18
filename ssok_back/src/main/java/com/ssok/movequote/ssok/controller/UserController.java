@@ -21,6 +21,10 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -121,5 +125,17 @@ public class UserController {
                                               @Valid @RequestBody UserUpdateRequest request) {
     User updatedUser = userService.updateUser(user.getId(), request);
     return ResponseEntity.ok(updatedUser);
+  }
+
+  /**
+   * POST /api/v1/users/my/profile-image : 프로필 이미지 업로드
+   */
+  @PostMapping("/my/profile-image")
+  public ResponseEntity<Map<String, String>> uploadProfileImage(
+      @RequestParam("profileImage") MultipartFile file,
+      @AuthenticationPrincipal User user) throws IOException { // IOException 추가
+
+    String imageUrl = userService.uploadProfileImage(user.getId(), file);
+    return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
   }
 }

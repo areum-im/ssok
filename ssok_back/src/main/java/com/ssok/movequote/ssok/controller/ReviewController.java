@@ -39,6 +39,11 @@ public class ReviewController {
         @Valid @RequestBody ReviewSaveRequest request,
         @AuthenticationPrincipal User user) {
 
+        // 인증 확인
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
         Review createdReview = reviewService.createReview(request, user.getId());
 
         ReviewResponse response = ReviewResponse.builder()
@@ -123,6 +128,45 @@ public class ReviewController {
         return ResponseEntity.ok(reviewResponses);
     }
 
+    // --------------------------------------------------------------------------
+    // ✅ [추가] 사용자별 리뷰 목록 조회
+    // --------------------------------------------------------------------------
+
+    /**
+     * GET /api/v1/reviews/my : 현재 로그인한 사용자가 작성한 리뷰 목록 조회 (최신순 정렬)
+     */
+    @GetMapping("/my")
+    public ResponseEntity<List<ReviewResponse>> getMyReviews(
+        @AuthenticationPrincipal User user) {
+
+        // 인증 확인
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        List<Review> reviews = reviewService.getReviewsByUser(user.getId());
+
+        List<ReviewResponse> reviewResponses = reviews.stream()
+            .map(review -> ReviewResponse.builder()
+                .reviewId(review.getId())
+                .reviewerName(review.getReviewerName())
+                .createdAt(review.getCreatedAt())
+                .projectName(review.getProjectName())
+                .content(review.getContent())
+                .rating(review.getRating())
+                .imageUrls(review.getImageUrls())
+                .partnerName(review.getPartnerName())
+                .vendorId(review.getVendorId())
+                .region(review.getRegion())
+                .serviceType(review.getServiceType())
+                .keywords(review.getKeywords())
+                .helpfulCount(review.getHelpfulCount())
+                .build())
+            .toList();
+
+        return ResponseEntity.ok(reviewResponses);
+    }
+
     /**
      * POST /api/v1/reviews/upload-image : 리뷰 이미지 업로드
      */
@@ -179,6 +223,11 @@ public class ReviewController {
         @PathVariable String reviewId,
         @AuthenticationPrincipal User user) {
 
+        // 인증 확인
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
         reviewService.deleteReview(reviewId, user.getId());
         return ResponseEntity.noContent().build();
     }
@@ -191,6 +240,11 @@ public class ReviewController {
         @PathVariable String reviewId,
         @Valid @RequestBody ReviewSaveRequest request,
         @AuthenticationPrincipal User user) {
+
+        // 인증 확인
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
         Review updatedReview = reviewService.updateReview(reviewId, request, user.getId());
 
@@ -220,6 +274,11 @@ public class ReviewController {
     public ResponseEntity<HelpfulToggleResponse> toggleHelpful(
         @PathVariable String reviewId,
         @AuthenticationPrincipal User user) {
+
+        // 인증 확인
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
 
         HelpfulToggleResponse response = reviewService.toggleHelpful(reviewId, user.getId());
         return ResponseEntity.ok(response);
