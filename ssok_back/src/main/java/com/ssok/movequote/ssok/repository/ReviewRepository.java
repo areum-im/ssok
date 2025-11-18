@@ -19,4 +19,13 @@ public interface ReviewRepository extends MongoRepository<Review, String>, Revie
    * 모든 리뷰를 최신순으로 조회합니다.
    */
   List<Review> findAllByOrderByCreatedAtDesc();
+
+  // --------------------------------------------------------------------------
+  // ✅ [추가] 특정 사용자가 작성한 리뷰를 최신순으로 조회
+  // --------------------------------------------------------------------------
+
+  /**
+   * 특정 사용자가 작성한 모든 리뷰를 최신순으로 조회합니다.
+   */
+  List<Review> findAllByUserIdOrderByCreatedAtDesc(String userId);
 }

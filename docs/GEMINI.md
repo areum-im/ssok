@@ -678,3 +678,73 @@ MongoDB         Python ML Server
     *   `src/app/review/components/ServiceTypeFilterModal.tsx`
 *   **이동:**
     *   `RegionFilterModal.tsx`와 `ServiceTypeFilterModal.tsx`를 `src/app/review/components/`에서 `src/components/modals/`로 이동하여 공용화.
+---
+### 2025년 11월 18일 - 마이페이지 리팩토링 및 견적 기능 구현
+
+**목표:**
+1.  기존 `userMyPage`를 `usermypage_test`의 UI/UX에 맞춰 전면 리팩토링.
+2.  '회원정보' 탭 기능 구현 및 '닉네임' 필드 추가.
+3.  '내 3D 도면' 탭 기능 구현.
+4.  '견적 현황' 탭 기능 구현 및 백엔드 연동.
+
+**1. 마이페이지 기본 구조 리팩토링**
+
+*   **`userMyPage/page.tsx` 수정:**
+    *   `usermypage_test`를 기반으로 반응형 탭 구조(개요, 내 3D 도면, 견적 현황, 내 리뷰, 회원정보)를 새로 구현했습니다.
+    *   모바일에서는 수평 스크롤 탭, 데스크톱에서는 수직 사이드바 메뉴로 표시되도록 `isMobile` 상태를 기반으로 렌더링을 분기했습니다.
+    *   각 탭에 해당하는 컴포넌트(`OverviewTab`, `DesignsTab` 등)를 렌더링하는 `renderContent` 함수를 구현했습니다.
+*   **컴포넌트 생성:**
+    *   `src/app/userMyPage/components/` 경로에 `OverviewTab.tsx`, `DesignsTab.tsx`, `QuotesTab.tsx`, `ReviewsTab.tsx`, `SettingsTab.tsx`를 placeholder 형태로 생성했습니다.
+
+**2. '회원정보' 탭 구현 및 '닉네임' 기능 추가**
+
+*   **`SettingsTab.tsx` 구현:**
+    *   '회원정보 수정' UI를 구현하고, `useAuth` 컨텍스트의 `user` 정보와 연동했습니다.
+    *   프로필 이미지 업로드 및 미리보기 기능을 구현했습니다.
+*   **'닉네임' 필드 추가 (Full-Stack):**
+    *   **백엔드:**
+        *   `User.java` 도메인에 `nickname` 필드를 추가했습니다.
+        *   `UserSignUpRequest.java`, `UserUpdateRequest.java` DTO에 `nickname` 필드를 추가했습니다.
+        *   `UserService.java`의 `signUp`, `updateUser` 메소드에 `nickname` 처리 로직을 추가했습니다.
+    *   **프론트엔드:**
+        *   `src/types/index.ts`의 `UserResponse` 타입에 `nickname`을 추가했습니다.
+        *   `SettingsTab.tsx`에 닉네임 입력 필드와 저장 로직을 추가하여 사용자가 닉네임을 수정할 수 있도록 했습니다.
+
+**3. '내 3D 도면' 탭 구현 및 UI/UX 개선**
+
+*   **`DesignsTab.tsx` 구현:**
+    *   `usermypage_test`의 `renderDesigns` 함수를 기반으로 UI를 구현했습니다.
+    *   `layoutService.ts`의 `getLayouts` API를 호출하여 실제 사용자 도면 목록을 가져오도록 연동했습니다.
+    *   `deleteLayout` API를 연동하여 '삭제' 기능을 구현했습니다.
+*   **UI/UX 개선 및 오류 수정:**
+    *   **문제 1:** '새 도면 만들기' 버튼의 아이콘과 텍스트가 수직으로 표시되는 문제.
+    *   **해결 1:** `SSoKButton`에 `flex items-center` 클래스를 추가하여 수평으로 정렬했습니다.
+    *   **문제 2:** '더보기' 메뉴가 클릭 시 나타나지 않는 문제.
+    *   **해결 2:** `useRef`를 사용한 외부 클릭 감지 로직을 개선하여 메뉴가 정상적으로 열리고 닫히도록 수정했습니다.
+    *   **문제 3:** `useRef` 미사용으로 인한 `ReferenceError` 발생.
+    *   **해결 3:** `DesignsTab.tsx`에 `useRef`를 import하여 해결했습니다.
+    *   **문제 4:** 드롭다운 메뉴의 호버 스타일이 부자연스러운 문제.
+    *   **해결 4:** 메뉴 컨테이너에 `overflow-hidden`을 적용하여 호버 배경이 둥근 모서리를 벗어나지 않도록 수정했습니다.
+
+**4. '견적 현황' 탭 구현 및 백엔드 연동 시도/오류 수정**
+
+*   **목표:** '역경매'와 '직접 선택' 견적 목록을 표시하는 `QuotesTab.tsx` 구현.
+*   **1차 문제 (404 Not Found):**
+    *   **원인:** 프론트엔드에서 `/api/v1/quotes/reverse-auctions`와 `/api/v1/quotes/direct-quotes` API를 호출했으나, 백엔드에 해당 엔드포인트가 존재하지 않았습니다.
+*   **백엔드 구현 및 2차 문제 (컴파일 오류):**
+    *   **시도:** 사용자의 요청에 따라 기존 코드를 먼저 확인, `EstimateRequest`와 `Quote` 관련 다수의 도메인, DTO, 서비스가 이미 존재함을 파악했습니다.
+    *   **작업 내용:**
+        1.  프론트엔드가 요구하는 데이터 구조에 맞춰 `ReverseAuctionResponse.java`, `DirectQuoteResponse.java` DTO를 새로 생성했습니다.
+        2.  `EstimateRequestService.java`에 기존 `EstimateRequest`와 `Quote`를 조합하여 새로운 DTO를 만들어 반환하는 `getReverseAuctionsForUser`, `getDirectQuotesForUser` 메소드를 추가했습니다.
+        3.  `EstimateRequestController.java`에 `/my/reverse-auctions`, `/my/direct-quotes` 엔드포인트를 추가하여 위 서비스 메소드와 연결했습니다.
+        4.  프론트엔드 `quoteService.ts`의 API 경로를 새 엔드포인트로 수정했습니다.
+    *   **컴파일 오류 및 수정 내역:**
+        *   **오류:** `findAllByUserIdAndRequestMethod` 메소드를 찾을 수 없음.
+        *   **수정:** `EstimateRequestRepository.java`에 해당 메소드 시그니처를 추가했습니다.
+        *   **오류:** `Partner` 객체에서 `getCompanyName` 메소드를 찾을 수 없음.
+        *   **수정:** `Partner`의 업체명 필드는 `name`이므로, `getName()`으로 수정했습니다.
+        *   **오류:** `reviewCount` 필드의 타입 불일치 (`long` -> `int` 변환 오류).
+        *   **수정:** `ReverseAuctionResponse`, `DirectQuoteResponse` DTO의 `reviewCount` 타입을 `long`으로 변경했습니다.
+        *   **오류:** `EstimateRequestService`에서 신규 DTO들을 import하지 않음.
+        *   **수정:** `import` 구문을 추가하여 해결했습니다.
+

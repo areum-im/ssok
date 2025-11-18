@@ -37,6 +37,7 @@ public class User implements UserDetails {
 
   private String password; // 비밀번호
   private String name;  //이름
+  private String nickname; //닉네임
   private String contact; //연락
   private String address; //주소
   private String profileImageUrl; // 프로필 이미지 주소
