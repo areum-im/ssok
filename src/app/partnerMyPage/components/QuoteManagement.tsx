@@ -1,165 +1,253 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
-
-interface Quote {
-  id: string;
-  userName: string;
-  userEmail: string;
-  address: string;
-  moveDate: string;
-  status: 'pending' | 'sent' | 'accepted' | 'rejected';
-  requestDate: string;
-  imageUrl: string;
-}
+import type { ExtendedQuote } from '../../../types/partner.types';
+import { SSoKModal } from '@/components/design-system/SSoKModal';
+import { SSoKButton } from '@/components/design-system/SSoKButton';
+import { SSoKBadge } from '@/components/design-system/SSoKBadge';
+import ItemsList from './ItemsList';
+import LayoutViewer from './LayoutViewer';
 
 interface QuoteManagementProps {
-  quotes: Quote[];
+  quote: ExtendedQuote;
+  onClose: () => void;
+  onSubmitQuote?: () => void;
 }
 
-export default function QuoteManagement({ quotes }: QuoteManagementProps) {
-  const [filter, setFilter] = useState<'all' | 'pending' | 'sent' | 'accepted' | 'rejected'>('all');
+export default function QuoteManagement({ quote, onClose, onSubmitQuote }: QuoteManagementProps) {
+  const [activeTab, setActiveTab] = useState<'overview' | 'items' | 'layout'>('overview');
 
-  // 상태별 필터링
-  const filteredQuotes = filter === 'all' 
-    ? quotes 
-    : quotes.filter(q => q.status === filter);
-
-  // 상태별 스타일
-  const getStatusBadge = (status: Quote['status']) => {
-    const styles = {
-      pending: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30',
-      sent: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
-      accepted: 'bg-green-500/20 text-green-400 border-green-500/30',
-      rejected: 'bg-red-500/20 text-red-400 border-red-500/30'
-    };
-    const labels = {
-      pending: '대기중',
-      sent: '발송완료',
-      accepted: '수락됨',
-      rejected: '거절됨'
-    };
-    return { style: styles[status], label: labels[status] };
+  const getStatusStyle = (status: string) => {
+    switch (status) {
+      case 'pending':
+        return { variant: 'warning' as const, label: '대기중' };
+      case 'sent':
+        return { variant: 'info' as const, label: '발송완료' };
+      case 'accepted':
+        return { variant: 'success' as const, label: '수락됨' };
+      case 'rejected':
+        return { variant: 'warning' as const, label: '거절됨' };
+      default:
+        return { variant: 'default' as const, label: '알 수 없음' };
+    }
   };
 
-  // 상태별 개수 계산
-  const statusCounts = {
-    all: quotes.length,
-    pending: quotes.filter(q => q.status === 'pending').length,
-    sent: quotes.filter(q => q.status === 'sent').length,
-    accepted: quotes.filter(q => q.status === 'accepted').length,
-    rejected: quotes.filter(q => q.status === 'rejected').length
-  };
+  const statusStyle = getStatusStyle(quote.status);
 
   return (
-    <section className="mb-12 animate-fadeIn">
-      <div className="rounded-lg bg-black/20 backdrop-blur-sm border border-white/10 overflow-hidden">
-        {/* 헤더 */}
-        <div className="p-6 border-b border-white/10">
-          <h3 className="text-2xl font-bold text-white mb-4">견적 관리</h3>
-          
-          {/* 필터 탭 */}
-          <div className="flex flex-wrap gap-2">
-            {(['all', 'pending', 'sent', 'accepted', 'rejected'] as const).map((status) => (
-              <button
-                key={status}
-                onClick={() => setFilter(status)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                  filter === status
-                    ? 'bg-ssok-silver text-black'
-                    : 'bg-white/5 text-white/60 hover:bg-white/10'
-                }`}
-              >
-                {status === 'all' ? '전체' : getStatusBadge(status).label}
-                <span className="ml-2 text-xs opacity-70">
-                  ({statusCounts[status]})
-                </span>
-              </button>
-            ))}
+    <SSoKModal
+      isOpen={true}
+      onClose={onClose}
+      title="견적 요청 상세"
+    >
+      <div className="space-y-6">
+        <div className="flex items-start justify-between pb-4 border-b border-[#E5E7EB]">
+          <div>
+            <div className="flex items-center gap-3 mb-2">
+              <h2 className="text-xl font-bold text-[#1E293B]">{quote.userName}</h2>
+              <SSoKBadge variant={statusStyle.variant}>{statusStyle.label}</SSoKBadge>
+            </div>
+            <p className="text-sm text-[#64748B]">{quote.userEmail}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-sm text-[#64748B]">요청일</p>
+            <p className="text-sm font-medium text-[#1E293B]">{quote.requestDate}</p>
           </div>
         </div>
 
-        {/* 견적 목록 */}
-        <div className="divide-y divide-white/10">
-          {filteredQuotes.length === 0 ? (
-            <div className="p-12 text-center text-white/40">
-              해당하는 견적이 없습니다.
-            </div>
-          ) : (
-            filteredQuotes.map((quote) => {
-              const statusInfo = getStatusBadge(quote.status);
-              return (
-                <div 
-                  key={quote.id} 
-                  className="p-6 hover:bg-white/5 transition-colors"
-                >
-                  <div className="flex flex-col md:flex-row gap-6">
-                    {/* 이미지 */}
-                    <div className="relative w-full md:w-48 h-48 md:h-32 rounded-lg overflow-hidden flex-shrink-0">
-                      <Image
-                        src={quote.imageUrl}
-                        alt={quote.address}
-                        fill
-                        className="object-cover"
-                      />
-                    </div>
+        <div className="flex gap-2 border-b border-[#E5E7EB]">
+          <button
+            onClick={() => setActiveTab('overview')}
+            className={`px-4 py-2 font-medium transition-all ${
+              activeTab === 'overview'
+                ? 'text-[#6366F1] border-b-2 border-[#6366F1]'
+                : 'text-[#64748B] hover:text-[#1E293B]'
+            }`}
+            type="button"
+          >
+            개요
+          </button>
+          <button
+            onClick={() => setActiveTab('items')}
+            className={`px-4 py-2 font-medium transition-all ${
+              activeTab === 'items'
+                ? 'text-[#6366F1] border-b-2 border-[#6366F1]'
+                : 'text-[#64748B] hover:text-[#1E293B]'
+            }`}
+            type="button"
+          >
+            물품 목록
+          </button>
+          <button
+            onClick={() => setActiveTab('layout')}
+            className={`px-4 py-2 font-medium transition-all ${
+              activeTab === 'layout'
+                ? 'text-[#6366F1] border-b-2 border-[#6366F1]'
+                : 'text-[#64748B] hover:text-[#1E293B]'
+            }`}
+            type="button"
+          >
+            공간 레이아웃
+          </button>
+        </div>
 
-                    {/* 정보 */}
-                    <div className="flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-start justify-between mb-2">
-                          <div>
-                            <h4 className="text-lg font-bold text-white">{quote.userName}</h4>
-                            <p className="text-sm text-white/60">{quote.userEmail}</p>
-                          </div>
-                          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${statusInfo.style}`}>
-                            {statusInfo.label}
-                          </span>
-                        </div>
-                        
-                        <div className="space-y-1 text-sm text-white/70">
-                          <p className="flex items-center gap-2">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            {quote.address}
-                          </p>
-                          <p className="flex items-center gap-2">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                            </svg>
-                            이사 예정일: {quote.moveDate}
-                          </p>
-                          <p className="flex items-center gap-2 text-white/50">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            요청일: {quote.requestDate}
-                          </p>
-                        </div>
+        <div className="min-h-[400px]">
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#1E293B] mb-2">이사 정보</h3>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[#64748B]">이사 타입</span>
+                        <span className="font-medium text-[#1E293B]">
+                          {quote.moveType === 'home' && '가정 이사'}
+                          {quote.moveType === 'small' && '소형 이사'}
+                          {quote.moveType === 'office' && '사무실 이사'}
+                          {quote.moveType === 'packing' && '포장 이사'}
+                        </span>
                       </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[#64748B]">이사 날짜</span>
+                        <span className="font-medium text-[#1E293B]">{quote.moveDate}</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[#64748B]">출발지</span>
+                        <span className="font-medium text-[#1E293B]">{quote.address}</span>
+                      </div>
+                    </div>
+                  </div>
 
-                      {/* 액션 버튼 */}
-                      <div className="flex gap-3 mt-4">
-                        <button className="flex-1 px-4 py-2 rounded bg-ssok-silver text-black text-sm font-bold hover:opacity-90 transition-opacity">
-                          상세보기
-                        </button>
-                        {quote.status === 'pending' && (
-                          <button className="flex-1 px-4 py-2 rounded border border-ssok-silver/50 bg-ssok-silver/10 text-ssok-silver text-sm font-bold hover:bg-ssok-silver/20 transition-colors">
-                            견적 보내기
-                          </button>
-                        )}
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#1E293B] mb-2">층수 정보</h3>
+                    <div className="space-y-2">
+                      {quote.floors && (
+                        <>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-[#64748B]">출발지 층수</span>
+                            <span className="font-medium text-[#1E293B]">{quote.floors.from}층</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-[#64748B]">도착지 층수</span>
+                            <span className="font-medium text-[#1E293B]">{quote.floors.to}층</span>
+                          </div>
+                        </>
+                      )}
+                      {quote.hasElevator && (
+                        <>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-[#64748B]">출발지 엘리베이터</span>
+                            <span className="font-medium text-[#1E293B]">
+                              {quote.hasElevator.from ? '있음' : '없음'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-[#64748B]">도착지 엘리베이터</span>
+                            <span className="font-medium text-[#1E293B]">
+                              {quote.hasElevator.to ? '있음' : '없음'}
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#1E293B] mb-2">물품 정보</h3>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[#64748B]">총 물품 수</span>
+                        <span className="font-medium text-[#1E293B]">{quote.items.length}개</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[#64748B]">총 무게</span>
+                        <span className="font-medium text-[#1E293B]">{quote.totalWeight}kg</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[#64748B]">총 부피</span>
+                        <span className="font-medium text-[#1E293B]">{quote.totalVolume}m³</span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-[#64748B]">추천 트럭</span>
+                        <span className="font-medium text-[#1E293B]">{quote.recommendedTruckSize}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#1E293B] mb-2">요청 타입</h3>
+                    <div className="flex items-center gap-2">
+                      <span className="text-2xl">
+                        {quote.requestType === 'auction' ? '🔨' : '🎯'}
+                      </span>
+                      <div>
+                        <p className="text-sm font-medium text-[#1E293B]">
+                          {quote.requestType === 'auction' ? '역경매' : '직접선택'}
+                        </p>
+                        <p className="text-xs text-[#64748B]">
+                          {quote.requestType === 'auction'
+                            ? '여러 업체가 입찰하는 방식'
+                            : '특정 업체를 지정한 요청'}
+                        </p>
                       </div>
                     </div>
                   </div>
                 </div>
-              );
-            })
+              </div>
+
+              {quote.specialRequests && (
+                <div>
+                  <h3 className="text-sm font-semibold text-[#1E293B] mb-2">특이사항</h3>
+                  <div className="bg-[#F8FAFC] border border-[#E5E7EB] rounded-lg p-4">
+                    <p className="text-sm text-[#1E293B] whitespace-pre-wrap">
+                      {quote.specialRequests}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {quote.imageUrl && (
+                <div>
+                  <h3 className="text-sm font-semibold text-[#1E293B] mb-2">참고 이미지</h3>
+                  <img
+                    src={quote.imageUrl}
+                    alt="참고 이미지"
+                    className="w-full max-w-md rounded-lg border border-[#E5E7EB]"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'items' && (
+            <ItemsList 
+              items={quote.items}
+              totalWeight={quote.totalWeight}
+              totalVolume={quote.totalVolume}
+              recommendedTruckSize={quote.recommendedTruckSize}
+            />
+          )}
+
+          {activeTab === 'layout' && (
+            <LayoutViewer layout2D={quote.layout2D} layout3D={quote.layout3D} items={quote.items} />
+          )}
+        </div>
+
+        {/* Footer 버튼 */}
+        <div className="flex justify-end gap-3 pt-6 border-t border-[#E5E7EB]">
+          <SSoKButton variant="ghost" onClick={onClose}>
+            닫기
+          </SSoKButton>
+          {quote.status === 'pending' && (
+            <SSoKButton variant="primary" onClick={onSubmitQuote}>
+              견적서 제출
+            </SSoKButton>
           )}
         </div>
       </div>
-    </section>
+    </SSoKModal>
   );
 }

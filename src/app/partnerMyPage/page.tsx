@@ -9,18 +9,10 @@ import ProjectList from './components/ProjectList';
 import ReviewList from './components/ReviewList';
 import PortfolioManagement from './components/PortfolioManagement';
 import PartnerProfileEdit from './components/PartnerProfileEdit';
-
-// 데이터 타입 정의
-interface Quote {
-  id: string;
-  userName: string;
-  userEmail: string;
-  address: string;
-  moveDate: string;
-  status: 'pending' | 'sent' | 'accepted' | 'rejected';
-  requestDate: string;
-  imageUrl: string;
-}
+import { ExtendedQuote, Item, Layout2DData, Layout3DData } from '@/types/partner.types';
+import { SSoKButton } from '@/components/design-system/SSoKButton';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
+import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 
 interface Project {
   id: string;
@@ -51,44 +43,343 @@ interface Portfolio {
   completedDate: string;
 }
 
+// ========================================
+// Mock 물품 데이터
+// ========================================
+const mockItems1: Item[] = [
+  {
+    id: 'item-1',
+    name: '퀸 침대',
+    category: '가구',
+    quantity: 1,
+    weight: 50,
+    volume: 2.5,
+    dimensions: { width: 160, height: 200, depth: 30 },
+    imageUrl: 'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=100'
+  },
+  {
+    id: 'item-2',
+    name: '냉장고',
+    category: '가전',
+    quantity: 1,
+    weight: 80,
+    volume: 0.8,
+    dimensions: { width: 70, height: 180, depth: 70 },
+    imageUrl: 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=100'
+  },
+  {
+    id: 'item-3',
+    name: '소파',
+    category: '가구',
+    quantity: 1,
+    weight: 60,
+    volume: 3.0,
+    dimensions: { width: 200, height: 80, depth: 90 }
+  },
+  {
+    id: 'item-4',
+    name: '책상',
+    category: '가구',
+    quantity: 1,
+    weight: 30,
+    volume: 1.2,
+    dimensions: { width: 120, height: 75, depth: 60 }
+  },
+  {
+    id: 'item-5',
+    name: '이삿짐 박스 (대)',
+    category: '박스',
+    quantity: 10,
+    weight: 15,
+    volume: 0.125
+  }
+];
+
+const mockItems2: Item[] = [
+  {
+    id: 'item-6',
+    name: '싱글 침대',
+    category: '가구',
+    quantity: 1,
+    weight: 35,
+    volume: 1.8,
+    dimensions: { width: 100, height: 200, depth: 30 }
+  },
+  {
+    id: 'item-7',
+    name: '세탁기',
+    category: '가전',
+    quantity: 1,
+    weight: 45,
+    volume: 0.4,
+    dimensions: { width: 60, height: 85, depth: 65 }
+  },
+  {
+    id: 'item-8',
+    name: '옷장',
+    category: '가구',
+    quantity: 1,
+    weight: 70,
+    volume: 2.5,
+    dimensions: { width: 150, height: 200, depth: 60 }
+  },
+  {
+    id: 'item-9',
+    name: '이삿짐 박스 (중)',
+    category: '박스',
+    quantity: 15,
+    weight: 10,
+    volume: 0.08
+  }
+];
+
+const mockItems3: Item[] = [
+  {
+    id: 'item-10',
+    name: '킹 침대',
+    category: '가구',
+    quantity: 1,
+    weight: 80,
+    volume: 3.5,
+    dimensions: { width: 200, height: 200, depth: 30 }
+  },
+  {
+    id: 'item-11',
+    name: '대형 냉장고',
+    category: '가전',
+    quantity: 1,
+    weight: 120,
+    volume: 1.2,
+    dimensions: { width: 90, height: 180, depth: 80 }
+  },
+  {
+    id: 'item-12',
+    name: '3인용 소파',
+    category: '가구',
+    quantity: 1,
+    weight: 80,
+    volume: 4.0,
+    dimensions: { width: 220, height: 85, depth: 95 }
+  },
+  {
+    id: 'item-13',
+    name: 'TV',
+    category: '전자기기',
+    quantity: 1,
+    weight: 25,
+    volume: 0.3,
+    dimensions: { width: 140, height: 80, depth: 10 }
+  },
+  {
+    id: 'item-14',
+    name: '식탁 세트',
+    category: '가구',
+    quantity: 1,
+    weight: 50,
+    volume: 2.0,
+    dimensions: { width: 150, height: 75, depth: 90 }
+  },
+  {
+    id: 'item-15',
+    name: '이삿짐 박스 (대)',
+    category: '박스',
+    quantity: 20,
+    weight: 15,
+    volume: 0.125
+  }
+];
+
+// ========================================
+// Mock 2D 레이아웃 데이터
+// ========================================
+const mockLayout2D1: Layout2DData = {
+  roomWidth: 5.0,
+  roomHeight: 4.0,
+  roomType: '거실',
+  items: [
+    { itemId: 'item-1', x: 0.5, y: 0.5, rotation: 0, width: 1.6, height: 2.0 },
+    { itemId: 'item-2', x: 3.0, y: 0.5, rotation: 0, width: 0.7, height: 0.7 },
+    { itemId: 'item-3', x: 0.5, y: 2.8, rotation: 0, width: 2.0, height: 0.9 }
+  ],
+  walls: [
+    { x1: 0, y1: 0, x2: 5, y2: 0 },
+    { x1: 5, y1: 0, x2: 5, y2: 4 },
+    { x1: 5, y1: 4, x2: 0, y2: 4 },
+    { x1: 0, y1: 4, x2: 0, y2: 0 }
+  ],
+  doors: [{ x: 2, y: 4, width: 0.9 }]
+};
+
+const mockLayout2D2: Layout2DData = {
+  roomWidth: 3.5,
+  roomHeight: 3.0,
+  roomType: '원룸',
+  items: [
+    { itemId: 'item-6', x: 0.3, y: 0.3, rotation: 0, width: 1.0, height: 2.0 },
+    { itemId: 'item-7', x: 2.5, y: 0.3, rotation: 0, width: 0.6, height: 0.65 },
+    { itemId: 'item-8', x: 0.3, y: 2.5, rotation: 90, width: 1.5, height: 0.6 }
+  ],
+  walls: [
+    { x1: 0, y1: 0, x2: 3.5, y2: 0 },
+    { x1: 3.5, y1: 0, x2: 3.5, y2: 3 },
+    { x1: 3.5, y1: 3, x2: 0, y2: 3 },
+    { x1: 0, y1: 3, x2: 0, y2: 0 }
+  ],
+  doors: [{ x: 1.5, y: 3, width: 0.8 }]
+};
+
+const mockLayout2D3: Layout2DData = {
+  roomWidth: 6.0,
+  roomHeight: 5.0,
+  roomType: '거실',
+  items: [
+    { itemId: 'item-10', x: 0.5, y: 0.5, rotation: 0, width: 2.0, height: 2.0 },
+    { itemId: 'item-11', x: 4.5, y: 0.5, rotation: 0, width: 0.9, height: 0.8 },
+    { itemId: 'item-12', x: 0.5, y: 3.5, rotation: 0, width: 2.2, height: 0.95 },
+    { itemId: 'item-13', x: 3.0, y: 3.0, rotation: 0, width: 1.4, height: 0.8 }
+  ],
+  walls: [
+    { x1: 0, y1: 0, x2: 6, y2: 0 },
+    { x1: 6, y1: 0, x2: 6, y2: 5 },
+    { x1: 6, y1: 5, x2: 0, y2: 5 },
+    { x1: 0, y1: 5, x2: 0, y2: 0 }
+  ],
+  doors: [{ x: 2.5, y: 5, width: 1.0 }]
+};
+
+// ========================================
+// Mock 3D 레이아웃 데이터
+// ========================================
+const mockLayout3D1: Layout3DData = {
+  roomDimensions: { width: 5.0, height: 2.5, depth: 4.0 },
+  roomType: '거실',
+  items: [
+    {
+      itemId: 'item-1',
+      position: { x: 0.5, y: 0.3, z: 0.5 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1.6, y: 0.3, z: 2.0 }
+    },
+    {
+      itemId: 'item-2',
+      position: { x: 3.0, y: 0, z: 0.5 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 0.7, y: 1.8, z: 0.7 }
+    }
+  ],
+  cameraPosition: { x: 3, y: 3, z: 5 },
+  lighting: { ambientIntensity: 0.4, directionalIntensity: 0.8 }
+};
+
+const mockLayout3D2: Layout3DData = {
+  roomDimensions: { width: 3.5, height: 2.4, depth: 3.0 },
+  roomType: '원룸',
+  items: [
+    {
+      itemId: 'item-6',
+      position: { x: 0.3, y: 0.3, z: 0.3 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 1.0, y: 0.3, z: 2.0 }
+    }
+  ],
+  cameraPosition: { x: 2, y: 2.5, z: 4 },
+  lighting: { ambientIntensity: 0.5, directionalIntensity: 0.7 }
+};
+
+const mockLayout3D3: Layout3DData = {
+  roomDimensions: { width: 6.0, height: 2.6, depth: 5.0 },
+  roomType: '거실',
+  items: [
+    {
+      itemId: 'item-10',
+      position: { x: 0.5, y: 0.3, z: 0.5 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 2.0, y: 0.3, z: 2.0 }
+    },
+    {
+      itemId: 'item-12',
+      position: { x: 0.5, y: 0, z: 3.5 },
+      rotation: { x: 0, y: 0, z: 0 },
+      scale: { x: 2.2, y: 0.85, z: 0.95 }
+    }
+  ],
+  cameraPosition: { x: 4, y: 3, z: 6 },
+  lighting: { ambientIntensity: 0.4, directionalIntensity: 0.9 }
+};
+
+// ========================================
 // 임시 목업 데이터
+// ========================================
 const mockDashboardData = {
   totalQuotesSent: 45,
   averageRating: 4.8,
   totalReviews: 32,
   conversionRate: 34,
   quotes: [
-    { 
-      id: 'Q001', 
-      userName: 'Sarah Miller', 
+    {
+      id: 'Q001',
+      userName: 'Sarah Miller',
       userEmail: 'sarah@email.com',
-      address: '123 Elm Street, Seoul', 
+      address: '123 Elm Street, Seoul',
       moveDate: '2024-11-15',
       status: 'pending' as const,
       requestDate: '2024-10-20',
-      imageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=2340&auto=format&fit=crop'
+      imageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=2340&auto=format&fit=crop',
+      requestType: 'auction' as const,
+      items: mockItems1,
+      layout2D: mockLayout2D1,
+      layout3D: mockLayout3D1,
+      totalWeight: mockItems1.reduce((sum, item) => sum + (item.weight * item.quantity), 0),
+      totalVolume: mockItems1.reduce((sum, item) => sum + (item.volume * item.quantity), 0),
+      recommendedTruckSize: '1톤',
+      moveType: 'home' as const,
+      floors: { from: 3, to: 5 },
+      hasElevator: { from: true, to: false },
+      specialRequests: '무거운 가구가 있어서 작업자 2명 이상 필요할 것 같습니다. 도착지에 엘리베이터가 없어서 계단 이용 부탁드립니다.'
     },
-    { 
-      id: 'Q002', 
-      userName: 'David Lee', 
+    {
+      id: 'Q002',
+      userName: 'David Lee',
       userEmail: 'david@email.com',
-      address: '456 Oak Avenue, Busan', 
+      address: '456 Oak Avenue, Busan',
       moveDate: '2024-11-20',
       status: 'sent' as const,
       requestDate: '2024-10-18',
-      imageUrl: 'https://images.unsplash.com/photo-1484154218962-a197022b5858?q=80&w=2348&auto=format&fit=crop'
+      imageUrl: 'https://images.unsplash.com/photo-1484154218962-a197022b5858?q=80&w=2348&auto=format&fit=crop',
+      requestType: 'direct' as const,
+      items: mockItems2,
+      layout2D: mockLayout2D2,
+      layout3D: mockLayout3D2,
+      totalWeight: mockItems2.reduce((sum, item) => sum + (item.weight * item.quantity), 0),
+      totalVolume: mockItems2.reduce((sum, item) => sum + (item.volume * item.quantity), 0),
+      recommendedTruckSize: '다마스 (0.5톤)',
+      moveType: 'small' as const,
+      floors: { from: 2, to: 1 },
+      hasElevator: { from: false, to: false },
+      specialRequests: '소형 이사이며, 짐이 많지 않습니다. 빠른 작업 부탁드립니다.'
     },
-    { 
-      id: 'Q003', 
-      userName: 'Emily Chen', 
+    {
+      id: 'Q003',
+      userName: 'Emily Chen',
       userEmail: 'emily@email.com',
-      address: '789 Pine Lane, Incheon', 
+      address: '789 Pine Lane, Incheon',
       moveDate: '2024-11-10',
       status: 'accepted' as const,
       requestDate: '2024-10-15',
-      imageUrl: 'https://images.unsplash.com/photo-1556912173-46c336c7fd55?q=80&w=2340&auto=format&fit=crop'
-    },
-  ],
+      imageUrl: 'https://images.unsplash.com/photo-1556912173-46c336c7fd55?q=80&w=2340&auto=format&fit=crop',
+      requestType: 'auction' as const,
+      items: mockItems3,
+      layout2D: mockLayout2D3,
+      layout3D: mockLayout3D3,
+      totalWeight: mockItems3.reduce((sum, item) => sum + (item.weight * item.quantity), 0),
+      totalVolume: mockItems3.reduce((sum, item) => sum + (item.volume * item.quantity), 0),
+      recommendedTruckSize: '2.5톤',
+      moveType: 'home' as const,
+      floors: { from: 10, to: 8 },
+      hasElevator: { from: true, to: true },
+      specialRequests: '포장 서비스도 함께 요청드립니다. 깨지기 쉬운 물건이 많아서 조심스럽게 다뤄주세요.'
+    }
+  ] as ExtendedQuote[],
   ongoingProjects: [
     {
       id: 'P001',
@@ -190,60 +481,51 @@ export default function PartnerMyPage() {
   const [dashboardData, setDashboardData] = useState(mockDashboardData);
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [showQuoteList, setShowQuoteList] = useState(false);
+  const [selectedQuote, setSelectedQuote] = useState<ExtendedQuote | null>(null);
 
   useEffect(() => {
-    // [백엔드 연동] TODO: 실제 API 호출 로직
-    // ------------------------------------------------------------------
-    // GET /api/partners/me/dashboard - 대시보드 통계
-    // GET /api/partners/me/quotes - 견적 목록
-    // GET /api/partners/me/projects - 프로젝트 목록
-    // GET /api/partners/me/reviews - 후기 목록
-    // GET /api/partners/me/portfolios - 포트폴리오 목록
-    // ------------------------------------------------------------------
     if (isAuthenticated && user) {
       console.log("Fetching partner dashboard data for user:", user?.name);
     }
   }, [isAuthenticated, user]);
 
-  // 1순위: 로딩 중
   if (isLoading) {
     return (
-      <div className="text-center py-20 min-h-screen flex flex-col justify-center items-center text-white">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ssok-silver mb-4"></div>
-        <p className="text-lg">인증 정보를 확인 중입니다...</p>
+      <div className="text-center py-20 min-h-screen flex flex-col justify-center items-center bg-[#F8FAFC]">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#6366F1] mb-4"></div>
+        <p className="text-lg text-[#1E293B]">인증 정보를 확인 중입니다...</p>
       </div>
     );
   }
 
-  // 2순위: 인증 확인
   if (!isAuthenticated || !user) {
     return (
-      <div className="text-center py-20 min-h-screen flex flex-col justify-center items-center text-white">
-        <p className="text-lg">로그인이 필요한 페이지입니다.</p>
-        <Link href="/login" className="text-ssok-silver hover:underline mt-4 inline-block">로그인 페이지로 이동</Link>
+      <div className="text-center py-20 min-h-screen flex flex-col justify-center items-center bg-[#F8FAFC]">
+        <p className="text-lg text-[#1E293B]">로그인이 필요한 페이지입니다.</p>
+        <Link href="/login" className="text-[#6366F1] hover:underline mt-4 inline-block">로그인 페이지로 이동</Link>
       </div>
     );
   }
 
-  // 3. 대시보드 표시
   return (
-    <main className="flex-1 px-4 py-8 md:px-10 lg:px-20 xl:px-40">
+    <main className="flex-1 px-4 py-8 md:px-10 lg:px-20 xl:px-40 bg-[#F8FAFC] min-h-screen">
       <div className="mx-auto max-w-7xl">
         {/* 헤더 섹션 */}
         <div className="mb-8 flex items-start justify-between">
           <div>
-            <h2 className="text-4xl font-bold tracking-tighter text-white">Partner Dashboard</h2>
-            <p className="text-white/60 mt-2">업체 관리 및 현황 확인</p>
+            <h2 className="text-4xl font-bold tracking-tighter text-[#1E293B]">Partner Dashboard</h2>
+            <p className="text-[#64748B] mt-2">업체 관리 및 현황 확인</p>
           </div>
-          <button 
+          <SSoKButton 
+            variant="ghost"
             onClick={() => setIsEditingProfile(true)}
-            className="flex items-center gap-2 rounded border border-ssok-silver/50 bg-ssok-silver/10 px-4 py-2 text-sm font-bold text-ssok-silver transition-colors hover:bg-ssok-silver/20"
+            className="flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
             </svg>
             업체 정보 수정
-          </button>
+          </SSoKButton>
         </div>
 
         {/* 회원정보 수정 모달 */}
@@ -263,9 +545,66 @@ export default function PartnerMyPage() {
           onQuoteClick={() => setShowQuoteList(!showQuoteList)}
         />
 
-        {/* 견적 관리 (클릭시 토글) */}
+        {/* 견적 목록 */}
         {showQuoteList && (
-          <QuoteManagement quotes={dashboardData.quotes} />
+          <div className="mb-8">
+            <SSoKCard>
+              <h3 className="text-xl font-bold text-[#1E293B] mb-4">견적 요청 목록</h3>
+              <div className="space-y-3">
+                {dashboardData.quotes.map((quote) => (
+                  <div
+                    key={quote.id}
+                    className="flex items-center justify-between p-4 border border-[#E5E7EB] rounded-lg hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                    onClick={() => setSelectedQuote(quote)}
+                  >
+                    <div className="flex items-center gap-4">
+                      <img
+                        src={quote.imageUrl}
+                        alt={quote.userName}
+                        className="w-12 h-12 rounded-lg object-cover"
+                      />
+                      <div>
+                        <p className="font-medium text-[#1E293B]">{quote.userName}</p>
+                        <p className="text-sm text-[#64748B]">{quote.address}</p>
+                        <p className="text-xs text-[#64748B] mt-1">이사일: {quote.moveDate}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right mr-4">
+                        <p className="text-sm font-medium text-[#1E293B]">{quote.items.length}개 물품</p>
+                        <p className="text-xs text-[#64748B]">{quote.recommendedTruckSize}</p>
+                      </div>
+                      <SSoKBadge variant={
+                        quote.status === 'pending' ? 'warning' :
+                        quote.status === 'sent' ? 'info' :
+                        quote.status === 'accepted' ? 'success' : 'default'
+                      }>
+                        {quote.status === 'pending' && '대기중'}
+                        {quote.status === 'sent' && '발송완료'}
+                        {quote.status === 'accepted' && '수락됨'}
+                        {quote.status === 'rejected' && '거절됨'}
+                      </SSoKBadge>
+                      <svg className="w-5 h-5 text-[#64748B]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                      </svg>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </SSoKCard>
+          </div>
+        )}
+
+        {/* 선택된 견적 상세 모달 */}
+        {selectedQuote && (
+          <QuoteManagement
+            quote={selectedQuote}
+            onClose={() => setSelectedQuote(null)}
+            onSubmitQuote={() => {
+              alert('견적서 제출 기능 (백엔드 연동 필요)');
+              setSelectedQuote(null);
+            }}
+          />
         )}
 
         {/* 프로젝트 목록 */}
