@@ -25,11 +25,15 @@ import {
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
+import { SSoKSortButton } from '@/components/design-system/SSoKSortButton';
+import { SSoKActiveFilters } from '@/components/design-system/SSoKActiveFilters'; // New import
+import { SSoKFilterButton } from '@/components/design-system/SSoKFilterButton'; // New import
 import { getFilteredPartners } from '@/app/api/partnerService';
 import { PartnerResponse } from '@/types';
 import { REGIONS, SERVICE_TYPES, SERVICE_DATA, REGION_DATA } from './constants/partnerConstants';
-import PartnerListHeader from './components/PartnerListHeader';
 import SearchBar from './components/SearchBar';
+import { RegionFilterModal } from '@/components/modals/RegionFilterModal';
+import { ServiceTypeFilterModal } from '@/components/modals/ServiceTypeFilterModal';
 
 // Figma UI에 필요한 Partner 타입
 interface UIPartner {
@@ -311,12 +315,31 @@ export default function PartnerList() {
     // 모바일 visibleCount는 더보기 버튼으로 제어되므로 여기서는 초기화하지 않음
   }, [searchQuery, selectedRegion, selectedSubRegion, selectedService, sortBy]);
 
+  // Define the filters object and onClear handler for SSoKActiveFilters
+  const activeFilters = {
+    searchQuery: searchQuery,
+    region: selectedRegion,
+    subRegion: selectedSubRegion,
+    serviceType: selectedService,
+  };
+
+  type FilterKey = keyof React.ComponentProps<typeof SSoKActiveFilters>['filters'];
+
+  const handleClearFilter = (filterKey: FilterKey) => {
+    if (filterKey === 'searchQuery') setSearchQuery('');
+    if (filterKey === 'region') {
+      setSelectedRegion('전체');
+      setSelectedSubRegion('전체');
+    }
+    if (filterKey === 'serviceType') setSelectedService('전체');
+    setCurrentPage(1); // Reset to first page on filter clear
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header + 검색/필터 섹션 전체를 sticky로 */}
       <div className="sticky top-0 z-20 bg-background">
-        {/* Header */}
-        <PartnerListHeader />
+       
 
         {/* 검색바 + 필터 섹션 */}
         <div className="bg-background border-b border-border/30">
@@ -327,281 +350,147 @@ export default function PartnerList() {
               onSearchChange={setSearchQuery}
             />
 
+
+
             {/* 필터 및 정렬 */}
-            <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between min-h-[44px]">
-              {/* 좌측: 필터 버튼들 */}
-              <div className="flex flex-wrap gap-2 items-center min-h-[44px]">
-                {/* 지역 필터 */}
+            <div className="md:hidden space-y-3">
+              {/* 모바일 1줄: 필터들 */}
+              <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
+                <SSoKFilterButton
+                  label="전체"
+                  icon={<Filter />}
+                  isActive={selectedRegion === '전체' && selectedService === '전체' && !searchQuery}
+                  isMobile={true}
+                  onClick={handleFilterReset}
+                />
+                <SSoKFilterButton
+                  label="지역"
+                  value={selectedRegion === '전체' ? '지역' : `${selectedRegion} ${selectedSubRegion !== '전체' ? selectedSubRegion : ''}`}
+                  icon={<MapPin />}
+                  isActive={selectedRegion !== '전체'}
+                  isMobile={true}
+                  onClick={() => setShowRegionFilter(!showRegionFilter)}
+                  showChevron={true}
+                  isDropdownOpen={showRegionFilter}
+                />
+                <SSoKFilterButton
+                  label="이사종류"
+                  value={selectedService}
+                  icon={<Package />}
+                  isActive={selectedService !== '전체'}
+                  isMobile={true}
+                  onClick={() => setShowServiceFilter(!showServiceFilter)}
+                  showChevron={true}
+                  isDropdownOpen={showServiceFilter}
+                />
+              </div>
+              {/* 모바일 2줄: 정렬 */}
+              <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
+                <SSoKSortButton
+                  label="추천순"
+                  icon={<TrendingUp />}
+                  size="sm"
+                  isActive={sortBy === 'recommended'}
+                  onClick={() => handleSortChange('recommended')}
+                />
+                <SSoKSortButton
+                  label="평점순"
+                  icon={<Star />}
+                  size="sm"
+                  isActive={sortBy === 'rating'}
+                  onClick={() => handleSortChange('rating')}
+                />
+                <SSoKSortButton
+                  label="리뷰순"
+                  icon={<Award />}
+                  size="sm"
+                  isActive={sortBy === 'reviews'}
+                  onClick={() => handleSortChange('reviews')}
+                />
+                <SSoKSortButton
+                  label="최신순"
+                  icon={<Flame />}
+                  size="sm"
+                  isActive={sortBy === 'latest'}
+                  onClick={() => handleSortChange('latest')}
+                />
+              </div>
+            </div>
+
+            {/* 데스크톱: 1줄 레이아웃 */}
+            <div className="hidden md:flex items-center justify-between gap-4 flex-wrap">
+              {/* 좌측: 필터들 */}
+              <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide flex-1">
+                <SSoKFilterButton
+                  label="전체"
+                  subLabel="모든 업체"
+                  icon={<Filter />}
+                  isActive={selectedRegion === '전체' && selectedService === '전체' && !searchQuery}
+                  isMobile={false}
+                  onClick={handleFilterReset}
+                />
                 <div className="relative">
-                  <SSoKButton
-                    variant={selectedRegion !== '전체' || selectedSubRegion !== '전체' ? 'primary' : 'ghost'}
+                  <SSoKFilterButton
+                    label="지역"
+                    value={selectedRegion === '전체' ? '지역' : `${selectedRegion} ${selectedSubRegion !== '전체' ? selectedSubRegion : ''}`}
+                    subLabel={selectedRegion !== '전체' ? '선택됨' : '지역 선택'}
+                    icon={<MapPin />}
+                    isActive={selectedRegion !== '전체'}
+                    isMobile={false}
                     onClick={() => setShowRegionFilter(!showRegionFilter)}
-                    className="text-sm"
-                  >
-                    <MapPin className="w-4 h-4 mr-1.5" />
-                    {selectedRegion === '전체' ? '지역' : `${selectedRegion} ${selectedSubRegion !== '전체' ? selectedSubRegion : ''}`}
-                    <ChevronDown className="w-4 h-4 ml-1.5" />
-                  </SSoKButton>
-                  
-                  {showRegionFilter && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-10 bg-black/30" 
-                        onClick={() => setShowRegionFilter(false)}
-                      />
-                      
-                      {/* 모바일: 바텀시트, 데스크톱: 드롭다운 */}
-                      <div className="fixed sm:absolute bottom-0 sm:bottom-auto sm:top-full left-0 right-0 sm:right-auto sm:mt-2 bg-card border-t sm:border border-border/30 rounded-t-2xl sm:rounded-xl shadow-2xl sm:shadow-lg w-full sm:w-[480px] h-[60vh] sm:h-[400px] z-20 animate-in slide-in-from-bottom sm:slide-in-from-top-2 fade-in duration-300 sm:duration-200 flex flex-col">
-                        {/* 모바일 전용: 드래그 핸들 */}
-                        <div className="sm:hidden flex justify-center pt-2 pb-1 flex-shrink-0">
-                          <div className="w-10 h-1 bg-border/50 rounded-full" />
-                        </div>
-
-                        {/* 헤더: 검색 입력창 */}
-                        <div className="p-4 sm:p-4 border-b border-border/30 flex-shrink-0">
-                          <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-foreground">지역</h3>
-                            <button 
-                              onClick={() => setShowRegionFilter(false)}
-                              className="sm:hidden w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center transition-colors"
-                            >
-                              <X className="w-5 h-5 text-muted" />
-                            </button>
-                          </div>
-                          <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted" />
-                            <input
-                              type="text"
-                              placeholder="지역 검색"
-                              value={regionSearchQuery}
-                              onChange={(e) => setRegionSearchQuery(e.target.value)}
-                              className="w-full pl-10 pr-4 py-2.5 bg-background border border-border/30 rounded-xl text-foreground placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all duration-200 text-sm"
-                            />
-                          </div>
-                        </div>
-
-                        {/* 바디: 시/도 목록 + 하위 지역 (고정 높이) */}
-                        <div className="flex flex-1 overflow-hidden min-h-0">
-                          {/* 왼쪽: 시/도 목록 */}
-                          <div className="w-2/5 sm:w-1/2 border-r border-border/30 overflow-y-auto">
-                            <button
-                              onClick={() => {
-                                setTempSelectedRegion('전체');
-                                setTempSelectedSubRegion('전체');
-                              }}
-                              className={`w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-accent transition-colors flex items-center gap-2 ${
-                                tempSelectedRegion === '전체' ? 'bg-accent' : ''
-                              }`}
-                            >
-                              <span className="text-lg sm:text-xl">🌏</span>
-                              <span className="text-foreground text-sm sm:text-base">전체</span>
-                            </button>
-                            {filteredRegionData.map(([province, data]) => (
-                              <button
-                                key={province}
-                                onClick={() => {
-                                  setTempSelectedRegion(province);
-                                  setTempSelectedSubRegion('전체');
-                                }}
-                                className={`w-full text-left px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-accent transition-colors flex items-center gap-2 ${
-                                  tempSelectedRegion === province ? 'bg-accent' : ''
-                                }`}
-                              >
-                                <span className="text-lg sm:text-xl">{data.emoji}</span>
-                                <span className="text-foreground text-sm sm:text-base">{province}</span>
-                              </button>
-                            ))}
-                          </div>
-
-                          {/* 오른쪽: 하위 지역 */}
-                          <div className="w-3/5 sm:w-1/2 p-3 overflow-y-auto">
-                            {tempSelectedRegion === '전체' ? (
-                              <div className="text-center text-muted py-8 text-sm">
-                                시/도를 선택해주세요
-                              </div>
-                            ) : (
-                              <div className="space-y-1.5">
-                                <button
-                                  onClick={() => setTempSelectedSubRegion('전체')}
-                                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                                    tempSelectedSubRegion === '전체'
-                                      ? 'bg-primary text-white'
-                                      : 'bg-accent text-foreground hover:bg-accent/80'
-                                  }`}
-                                >
-                                  전체
-                                </button>
-                                {REGION_DATA[tempSelectedRegion as keyof typeof REGION_DATA]?.subRegions
-                                  .filter(sub => 
-                                    regionSearchQuery === '' || 
-                                    sub.toLowerCase().includes(regionSearchQuery.toLowerCase())
-                                  )
-                                  .map((subRegion) => (
-                                    <button
-                                      key={subRegion}
-                                      onClick={() => setTempSelectedSubRegion(subRegion)}
-                                      className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                                        tempSelectedSubRegion === subRegion
-                                          ? 'bg-primary text-white'
-                                          : 'bg-accent text-foreground hover:bg-accent/80'
-                                      }`}
-                                    >
-                                      {subRegion}
-                                    </button>
-                                  ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* 하단: 버튼들 */}
-                        <div className="p-4 sm:p-3 border-t border-border/30 flex justify-between gap-3 flex-shrink-0 bg-card">
-                          <SSoKButton
-                            variant="ghost"
-                            onClick={handleResetRegionFilter}
-                            className="text-sm text-muted flex-1"
-                          >
-                            초기화
-                          </SSoKButton>
-                          <SSoKButton
-                            variant="primary"
-                            onClick={handleApplyRegionFilter}
-                            className="text-sm flex-1"
-                          >
-                            적용
-                          </SSoKButton>
-                        </div>
-                      </div>
-                    </>
-                  )}
+                    showChevron={true}
+                    isDropdownOpen={showRegionFilter}
+                  />
                 </div>
-
-                {/* 서비스 종류 필터 */}
                 <div className="relative">
-                  <SSoKButton
-                    variant={selectedService !== '전체' ? 'primary' : 'ghost'}
+                  <SSoKFilterButton
+                    label="이사종류"
+                    value={selectedService}
+                    subLabel={selectedService !== '전체' ? '선택됨' : '종류 선택'}
+                    icon={<Package />}
+                    isActive={selectedService !== '전체'}
+                    isMobile={false}
                     onClick={() => setShowServiceFilter(!showServiceFilter)}
-                    className="text-sm"
-                  >
-                    <Package className="w-4 h-4 mr-1.5" />
-                    {selectedService}
-                    <ChevronDown className="w-4 h-4 ml-1.5" />
-                  </SSoKButton>
-                  
-                  {showServiceFilter && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-10 bg-black/30" 
-                        onClick={() => setShowServiceFilter(false)}
-                      />
-                      
-                      {/* 모바일: 바텀시트, 데스크톱: 드롭다운 */}
-                      <div className="fixed sm:absolute bottom-0 sm:bottom-auto sm:top-full left-0 right-0 sm:right-auto sm:mt-2 bg-card border-t sm:border border-border/30 rounded-t-2xl sm:rounded-xl shadow-2xl sm:shadow-lg w-full sm:w-[360px] max-h-[60vh] sm:max-h-[400px] z-20 animate-in slide-in-from-bottom sm:slide-in-from-top-2 fade-in duration-300 sm:duration-200 flex flex-col">
-                        {/* 모바일 전용: 드래그 핸들 */}
-                        <div className="sm:hidden flex justify-center pt-2 pb-1 flex-shrink-0">
-                          <div className="w-10 h-1 bg-border/50 rounded-full" />
-                        </div>
-
-                        {/* 헤더 */}
-                        <div className="p-4 sm:p-4 border-b border-border/30 flex-shrink-0">
-                          <div className="flex items-center justify-between">
-                            <h3 className="text-foreground">이사 종류</h3>
-                            <button 
-                              onClick={() => setShowServiceFilter(false)}
-                              className="sm:hidden w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center transition-colors"
-                            >
-                              <X className="w-5 h-5 text-muted" />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* 바디: 서비스 목록 */}
-                        <div className="flex-1 overflow-y-auto p-3">
-                          <div className="space-y-2">
-                            {SERVICE_TYPES.map((service) => (
-                              <button
-                                key={service}
-                                onClick={() => {
-                                  setSelectedService(service);
-                                  setShowServiceFilter(false);
-                                }}
-                                className={`w-full text-left px-4 py-3 rounded-xl transition-all duration-200 flex items-center gap-3 ${
-                                  selectedService === service
-                                    ? 'bg-primary text-white shadow-md'
-                                    : 'bg-accent text-foreground hover:bg-accent/80'
-                                }`}
-                              >
-                                <span className="text-2xl">{SERVICE_DATA[service as keyof typeof SERVICE_DATA].emoji}</span>
-                                <div className="flex-1">
-                                  <div className="text-sm">{service}</div>
-                                  <div className={`text-xs mt-0.5 ${
-                                    selectedService === service ? 'text-white/80' : 'text-muted'
-                                  }`}>
-                                    {SERVICE_DATA[service as keyof typeof SERVICE_DATA].description}
-                                  </div>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </>
-                  )}
+                    showChevron={true}
+                    isDropdownOpen={showServiceFilter}
+                  />
                 </div>
-
-                {/* 활성 필터 초기화 */}
-                {(selectedRegion !== '전체' || selectedSubRegion !== '전체' || selectedService !== '전체' || searchQuery) && (
-                  <SSoKButton
-                    variant="ghost"
-                    onClick={handleFilterReset}
-                    className="text-sm text-muted"
-                  >
-                    <X className="w-4 h-4 mr-1" />
-                    필터 초기화
-                  </SSoKButton>
-                )}
-
                 <span className="text-muted text-sm">
                   총 <span className="text-primary">{totalElements}</span>개의 업체
                 </span>
               </div>
 
               {/* 우측: 정렬 */}
-              <div className="flex flex-wrap gap-2">
-                <SSoKButton
-                  variant={sortBy === 'recommended' ? 'primary' : 'ghost'}
+              <div className="flex items-center gap-2">
+                <SSoKSortButton
+                  label="추천순"
+                  icon={<TrendingUp />}
+                  isActive={sortBy === 'recommended'}
                   onClick={() => handleSortChange('recommended')}
-                  className="text-sm"
-                >
-                  <TrendingUp className="w-4 h-4 mr-1.5" />
-                  추천순
-                </SSoKButton>
-                <SSoKButton
-                  variant={sortBy === 'rating' ? 'primary' : 'ghost'}
+                />
+                <SSoKSortButton
+                  label="평점순"
+                  icon={<Star />}
+                  isActive={sortBy === 'rating'}
                   onClick={() => handleSortChange('rating')}
-                  className="text-sm"
-                >
-                  <Star className="w-4 h-4 mr-1.5" />
-                  평점순
-                </SSoKButton>
-                <SSoKButton
-                  variant={sortBy === 'reviews' ? 'primary' : 'ghost'}
+                />
+                <SSoKSortButton
+                  label="리뷰순"
+                  icon={<Award />}
+                  isActive={sortBy === 'reviews'}
                   onClick={() => handleSortChange('reviews')}
-                  className="text-sm"
-                >
-                  <Award className="w-4 h-4 mr-1.5" />
-                  리뷰순
-                </SSoKButton>
-                <SSoKButton
-                  variant={sortBy === 'latest' ? 'primary' : 'ghost'}
+                />
+                <SSoKSortButton
+                  label="최신순"
+                  icon={<Flame />}
+                  isActive={sortBy === 'latest'}
                   onClick={() => handleSortChange('latest')}
-                  className="text-sm"
-                >
-                  <Flame className="w-4 h-4 mr-1.5" />
-                  최신순
-                </SSoKButton>
+                />
               </div>
             </div>
+
+            {/* 활성 필터 표시 */}
+            <SSoKActiveFilters filters={activeFilters} onClear={handleClearFilter} />
           </div>
         </div>
       </div>
@@ -787,6 +676,27 @@ export default function PartnerList() {
           </div>
         )}
       </main>
+
+      <RegionFilterModal
+        isOpen={showRegionFilter}
+        onClose={() => setShowRegionFilter(false)}
+        onApply={(region) => {
+          if (region) {
+            const parts = region.split(' ');
+            setSelectedRegion(parts[0]);
+            setSelectedSubRegion(parts.length > 1 ? parts[1] : '전체');
+          } else {
+            setSelectedRegion('전체');
+            setSelectedSubRegion('전체');
+          }
+        }}
+      />
+      <ServiceTypeFilterModal
+        isOpen={showServiceFilter}
+        onClose={() => setShowServiceFilter(false)}
+        onApply={(service) => setSelectedService(service || '전체')}
+        selectedServiceType={selectedService}
+      />
     </div>
   );
 }
