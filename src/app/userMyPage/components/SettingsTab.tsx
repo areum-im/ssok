@@ -256,7 +256,7 @@ const SettingsTab = () => {
       </SSoKCard>
 
       <SSoKCard className="p-6 md:p-8">
-        <h3 className="text-lg font-bold mb-2 text-muted-foreground">회원 탈퇴</h3>
+        <h3 className="text-lg font-bold mb-2 text-black-foreground">회원 탈퇴</h3>
         <p className="text-sm text-muted-foreground mb-4">
           회원 탈퇴 시 모든 데이터가 영구적으로 삭제되며, 복구할 수 없습니다.
         </p>
