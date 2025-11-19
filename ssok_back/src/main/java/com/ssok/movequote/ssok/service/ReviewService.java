@@ -110,6 +110,17 @@ public class ReviewService {
         return reviewRepository.findAllByOrderByCreatedAtDesc();
     }
 
+    // --------------------------------------------------------------------------
+    // ✅ [추가] 특정 사용자가 작성한 리뷰 조회 (최신순 정렬)
+    // --------------------------------------------------------------------------
+
+    /**
+     * 특정 사용자가 작성한 모든 리뷰 조회 (최신순)
+     */
+    public List<Review> getReviewsByUser(String userId) {
+        return reviewRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+    }
+
     /**
      * 리뷰 삭제 (본인만 가능)
      */

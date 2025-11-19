@@ -7,8 +7,8 @@ import { ChevronLeft, Sparkles, ChevronRight, X } from 'lucide-react';
 import { ReviewCardNew } from './components/ReviewCardNew';
 import { ReviewFilterBar } from './components/ReviewFilterBar';
 import { ReviewFormModal } from './components/ReviewFormModal';
-import { RegionFilterModal } from './components/RegionFilterModal';
-import { ServiceTypeFilterModal } from './components/ServiceTypeFilterModal';
+import { RegionFilterModal } from '@/components/modals/RegionFilterModal';
+import { ServiceTypeFilterModal } from '@/components/modals/ServiceTypeFilterModal';
 import { TopKeywords } from './components/TopKeywords';
 
 // Custom Hooks
@@ -17,6 +17,9 @@ import { useReviewFilters } from './hooks/useReviewFilters';
 import { usePagination } from './hooks/usePagination';
 import { useTopKeywords } from './hooks/useTopKeywords';
 import { ReviewResponse } from '@/types';
+import { SSoKActiveFilters } from '@/components/design-system/SSoKActiveFilters';
+
+type FilterKey = keyof React.ComponentProps<typeof SSoKActiveFilters>['filters'];
 
 export default function ReviewPage() {
   // --- HOOKS ---
@@ -58,6 +61,21 @@ export default function ReviewPage() {
   const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [selectedReview, setSelectedReview] = useState<ReviewResponse | null>(null); // For detail view modal, if needed
+
+  const activeFiltersForComponent = {
+    keyword: filters.keyword || undefined,
+    region: filters.region || undefined,
+    serviceType: filters.serviceType || undefined,
+    partnerName: filters.partnerName || undefined,
+  };
+
+  const handleClearFilter = (filterKey: FilterKey) => {
+    if (filterKey === 'keyword') setFilters.setKeyword(null);
+    if (filterKey === 'region') setFilters.setRegion(null);
+    if (filterKey === 'serviceType') setFilters.setServiceType(null);
+    if (filterKey === 'partnerName') handlers.handlePartnerNameClick(null);
+  };
+
 
   // --- RENDER ---
   return (
@@ -114,42 +132,11 @@ export default function ReviewPage() {
         />
 
         {/* 활성 필터 표시 */}
-        {!isAllFilterActive && (
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            {filters.keyword && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs">
-                <span>키워드: {filters.keyword}</span>
-                <button onClick={() => setFilters.setKeyword(null)} className="w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center">
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-            {filters.region && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs">
-                <span>지역: {filters.region}</span>
-                <button onClick={() => setFilters.setRegion(null)} className="w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center">
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-            {filters.serviceType && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs">
-                <span>이사종류: {filters.serviceType}</span>
-                <button onClick={() => setFilters.setServiceType(null)} className="w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center">
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-            {filters.partnerName && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-xs">
-                <span>업체명: {filters.partnerName}</span>
-                <button onClick={() => handlers.handlePartnerNameClick(null)} className="w-4 h-4 rounded-full hover:bg-primary/20 flex items-center justify-center">
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
-          </div>
-        )}
+        <SSoKActiveFilters 
+          filters={activeFiltersForComponent}
+          onClear={handleClearFilter}
+          className="mb-4 -mt-3"
+        />
 
         {/* 로딩 및 에러 상태 */}
         {isLoading && <div className="py-12 text-center text-muted">리뷰를 불러오는 중...</div>}

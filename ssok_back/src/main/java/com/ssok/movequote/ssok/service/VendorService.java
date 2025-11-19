@@ -11,6 +11,8 @@ import com.ssok.movequote.ssok.repository.UserRepository;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.ReviewRepository; // 💡 ReviewRepository import 추가
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -27,6 +29,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class VendorService {
 
+  private static final Logger log = LoggerFactory.getLogger(VendorService.class);
   private final EstimateRequestRepository estimateRequestRepository;
   private final QuoteRepository quoteRepository;
   private final PortfolioRepository portfolioRepository;
@@ -231,10 +234,23 @@ public class VendorService {
    */
   @Transactional(readOnly = true)
   public PartnerPageResponse getFilteredAndSortedPartners(
-      String category, String region, String search, String sortKey, int page, int size) {
+      String category, String region, String search, String sortKey, String sortDirection, int page, int size) {
 
-    // 1. 정렬 기준 설정: 프론트엔드에서 넘어온 sortKey를 기반으로 Sort 객체 생성
-    Sort sort = Sort.by(Sort.Direction.DESC, sortKey.toLowerCase());
+    // 1. 정렬 기준 설정: 프론트엔드에서 넘어온 sortKey와 sortDirection을 기반으로 Sort 객체 생성
+    Sort sort;
+    if ("recommended".equals(sortKey)) {
+      // '추천순'은 백엔드에서 복합적인 로직으로 구현될 수 있으나, 현재는 기본 정렬로 처리
+      // 예: 평점 높은 순, 리뷰 많은 순 등
+      sort = Sort.by(Sort.Direction.DESC, "rating").and(Sort.by(Sort.Direction.DESC, "reviewCount"));
+    } else if (sortKey != null && !sortKey.isEmpty()) {
+      Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection) ? Sort.Direction.ASC : Sort.Direction.DESC;
+      sort = Sort.by(direction, sortKey);
+    } else {
+      // 기본 정렬 (예: 최신순)
+      sort = Sort.by(Sort.Direction.DESC, "createdAt");
+    }
+
+    log.info(">> Applying Sort: {}", sort); // 디버깅 로그 추가
 
     // 2. Pageable 객체 생성 (커스텀 쿼리에서 정렬과 페이지네이션 정보를 사용)
     Pageable pageable = PageRequest.of(page, size, sort);
@@ -300,6 +316,9 @@ public class VendorService {
 
     // 4. 리뷰 평점 분포 통계 조회 (ReviewRepositoryCustom의 Aggregation 사용)
     Map<Integer, Long> ratingDistribution = reviewRepository.getRatingDistributionByVendorId(vendorId);
+
+    // 💡 [수정] null 키로 인한 JSON 직렬화 오류 방지
+    ratingDistribution.remove(null);
 
     // 5. 모든 데이터를 취합하여 DTO로 변환
     return PartnerDetailResponse.of(partner, portfolios, recentReviews, ratingDistribution);

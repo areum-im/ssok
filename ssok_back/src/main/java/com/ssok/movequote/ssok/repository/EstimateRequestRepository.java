@@ -8,14 +8,9 @@ import java.util.List;
 
 public interface EstimateRequestRepository extends MongoRepository<EstimateRequest, String> {
 
-  // =======================================================
-  // 1. 사용자 (User) 관점 쿼리 (요청 생성자 기준)
-  // =======================================================
-
-  /**
-   * 특정 사용자가 생성한 모든 견적 요청 목록을 최신 순으로 조회합니다.
-   */
   List<EstimateRequest> findAllByUserIdOrderByRequestedAtDesc(String userId);
+
+  List<EstimateRequest> findAllByUserIdAndRequestMethod(String userId, EstimateRequest.RequestMethod requestMethod);
 
   /**
    * 💡 특정 사용자가 생성한 총 견적 요청의 개수를 조회합니다.
@@ -74,4 +69,5 @@ public interface EstimateRequestRepository extends MongoRepository<EstimateReque
   // 💡 [수정] 파트너가 응답 가능한 견적 요청 목록 조회 (제출 제외 조건 추가)
   // =======================================================
   @Query("SELECT er FROM EstimateRequest er WHERE er.status = 'REQUESTED' AND (er.requestMethod = 'AUCTION' OR (er.requestMethod = 'DIRECT' AND ?1 MEMBER OF er.designatedVendorIds))")
-  List<EstimateRequest> findAvailableRequestsForVendor(String vendorId);}
+  List<EstimateRequest> findAvailableRequestsForVendor(String vendorId);
+}

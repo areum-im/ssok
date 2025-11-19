@@ -6,6 +6,8 @@ import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.Quote;
 import com.ssok.movequote.ssok.dto.EstimateRequestResponse;
 import com.ssok.movequote.ssok.dto.EstimateRequestSaveRequest;
+import com.ssok.movequote.ssok.dto.ReverseAuctionResponse;
+import com.ssok.movequote.ssok.dto.DirectQuoteResponse;
 import com.ssok.movequote.ssok.repository.EstimateRequestRepository;
 import com.ssok.movequote.ssok.repository.LayoutRepository;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
@@ -20,6 +22,7 @@ import java.util.Collections; // 💡 Collections import 추가
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -275,5 +278,85 @@ public class EstimateRequestService {
           return com.ssok.movequote.ssok.dto.QuoteResponse.of(quote, partner, vendor);
         })
         .collect(Collectors.toList());
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. 💡 [NEW] 마이페이지 견적 현황 조회
+  // --------------------------------------------------------------------------
+
+  /**
+   * 사용자의 모든 역경매 견적 목록을 조회합니다.
+   */
+  @Transactional(readOnly = true)
+  public List<ReverseAuctionResponse> getReverseAuctionsForUser(String userId) {
+    List<EstimateRequest> auctionRequests = estimateRequestRepository
+        .findAllByUserIdAndRequestMethod(userId, EstimateRequest.RequestMethod.AUCTION);
+
+    return auctionRequests.stream().map(request -> {
+      List<Quote> quotes = quoteRepository.findAllByEstimateRequestId(request.getId());
+      List<ReverseAuctionResponse.QuoteDetail> quoteDetails = quotes.stream().map(quote -> {
+        Partner partner = partnerRepository.findById(quote.getVendorId()).orElse(null);
+        // TODO: Partner, User 정보에서 필요한 값들 매핑
+        return ReverseAuctionResponse.QuoteDetail.builder()
+            .id(quote.getId())
+            .companyName(partner != null ? partner.getName() : "알 수 없는 업체")
+            .amount(quote.getQuotePrice())
+            .createdAt(quote.getQuotedAt().toString())
+            .status(ReverseAuctionResponse.QuoteStatus.PENDING) // TODO: 실제 상태 매핑
+            .rating(partner != null ? partner.getRating() : 0)
+            .reviewCount(partner != null ? partner.getReviewCount() : 0)
+            // TODO: 나머지 필드들 채우기
+            .build();
+      }).collect(Collectors.toList());
+
+      return ReverseAuctionResponse.builder()
+          .id(request.getId())
+          .designName(layoutRepository.findById(request.getLayoutId()).map(com.ssok.movequote.ssok.domain.Layout::getName).orElse("알 수 없는 도면"))
+          .createdAt(request.getRequestedAt().toString())
+          .quotesReceived(quotes.size())
+          .status(request.getStatus())
+          .quotes(quoteDetails)
+          .build();
+    }).collect(Collectors.toList());
+  }
+
+  /**
+   * 사용자의 모든 직접 선택 견적 목록을 조회합니다.
+   */
+  @Transactional(readOnly = true)
+  public List<DirectQuoteResponse> getDirectQuotesForUser(String userId) {
+    List<EstimateRequest> directRequests = estimateRequestRepository
+        .findAllByUserIdAndRequestMethod(userId, EstimateRequest.RequestMethod.DIRECT);
+
+    // 직접 선택은 요청 하나당 견적도 하나(또는 0개)인 경우가 많음
+    return directRequests.stream().flatMap(request -> {
+      List<Quote> quotes = quoteRepository.findAllByEstimateRequestId(request.getId());
+      if (quotes.isEmpty()) {
+        // 아직 견적이 없는 경우
+        // TODO: 지정된 파트너 정보를 기반으로 응답을 구성할지 결정
+        return Stream.of(DirectQuoteResponse.builder()
+            .id(request.getId()) // 임시로 요청 ID 사용
+            .designName(layoutRepository.findById(request.getLayoutId()).map(com.ssok.movequote.ssok.domain.Layout::getName).orElse("알 수 없는 도면"))
+            .companyName("응답 대기중") // TODO: 지정 파트너 이름 표시
+            .createdAt(request.getRequestedAt().toString())
+            .status(request.getStatus())
+            .build());
+      }
+      return quotes.stream().map(quote -> {
+        Partner partner = partnerRepository.findById(quote.getVendorId()).orElse(null);
+        // TODO: Partner, User 정보에서 필요한 값들 매핑
+        return DirectQuoteResponse.builder()
+            .id(quote.getId())
+            .designName(layoutRepository.findById(request.getLayoutId()).map(com.ssok.movequote.ssok.domain.Layout::getName).orElse("알 수 없는 도면"))
+            .companyName(partner != null ? partner.getName() : "알 수 없는 업체")
+            .createdAt(quote.getQuotedAt().toString())
+            .amount(quote.getQuotePrice())
+            .status(request.getStatus())
+            .rating(partner != null ? partner.getRating() : 0)
+            .reviewCount(partner != null ? partner.getReviewCount() : 0)
+            // TODO: 나머지 필드들 채우기
+            .build();
+      });
+    }).collect(Collectors.toList());
   }
 }

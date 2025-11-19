@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Star, Image as ImageIcon } from 'lucide-react';
 import { ReviewSaveRequest } from '@/types';
-import { getAllPartners, PartnerListItem, uploadReviewImage } from '@/app/api/reviewService';
+import { getAllPartners, PartnerListItem } from '@/app/api/partnerService';
+import { uploadReviewImage } from '@/app/api/reviewService';
 
 interface ReviewFormModalProps {
   isOpen: boolean;

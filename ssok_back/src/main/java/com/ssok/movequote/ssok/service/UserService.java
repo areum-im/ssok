@@ -3,6 +3,7 @@ package com.ssok.movequote.ssok.service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.time.LocalDateTime;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,8 +22,13 @@ import com.ssok.movequote.ssok.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -53,6 +59,7 @@ public class UserService {
         .email(request.getEmail())
         .password(encodedPassword)
         .name(request.getName())
+        .nickname(request.getNickname())
         .contact(request.getContact())
         .role(User.Role.valueOf(request.getRole().toUpperCase()))
         .companyName(request.getCompanyName())
@@ -86,12 +93,14 @@ public class UserService {
           .services(new ArrayList<>()) // 빈 서비스 목록으로 초기화
           .isVerified(false) // 검증되지 않은 상태로 초기화
           .isActive(true) // 활성화 상태로 설정
+          .createdAt(LocalDateTime.now()) // 생성일시 추가
           .build();
 
       log.info("Partner object created: id={}, name={}, category={}, region={}, isActive={}",
           partner.getId(), partner.getName(), partner.getCategory(), partner.getRegion(), partner.isActive());
 
       try {
+        log.info(">> [DEBUG] Saving Partner object. createdAt: {}", partner.getCreatedAt()); // 저장 직전 로그 추가
         Partner savedPartner = partnerRepository.save(partner);
         log.info("Partner saved successfully: id={}, isActive={}", savedPartner.getId(), savedPartner.isActive());
       } catch (Exception e) {
@@ -126,8 +135,14 @@ public class UserService {
     if (request.getName() != null && !request.getName().isBlank()) {
       user.setName(request.getName());
     }
+    if (request.getNickname() != null && !request.getNickname().isBlank()) {
+      user.setNickname(request.getNickname());
+    }
     if (request.getContact() != null && !request.getContact().isBlank()) {
       user.setContact(request.getContact());
+    }
+    if (request.getProfileImageUrl() != null && !request.getProfileImageUrl().isBlank()) {
+      user.setProfileImageUrl(request.getProfileImageUrl());
     }
 
     // 3. 새로운 비밀번호가 있다면 암호화하여 업데이트
@@ -165,5 +180,52 @@ public class UserService {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
         return user.getName();
+      }
+
+      /**
+       * 프로필 이미지를 업로드하고 사용자 정보에 반영합니다.
+       * @param userId 사용자 ID
+       * @param file 업로드할 이미지 파일
+       * @return 업로드된 이미지의 URL
+       * @throws IOException 파일 처리 중 오류 발생 시
+       */
+      @Transactional
+      public String uploadProfileImage(String userId, MultipartFile file) throws IOException {
+          // 1. 파일 유효성 검사 (ReviewController에서 복사)
+          if (file.isEmpty()) {
+              throw new IllegalArgumentException("파일이 비어있습니다.");
+          }
+          if (file.getSize() > 5 * 1024 * 1024) { // 5MB 제한
+              throw new IllegalArgumentException("파일 크기는 5MB 이하여야 합니다.");
+          }
+          String contentType = file.getContentType();
+          if (contentType == null || !contentType.startsWith("image/")) {
+              throw new IllegalArgumentException("이미지 파일만 업로드 가능합니다.");
+          }
+
+          // 2. 파일 저장 (ReviewController에서 복사)
+          String originalFilename = file.getOriginalFilename();
+          String extension = originalFilename != null && originalFilename.contains(".")
+              ? originalFilename.substring(originalFilename.lastIndexOf("."))
+              : "";
+          String filename = UUID.randomUUID().toString() + extension;
+
+          Path uploadPath = Paths.get("uploads"); // 프로젝트 루트의 uploads 폴더
+          if (!Files.exists(uploadPath)) {
+              Files.createDirectories(uploadPath);
+          }
+
+          Path filePath = uploadPath.resolve(filename);
+          Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+          // 3. DB에 profileImageUrl 업데이트
+          User user = userRepository.findById(userId)
+              .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
+          
+          String imageUrl = "http://localhost:8080/uploads/" + filename; // TODO: 실제 배포 환경에 맞게 URL 변경 필요
+          user.setProfileImageUrl(imageUrl);
+          userRepository.save(user); // 변경된 User 객체 저장
+
+          return imageUrl;
       }
     }

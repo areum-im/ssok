@@ -38,6 +38,7 @@ export interface UserResponse {
   id: string;
   email: string;
   name: string;
+  nickname?: string;
   contact?: string; // 연락처 필드 추가
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
@@ -103,7 +104,7 @@ export interface LayoutSaveRequest {
   roomLayoutId?: string | null;
 }
 
-/** [응답] GET/POST /api/v1/layouts - 레이아웃 조회/저장 응답 */
+/** [응답] GET /api/v1/layouts - 레이아웃 조회/저장 응답 */
 export interface LayoutResponse {
   id: string;
   userId: string;
@@ -120,27 +121,106 @@ export interface LayoutResponse {
   updatedAt: string;
 }
 
+// ===========================================
+// 4. 견적 관련 타입
+// ===========================================
+
+// 역경매 견적 응답 타입 (ReverseAuctionResponse)
+export interface ReverseAuctionResponse {
+  id: string; // 역경매 ID
+  designName: string; // 요청한 도면 이름
+  createdAt: string; // 견적 요청 생성일 (ISO Date String)
+  quotesReceived: number; // 받은 견적 수
+
+  status: 'COMPLETED' | 'IN_PROGRESS' | 'WAITING' | 'ACTIVE'; // 역경매 상태 (ENUM과 일치)
+
+  // 상세 견적 목록
+  quotes: {
+    id: string; // 견적 ID
+    companyName: string; // 업체명
+    amount: number; // 견적 금액
+    createdAt: string; // 견적 생성일 (ISO Date String)
+    status: 'PENDING' | 'ACCEPTED' | 'REJECTED'; // 견적 상태
+    rating: number; // 업체 평점
+    reviewCount: number; // 업체 리뷰 수
+    estimatedDuration: string; // 예상 소요 시간
+    availableTime: string; // 가능 시간
+    includedServices: string[]; // 포함된 서비스
+    additionalServices: string[]; // 추가 서비스
+    comment: string; // 업체 메시지
+    certifications: string[]; // 인증 목록
+    companyInfo: { // 업체 정보
+      phone: string;
+      address: string;
+      businessNumber: string;
+    };
+  }[];
+}
+
+// 직접 선택 견적 응답 타입 (DirectQuoteResponse)
+export interface DirectQuoteResponse {
+  id: string; // 견적 ID
+  designName: string; // 도면 이름
+  companyName: string; // 업체명
+  createdAt: string; // 요청일 (ISO Date String)
+  amount: number | null; // 견적 금액 (아직 받지 않았으면 null)
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED'; // 견적 상태
+  rating: number; // 업체 평점
+  reviewCount: number; // 업체 리뷰 수
+  estimatedDuration: string | null; // 예상 소요 시간
+  availableTime: string | null; // 가능 시간
+  moveDate: string | null; // 이사 날짜 (ISO Date String)
+  includedServices: string[] | null; // 포함된 서비스
+  additionalServices: string[] | null; // 추가 서비스
+  comment: string | null; // 업체 메시지
+  certifications: string[] | null; // 인증 목록
+  companyInfo: { // 업체 정보
+    phone: string;
+    address: string;
+    businessNumber: string;
+  } | null;
+}
+
 import { LucideIcon } from "lucide-react";
 
 // ==============================================================================
 // 1. 공통 데이터 타입 정의 (Partner & Review)
 // ==============================================================================
 
-/** 파트너 데이터 타입 정의 (목록 페이지에서 사용) */
+/** 파트너 기본 데이터 타입 정의 (엔티티와 유사) */
 export interface Partner {
   id: string;
-  category: string; // 필터링 기준: 이사 종류 (예: 포장이사, 일반이사)
-  region: string; // 필터링 기준: 지역 (예: 서울, 경기)
+  category: string;
+  region: string;
   name: string;
-  rating: number; // 정렬 기준
-  reviewCount: number; // 정렬 기준
+  rating: number;
+  reviewCount: number;
   services: string[];
-  description: string; // 짧은 설명
-  longDescription: string; // 상세 설명
+  description: string;
   profileImageUrl?: string;
+  // 백엔드 Partner 엔티티에 있는 다른 필드들도 필요에 따라 추가
 }
 
-/** 리뷰 데이터 타입 */
+/** 파트너 목록 조회 응답 아이템 타입 (백엔드 PartnerResponse와 일치) */
+export interface PartnerResponse {
+  id: string;
+  name: string;
+  category: string;
+  region: string;
+  rating: number;
+  reviewCount: number;
+  profileImageUrl?: string;
+  description: string;
+  services: string[];
+}
+
+/** 파트너 페이지네이션 응답 타입 (백엔드 PartnerPageResponse와 일치) */
+export interface PartnerPageResponse {
+  partners: PartnerResponse[];
+  totalElements: number;
+}
+
+/** 리뷰 데이터 타입 (기존 ReviewResponse와 유사) */
 export interface Review {
   id: string | number; // ID는 숫자 또는 문자열일 수 있습니다.
   reviewer: string;
@@ -151,13 +231,35 @@ export interface Review {
 
 /** 파트너 상세 데이터 타입 (Partner 타입 확장) */
 export interface PartnerDetail extends Partner {
+  longDescription?: string; // 상세 설명 (임시)
   workingHours: string;
   serviceArea: string;
   experience: string;
   teamSize: string;
   insurance: string;
-  portfolioImages: string[];
-  reviews: Review[];
+  portfolios: PortfolioSummaryResponse[]; // 백엔드 PortfolioSummaryResponse[]와 일치
+  ratingDistribution: { [key: number]: number }; // 백엔드 Map<Integer, Long>과 일치
+  // reviews 필드는 별도 API로 가져오므로 PartnerDetail에서는 제거
+}
+
+/** 포트폴리오 요약 정보 타입 (백엔드 PortfolioSummaryResponse와 일치) */
+export interface PortfolioSummaryResponse {
+  id: string;
+  title: string;
+  description: string;
+  imageUrls: string[];
+}
+
+/** 리뷰 요약 정보 타입 (백엔드 ReviewSummaryResponse와 일치) */
+export interface ReviewSummaryResponse {
+  reviewId: string;
+  reviewerName: string;
+  createdAt: string;
+  content: string;
+  rating: number;
+  imageUrls?: string[];
+  keywords?: string[];
+  helpfulCount?: number;
 }
 
 /** 카테고리 필터 옵션 타입 */
@@ -211,8 +313,6 @@ export const PARTNERS_DATA: Partner[] = [
     services: ["프리미엄", "포장이사", "청소"],
     description:
       "10년 경력의 베테랑 팀이 안전하고 꼼꼼한 포장이사를 책임집니다.",
-    longDescription:
-      "든든 무빙은 서울/경기 지역에서 1만 건 이상의 이사 경험을 보유한 프리미엄 포장이사 전문 업체입니다. '내 집처럼' 이라는 슬로건 아래, 모든 이사 과정을 체계적인 매뉴얼로 진행하며, 파손 보험 및 사후 A/S를 철저히 보장합니다. 특히 3D 배치도를 활용한 짐 정리 서비스를 제공하여 고객 만족도가 높습니다.",
     profileImageUrl: "https://placehold.co/100x100/f97316/ffffff?text=D+M",
   },
   {
@@ -225,8 +325,7 @@ export const PARTNERS_DATA: Partner[] = [
     services: ["일반이사", "보관이사"],
     description:
       "합리적인 가격과 신속한 이사를 원하신다면 스마트 무빙을 선택하세요.",
-    longDescription:
-      "스마트 무빙은 비용 효율적인 일반이사에 특화된 업체입니다. 고객이 원하는 범위에 맞춰 맞춤형 서비스를 제공하며, 특히 소형 이사 및 원룸 이사에 강점을 가지고 있습니다. 모든 팀원은 이사 전문 교육을 이수하였으며, 고객의 피드백을 실시간으로 반영하여 서비스 품질을 지속적으로 개선하고 있습니다.",
+  
     profileImageUrl: "https://placehold.co/100x100/10b981/ffffff?text=S+M",
   },
   {
@@ -238,8 +337,6 @@ export const PARTNERS_DATA: Partner[] = [
     reviewCount: 520,
     services: ["사무실이사", "기업이전"],
     description: "기업의 중요한 자산을 안전하게, 빠르게 이전하는 전문가 그룹.",
-    longDescription:
-      "오피스 익스프레스는 대규모 사무실 및 공장 이전 전문입니다. 최첨단 장비를 사용하여 서버, 중요 문서 등을 안전하게 포장하고 운송합니다. 업무 연속성을 최우선으로 고려하여 주말 및 야간 이사도 지원하며, 이사 후 즉시 업무가 가능하도록 원스톱 정리 서비스를 제공합니다.",
     profileImageUrl: "https://placehold.co/100x100/3b82f6/ffffff?text=O+E",
   },
   {
@@ -251,8 +348,6 @@ export const PARTNERS_DATA: Partner[] = [
     reviewCount: 1200,
     services: ["프리미엄", "포장이사", "입주청소"],
     description: "웃는 얼굴로 시작하고 마무리하는 기분 좋은 이사 서비스.",
-    longDescription:
-      "행복한 사람들은 '가족 이사'라는 마음가짐으로 모든 고객을 대합니다. 특히 주부 사원들이 주축이 되어 섬세한 주방 용품 포장 및 정리 서비스를 제공하는 것이 특징입니다. 이사 당일 고객 감동을 위한 작은 선물 이벤트를 진행하여 높은 고객 만족도를 유지하고 있습니다.",
     profileImageUrl: "https://placehold.co/100x100/ef4444/ffffff?text=H+S",
   },
   {
@@ -265,8 +360,6 @@ export const PARTNERS_DATA: Partner[] = [
     services: ["보관이사", "단기보관"],
     description:
       "장/단기 보관이 필요한 모든 짐을 안전하고 깨끗하게 관리합니다.",
-    longDescription:
-      "안심 보관이사는 최신 보안 및 온도/습도 조절 시스템을 갖춘 전용 보관 창고를 운영합니다. 특히 해외 이주 및 인테리어 기간 동안 안심하고 짐을 맡길 수 있도록 전문적인 컨설팅을 제공합니다. 모든 보관품은 개별 포장 후 입고되며, 정기적인 관리 보고서를 제공합니다.",
     profileImageUrl: "https://placehold.co/100x100/a855f7/ffffff?text=A+B",
   },
   {
@@ -278,8 +371,6 @@ export const PARTNERS_DATA: Partner[] = [
     reviewCount: 950,
     services: ["포장이사", "가구 재배치"],
     description: "3인 1조 베테랑 팀으로 구성된 믿을 수 있는 이사 서비스.",
-    longDescription:
-      "15년 이상의 경력을 가진 베테랑 팀장들이 직접 이사를 진행합니다. 신속함과 안전성을 겸비한 서비스로, 특히 고층 이사 및 복잡한 짐 처리에 뛰어난 노하우를 가지고 있습니다.",
     profileImageUrl: "https://placehold.co/100x100/6b7280/ffffff?text=B+T",
   },
   {
@@ -291,8 +382,6 @@ export const PARTNERS_DATA: Partner[] = [
     reviewCount: 610,
     services: ["일반이사", "용달"],
     description: "인천 전 지역 최저가 보장, 빠르고 깔끔한 일반 이사 전문.",
-    longDescription:
-      "합리적인 비용으로 신속한 일반이사를 제공합니다. 불필요한 옵션을 제외하고 고객에게 필요한 서비스만을 제공하여 비용 부담을 최소화합니다.",
     profileImageUrl: "https://placehold.co/100x100/9ca3af/ffffff?text=I+S",
   },
   {
@@ -304,8 +393,6 @@ export const PARTNERS_DATA: Partner[] = [
     reviewCount: 400,
     services: ["사무실이사", "창고 정리"],
     description: "경기 지역 전문, 주말/야간에도 문제 없는 기업 이전 서비스.",
-    longDescription:
-      "첨단 보안 시스템을 갖춘 이사 전용 차량으로 중요 기밀 문서와 장비를 안전하게 운송합니다. 견적부터 마무리까지 담당 매니저가 책임지고 관리합니다.",
     profileImageUrl: "https://placehold.co/100x100/1f2937/ffffff?text=G+B",
   },
   {
@@ -317,8 +404,6 @@ export const PARTNERS_DATA: Partner[] = [
     reviewCount: 1800,
     services: ["프리미엄", "이사청소", "정리 수납"],
     description: "업계 최고 수준의 정리 수납 전문가가 포함된 토탈 이사 서비스.",
-    longDescription:
-      "최고급 포장재와 차별화된 정리 수납 서비스를 제공하는 럭셔리 이사 브랜드입니다. 이사 후 별도의 정리 없이 바로 생활이 가능한 수준의 서비스를 약속합니다.",
     profileImageUrl: "https://placehold.co/100x100/f59e0b/ffffff?text=P+J",
   },
 ];
@@ -333,28 +418,8 @@ export const PARTNER_DETAILS_MOCK: PartnerDetail[] = [
     experience: "12년",
     teamSize: "30명 이상 베테랑 직원",
     insurance: "최대 5억원 이사 책임 보험 가입",
-    portfolioImages: [
-      "https://placehold.co/800x600/f97316/ffffff?text=Portfolio+1",
-      "https://placehold.co/800x600/f97316/ffffff?text=Portfolio+2",
-    ],
-    reviews: [
-      {
-        id: "r1",
-        reviewer: "김*영",
-        rating: 5.0,
-        date: "2024.09.01",
-        comment:
-          "팀장님 손이 정말 빠르시고 꼼꼼했어요. 가구 흠집 하나 없이 마무리해주셨습니다.",
-      },
-      {
-        id: "r2",
-        reviewer: "이*민",
-        rating: 4.5,
-        date: "2024.08.20",
-        comment:
-          "약속 시간 정확하고, 뒷정리까지 완벽했습니다. 다만 견적이 조금 비싼 편이라 별 반 개 뺍니다.",
-      },
-    ],
+    portfolios: [],
+    ratingDistribution: {},
   },
   // ID: p02 상세 데이터
   {
@@ -364,18 +429,8 @@ export const PARTNER_DETAILS_MOCK: PartnerDetail[] = [
     experience: "8년",
     teamSize: "15명 전문 직원",
     insurance: "최대 1억원 이사 책임 보험 가입",
-    portfolioImages: [
-      "https://placehold.co/800x600/10b981/ffffff?text=Portfolio+3",
-    ],
-    reviews: [
-      {
-        id: "r3",
-        reviewer: "박*수",
-        rating: 5.0,
-        date: "2024.09.15",
-        comment: "일반이사였는데도 포장재를 아낌없이 써주셔서 안심했습니다.",
-      },
-    ],
+    portfolios: [],
+    ratingDistribution: {},
   },
   // ID: p03 상세 데이터
   {
@@ -385,12 +440,8 @@ export const PARTNER_DETAILS_MOCK: PartnerDetail[] = [
     experience: "15년",
     teamSize: "전문 이전팀 5개 운영",
     insurance: "최대 10억원 기업 이전 보험 가입",
-    portfolioImages: [
-      "https://placehold.co/800x600/3b82f6/ffffff?text=Office+Case+A",
-      "https://placehold.co/800x600/3b82f6/ffffff?text=Office+Case+B",
-      "https://placehold.co/800x600/3b82f6/ffffff?text=Office+Case+C",
-    ],
-    reviews: [],
+    portfolios: [],
+    ratingDistribution: {},
   },
   // 나머지 파트너에 대한 상세 데이터는 필요에 따라 추가될 수 있습니다.
 ];
@@ -413,18 +464,18 @@ export interface ReviewResponse {
   reviewId: string;
   reviewerName: string;
   createdAt: string; // ISO Date String
-  projectName: string;
+  projectName: string | null; // 프로젝트명 (nullable)
   content: string;
   rating: number;
-  imageUrls?: string[]; // 리뷰 이미지 URL 목록
+  imageUrls?: string[] | null; // 리뷰 이미지 URL 목록
 
   // ✅ UI에서 필요한 추가 필드들
-  partnerName?: string;       // 파트너(업체) 이름
-  vendorId?: string;          // 파트너 ID
-  region?: string;            // 지역 (예: "서울 강남구")
-  serviceType?: string;       // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
-  keywords?: string[];        // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
-  helpfulCount?: number;      // "도움돼요" 카운트
+  partnerName?: string | null;       // 파트너(업체) 이름
+  vendorId?: string | null;          // 파트너 ID
+  region?: string | null;            // 지역 (예: "서울 강남구")
+  serviceType?: string | null;       // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
+  keywords?: string[] | null;        // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
+  helpfulCount?: number;             // "도움돼요" 카운트
 }
 
 /** [응답] 리뷰 '도움돼요' 토글 결과 */

@@ -65,6 +65,21 @@ export async function getAllReviews(): Promise<ReviewResponse[]> {
 }
 
 /**
+ * [GET /api/v1/reviews/my] 내가 작성한 리뷰 목록 조회
+ */
+export async function getMyReviews(): Promise<ReviewResponse[]> {
+  try {
+    const response = await api.get<ReviewResponse[]>("/reviews/my");
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message ||
+      "내 리뷰 목록을 불러오는 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
  * [GET /api/v1/reviews/{reviewId}] 특정 리뷰 조회
  */
 export async function getReviewById(reviewId: string): Promise<ReviewResponse> {
@@ -162,43 +177,6 @@ export async function toggleHelpfulStatus(reviewId: string): Promise<HelpfulTogg
     const message = error.response?.data?.message || "'도움돼요' 처리 중 오류가 발생했습니다.";
     throw new Error(message);
   }
-}
-
-/**
- * [GET /api/v1/partners/all] 모든 활성 파트너 목록 조회 (리뷰 작성용)
- */
-export async function getAllPartners(): Promise<PartnerListItem[]> {
-  try {
-    const response = await api.get("/partners/all");
-
-    console.log("📦 파트너 API 응답:", response.data);
-
-    const partners = response.data;
-
-    console.log("✅ 파트너 목록:", partners);
-
-    return partners;
-  } catch (error: any) {
-    console.error("❌ 파트너 목록 로딩 실패:", error);
-    console.error("❌ 에러 응답:", error.response?.data);
-
-    const message =
-      error.response?.data?.message ||
-      "파트너 목록을 불러오는 중 오류가 발생했습니다.";
-    throw new Error(message);
-  }
-}
-
-/**
- * 파트너 목록 아이템 타입
- */
-export interface PartnerListItem {
-  id: string;
-  name: string;
-  category: string;
-  region: string;
-  rating: number;
-  reviewCount: number;
 }
 
 /**

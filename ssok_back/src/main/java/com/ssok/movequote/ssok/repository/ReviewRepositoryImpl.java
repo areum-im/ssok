@@ -53,6 +53,11 @@ public class ReviewRepositoryImpl implements ReviewRepositoryCustom {
 
     // 5. 결과를 Map<Integer, Long>으로 변환
     return results.getMappedResults().stream()
-        .collect(Collectors.toMap(RatingCount::getRating, RatingCount::getCount));
+        .filter(rc -> rc.getRating() != null) // null 키 결과 제거
+        .collect(Collectors.toMap(
+            RatingCount::getRating,
+            RatingCount::getCount,
+            Long::sum // 중복 키 발생 시 값을 합산
+        ));
   }
 }
