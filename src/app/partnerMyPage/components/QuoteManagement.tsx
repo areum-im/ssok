@@ -7,15 +7,22 @@ import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 import ItemsList from './ItemsList';
 import LayoutViewer from './LayoutViewer';
+import { submitQuote } from '@/app/api/vendorService';
 
 interface QuoteManagementProps {
   quote: ExtendedQuote;
   onClose: () => void;
-  onSubmitQuote?: () => void;
+  onSubmitSuccess?: () => void;
 }
 
-export default function QuoteManagement({ quote, onClose, onSubmitQuote }: QuoteManagementProps) {
+export default function QuoteManagement({ quote, onClose, onSubmitSuccess }: QuoteManagementProps) {
   const [activeTab, setActiveTab] = useState<'overview' | 'items' | 'layout'>('overview');
+
+  // 💡 견적 제출 폼 상태
+  const [quotePrice, setQuotePrice] = useState<string>('');
+  const [vendorMessage, setVendorMessage] = useState<string>('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const getStatusStyle = (status: string) => {
     switch (status) {
@@ -33,6 +40,38 @@ export default function QuoteManagement({ quote, onClose, onSubmitQuote }: Quote
   };
 
   const statusStyle = getStatusStyle(quote.status);
+
+  // 💡 견적 제출 핸들러
+  const handleSubmitQuote = async () => {
+    // 유효성 검사
+    if (!quotePrice || parseFloat(quotePrice) <= 0) {
+      setSubmitError('견적 금액을 입력해주세요.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      await submitQuote({
+        requestId: quote.id,
+        quotePrice: parseFloat(quotePrice),
+        vendorMessage: vendorMessage || undefined
+      });
+
+      console.log('✅ 견적 제출 성공');
+      alert('견적이 성공적으로 제출되었습니다!');
+
+      // 성공 시 콜백 실행 및 모달 닫기
+      onSubmitSuccess?.();
+      onClose();
+    } catch (error: any) {
+      console.error('❌ 견적 제출 실패:', error);
+      setSubmitError(error.message || '견적 제출 중 오류가 발생했습니다.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <SSoKModal
@@ -219,6 +258,65 @@ export default function QuoteManagement({ quote, onClose, onSubmitQuote }: Quote
                   />
                 </div>
               )}
+
+              {/* 💡 견적 제출 폼 (pending 상태일 때만 표시) */}
+              {quote.status === 'pending' && (
+                <div className="bg-[#F0F4FF] border border-[#6366F1] rounded-lg p-6">
+                  <h3 className="text-lg font-bold text-[#1E293B] mb-4">견적 제출</h3>
+
+                  {/* 에러 메시지 */}
+                  {submitError && (
+                    <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg">
+                      <p className="text-sm text-red-600">{submitError}</p>
+                    </div>
+                  )}
+
+                  <div className="space-y-4">
+                    {/* 견적 금액 입력 */}
+                    <div>
+                      <label htmlFor="quotePrice" className="block text-sm font-medium text-[#1E293B] mb-2">
+                        견적 금액 <span className="text-red-500">*</span>
+                      </label>
+                      <div className="relative">
+                        <input
+                          type="number"
+                          id="quotePrice"
+                          value={quotePrice}
+                          onChange={(e) => setQuotePrice(e.target.value)}
+                          placeholder="견적 금액을 입력하세요"
+                          className="w-full px-4 py-3 border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6366F1] focus:border-transparent"
+                          disabled={isSubmitting}
+                          min="0"
+                          step="1000"
+                        />
+                        <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[#64748B]">원</span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#64748B]">
+                        권장 트럭: {quote.recommendedTruckSize} | 총 무게: {quote.totalWeight}kg | 총 부피: {quote.totalVolume}m³
+                      </p>
+                    </div>
+
+                    {/* 업체 메시지 입력 */}
+                    <div>
+                      <label htmlFor="vendorMessage" className="block text-sm font-medium text-[#1E293B] mb-2">
+                        고객에게 전달할 메시지 (선택)
+                      </label>
+                      <textarea
+                        id="vendorMessage"
+                        value={vendorMessage}
+                        onChange={(e) => setVendorMessage(e.target.value)}
+                        placeholder="고객에게 전달하고 싶은 메시지를 입력하세요"
+                        rows={4}
+                        className="w-full px-4 py-3 border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#6366F1] focus:border-transparent resize-none"
+                        disabled={isSubmitting}
+                      />
+                      <p className="mt-1 text-xs text-[#64748B]">
+                        예: 안전하고 신속하게 이사를 도와드리겠습니다.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -238,12 +336,16 @@ export default function QuoteManagement({ quote, onClose, onSubmitQuote }: Quote
 
         {/* Footer 버튼 */}
         <div className="flex justify-end gap-3 pt-6 border-t border-[#E5E7EB]">
-          <SSoKButton variant="ghost" onClick={onClose}>
+          <SSoKButton variant="ghost" onClick={onClose} disabled={isSubmitting}>
             닫기
           </SSoKButton>
           {quote.status === 'pending' && (
-            <SSoKButton variant="primary" onClick={onSubmitQuote}>
-              견적서 제출
+            <SSoKButton
+              variant="primary"
+              onClick={handleSubmitQuote}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? '제출 중...' : '견적서 제출'}
             </SSoKButton>
           )}
         </div>

@@ -18,13 +18,21 @@ const Header = memo(function Header() {
 
   // 2. (임시) 테스트를 위한 가상 로그인 함수
   const handleSimulateLogin = () => {
-    const mockUserEmail = "mock@user.com";
-    const mockUserRole = "USER";
-    login(mockUserEmail, mockUserRole);
+    const mockUser = {
+      id: "mock-id-123",
+      email: "mock@user.com",
+      name: "테스트 사용자",
+      role: "USER" as const,
+      profileImageUrl: DEFAULT_PROFILE_IMAGE_URL,
+    };
+    login(mockUser);
   };
 
   // 실제 사용자 프로필 이미지 URL을 결정하는 변수
   const profileImage = user?.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL;
+
+  // 사용자 role에 따라 마이페이지 경로를 결정하는 변수
+  const myPagePath = user?.role === "VENDOR" ? "/partnerMyPage" : "/userMyPage";
 
   return (
     <header className="bg-[#f5ebe4] backdrop-blur-sm sticky top-0 z-50 border-b border-border-light dark:border-border-dark px-4">
@@ -72,10 +80,10 @@ const Header = memo(function Header() {
             // 💡 [수정 1] 로그인 했을 때 UI (마이페이지 아이콘 + 로그아웃 텍스트)
             // ----------------------------------------------------
             <>
-              {/* "마이페이지(아이콘)" 요청을 기존 프로필 이미지로 대체하고 /userMyPage로 링크합니다. */}
+              {/* 마이페이지 아이콘: 사용자 role에 따라 userMyPage 또는 partnerMyPage로 이동 */}
 
-    
-              <Link href="/userMyPage" passHref>
+
+              <Link href={myPagePath} passHref>
                 <div
                   className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-[#5f00c7] hover:opacity-80 transition-opacity cursor-pointer"
                   style={{ backgroundImage: `url(${profileImage})` }}

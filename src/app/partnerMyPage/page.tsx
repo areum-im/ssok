@@ -14,6 +14,14 @@ import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 
+// 💡 Vendor API 서비스 import
+import { getVendorEstimates, getVendorDashboard, VendorEstimateListResponse } from '@/app/api/vendorService';
+
+// 💡 Mock 데이터 사용 여부 플래그 (true: Mock 사용, false: 실제 API 사용)
+// TODO: 백엔드 Vendor API 엔드포인트 구현 완료 후 false로 변경
+// 현재 백엔드 상태: GET /vendors/estimates => 403 Forbidden
+const USE_MOCK_DATA = false;
+
 interface Project {
   id: string;
   clientName: string;
@@ -483,11 +491,73 @@ export default function PartnerMyPage() {
   const [showQuoteList, setShowQuoteList] = useState(false);
   const [selectedQuote, setSelectedQuote] = useState<ExtendedQuote | null>(null);
 
+  // 💡 API 연동을 위한 상태 추가
+  const [isLoadingData, setIsLoadingData] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [estimateRequests, setEstimateRequests] = useState<VendorEstimateListResponse[]>([]);
+
+  // 💡 API 또는 Mock 데이터를 가져오는 함수
   useEffect(() => {
-    if (isAuthenticated && user) {
-      console.log("Fetching partner dashboard data for user:", user?.name);
+    if (isAuthenticated && user && user.role === 'VENDOR') {
+      console.log("📊 파트너 대시보드 데이터 로딩 시작:", user?.name);
+
+      if (USE_MOCK_DATA) {
+        // Mock 데이터 사용
+        console.log("✅ Mock 데이터 사용 중");
+        setDashboardData(mockDashboardData);
+      } else {
+        // 실제 API 호출
+        console.log("🌐 실제 API 호출 시작");
+        fetchVendorData();
+      }
     }
   }, [isAuthenticated, user]);
+
+  // 💡 실제 API 호출 함수
+  const fetchVendorData = async () => {
+    setIsLoadingData(true);
+    setApiError(null);
+
+    try {
+      // 1. 견적 요청 목록 조회
+      console.log("🔄 견적 요청 목록 조회 중...");
+      const estimates = await getVendorEstimates();
+      setEstimateRequests(estimates);
+      console.log("✅ 견적 요청 목록 조회 성공:", estimates.length, "개");
+
+      // 2. 대시보드 통계 조회
+      console.log("🔄 대시보드 통계 조회 중...");
+      const dashboard = await getVendorDashboard();
+      console.log("✅ 대시보드 통계 조회 성공:", dashboard);
+
+      // 3. 데이터 변환 및 설정 (Mock 데이터 형식에 맞게)
+      // TODO: 백엔드 응답을 ExtendedQuote 형식으로 변환하는 로직 추가
+      setDashboardData({
+        ...mockDashboardData,
+        totalQuotesSent: dashboard.totalQuotesSent || 0,
+        averageRating: dashboard.averageRating || 0,
+        totalReviews: dashboard.totalReviews || 0,
+        conversionRate: dashboard.acceptedQuotes || 0,
+      });
+
+    } catch (error: any) {
+      console.error("❌ 데이터 로딩 실패:", error);
+      console.error("❌ 에러 상세:", {
+        message: error.message,
+        response: error.response?.data,
+        status: error.response?.status,
+        statusText: error.response?.statusText
+      });
+
+      const errorMessage = error.response?.data?.message
+        || error.message
+        || "데이터를 불러오는데 실패했습니다.";
+
+      setApiError(`[${error.response?.status || 'Network Error'}] ${errorMessage}`);
+    } finally {
+      setIsLoadingData(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -504,6 +574,52 @@ export default function PartnerMyPage() {
         <p className="text-lg text-[#1E293B]">로그인이 필요한 페이지입니다.</p>
         <Link href="/login" className="text-[#6366F1] hover:underline mt-4 inline-block">로그인 페이지로 이동</Link>
       </div>
+    );
+  }
+
+  // 💡 데이터 로딩 중일 때
+  if (isLoadingData) {
+    return (
+      <main className="flex-1 px-4 py-8 md:px-10 lg:px-20 xl:px-40 bg-[#F8FAFC] min-h-screen">
+        <div className="mx-auto max-w-7xl">
+          <div className="text-center py-20 flex flex-col justify-center items-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#6366F1] mb-4"></div>
+            <p className="text-lg text-[#1E293B]">데이터를 불러오는 중입니다...</p>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  // 💡 API 에러 발생 시
+  if (apiError) {
+    return (
+      <main className="flex-1 px-4 py-8 md:px-10 lg:px-20 xl:px-40 bg-[#F8FAFC] min-h-screen">
+        <div className="mx-auto max-w-7xl">
+          <div className="text-center py-20 flex flex-col justify-center items-center">
+            <div className="mb-6 text-red-500">
+              <svg className="w-16 h-16 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <p className="text-lg font-semibold text-[#1E293B] mb-2">데이터를 불러오는데 실패했습니다</p>
+            <p className="text-sm text-[#64748B] mb-6">{apiError}</p>
+            <SSoKButton onClick={() => window.location.reload()}>
+              다시 시도
+            </SSoKButton>
+            <SSoKButton
+              variant="ghost"
+              onClick={() => {
+                // Mock 데이터로 전환하는 임시 방법
+                window.location.href = '/partnerMyPage?mock=true';
+              }}
+              className="mt-2"
+            >
+              Mock 데이터로 보기
+            </SSoKButton>
+          </div>
+        </div>
+      </main>
     );
   }
 
@@ -600,9 +716,11 @@ export default function PartnerMyPage() {
           <QuoteManagement
             quote={selectedQuote}
             onClose={() => setSelectedQuote(null)}
-            onSubmitQuote={() => {
-              alert('견적서 제출 기능 (백엔드 연동 필요)');
-              setSelectedQuote(null);
+            onSubmitSuccess={() => {
+              // 견적 제출 성공 시 데이터 다시 불러오기
+              if (!USE_MOCK_DATA) {
+                fetchVendorData();
+              }
             }}
           />
         )}
