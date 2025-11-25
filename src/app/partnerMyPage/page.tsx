@@ -1,285 +1,542 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { useAuth } from '@/context/AuthContext';
-import PartnerDashboardStats from './components/PartnerDashboardStats';
-import QuoteManagement from './components/QuoteManagement';
-import ProjectList from './components/ProjectList';
-import ReviewList from './components/ReviewList';
-import PortfolioManagement from './components/PortfolioManagement';
-import PartnerProfileEdit from './components/PartnerProfileEdit';
+import React, { useState } from "react";
+import { User, Receipt, Send, MessageSquare, Settings } from "lucide-react";
+import { SSoKCard } from "@/components/design-system/SSoKCard";
+import { SSoKBadge } from "@/components/design-system/SSoKBadge";
+import PartnerOverview from "./components/PartnerOverview";
+import PartnerRequests from "./components/PartnerRequests";
+import PartnerSentQuotes from "./components/PartnerSentQuotes";
+import PartnerReviews from "./components/PartnerReviews";
+import PartnerSettings from "./components/PartnerSettings";
 
-// 데이터 타입 정의
-interface Quote {
-  id: string;
-  userName: string;
-  userEmail: string;
-  address: string;
-  moveDate: string;
-  status: 'pending' | 'sent' | 'accepted' | 'rejected';
-  requestDate: string;
-  imageUrl: string;
-}
+type TabType = "overview" | "requests" | "sentQuotes" | "reviews" | "settings";
 
-interface Project {
-  id: string;
-  clientName: string;
-  address: string;
-  startDate: string;
-  endDate?: string;
-  status: 'in-progress' | 'completed';
-  imageUrl: string;
-  budget: number;
-}
-
-interface Review {
-  id: string;
-  clientName: string;
-  rating: number;
-  comment: string;
-  date: string;
-  projectId: string;
-}
-
-interface Portfolio {
-  id: string;
-  title: string;
-  description: string;
-  imageUrl: string;
-  category: string;
-  completedDate: string;
-}
-
-// 임시 목업 데이터
-const mockDashboardData = {
-  totalQuotesSent: 45,
-  averageRating: 4.8,
-  totalReviews: 32,
-  conversionRate: 34,
-  quotes: [
-    { 
-      id: 'Q001', 
-      userName: 'Sarah Miller', 
-      userEmail: 'sarah@email.com',
-      address: '123 Elm Street, Seoul', 
-      moveDate: '2024-11-15',
-      status: 'pending' as const,
-      requestDate: '2024-10-20',
-      imageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=2340&auto=format&fit=crop'
-    },
-    { 
-      id: 'Q002', 
-      userName: 'David Lee', 
-      userEmail: 'david@email.com',
-      address: '456 Oak Avenue, Busan', 
-      moveDate: '2024-11-20',
-      status: 'sent' as const,
-      requestDate: '2024-10-18',
-      imageUrl: 'https://images.unsplash.com/photo-1484154218962-a197022b5858?q=80&w=2348&auto=format&fit=crop'
-    },
-    { 
-      id: 'Q003', 
-      userName: 'Emily Chen', 
-      userEmail: 'emily@email.com',
-      address: '789 Pine Lane, Incheon', 
-      moveDate: '2024-11-10',
-      status: 'accepted' as const,
-      requestDate: '2024-10-15',
-      imageUrl: 'https://images.unsplash.com/photo-1556912173-46c336c7fd55?q=80&w=2340&auto=format&fit=crop'
-    },
-  ],
-  ongoingProjects: [
-    {
-      id: 'P001',
-      clientName: 'Emily Chen',
-      address: '789 Pine Lane, Incheon',
-      startDate: '2024-10-25',
-      status: 'in-progress' as const,
-      imageUrl: 'https://images.unsplash.com/photo-1556912173-46c336c7fd55?q=80&w=2340&auto=format&fit=crop',
-      budget: 5000000
-    },
-    {
-      id: 'P002',
-      clientName: 'Michael Park',
-      address: '321 Maple Drive, Seoul',
-      startDate: '2024-10-20',
-      status: 'in-progress' as const,
-      imageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=2340&auto=format&fit=crop',
-      budget: 3500000
-    }
-  ],
-  completedProjects: [
-    {
-      id: 'P003',
-      clientName: 'Jessica Kim',
-      address: '555 Cherry Blvd, Daegu',
-      startDate: '2024-09-01',
-      endDate: '2024-09-28',
-      status: 'completed' as const,
-      imageUrl: 'https://images.unsplash.com/photo-1484154218962-a197022b5858?q=80&w=2348&auto=format&fit=crop',
-      budget: 4200000
-    },
-    {
-      id: 'P004',
-      clientName: 'Robert Johnson',
-      address: '888 Willow Court, Gwangju',
-      startDate: '2024-08-15',
-      endDate: '2024-09-10',
-      status: 'completed' as const,
-      imageUrl: 'https://images.unsplash.com/photo-1581858726788-75bc0f6a952d?q=80&w=2340&auto=format&fit=crop',
-      budget: 6000000
-    }
-  ],
-  reviews: [
-    {
-      id: 'R001',
-      clientName: 'Jessica Kim',
-      rating: 5,
-      comment: '매우 전문적이고 빠른 서비스였습니다. 이사 과정이 정말 순조로웠어요!',
-      date: '2024-09-30',
-      projectId: 'P003'
-    },
-    {
-      id: 'R002',
-      clientName: 'Robert Johnson',
-      rating: 4.5,
-      comment: '친절하고 꼼꼼한 작업이 인상적이었습니다. 추천합니다.',
-      date: '2024-09-12',
-      projectId: 'P004'
-    },
-    {
-      id: 'R003',
-      clientName: 'Lisa Anderson',
-      rating: 5,
-      comment: '가격도 합리적이고 직원분들이 정말 친절하셨어요. 다음에도 이용하겠습니다!',
-      date: '2024-08-20',
-      projectId: 'P005'
-    }
-  ],
-  portfolios: [
-    {
-      id: 'PF001',
-      title: '강남 아파트 이사',
-      description: '50평대 아파트 전체 이사 및 가구 배치',
-      imageUrl: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?q=80&w=2340&auto=format&fit=crop',
-      category: '가정 이사',
-      completedDate: '2024-09-28'
-    },
-    {
-      id: 'PF002',
-      title: '오피스텔 원룸 이사',
-      description: '원룸 전체 이사 및 소형 가전 설치',
-      imageUrl: 'https://images.unsplash.com/photo-1484154218962-a197022b5858?q=80&w=2348&auto=format&fit=crop',
-      category: '소형 이사',
-      completedDate: '2024-09-10'
-    },
-    {
-      id: 'PF003',
-      title: '사무실 이전',
-      description: '중소기업 사무실 전체 이전 및 세팅',
-      imageUrl: 'https://images.unsplash.com/photo-1497366216548-37526070297c?q=80&w=2301&auto=format&fit=crop',
-      category: '사무실 이사',
-      completedDate: '2024-08-15'
-    }
-  ]
+// 임시 데이터
+const mockPartner = {
+  companyName: "안심이사센터",
+  email: "partner@ansim.com",
+  phone: "02-1234-5678",
+  address: "서울시 강남구 테헤란로 123",
+  businessNumber: "123-45-67890",
+  rating: 4.8,
+  reviewCount: 342,
+  joinDate: "2023.03.15",
+  avatar: "🏢",
 };
 
+const mockStats = {
+  totalRequests: 45,
+  pendingRequests: 8,
+  sentQuotes: 38,
+  acceptedQuotes: 12,
+  totalReviews: 342,
+  monthlyRevenue: 15800000,
+};
+
+// 받은 견적 요청 (역경매)
+const mockReverseAuctionRequests = [
+  {
+    id: 1,
+    customerName: "김쏘옥",
+    design: "우리집 거실 배치도",
+    moveType: "원룸",
+    fromAddress: "서울시 강남구 역삼동",
+    toAddress: "서울시 송파구 잠실동",
+    moveDate: "2024-12-15",
+    requestDate: "2024.11.10",
+    quotesReceived: 5,
+    status: "pending",
+    details: {
+      fromElevator: false,
+      toElevator: true,
+      hasLargeFurniture: true,
+      needsPacking: true,
+      boxCount: 20,
+    },
+  },
+  {
+    id: 2,
+    customerName: "이동욱",
+    design: "안방 가구 배치",
+    moveType: "투룸",
+    fromAddress: "서울시 마포구 공덕동",
+    toAddress: "서울시 용산구 한남동",
+    moveDate: "2024-12-20",
+    requestDate: "2024.11.12",
+    quotesReceived: 3,
+    status: "submitted",
+    details: {
+      fromElevator: true,
+      toElevator: true,
+      hasLargeFurniture: false,
+      needsPacking: false,
+      boxCount: 15,
+    },
+  },
+];
+
+// 받은 견적 요청 (직접 선택)
+const mockDirectRequests = [
+  {
+    id: 3,
+    customerName: "박민수",
+    design: "주방 리모델링",
+    moveType: "쓰리룸",
+    fromAddress: "서울시 강동구 천호동",
+    toAddress: "서울시 강남구 대치동",
+    moveDate: "2024-12-18",
+    requestDate: "2024.11.11",
+    status: "pending",
+    details: {
+      fromElevator: true,
+      toElevator: false,
+      hasLargeFurniture: true,
+      needsPacking: true,
+      boxCount: 30,
+    },
+  },
+];
+
+// 보낸 견적
+const mockSentQuotes = [
+  {
+    id: 101,
+    customerName: "김쏘옥",
+    design: "우리집 거실 배치도",
+    amount: 850000,
+    submitDate: "2024.11.12",
+    status: "pending",
+    moveDate: "2024-12-15",
+    estimatedDuration: "4-5시간",
+    requestType: "reverse_auction",
+  },
+  {
+    id: 102,
+    customerName: "정수진",
+    design: "안방 가구 배치",
+    amount: 920000,
+    submitDate: "2024.11.10",
+    status: "accepted",
+    moveDate: "2024-12-10",
+    estimatedDuration: "4시간",
+    requestType: "direct",
+  },
+  {
+    id: 103,
+    customerName: "최영희",
+    design: "베란다 확장",
+    amount: 780000,
+    submitDate: "2024.11.08",
+    status: "rejected",
+    moveDate: "2024-12-05",
+    estimatedDuration: "3시간",
+    requestType: "reverse_auction",
+  },
+];
+
+// 받은 리뷰
+const mockReviews = [
+  {
+    id: 1,
+    customerName: "김쏘옥",
+    rating: 5,
+    date: "2024.11.14",
+    content:
+      "정말 친절하고 꼼꼼하게 이사해주셨어요! 가구 하나하나 소중히 다뤄주시고 배치까지 완벽했습니다.",
+    helpful: 12,
+    projectType: "원룸 이사",
+    hasReply: true,
+  },
+  {
+    id: 2,
+    customerName: "이동욱",
+    rating: 5,
+    date: "2024.11.10",
+    content:
+      "시간 약속을 잘 지키고 빠르게 처리해주셨습니다. 추가 비용도 없었고 만족스러웠어요.",
+    helpful: 8,
+    projectType: "투룸 이사",
+    hasReply: false,
+  },
+  {
+    id: 3,
+    customerName: "박민수",
+    rating: 4,
+    date: "2024.11.05",
+    content:
+      "전반적으로 좋았습니다. 다만 조금 더 빨리 끝났으면 하는 아쉬움이 있네요.",
+    helpful: 5,
+    projectType: "쓰리룸 이사",
+    hasReply: true,
+  },
+  {
+    id: 4,
+    customerName: "최지영",
+    rating: 5,
+    date: "2024.11.01",
+    content:
+      "이사 경험이 많지 않아 걱정했는데, 처음부터 끝까지 친절하게 안내해주셔서 감사했습니다!",
+    helpful: 15,
+    projectType: "원룸 이사",
+    hasReply: true,
+  },
+  {
+    id: 5,
+    customerName: "정수진",
+    rating: 3,
+    date: "2024.10.28",
+    content: "가격은 합리적이었으나 시간이 예상보다 오래 걸렸습니다.",
+    helpful: 3,
+    projectType: "투룸 이사",
+    hasReply: false,
+  },
+  {
+    id: 6,
+    customerName: "강민호",
+    rating: 5,
+    date: "2024.10.25",
+    content: "포장부터 정리까지 완벽했습니다. 강력 추천합니다!",
+    helpful: 20,
+    projectType: "쓰리룸 이사",
+    hasReply: true,
+  },
+  {
+    id: 7,
+    customerName: "윤서현",
+    rating: 4,
+    date: "2024.10.20",
+    content: "직원분들이 모두 친절하고 짐을 조심스럽게 다뤄주셨어요.",
+    helpful: 7,
+    projectType: "원룸 이사",
+    hasReply: false,
+  },
+  {
+    id: 8,
+    customerName: "한지우",
+    rating: 2,
+    date: "2024.10.15",
+    content: "몇 가지 물건이 파손되어 아쉬웠습니다. 보상은 잘 해주셨습니다.",
+    helpful: 4,
+    projectType: "투룸 이사",
+    hasReply: true,
+  },
+];
+
 export default function PartnerMyPage() {
-  const { user, isAuthenticated, isLoading } = useAuth();
-  const [dashboardData, setDashboardData] = useState(mockDashboardData);
-  const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [showQuoteList, setShowQuoteList] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabType>("overview");
+  const [isMobile, setIsMobile] = useState(false);
+  const [requestType, setRequestType] = useState<"reverse" | "direct">(
+    "reverse"
+  );
+  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(
+    null
+  );
+  const [quoteFilter, setQuoteFilter] = useState<
+    "all" | "pending" | "accepted" | "rejected"
+  >("all");
 
-  useEffect(() => {
-    // [백엔드 연동] TODO: 실제 API 호출 로직
-    // ------------------------------------------------------------------
-    // GET /api/partners/me/dashboard - 대시보드 통계
-    // GET /api/partners/me/quotes - 견적 목록
-    // GET /api/partners/me/projects - 프로젝트 목록
-    // GET /api/partners/me/reviews - 후기 목록
-    // GET /api/partners/me/portfolios - 포트폴리오 목록
-    // ------------------------------------------------------------------
-    if (isAuthenticated && user) {
-      console.log("Fetching partner dashboard data for user:", user?.name);
+  // 리뷰 필터
+  const [reviewRatingFilter, setReviewRatingFilter] = useState<
+    "all" | 5 | 4 | 3 | 2 | 1
+  >("all");
+  const [reviewReplyFilter, setReviewReplyFilter] = useState<
+    "all" | "replied" | "unreplied"
+  >("all");
+
+  // 답글 수정
+  const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
+  const [replyText, setReplyText] = useState<Record<number, string>>({});
+
+  // 비밀번호 유효성 검사
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordStrength, setPasswordStrength] = useState<
+    "weak" | "medium" | "strong" | null
+  >(null);
+
+  React.useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
+
+  // 비밀번호 유효성 검사 함수
+  const validatePassword = (password: string) => {
+    if (!password) {
+      setPasswordError("");
+      setPasswordStrength(null);
+      return;
     }
-  }, [isAuthenticated, user]);
 
-  // 1순위: 로딩 중
-  if (isLoading) {
-    return (
-      <div className="text-center py-20 min-h-screen flex flex-col justify-center items-center text-white">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-ssok-silver mb-4"></div>
-        <p className="text-lg">인증 정보를 확인 중입니다...</p>
-      </div>
-    );
-  }
+    if (password.length < 8) {
+      setPasswordError("비밀번호는 최소 8자 이상이어야 합니다");
+      setPasswordStrength("weak");
+      return;
+    }
 
-  // 2순위: 인증 확인
-  if (!isAuthenticated || !user) {
-    return (
-      <div className="text-center py-20 min-h-screen flex flex-col justify-center items-center text-white">
-        <p className="text-lg">로그인이 필요한 페이지입니다.</p>
-        <Link href="/login" className="text-ssok-silver hover:underline mt-4 inline-block">로그인 페이지로 이동</Link>
-      </div>
-    );
-  }
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumber = /[0-9]/.test(password);
+    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
 
-  // 3. 대시보드 표시
+    const strength = [
+      hasUpperCase,
+      hasLowerCase,
+      hasNumber,
+      hasSpecialChar,
+    ].filter(Boolean).length;
+
+    if (strength < 2) {
+      setPasswordError("영문, 숫자, 특수문자 중 2가지 이상 포함해주세요");
+      setPasswordStrength("weak");
+    } else if (strength === 2) {
+      setPasswordError("");
+      setPasswordStrength("medium");
+    } else {
+      setPasswordError("");
+      setPasswordStrength("strong");
+    }
+  };
+
+  // 비밀번호 확인 검사 함수
+  const validateConfirmPassword = (confirm: string) => {
+    if (!confirm) {
+      setPasswordError("");
+      return;
+    }
+
+    if (newPassword !== confirm) {
+      setPasswordError("비밀번호가 일치하지 않습니다");
+    } else {
+      setPasswordError("");
+    }
+  };
+
+  // 비밀번호 입력 핸들러
+  const handlePasswordChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setNewPassword(value);
+    validatePassword(value);
+    if (confirmPassword) {
+      validateConfirmPassword(confirmPassword);
+    }
+  };
+
+  // 비밀번호 확인 입력 핸들러
+  const handleConfirmPasswordChange = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const value = e.target.value;
+    setConfirmPassword(value);
+    validateConfirmPassword(value);
+  };
+
+  // 비밀번호 강도 색상
+  const getStrengthColor = () => {
+    if (!passwordStrength) return "bg-border";
+    if (passwordStrength === "weak") return "bg-error";
+    if (passwordStrength === "medium") return "bg-warning";
+    return "bg-success";
+  };
+
+  // 비밀번호 강도 텍스트
+  const getStrengthText = () => {
+    if (!passwordStrength) return "";
+    if (passwordStrength === "weak") return "약함";
+    if (passwordStrength === "medium") return "보통";
+    return "강함";
+  };
+
+  const tabs = [
+    { id: "overview" as TabType, label: "개요", icon: User },
+    { id: "requests" as TabType, label: "견적 요청", icon: Receipt },
+    { id: "sentQuotes" as TabType, label: "보낸 견적", icon: Send },
+    { id: "reviews" as TabType, label: "리뷰 관리", icon: MessageSquare },
+    { id: "settings" as TabType, label: "업체정보", icon: Settings },
+  ];
+
+  const getStatusBadge = (status: string) => {
+    const statusConfig: Record<
+      string,
+      {
+        label: string;
+        variant: "default" | "primary" | "success" | "warning" | "error";
+      }
+    > = {
+      pending: { label: "대기중", variant: "warning" },
+      submitted: { label: "제출완료", variant: "primary" },
+      accepted: { label: "수락됨", variant: "success" },
+      rejected: { label: "거절됨", variant: "error" },
+      expired: { label: "마감", variant: "default" },
+    };
+    const config = statusConfig[status] || {
+      label: status,
+      variant: "default" as const,
+    };
+    return <SSoKBadge variant={config.variant}>{config.label}</SSoKBadge>;
+  };
+
   return (
-    <main className="flex-1 px-4 py-8 md:px-10 lg:px-20 xl:px-40">
-      <div className="mx-auto max-w-7xl">
-        {/* 헤더 섹션 */}
-        <div className="mb-8 flex items-start justify-between">
-          <div>
-            <h2 className="text-4xl font-bold tracking-tighter text-white">Partner Dashboard</h2>
-            <p className="text-white/60 mt-2">업체 관리 및 현황 확인</p>
-          </div>
-          <button 
-            onClick={() => setIsEditingProfile(true)}
-            className="flex items-center gap-2 rounded border border-ssok-silver/50 bg-ssok-silver/10 px-4 py-2 text-sm font-bold text-ssok-silver transition-colors hover:bg-ssok-silver/20"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-            </svg>
-            업체 정보 수정
-          </button>
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="flex gap-6">
+          {/* 사이드바 (데스크톱) */}
+          {!isMobile && (
+            <aside className="w-64 flex-shrink-0">
+              <div className="sticky top-24">
+                <SSoKCard className="p-4">
+                  <nav className="space-y-1">
+                    {tabs.map((tab) => {
+                      const Icon = tab.icon;
+                      return (
+                        <button
+                          key={tab.id}
+                          onClick={() => setActiveTab(tab.id)}
+                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                            activeTab === tab.id
+                              ? "bg-primary text-white shadow-lg"
+                              : "hover:bg-accent/50 text-foreground"
+                          }`}
+                        >
+                          <Icon className="w-5 h-5" />
+                          <span>{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                  </nav>
+                </SSoKCard>
+              </div>
+            </aside>
+          )}
+
+          {/* 메인 콘텐츠 */}
+          <main className="flex-1 min-w-0">
+            {/* 모바일 탭 */}
+            {isMobile && (
+              <div className="mb-6 overflow-x-auto">
+                <div className="flex gap-2 pb-2">
+                  {tabs.map((tab) => {
+                    const Icon = tab.icon;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${
+                          activeTab === tab.id
+                            ? "bg-primary text-white shadow-lg"
+                            : "bg-card hover:bg-accent/50"
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span className="text-sm">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* 콘텐츠 영역 */}
+            <div className="animate-fadeIn">
+              {activeTab === "overview" && (
+                <PartnerOverview
+                  partner={mockPartner}
+                  stats={mockStats}
+                  recentRequests={[
+                    ...mockReverseAuctionRequests,
+                    ...mockDirectRequests,
+                  ]}
+                  recentReviews={mockReviews}
+                  onTabChange={setActiveTab}
+                  getStatusBadge={getStatusBadge}
+                />
+              )}
+              {activeTab === "requests" && (
+                <PartnerRequests
+                  requestType={requestType}
+                  setRequestType={setRequestType}
+                  reverseRequests={mockReverseAuctionRequests}
+                  directRequests={mockDirectRequests}
+                  selectedRequestId={selectedRequestId}
+                  setSelectedRequestId={setSelectedRequestId}
+                  getStatusBadge={getStatusBadge}
+                />
+              )}
+              {activeTab === "sentQuotes" && (
+                <PartnerSentQuotes
+                  quotes={mockSentQuotes}
+                  quoteFilter={quoteFilter}
+                  setQuoteFilter={setQuoteFilter}
+                  getStatusBadge={getStatusBadge}
+                />
+              )}
+              {activeTab === "reviews" && (
+                <PartnerReviews
+                  reviews={mockReviews}
+                  partnerName={mockPartner.companyName}
+                  partnerRating={mockPartner.rating}
+                  partnerReviewCount={mockPartner.reviewCount}
+                  reviewRatingFilter={reviewRatingFilter}
+                  setReviewRatingFilter={setReviewRatingFilter}
+                  reviewReplyFilter={reviewReplyFilter}
+                  setReviewReplyFilter={setReviewReplyFilter}
+                  editingReplyId={editingReplyId}
+                  setEditingReplyId={setEditingReplyId}
+                  replyText={replyText}
+                  setReplyText={setReplyText}
+                />
+              )}
+              {activeTab === "settings" && (
+                <PartnerSettings
+                  partner={mockPartner}
+                  newPassword={newPassword}
+                  setNewPassword={setNewPassword}
+                  confirmPassword={confirmPassword}
+                  setConfirmPassword={setConfirmPassword}
+                  passwordError={passwordError}
+                  passwordStrength={passwordStrength}
+                  handlePasswordChange={handlePasswordChange}
+                  handleConfirmPasswordChange={handleConfirmPasswordChange}
+                  getStrengthColor={getStrengthColor}
+                  getStrengthText={getStrengthText}
+                />
+              )}
+            </div>
+          </main>
         </div>
-
-        {/* 회원정보 수정 모달 */}
-        {isEditingProfile && (
-          <PartnerProfileEdit 
-            user={user} 
-            onClose={() => setIsEditingProfile(false)} 
-          />
-        )}
-
-        {/* 통계 대시보드 */}
-        <PartnerDashboardStats
-          totalQuotesSent={dashboardData.totalQuotesSent}
-          averageRating={dashboardData.averageRating}
-          totalReviews={dashboardData.totalReviews}
-          conversionRate={dashboardData.conversionRate}
-          onQuoteClick={() => setShowQuoteList(!showQuoteList)}
-        />
-
-        {/* 견적 관리 (클릭시 토글) */}
-        {showQuoteList && (
-          <QuoteManagement quotes={dashboardData.quotes} />
-        )}
-
-        {/* 프로젝트 목록 */}
-        <ProjectList 
-          ongoingProjects={dashboardData.ongoingProjects}
-          completedProjects={dashboardData.completedProjects}
-        />
-
-        {/* 후기 목록 */}
-        <ReviewList reviews={dashboardData.reviews} />
-
-        {/* 포트폴리오 관리 */}
-        <PortfolioManagement portfolios={dashboardData.portfolios} />
       </div>
-    </main>
+
+      {/* CSS 애니메이션 */}
+      <style>{`
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-fadeIn {
+          animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+          from {
+            transform: translateX(100%);
+          }
+          to {
+            transform: translateX(0);
+          }
+        }
+        .animate-slideIn {
+          animation: slideIn 0.3s ease-out;
+        }
+      `}</style>
+    </div>
   );
 }
