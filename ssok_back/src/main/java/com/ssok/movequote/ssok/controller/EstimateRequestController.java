@@ -54,6 +54,24 @@ public class EstimateRequestController {
   }
 
   /**
+   * GET /api/v1/estimates/my/reverse-auctions : 현재 사용자의 모든 역경매 견적 목록을 조회합니다.
+   */
+  @GetMapping("/my/reverse-auctions")
+  public ResponseEntity<List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse>> getMyReverseAuctions(@AuthenticationPrincipal User user) {
+    List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse> responses = estimateRequestService.getReverseAuctionsForUser(user.getId());
+    return ResponseEntity.ok(responses);
+  }
+
+  /**
+   * GET /api/v1/estimates/my/direct-quotes : 현재 사용자의 모든 직접 선택 견적 목록을 조회합니다.
+   */
+  @GetMapping("/my/direct-quotes")
+  public ResponseEntity<List<com.ssok.movequote.ssok.dto.DirectQuoteResponse>> getMyDirectQuotes(@AuthenticationPrincipal User user) {
+    List<com.ssok.movequote.ssok.dto.DirectQuoteResponse> responses = estimateRequestService.getDirectQuotesForUser(user.getId());
+    return ResponseEntity.ok(responses);
+  }
+
+  /**
    * GET /api/v1/estimates/{id} : 특정 견적 요청의 상세 정보를 조회합니다.
    * 접근 권한(소유자 여부)을 검증합니다.
    */

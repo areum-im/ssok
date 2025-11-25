@@ -1,9 +1,141 @@
-
-2025-11-17T18:21:57.495+09:00  INFO 8572 --- [ssok] [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2025-11-17T18:21:57.495+09:00  INFO 8572 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2025-11-17T18:21:57.496+09:00  INFO 8572 --- [ssok] [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 1 ms
-2025-11-17T18:21:57.781+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Request Role: VENDOR
-2025-11-17T18:21:57.782+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Saved User Role: VENDOR
-2025-11-17T18:21:57.782+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Creating Partner for VENDOR user: userId=691ae9356118fc4450cb2fc8, companyName=테테테테테, serviceAreas=[서울]
-2025-11-17T18:21:57.783+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Partner object created: id=691ae9356118fc4450cb2fc8, name=테테테테테, category=포장이사, region=서울, isActive=true2025-11-17T18:21:57.783+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : >> [DEBUG] Saving Partner object. createdAt: 2025-11-17T18:21:57.783805200
-2025-11-17T18:21:57.794+09:00  INFO 8572 --- [ssok] [nio-8080-exec-4] c.s.movequote.ssok.service.UserService   : Partner saved successfully: id=691ae9356118fc4450cb2fc8, isActive=true
+react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 452ms
+page.tsx:69 ### 디버깅: fetchReverseAuctions() 결과: [
+  {
+    "id": "69099488ef89e76c1f185887",
+    "designName": "나의 배치도",
+    "createdAt": "2025-11-04T14:52:08.205",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "6912f46fd629149ecfd6152e",
+    "designName": "나의 배치도zz",
+    "createdAt": "2025-11-11T17:31:43.082",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "6914602c49422476e02d1783",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-12T19:23:40.267",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "691478b864b296ae76c7ff29",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-12T21:08:24.436",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "69152616bc236163af465236",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-13T09:28:06.809",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  }
+]
+partnerService.ts:36 [백엔드 연동] 필터링/정렬된 파트너 목록 조회 요청: {
+  "page": 0,
+  "size": 8
+}
+partnerService.ts:36 [백엔드 연동] 필터링/정렬된 파트너 목록 조회 요청: {
+  "page": 0,
+  "size": 8
+}
+partnerService.ts:38 ✅ 필터링/정렬된 파트너 목록 응답: Object
+partnerService.ts:38 ✅ 필터링/정렬된 파트너 목록 응답: Object
+turbopack-hot-reloader-common.ts:43 [Fast Refresh] rebuilding
+report-hmr-latency.ts:26 [Fast Refresh] done in 128ms
+page.tsx:69 ### 디버깅: fetchReverseAuctions() 결과: [
+  {
+    "id": "69099488ef89e76c1f185887",
+    "designName": "나의 배치도",
+    "createdAt": "2025-11-04T14:52:08.205",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "6912f46fd629149ecfd6152e",
+    "designName": "나의 배치도zz",
+    "createdAt": "2025-11-11T17:31:43.082",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "6914602c49422476e02d1783",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-12T19:23:40.267",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "691478b864b296ae76c7ff29",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-12T21:08:24.436",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "69152616bc236163af465236",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-13T09:28:06.809",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  }
+]
+page.tsx:69 ### 디버깅: fetchReverseAuctions() 결과: [
+  {
+    "id": "69099488ef89e76c1f185887",
+    "designName": "나의 배치도",
+    "createdAt": "2025-11-04T14:52:08.205",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "6912f46fd629149ecfd6152e",
+    "designName": "나의 배치도zz",
+    "createdAt": "2025-11-11T17:31:43.082",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "6914602c49422476e02d1783",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-12T19:23:40.267",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "691478b864b296ae76c7ff29",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-12T21:08:24.436",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  },
+  {
+    "id": "69152616bc236163af465236",
+    "designName": "유료이용만 가능",
+    "createdAt": "2025-11-13T09:28:06.809",
+    "quotesReceived": 0,
+    "status": "REQUESTED",
+    "quotes": []
+  }
+]

@@ -65,6 +65,21 @@ export async function getAllReviews(): Promise<ReviewResponse[]> {
 }
 
 /**
+ * [GET /api/v1/reviews/my] 내가 작성한 리뷰 목록 조회
+ */
+export async function getMyReviews(): Promise<ReviewResponse[]> {
+  try {
+    const response = await api.get<ReviewResponse[]>("/reviews/my");
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message ||
+      "내 리뷰 목록을 불러오는 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
  * [GET /api/v1/reviews/{reviewId}] 특정 리뷰 조회
  */
 export async function getReviewById(reviewId: string): Promise<ReviewResponse> {

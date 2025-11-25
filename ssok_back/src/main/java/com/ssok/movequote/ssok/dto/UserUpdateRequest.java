@@ -19,6 +19,8 @@ public class UserUpdateRequest {
   // 일반 사용자/파트너 공통 수정 필드
   private String name;
   private String contact;
+  private String nickname;
+  private String profileImageUrl; // 프로필 이미지 URL 필드 추가
 
   // 비밀번호 변경 시 사용
   // 기존 비밀번호 검증 로직은 서비스나 시큐리티 계층에서 추가할 수 있습니다.

@@ -38,6 +38,7 @@ export interface UserResponse {
   id: string;
   email: string;
   name: string;
+  nickname?: string;
   contact?: string; // 연락처 필드 추가
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
@@ -103,7 +104,7 @@ export interface LayoutSaveRequest {
   roomLayoutId?: string | null;
 }
 
-/** [응답] GET/POST /api/v1/layouts - 레이아웃 조회/저장 응답 */
+/** [응답] GET /api/v1/layouts - 레이아웃 조회/저장 응답 */
 export interface LayoutResponse {
   id: string;
   userId: string;
@@ -118,6 +119,66 @@ export interface LayoutResponse {
   createdAt: string;
   /** 백엔드의 LocalDateTime -> ISO Date String */
   updatedAt: string;
+}
+
+// ===========================================
+// 4. 견적 관련 타입
+// ===========================================
+
+// 역경매 견적 응답 타입 (ReverseAuctionResponse)
+export interface ReverseAuctionResponse {
+  id: string; // 역경매 ID
+  designName: string; // 요청한 도면 이름
+  createdAt: string; // 견적 요청 생성일 (ISO Date String)
+  quotesReceived: number; // 받은 견적 수
+
+  status: 'COMPLETED' | 'IN_PROGRESS' | 'WAITING' | 'ACTIVE'; // 역경매 상태 (ENUM과 일치)
+
+  // 상세 견적 목록
+  quotes: {
+    id: string; // 견적 ID
+    companyName: string; // 업체명
+    amount: number; // 견적 금액
+    createdAt: string; // 견적 생성일 (ISO Date String)
+    status: 'PENDING' | 'ACCEPTED' | 'REJECTED'; // 견적 상태
+    rating: number; // 업체 평점
+    reviewCount: number; // 업체 리뷰 수
+    estimatedDuration: string; // 예상 소요 시간
+    availableTime: string; // 가능 시간
+    includedServices: string[]; // 포함된 서비스
+    additionalServices: string[]; // 추가 서비스
+    comment: string; // 업체 메시지
+    certifications: string[]; // 인증 목록
+    companyInfo: { // 업체 정보
+      phone: string;
+      address: string;
+      businessNumber: string;
+    };
+  }[];
+}
+
+// 직접 선택 견적 응답 타입 (DirectQuoteResponse)
+export interface DirectQuoteResponse {
+  id: string; // 견적 ID
+  designName: string; // 도면 이름
+  companyName: string; // 업체명
+  createdAt: string; // 요청일 (ISO Date String)
+  amount: number | null; // 견적 금액 (아직 받지 않았으면 null)
+  status: 'PENDING' | 'ACCEPTED' | 'REJECTED'; // 견적 상태
+  rating: number; // 업체 평점
+  reviewCount: number; // 업체 리뷰 수
+  estimatedDuration: string | null; // 예상 소요 시간
+  availableTime: string | null; // 가능 시간
+  moveDate: string | null; // 이사 날짜 (ISO Date String)
+  includedServices: string[] | null; // 포함된 서비스
+  additionalServices: string[] | null; // 추가 서비스
+  comment: string | null; // 업체 메시지
+  certifications: string[] | null; // 인증 목록
+  companyInfo: { // 업체 정보
+    phone: string;
+    address: string;
+    businessNumber: string;
+  } | null;
 }
 
 import { LucideIcon } from "lucide-react";
@@ -403,18 +464,18 @@ export interface ReviewResponse {
   reviewId: string;
   reviewerName: string;
   createdAt: string; // ISO Date String
-  projectName: string;
+  projectName: string | null; // 프로젝트명 (nullable)
   content: string;
   rating: number;
-  imageUrls?: string[]; // 리뷰 이미지 URL 목록
+  imageUrls?: string[] | null; // 리뷰 이미지 URL 목록
 
   // ✅ UI에서 필요한 추가 필드들
-  partnerName?: string;       // 파트너(업체) 이름
-  vendorId?: string;          // 파트너 ID
-  region?: string;            // 지역 (예: "서울 강남구")
-  serviceType?: string;       // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
-  keywords?: string[];        // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
-  helpfulCount?: number;      // "도움돼요" 카운트
+  partnerName?: string | null;       // 파트너(업체) 이름
+  vendorId?: string | null;          // 파트너 ID
+  region?: string | null;            // 지역 (예: "서울 강남구")
+  serviceType?: string | null;       // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
+  keywords?: string[] | null;        // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
+  helpfulCount?: number;             // "도움돼요" 카운트
 }
 
 /** [응답] 리뷰 '도움돼요' 토글 결과 */

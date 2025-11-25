@@ -19,6 +19,9 @@ public class UserSignUpRequest {
   @NotBlank(message = "이름은 필수 입력 항목입니다.")
   private String name;
 
+  @NotBlank(message = "닉네임은 필수 입력 항목입니다.")
+  private String nickname;
+
   private String contact;
 
   @NotBlank(message = "역할(Role)은 필수입니다.")

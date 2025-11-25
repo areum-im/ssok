@@ -532,14 +532,219 @@ MongoDB         Python ML Server
 *   **영향 받은 파일:**
     *   `ssok_back/src/main/java/com/ssok/movequote/ssok/repository/PartnerRepositoryImpl.java`
 
-#### 4. 디자인 일관성 문제 해결 시도 및 되돌리기
 
-*   **문제점:** '파트너 업체 보기' 페이지의 필터 버튼 디자인이 '이용 후기' 페이지의 드롭다운 버튼 디자인과 일관성이 없다는 사용자 피드백.
-*   **시도:**
-    *   '파트너 업체 보기' 페이지의 지역 및 서비스 종류 필터 버튼(`SSoKButton`)의 `variant`를 `ghost`에서 `outline`으로 변경하고, `w-[140px] justify-between` 클래스를 추가하여 `SelectTrigger`와 유사하게 만들려고 시도.
-*   **결과:** 사용자께서 여전히 만족하지 못하고 되돌리기를 요청.
-*   **조치:** 모든 관련 변경 사항을 원래 상태로 되돌림.
-*   **영향 받은 파일:**
-    *   `src/app/partners/page.tsx` (변경 후 되돌림)
+### 2025년 11월 18일 - PersonalInfoForm 모듈 오류 수정
 
+**목표:** `src/app/request/components/PersonalInfoForm.tsx` 파일에서 `getPartnerList` 함수를 찾을 수 없다는 모듈 오류 해결
+
+**1. 문제점:**
+*   `src/app/api/requestService.ts` 파일에서 `getPartnerList` 함수가 제거되었음에도 불구하고, `PersonalInfoForm.tsx` 파일에서 해당 함수를 계속 import하고 사용하고 있었습니다.
+*   또한, `getAllPartners` 함수의 반환 타입에 대한 처리 로직이 잘못되어 있었습니다. `getAllPartners`는 `PartnerResponse[]` 배열을 직접 반환하지만, 기존 코드에서는 페이지네이션 객체에서 `partners` 속성을 추출하려고 했습니다.
+
+**2. 해결:**
+*   **Import 문 수정:**
+    *   `src/app/request/components/PersonalInfoForm.tsx` 파일의 4번째 줄에 있던 `import { getPartnerList, submitEstimateRequest } from "../../api/requestService";` 구문을 다음과 같이 변경했습니다.
+    *   `import { submitEstimateRequest } from "../../api/requestService";`
+    *   `import { getAllPartners } from "../../api/partnerService";`
+*   **`useEffect` 훅 로직 수정:**
+    *   파트너 목록을 가져오는 `useEffect` 훅 내부에서 `getPartnerList()` 대신 `getAllPartners()`를 사용하도록 수정했습니다.
+    *   `getAllPartners` 함수가 `PartnerResponse[]` 배열을 직접 반환하므로, `setPartners(partnerList.partners || [])` 로직을 `setPartners(partnerList || [])`로 변경하여 올바르게 데이터를 설정하도록 수정했습니다.
+
+**3. 기대 효과:**
+*   `PersonalInfoForm.tsx` 파일에서 발생하던 모듈 오류가 해결되어 애플리케이션이 정상적으로 동작합니다.
+*   파트너 목록 데이터가 올바른 API를 통해 정확한 형태로 로드됩니다.
+
+**4. 영향 받은 파일 목록:**
 ---
+### 2025년 11월 18일 - 파트너 목록 페이지 정렬 버튼 디자인 통일
+
+**목표:** '파트너 업체 보기' 페이지와 '이용 후기' 페이지의 정렬 버튼 디자인을 일관성 있게 통일
+
+**1. 문제점:**
+*   '파트너 업체 보기' 페이지(`src/app/partners/page.tsx`)의 정렬 버튼("추천순", "평점순" 등)은 `SSoKButton` 커스텀 컴포넌트를 사용하여 구현되어 있었습니다.
+*   반면, '이용 후기' 페이지(`src/app/review/components/ReviewFilterBar.tsx`)의 정렬 버튼은 일반 `<button>` 태그에 직접 Tailwind CSS 클래스를 적용하여 구현되어 있어, 두 페이지 간의 버튼 크기, 패딩, 상태 변화(선택/비선택) 등에서 미세한 디자인 차이가 발생했습니다.
+
+**2. 해결:**
+*   '파트너 업체 보기' 페이지(`src/app/partners/page.tsx`)의 정렬 버튼 부분을 수정했습니다.
+*   기존의 `SSoKButton` 컴포넌트를 사용하는 대신, 일반 `<button>` 태그를 사용하도록 변경했습니다.
+*   '이용 후기' 페이지의 `ReviewFilterBar.tsx` 컴포넌트에서 사용된 Tailwind CSS 클래스(`px-3 py-2 rounded-xl border ...` 등)를 그대로 가져와 적용했습니다.
+*   이를 통해 선택되었을 때(`bg-primary text-white ...`)와 선택되지 않았을 때(`bg-card text-foreground ...`)의 스타일을 '이용 후기' 페이지와 완전히 동일하게 맞추었습니다.
+
+**3. 기대 효과:**
+*   '파트너 업체 보기' 페이지와 '이용 후기' 페이지의 정렬 버튼 디자인이 통일되어, 전체 애플리케이션의 시각적 일관성과 사용자 경험(UX)이 향상됩니다.
+
+**4. 영향 받은 파일 목록:**
+*   **수정:**
+    *   `src/app/partners/page.tsx`
+---
+*   **수정:**
+    *   `src/app/partners/page.tsx`
+---
+### 2025년 11월 18일 - 파트너 목록 페이지 '전체' 필터 버튼 추가
+
+**목표:** '파트너 업체 보기' 페이지에 '이용 후기' 페이지와 동일한 디자인의 '전체' 필터 버튼 추가
+
+**1. 문제점:**
+*   '파트너 업체 보기' 페이지(`src/app/partners/page.tsx`)에는 모든 필터를 한 번에 초기화하는 '전체' 버튼이 없어, 사용자가 필터를 해제하려면 각 필터를 개별적으로 조작해야 하는 불편함이 있었습니다.
+*   '이용 후기' 페이지에는 해당 기능이 있어 페이지 간 사용자 경험의 일관성이 부족했습니다.
+
+**2. 해결:**
+*   '파트너 업체 보기' 페이지(`src/app/partners/page.tsx`)의 필터 버튼 그룹 가장 앞쪽에 '전체' 버튼을 새로 추가했습니다.
+*   '이용 후기' 페이지의 `ReviewFilterBar.tsx` 컴포넌트에 있는 '전체' 버튼의 반응형 디자인과 로직을 그대로 적용했습니다.
+    *   `isMobile` 상태를 사용하여 모바일과 데스크톱에서 각각 다른 스타일의 '전체' 버튼이 보이도록 구현했습니다.
+    *   버튼의 활성화(선택된) 상태는 `selectedRegion`, `selectedService`, `searchQuery`가 모두 초기값일 때를 기준으로 동적으로 변경됩니다.
+    *   버튼 클릭 시 모든 필터를 초기화하는 `handleFilterReset` 함수를 연결했습니다.
+
+**3. 기대 효과:**
+*   사용자가 '파트너 업체 보기' 페이지에서도 한 번의 클릭으로 모든 필터를 초기화할 수 있게 되어 편의성이 향상됩니다.
+*   '이용 후기' 페이지와의 디자인 및 기능적 일관성이 확보되어 전체적인 사용자 경험이 개선됩니다.
+
+**4. 영향 받은 파일 목록:**
+*   **수정:**
+    *   `src/app/partners/page.tsx`
+---
+### 2025년 11월 18일 - 파트너 목록 페이지 활성 필터 표시 기능 추가
+
+**목표:** '파트너 업체 보기' 페이지에 현재 활성화된 필터를 시각적으로 표시하는 기능 추가
+
+**1. 문제점:**
+*   '파트너 업체 보기' 페이지(`src/app/partners/page.tsx`)에서는 검색어나 필터(지역, 이사 종류)를 적용해도, 어떤 필터가 활성화되어 있는지 한눈에 파악하기 어려웠습니다.
+*   '이용 후기' 페이지에는 선택된 필터를 태그 형태로 보여주는 기능이 있어, 페이지 간 사용자 경험에 차이가 있었습니다.
+
+**2. 해결:**
+*   '파트너 업체 보기' 페이지(`src/app/partners/page.tsx`)의 필터 바 아래에 활성 필터를 표시하는 UI 영역을 새로 추가했습니다.
+*   '이용 후기' 페이지의 구현을 참고하여, `searchQuery`, `selectedRegion`, `selectedService` 상태 값이 초기값이 아닐 경우에만 이 UI 영역이 보이도록 설정했습니다.
+*   각 활성 필터는 `bg-primary/10 text-primary` 스타일이 적용된 태그 형태로 표시됩니다.
+*   각 태그 안에는 'X' 아이콘 버튼을 추가하여, 사용자가 개별적으로 필터를 클릭하여 해제할 수 있도록 구현했습니다. (예: 지역 태그의 'X' 클릭 시 `selectedRegion`과 `selectedSubRegion`이 '전체'로 초기화됨)
+
+**3. 기대 효과:**
+*   사용자가 '파트너 업체 보기' 페이지에서 현재 어떤 필터 조건으로 목록을 보고 있는지 명확하게 인지할 수 있습니다.
+*   개별 필터를 쉽게 제거할 수 있어 필터 조작의 편의성이 향상됩니다.
+*   '이용 후기' 페이지와의 기능적 일관성이 확보되어 전체적인 사용자 경험이 개선됩니다.
+
+**4. 영향 받은 파일 목록:**
+*   **수정:**
+    *   `src/app/partners/page.tsx`
+---
+### 2025년 11월 18일 - 필터 UI 컴포넌트화 및 디자인/기능 통일
+
+**목표:** '파트너 업체 보기'와 '이용 후기' 페이지에 중복으로 사용되던 필터 관련 UI들을 재사용 가능한 `SSoK` 디자인 시스템 컴포넌트로 분리하여 코드 중복을 제거하고, 두 페이지의 디자인과 동작을 완전히 통일합니다.
+
+**1. 작업 내용 및 결과**
+
+*   **활성 필터 태그 컴포넌트화 (`SSoKActiveFilters.tsx`)**
+    *   **문제점:** 두 페이지에서 활성화된 필터를 보여주는 UI 코드가 중복되고, 스타일이 미세하게 달랐습니다.
+    *   **해결:** `SSoKActiveFilters` 컴포넌트를 생성하여, 필터 객체와 초기화 함수만 전달하면 자동으로 필터 태그들을 렌더링하도록 만들었습니다.
+    *   **결과:** `partners/page.tsx`와 `review/page.tsx`에 모두 적용하여 코드를 간소화하고 UI를 통일했습니다.
+
+*   **정렬 버튼 컴포넌트화 (`SSoKSortButton.tsx`)**
+    *   **문제점:** "추천순", "평점순" 등 정렬 버튼의 HTML/CSS 코드가 각 페이지에 중복 작성되어 있었습니다.
+    *   **해결:** `SSoKSortButton` 컴포넌트를 생성했습니다. `size` prop을 추가하여 모바일/데스크톱 크기 조절이 가능하도록 만들고, `icon`, `label`, `isActive` 등의 속성을 받아 버튼을 렌더링하도록 했습니다.
+    *   **결과:** `partners/page.tsx`와 `review/components/ReviewFilterBar.tsx`의 정렬 버튼들을 모두 이 컴포넌트로 교체하여 통일성을 확보했습니다.
+
+*   **필터 버튼 컴포넌트화 (`SSoKFilterButton.tsx`)**
+    *   **문제점:** "지역", "이사 종류" 등 모달을 여는 필터 버튼은 모바일/데스크톱에 따라 구조가 다르고 상태에 따라 디자인이 변하는 등 가장 복잡하고 중복이 심한 부분이었습니다.
+    *   **해결:** `SSoKFilterButton` 컴포넌트를 생성하여, 복잡한 조건부 렌더링 로직을 모두 캡슐화했습니다.
+    *   **결과:** `partners/page.tsx`와 `review/components/ReviewFilterBar.tsx`의 필터 버튼들을 모두 이 컴포넌트로 교체하여 코드 가독성과 유지보수성을 크게 향상시켰습니다.
+
+*   **필터 모달(메뉴) 디자인 및 구조 통일**
+    *   **문제점:** '파트너' 페이지의 필터 모달은 페이지 내에 코드가 있었고, '리뷰' 페이지는 별도 컴포넌트로 분리되어 있어 디자인과 동작에 차이가 있었습니다.
+    *   **해결:** '파트너' 페이지의 필터 메뉴 디자인을 기준으로 삼아, `review/components/RegionFilterModal.tsx`와 `review/components/ServiceTypeFilterModal.tsx`의 내부 UI를 '파트너' 페이지의 것과 동일하게 수정했습니다.
+
+*   **모바일 반응형 레이아웃 문제 해결**
+    *   **문제점:** '파트너' 페이지의 필터/정렬 바가 모바일에서 화면을 벗어날 경우 잘려서 보였습니다.
+    *   **해결:** '리뷰' 페이지에서 사용하던 `overflow-x-auto` (수평 스크롤)가 적용된 반응형 레이아웃 구조를 `partners/page.tsx`에도 동일하게 적용하여, 모바일에서도 모든 버튼을 스크롤하여 볼 수 있도록 수정했습니다.
+
+*   **타입 오류 수정**
+    *   **문제점:** 리팩토링 과정에서 `review/page.tsx`의 `onClear` 함수에 타입 불일치 오류가 발생했습니다.
+    *   **해결:** `SSoKActiveFilters` 컴포넌트의 prop 타입에서 `filterKey`의 타입을 직접 가져오도록 수정하여 오류를 해결했습니다.
+
+**2. 기대 효과**
+*   **유지보수성 향상:** 이제 필터 관련 UI를 수정해야 할 때, 각 `SSoK` 컴포넌트 파일 하나만 수정하면 모든 관련 페이지에 일괄적으로 반영됩니다.
+*   **코드 중복 제거:** 여러 페이지에 흩어져 있던 동일한 UI 코드를 제거하여 전체 코드베이스를 더 깔끔하고 효율적으로 만들었습니다.
+*   **디자인 일관성 확보:** '파트너'와 '리뷰' 페이지의 필터 관련 UI/UX가 완전히 동일해져 사용자에게 일관된 경험을 제공합니다.
+
+**3. 영향 받은 파일 목록**
+*   **생성:**
+    *   `src/components/design-system/SSoKActiveFilters.tsx`
+    *   `src/components/design-system/SSoKSortButton.tsx`
+    *   `src/components/design-system/SSoKFilterButton.tsx`
+    *   `src/components/design-system/DESIGN_SYSTEM.md`
+*   **수정:**
+    *   `src/app/partners/page.tsx`
+    *   `src/app/review/page.tsx`
+    *   `src/app/review/components/ReviewFilterBar.tsx`
+    *   `src/app/review/components/RegionFilterModal.tsx`
+    *   `src/app/review/components/ServiceTypeFilterModal.tsx`
+*   **이동:**
+    *   `RegionFilterModal.tsx`와 `ServiceTypeFilterModal.tsx`를 `src/app/review/components/`에서 `src/components/modals/`로 이동하여 공용화.
+---
+### 2025년 11월 18일 - 마이페이지 리팩토링 및 견적 기능 구현
+
+**목표:**
+1.  기존 `userMyPage`를 `usermypage_test`의 UI/UX에 맞춰 전면 리팩토링.
+2.  '회원정보' 탭 기능 구현 및 '닉네임' 필드 추가.
+3.  '내 3D 도면' 탭 기능 구현.
+4.  '견적 현황' 탭 기능 구현 및 백엔드 연동.
+
+**1. 마이페이지 기본 구조 리팩토링**
+
+*   **`userMyPage/page.tsx` 수정:**
+    *   `usermypage_test`를 기반으로 반응형 탭 구조(개요, 내 3D 도면, 견적 현황, 내 리뷰, 회원정보)를 새로 구현했습니다.
+    *   모바일에서는 수평 스크롤 탭, 데스크톱에서는 수직 사이드바 메뉴로 표시되도록 `isMobile` 상태를 기반으로 렌더링을 분기했습니다.
+    *   각 탭에 해당하는 컴포넌트(`OverviewTab`, `DesignsTab` 등)를 렌더링하는 `renderContent` 함수를 구현했습니다.
+*   **컴포넌트 생성:**
+    *   `src/app/userMyPage/components/` 경로에 `OverviewTab.tsx`, `DesignsTab.tsx`, `QuotesTab.tsx`, `ReviewsTab.tsx`, `SettingsTab.tsx`를 placeholder 형태로 생성했습니다.
+
+**2. '회원정보' 탭 구현 및 '닉네임' 기능 추가**
+
+*   **`SettingsTab.tsx` 구현:**
+    *   '회원정보 수정' UI를 구현하고, `useAuth` 컨텍스트의 `user` 정보와 연동했습니다.
+    *   프로필 이미지 업로드 및 미리보기 기능을 구현했습니다.
+*   **'닉네임' 필드 추가 (Full-Stack):**
+    *   **백엔드:**
+        *   `User.java` 도메인에 `nickname` 필드를 추가했습니다.
+        *   `UserSignUpRequest.java`, `UserUpdateRequest.java` DTO에 `nickname` 필드를 추가했습니다.
+        *   `UserService.java`의 `signUp`, `updateUser` 메소드에 `nickname` 처리 로직을 추가했습니다.
+    *   **프론트엔드:**
+        *   `src/types/index.ts`의 `UserResponse` 타입에 `nickname`을 추가했습니다.
+        *   `SettingsTab.tsx`에 닉네임 입력 필드와 저장 로직을 추가하여 사용자가 닉네임을 수정할 수 있도록 했습니다.
+
+**3. '내 3D 도면' 탭 구현 및 UI/UX 개선**
+
+*   **`DesignsTab.tsx` 구현:**
+    *   `usermypage_test`의 `renderDesigns` 함수를 기반으로 UI를 구현했습니다.
+    *   `layoutService.ts`의 `getLayouts` API를 호출하여 실제 사용자 도면 목록을 가져오도록 연동했습니다.
+    *   `deleteLayout` API를 연동하여 '삭제' 기능을 구현했습니다.
+*   **UI/UX 개선 및 오류 수정:**
+    *   **문제 1:** '새 도면 만들기' 버튼의 아이콘과 텍스트가 수직으로 표시되는 문제.
+    *   **해결 1:** `SSoKButton`에 `flex items-center` 클래스를 추가하여 수평으로 정렬했습니다.
+    *   **문제 2:** '더보기' 메뉴가 클릭 시 나타나지 않는 문제.
+    *   **해결 2:** `useRef`를 사용한 외부 클릭 감지 로직을 개선하여 메뉴가 정상적으로 열리고 닫히도록 수정했습니다.
+    *   **문제 3:** `useRef` 미사용으로 인한 `ReferenceError` 발생.
+    *   **해결 3:** `DesignsTab.tsx`에 `useRef`를 import하여 해결했습니다.
+    *   **문제 4:** 드롭다운 메뉴의 호버 스타일이 부자연스러운 문제.
+    *   **해결 4:** 메뉴 컨테이너에 `overflow-hidden`을 적용하여 호버 배경이 둥근 모서리를 벗어나지 않도록 수정했습니다.
+
+**4. '견적 현황' 탭 구현 및 백엔드 연동 시도/오류 수정**
+
+*   **목표:** '역경매'와 '직접 선택' 견적 목록을 표시하는 `QuotesTab.tsx` 구현.
+*   **1차 문제 (404 Not Found):**
+    *   **원인:** 프론트엔드에서 `/api/v1/quotes/reverse-auctions`와 `/api/v1/quotes/direct-quotes` API를 호출했으나, 백엔드에 해당 엔드포인트가 존재하지 않았습니다.
+*   **백엔드 구현 및 2차 문제 (컴파일 오류):**
+    *   **시도:** 사용자의 요청에 따라 기존 코드를 먼저 확인, `EstimateRequest`와 `Quote` 관련 다수의 도메인, DTO, 서비스가 이미 존재함을 파악했습니다.
+    *   **작업 내용:**
+        1.  프론트엔드가 요구하는 데이터 구조에 맞춰 `ReverseAuctionResponse.java`, `DirectQuoteResponse.java` DTO를 새로 생성했습니다.
+        2.  `EstimateRequestService.java`에 기존 `EstimateRequest`와 `Quote`를 조합하여 새로운 DTO를 만들어 반환하는 `getReverseAuctionsForUser`, `getDirectQuotesForUser` 메소드를 추가했습니다.
+        3.  `EstimateRequestController.java`에 `/my/reverse-auctions`, `/my/direct-quotes` 엔드포인트를 추가하여 위 서비스 메소드와 연결했습니다.
+        4.  프론트엔드 `quoteService.ts`의 API 경로를 새 엔드포인트로 수정했습니다.
+    *   **컴파일 오류 및 수정 내역:**
+        *   **오류:** `findAllByUserIdAndRequestMethod` 메소드를 찾을 수 없음.
+        *   **수정:** `EstimateRequestRepository.java`에 해당 메소드 시그니처를 추가했습니다.
+        *   **오류:** `Partner` 객체에서 `getCompanyName` 메소드를 찾을 수 없음.
+        *   **수정:** `Partner`의 업체명 필드는 `name`이므로, `getName()`으로 수정했습니다.
+        *   **오류:** `reviewCount` 필드의 타입 불일치 (`long` -> `int` 변환 오류).
+        *   **수정:** `ReverseAuctionResponse`, `DirectQuoteResponse` DTO의 `reviewCount` 타입을 `long`으로 변경했습니다.
+        *   **오류:** `EstimateRequestService`에서 신규 DTO들을 import하지 않음.
+        *   **수정:** `import` 구문을 추가하여 해결했습니다.
+
