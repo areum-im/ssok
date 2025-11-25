@@ -1,10 +1,29 @@
-// /src/app/login/page.tsx
+'use client';
 
-// 1. 지역(local) 컴포넌트인 LoginForm을 가져옵니다.
-import LoginForm from "./components/LoginForm";
+import React, { useState } from 'react';
+import LoginSplit from './components/LoginSplit';
+import PersonalLogin from './components/PersonalLogin';
+import CompanyLogin from './components/CompanyLogin';
 
-// 2. 로그인 페이지의 역할
-// 이 페이지는 이제 단순히 LoginForm 컴포넌트를 화면에 렌더링하는 역할만 담당합니다.
+type LoginStep = 'select' | 'personal' | 'company';
+
 export default function LoginPage() {
-  return <LoginForm />;
+  const [currentStep, setCurrentStep] = useState<LoginStep>('select');
+
+  return (
+    <>
+      {currentStep === 'select' && (
+        <LoginSplit
+          onSelectPersonal={() => setCurrentStep('personal')}
+          onSelectCompany={() => setCurrentStep('company')}
+        />
+      )}
+      {currentStep === 'personal' && (
+        <PersonalLogin onBack={() => setCurrentStep('select')} />
+      )}
+      {currentStep === 'company' && (
+        <CompanyLogin onBack={() => setCurrentStep('select')} />
+      )}
+    </>
+  );
 }

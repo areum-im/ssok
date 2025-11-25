@@ -16,6 +16,8 @@ export interface UserSignUpRequest {
   email: string;
   password: string;
   name: string;
+  nickname?: string;
+  contact?: string;
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
 
