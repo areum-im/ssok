@@ -217,32 +217,34 @@ export default function UserMyPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col md:flex-row gap-6 lg:gap-8">
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="flex gap-6">
           {/* 사이드바 (데스크톱) */}
           {!isMobile && (
-            <aside className="w-full md:w-64 flex-shrink-0">
-              <SSoKCard className="p-4 sticky top-8">
-                <nav className="space-y-1">
-                  {tabs.map((tab) => {
-                    const Icon = tab.icon;
-                    return (
-                      <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left ${
-                          activeTab === tab.id
-                            ? 'bg-primary text-white shadow-md'
-                            : 'hover:bg-accent/50 text-foreground'
-                        }`}
-                      >
-                        <Icon className="w-5 h-5 flex-shrink-0" />
-                        <span className="flex-1">{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </nav>
-              </SSoKCard>
+            <aside className="w-64 flex-shrink-0">
+              <div className="sticky top-24">
+                <SSoKCard className="p-4">
+                  <nav className="space-y-1">
+                    {tabs.map((tab) => {
+                      const Icon = tab.icon;
+                      return (
+                        <button
+                          key={tab.id}
+                          onClick={() => setActiveTab(tab.id)}
+                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
+                            activeTab === tab.id
+                              ? 'bg-primary text-white shadow-lg'
+                              : 'hover:bg-accent/50 text-foreground'
+                          }`}
+                        >
+                          <Icon className="w-5 h-5" />
+                          <span>{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                  </nav>
+                </SSoKCard>
+              </div>
             </aside>
           )}
 
@@ -250,34 +252,53 @@ export default function UserMyPage() {
           <main className="flex-1 min-w-0">
             {/* 모바일 탭 */}
             {isMobile && (
-              <div className="mb-6">
-                <div className="flex gap-2 pb-2 overflow-x-auto scrollbar-hide">
+              <div className="mb-6 overflow-x-auto">
+                <div className="flex gap-2 pb-2">
                   {tabs.map((tab) => {
                     const Icon = tab.icon;
                     return (
                       <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap transition-all text-sm ${
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${
                           activeTab === tab.id
-                            ? 'bg-primary text-white shadow-md'
-                            : 'bg-card border border-border'
+                            ? 'bg-primary text-white shadow-lg'
+                            : 'bg-card hover:bg-accent/50'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
-                        <span>{tab.label}</span>
+                        <span className="text-sm">{tab.label}</span>
                       </button>
                     );
                   })}
                 </div>
               </div>
             )}
-            
-            {/* 탭 콘텐츠 렌더링 */}
-            {renderContent()}
+
+            {/* 콘텐츠 영역 */}
+            <div className="animate-fadeIn">
+              {renderContent()}
+            </div>
           </main>
         </div>
       </div>
+
+      {/* CSS 애니메이션 */}
+      <style>{`
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .animate-fadeIn {
+          animation: fadeIn 0.3s ease-out;
+        }
+      `}</style>
     </div>
   );
 }

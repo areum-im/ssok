@@ -1,0 +1,375 @@
+'use client';
+
+import React from 'react';
+import {
+  Receipt,
+  Calendar,
+  Layers,
+  UserCheck,
+  User,
+  MapPin,
+  Home,
+  Package,
+  CheckCircle2,
+  Send,
+  MessageCircle,
+  X,
+  CheckCircle,
+  Clock
+} from 'lucide-react';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
+import { SSoKButton } from '@/components/design-system/SSoKButton';
+import { SSoKBadge } from '@/components/design-system/SSoKBadge';
+
+interface RequestDetails {
+  fromElevator: boolean;
+  toElevator: boolean;
+  hasLargeFurniture: boolean;
+  needsPacking: boolean;
+  boxCount: number;
+}
+
+interface RequestData {
+  id: number;
+  customerName: string;
+  design: string;
+  moveType: string;
+  fromAddress: string;
+  toAddress: string;
+  moveDate: string;
+  requestDate: string;
+  quotesReceived?: number;
+  status: string;
+  details: RequestDetails;
+}
+
+interface PartnerRequestsProps {
+  requestType: 'reverse' | 'direct';
+  setRequestType: (type: 'reverse' | 'direct') => void;
+  reverseRequests: RequestData[];
+  directRequests: RequestData[];
+  selectedRequestId: number | null;
+  setSelectedRequestId: (id: number | null) => void;
+  getStatusBadge: (status: string) => React.ReactNode;
+}
+
+export default function PartnerRequests({
+  requestType,
+  setRequestType,
+  reverseRequests,
+  directRequests,
+  selectedRequestId,
+  setSelectedRequestId,
+  getStatusBadge
+}: PartnerRequestsProps) {
+  const allRequests = requestType === 'reverse' ? reverseRequests : directRequests;
+  const selectedRequest = selectedRequestId
+    ? allRequests.find(r => r.id === selectedRequestId)
+    : null;
+
+  return (
+    <div className="flex gap-4" style={{ height: 'calc(100vh - 200px)' }}>
+      {/* 왼쪽: 요청 목록 */}
+      <div className="w-full md:w-96 flex-shrink-0 space-y-4 flex flex-col">
+        <h2 className="text-2xl">견적 요청</h2>
+
+        {/* 요청 방식 탭 */}
+        <div className="flex gap-2 p-1 bg-accent/30 rounded-xl">
+          <button
+            onClick={() => {
+              setRequestType('reverse');
+              setSelectedRequestId(null);
+            }}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${
+              requestType === 'reverse'
+                ? 'bg-card shadow-md text-primary'
+                : 'hover:bg-card/50 text-muted'
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            <span className="text-sm">역경매</span>
+          </button>
+          <button
+            onClick={() => {
+              setRequestType('direct');
+              setSelectedRequestId(null);
+            }}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${
+              requestType === 'direct'
+                ? 'bg-card shadow-md text-primary'
+                : 'hover:bg-card/50 text-muted'
+            }`}
+          >
+            <UserCheck className="w-4 h-4" />
+            <span className="text-sm">직접 선택</span>
+          </button>
+        </div>
+
+        {/* 요청 목록 */}
+        <div className="space-y-3 flex-1 overflow-y-auto pr-2">
+          {allRequests.map((request) => (
+            <SSoKCard
+              key={request.id}
+              className={`p-4 transition-all cursor-pointer ${
+                selectedRequestId === request.id
+                  ? 'shadow-xl border-2 border-primary bg-primary/5'
+                  : 'hover:shadow-lg border-2 border-transparent'
+              }`}
+              onClick={() => setSelectedRequestId(request.id)}
+            >
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base">{request.design}</h3>
+                  {getStatusBadge(request.status)}
+                </div>
+                <div>
+                  <p className="text-sm text-muted mb-1">고객: {request.customerName}</p>
+                  <p className="text-xs text-muted flex items-center gap-1">
+                    <Calendar className="w-3 h-3" />
+                    이사일: {request.moveDate}
+                  </p>
+                </div>
+                <div className="pt-2 border-t border-border/30 flex items-center justify-between">
+                  <p className="text-xs text-muted">요청일: {request.requestDate}</p>
+                  {requestType === 'reverse' && request.quotesReceived !== undefined && (
+                    <p className="text-xs text-primary">{request.quotesReceived}개 견적</p>
+                  )}
+                </div>
+              </div>
+            </SSoKCard>
+          ))}
+        </div>
+      </div>
+
+      {/* 오른쪽: 요청 상세 */}
+      <div className="hidden md:block flex-1 relative">
+        {selectedRequest ? (
+          <div className="h-full animate-slideIn" key={`request-${selectedRequestId}`}>
+            <SSoKCard className="h-full flex flex-col overflow-hidden">
+              {/* 헤더 */}
+              <div className="p-6 border-b border-border/30">
+                <div className="flex items-start justify-between mb-4">
+                  <div>
+                    <h3 className="text-xl mb-2">{selectedRequest.design}</h3>
+                    <div className="flex items-center gap-2">
+                      <SSoKBadge variant="primary">{selectedRequest.moveType}</SSoKBadge>
+                      {getStatusBadge(selectedRequest.status)}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSelectedRequestId(null)}
+                    className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center transition-colors"
+                  >
+                    <X className="w-5 h-5 text-muted" />
+                  </button>
+                </div>
+              </div>
+
+              {/* 컨텐츠 스크롤 영역 */}
+              <div className="flex-1 overflow-y-auto p-8 space-y-8">
+                {/* 역경매 알림 정보 */}
+                {requestType === 'reverse' && (
+                  <div className="p-4 rounded-xl bg-primary/10 border border-primary/20">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+                        <Layers className="w-5 h-5 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="text-sm mb-1">역경매 요청</h4>
+                        <p className="text-xs text-muted leading-relaxed">
+                          이 견적 요청은 출발지 <span className="text-primary">'서울시 강남구'</span> 지역의 모든 업체에게 전송되었습니다.
+                          고객은 여러 업체의 견적을 비교하여 최적의 업체를 선택합니다.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 고객 정보 */}
+                <div>
+                  <h4 className="text-lg mb-4">고객 정보</h4>
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
+                      <User className="w-5 h-5 text-muted flex-shrink-0" />
+                      <span className="text-base">{selectedRequest.customerName}</span>
+                    </div>
+                    <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
+                      <Calendar className="w-5 h-5 text-muted flex-shrink-0" />
+                      <div>
+                        <p className="text-sm text-muted">요청일</p>
+                        <p className="text-base">{selectedRequest.requestDate}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 이사 정보 */}
+                <div>
+                  <h4 className="text-lg mb-4">이사 정보</h4>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-4 rounded-xl bg-accent/20">
+                      <div className="flex items-center gap-3">
+                        <Calendar className="w-5 h-5 text-primary" />
+                        <span className="text-muted">이사 날짜</span>
+                      </div>
+                      <span className="text-base">{selectedRequest.moveDate}</span>
+                    </div>
+                    <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
+                      <MapPin className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <div className="flex-1">
+                        <p className="text-sm text-muted mb-1">출발지</p>
+                        <p className="text-base">{selectedRequest.fromAddress}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
+                      <Home className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                      <div className="flex-1">
+                        <p className="text-sm text-muted mb-1">도착지</p>
+                        <p className="text-base">{selectedRequest.toAddress}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 상세 정보 */}
+                <div>
+                  <h4 className="text-lg mb-4">상세 정보</h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${
+                      selectedRequest.details.fromElevator
+                        ? 'bg-success/10 border-success/30'
+                        : 'bg-error/10 border-error/30'
+                    }`}>
+                      <CheckCircle2 className={`w-4 h-4 ${
+                        selectedRequest.details.fromElevator ? 'text-success' : 'text-error'
+                      }`} />
+                      <span className="text-sm">출발지 엘리베이터</span>
+                    </div>
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${
+                      selectedRequest.details.toElevator
+                        ? 'bg-success/10 border-success/30'
+                        : 'bg-error/10 border-error/30'
+                    }`}>
+                      <CheckCircle2 className={`w-4 h-4 ${
+                        selectedRequest.details.toElevator ? 'text-success' : 'text-error'
+                      }`} />
+                      <span className="text-sm">도착지 엘리베이터</span>
+                    </div>
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${
+                      selectedRequest.details.hasLargeFurniture
+                        ? 'bg-warning/10 border-warning/30'
+                        : 'bg-accent/30 border-border/30'
+                    }`}>
+                      <Package className="w-4 h-4 text-warning" />
+                      <span className="text-sm">대형 가구</span>
+                    </div>
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${
+                      selectedRequest.details.needsPacking
+                        ? 'bg-warning/10 border-warning/30'
+                        : 'bg-accent/30 border-border/30'
+                    }`}>
+                      <Package className="w-4 h-4 text-warning" />
+                      <span className="text-sm">포장 필요</span>
+                    </div>
+                  </div>
+                  <div className="mt-3 p-4 rounded-xl bg-accent/20">
+                    <p className="text-sm text-muted mb-1">박스 수량</p>
+                    <p className="text-base">{selectedRequest.details.boxCount}개</p>
+                  </div>
+                </div>
+
+                {/* 견적 제출 폼 */}
+                {selectedRequest.status === 'pending' && (
+                  <div>
+                    <h4 className="text-lg mb-4">견적 제출</h4>
+                    <div className="space-y-4">
+                      <div>
+                        <label className="block text-sm mb-2">견적 금액 (원)</label>
+                        <input
+                          type="number"
+                          placeholder="예: 850000"
+                          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm mb-2">예상 소요 시간</label>
+                        <input
+                          type="text"
+                          placeholder="예: 4-5시간"
+                          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm mb-2">작업 가능 시간</label>
+                        <input
+                          type="text"
+                          placeholder="예: 오전 9시"
+                          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm mb-2">메시지</label>
+                        <textarea
+                          placeholder="고객에게 전달할 메시지를 입력하세요"
+                          rows={4}
+                          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 하단 액션 버튼 */}
+              <div className="px-6 py-4 border-t border-border/30 space-y-2">
+                {selectedRequest.status === 'pending' ? (
+                  <>
+                    <SSoKButton variant="primary" className="w-full py-3">
+                      <Send className="w-4 h-4 mr-1.5" />
+                      견적 제출하기
+                    </SSoKButton>
+                    <div className="flex gap-2">
+                      <SSoKButton variant="ghost" className="flex-1">
+                        <MessageCircle className="w-4 h-4 mr-1.5" />
+                        고객에게 문의하기
+                      </SSoKButton>
+                      <SSoKButton variant="outline" className="flex-1 text-error hover:bg-error/10 hover:border-error">
+                        <X className="w-4 h-4 mr-1.5" />
+                        거절하기
+                      </SSoKButton>
+                    </div>
+                  </>
+                ) : selectedRequest.status === 'submitted' ? (
+                  <div className="text-center p-4 bg-primary/10 rounded-xl">
+                    <CheckCircle className="w-8 h-8 text-primary mx-auto mb-2" />
+                    <p className="text-sm text-primary">견적을 제출했습니다</p>
+                    <p className="text-xs text-muted mt-1">고객의 답변을 기다리고 있습니다</p>
+                  </div>
+                ) : (
+                  <div className="text-center p-4 bg-accent/30 rounded-xl">
+                    <Clock className="w-8 h-8 text-muted mx-auto mb-2" />
+                    <p className="text-sm text-muted">마감된 요청입니다</p>
+                  </div>
+                )}
+              </div>
+            </SSoKCard>
+          </div>
+        ) : (
+          <div className="h-full flex items-center justify-center">
+            <SSoKCard className="p-12 text-center">
+              <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Receipt className="w-10 h-10 text-primary" />
+              </div>
+              <h3 className="text-xl mb-2">요청을 선택해주세요</h3>
+              <p className="text-muted text-sm">
+                왼쪽 목록에서 요청을 클릭하면
+                <br />
+                상세 내용을 확인하고 견적을 제출할 수 있습니다
+              </p>
+            </SSoKCard>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

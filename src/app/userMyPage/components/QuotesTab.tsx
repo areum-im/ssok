@@ -435,7 +435,7 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                           <SSoKBadge variant="primary" className="text-xs flex-shrink-0">진행중</SSoKBadge>
                         )}
                         {auction.status === 'WAITING' && ( // WAITING으로 변경
-                          <span className="text-xs flex-shrink-0 px-2.5 py-1 rounded-lg bg-accent text-muted-foreground border border-border">
+                          <span className="text-xs flex-shrink-0 px-2.5 py-1 rounded-lg bg-accent text-muted-foreground border border-border/30">
                             대기중
                           </span>
                         )}

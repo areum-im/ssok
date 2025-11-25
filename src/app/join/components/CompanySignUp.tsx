@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Building, ChevronLeft, Check } from 'lucide-react';
+import { Building, ChevronLeft, Check, ChevronDown } from 'lucide-react';
+import * as Select from '@radix-ui/react-select';
 import { SSoKButton } from '@/components/SSoKButton';
 import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
@@ -15,7 +16,9 @@ interface CompanyFormData {
   emailDomain: string;
   password: string;
   passwordConfirm: string;
-  phone: string;
+  phonePrefix: string;
+  phoneMiddle: string;
+  phoneEnd: string;
   address: string;
 }
 
@@ -37,7 +40,9 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
     emailDomain: '',
     password: '',
     passwordConfirm: '',
-    phone: '',
+    phonePrefix: '02',
+    phoneMiddle: '',
+    phoneEnd: '',
     address: '',
   });
   const [companyErrors, setCompanyErrors] = useState<FormErrors>({});
@@ -51,7 +56,7 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
   };
 
   const validatePhone = (phone: string): boolean => {
-    const phoneRegex = /^01[0-9]-\d{4}-\d{4}$/;
+    const phoneRegex = /^(02|0[3-6][1-4])-\d{3,4}-\d{4}$/;
     return phoneRegex.test(phone);
   };
 
@@ -95,8 +100,8 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
         if (value !== companyForm.password) return '비밀번호가 일치하지 않습니다';
         return '';
       case 'phone':
-        if (!value.trim()) return '전화번호를 입력해주세요';
-        if (!validatePhone(value)) return '올바른 전화번호 형식이 아닙니다 (예: 02-0000-0000)';
+        if (!value.trim() || value.split('-').some(part => !part)) return '전화번호를 모두 입력해주세요';
+        if (!validatePhone(value)) return '올바른 전화번호 형식이 아닙니다 (예: 02-1234-5678)';
         return '';
       case 'address':
         if (!value.trim()) return '사업장 주소를 입력해주세요';
@@ -106,24 +111,25 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
     }
   };
 
+  const handlePhonePrefixChange = (value: string) => {
+    setCompanyForm(prev => ({ ...prev, phonePrefix: value }));
+    const newForm = { ...companyForm, phonePrefix: value };
+    const fullPhone = `${newForm.phonePrefix}-${newForm.phoneMiddle}-${newForm.phoneEnd}`;
+    const error = validateCompanyField('phone', fullPhone);
+    setCompanyErrors(prev => ({ ...prev, phone: error }));
+  };
+
   const handleCompanyChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
 
-    if (name === 'phone') {
+    if (name === 'phoneMiddle' || name === 'phoneEnd') {
       const numbers = value.replace(/[^0-9]/g, '');
-      let formatted = numbers;
-
-      if (numbers.length <= 3) {
-        formatted = numbers;
-      } else if (numbers.length <= 7) {
-        formatted = numbers.slice(0, 3) + '-' + numbers.slice(3);
-      } else {
-        formatted = numbers.slice(0, 3) + '-' + numbers.slice(3, 7) + '-' + numbers.slice(7, 11);
-      }
-
-      setCompanyForm(prev => ({ ...prev, [name]: formatted }));
-      const error = validateCompanyField(name, formatted);
-      setCompanyErrors(prev => ({ ...prev, [name]: error }));
+      setCompanyForm(prev => ({ ...prev, [name]: numbers }));
+      
+      const newForm = { ...companyForm, [name]: numbers };
+      const fullPhone = `${newForm.phonePrefix}-${newForm.phoneMiddle}-${newForm.phoneEnd}`;
+      const error = validateCompanyField('phone', fullPhone);
+      setCompanyErrors(prev => ({ ...prev, phone: error }));
       return;
     }
 
@@ -169,8 +175,18 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
 
   const handleCompanySubmit = async () => {
     const errors: FormErrors = {};
-    Object.keys(companyForm).forEach(key => {
-      const error = validateCompanyField(key, companyForm[key as keyof CompanyFormData]);
+    const fullPhone = `${companyForm.phonePrefix}-${companyForm.phoneMiddle}-${companyForm.phoneEnd}`;
+
+    // Create a temporary form object for validation that includes the full phone number
+    const formToValidate = { ...companyForm, phone: fullPhone };
+    // Remove individual phone parts from validation object
+    delete (formToValidate as any).phonePrefix;
+    delete (formToValidate as any).phoneMiddle;
+    delete (formToValidate as any).phoneEnd;
+
+
+    Object.keys(formToValidate).forEach(key => {
+      const error = validateCompanyField(key, formToValidate[key as keyof typeof formToValidate]);
       if (error) errors[key] = error;
     });
 
@@ -192,7 +208,7 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
           role: 'VENDOR',
           name: companyForm.representativeName,
           nickname: companyForm.companyName,
-          contact: companyForm.phone,
+          contact: fullPhone,
           companyName: companyForm.companyName,
           businessRegistrationNumber: companyForm.businessNumber,
           businessLicenseUrl: null,
@@ -407,18 +423,70 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm mb-1.5">전화번호</label>
-                  <input
-                    type="tel"
-                    placeholder="02-0000-0000"
-                    name="phone"
-                    value={companyForm.phone}
-                    onChange={handleCompanyChange}
-                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                      companyErrors.phone
-                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                        : 'border-border focus:ring-primary/50 focus:border-primary'
-                    }`}
-                  />
+                  <div className="grid grid-cols-[auto_1fr_1fr] gap-2 items-center">
+                    <Select.Root value={companyForm.phonePrefix} onValueChange={handlePhonePrefixChange}>
+                      <Select.Trigger 
+                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
+                          companyErrors.phone
+                            ? 'border-red-500 ring-red-500/50'
+                            : 'border-border focus:ring-primary/50 focus:border-primary'
+                        }`}
+                      >
+                        <Select.Value />
+                        <Select.Icon>
+                          <ChevronDown className="h-4 w-4" />
+                        </Select.Icon>
+                      </Select.Trigger>
+                      <Select.Portal>
+                        <Select.Content 
+                          className="bg-card border border-border rounded-xl shadow-lg z-50"
+                          position="popper"
+                          sideOffset={5}
+                        >
+                          <Select.Viewport className="p-2 max-h-40 overflow-y-auto">
+                            {['02', '031', '032', '033', '041', '042', '043', '044', '051', '052', '053', '054', '055', '061', '062', '063', '064'].map(code => (
+                              <Select.Item 
+                                key={code} 
+                                value={code}
+                                className="relative flex items-center px-3 py-2 rounded-md text-sm hover:bg-primary/10 focus:outline-none cursor-pointer"
+                              >
+                                <Select.ItemText>{code}</Select.ItemText>
+                                <Select.ItemIndicator className="absolute right-2 inline-flex items-center">
+                                  <Check className="h-4 w-4" />
+                                </Select.ItemIndicator>
+                              </Select.Item>
+                            ))}
+                          </Select.Viewport>
+                        </Select.Content>
+                      </Select.Portal>
+                    </Select.Root>
+                    <input
+                      type="text"
+                      placeholder="0000"
+                      name="phoneMiddle"
+                      value={companyForm.phoneMiddle}
+                      onChange={handleCompanyChange}
+                      maxLength={4}
+                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
+                        companyErrors.phone
+                          ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                          : 'border-border focus:ring-primary/50 focus:border-primary'
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      placeholder="0000"
+                      name="phoneEnd"
+                      value={companyForm.phoneEnd}
+                      onChange={handleCompanyChange}
+                      maxLength={4}
+                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
+                        companyErrors.phone
+                          ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                          : 'border-border focus:ring-primary/50 focus:border-primary'
+                      }`}
+                    />
+                  </div>
                   {companyErrors.phone && <p className="text-red-500 text-xs mt-1">{companyErrors.phone}</p>}
                 </div>
 

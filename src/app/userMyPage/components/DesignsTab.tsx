@@ -111,7 +111,7 @@ const DesignsTab: React.FC<DesignsTabProps> = ({ designs, isLoading, onRefresh }
                       <MoreVertical className="w-4 h-4 text-muted-foreground" />
                     </button>
                     {openMenuId === design.id && (
-                      <div className="absolute right-0 top-full mt-1 bg-card border border-border rounded-xl shadow-lg overflow-hidden z-50 min-w-[120px]">
+                      <div className="absolute right-0 top-full mt-1 bg-card border border-border/30 rounded-xl shadow-lg overflow-hidden z-50 min-w-[120px]">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
