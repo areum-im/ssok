@@ -478,12 +478,133 @@ export interface ReviewResponse {
   serviceType?: string | null;       // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
   keywords?: string[] | null;        // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
   helpfulCount?: number;             // "도움돼요" 카운트
+
+  // ✅ 파트너 답글 필드
+  vendorReply?: string | null;       // 파트너가 작성한 답글 내용
+  repliedAt?: string | null;         // 답글 작성 시간 (ISO Date String)
 }
 
 /** [응답] 리뷰 '도움돼요' 토글 결과 */
 export interface HelpfulToggleResponse {
   helpfulCount: number;
   isHelpfulClicked: boolean;
+}
+
+// ===========================================
+// 5. 벤더(파트너) 대시보드 관련 타입
+// ===========================================
+
+/** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
+export interface VendorDashboardResponse {
+  totalRequests: number;          // 받은 총 요청 수
+  pendingRequests: number;         // 대기중인 요청 수
+  sentQuotes: number;              // 보낸 견적 수
+  acceptedQuotes: number;          // 수락된 견적 수
+  totalReviews: number;            // 총 리뷰 수
+  averageRating: number;           // 평균 평점
+  monthlyRevenue?: number;         // 월 매출 (선택)
+  recentPortfolios: PortfolioSummaryResponse[];  // 최근 포트폴리오
+}
+
+/** [응답] GET /api/v1/vendors/estimates - 벤더용 견적 요청 목록 */
+export interface VendorEstimateListResponse {
+  id: string;                      // EstimateRequest ID
+  customerName: string;            // 고객 이름
+  layoutName: string;              // 도면 이름
+  moveType: string;                // 이사 타입 (원룸, 투룸 등)
+  fromAddress: string;             // 출발지
+  toAddress: string;               // 도착지
+  moveDate: string;                // 이사 날짜 (ISO Date String)
+  requestDate: string;             // 요청 날짜 (ISO Date String)
+  requestMethod: 'DIRECT' | 'AUCTION';  // 요청 방식
+  status: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'CANCELED';
+  quotesReceived?: number;         // 받은 견적 수 (역경매인 경우)
+  fromBuildingInfo: BuildingInfo;  // 출발지 건물 정보
+  toBuildingInfo: BuildingInfo;    // 도착지 건물 정보
+  volumeInfo?: string;             // 부피 정보
+  additionalRequests?: string;     // 추가 요청사항
+}
+
+/** 건물 정보 */
+export interface BuildingInfo {
+  floor: number;                   // 층수
+  isElevatorAvailable: boolean;    // 엘리베이터 유무
+  buildingType: string;            // 건물 타입
+  isParkingAvailable: boolean;     // 주차 가능 여부
+  requiredStairsWork: boolean;     // 계단 작업 필요 여부
+}
+
+/** [요청] POST /api/v1/vendors/quotes - 견적 제출 요청 */
+export interface VendorQuoteSubmitRequest {
+  estimateRequestId: string;       // 견적 요청 ID
+  quotePrice: number;              // 견적 금액
+  vendorMessage: string;           // 업체 메시지
+  estimatedDuration?: string;      // 예상 소요 시간
+  availableTime?: string;          // 가능 시간대
+  includedServices?: string[];     // 포함된 서비스
+  additionalServices?: string[];   // 추가 가능 서비스
+}
+
+/** [요청] POST /api/v1/vendors/portfolios - 포트폴리오 생성 요청 */
+export interface PortfolioSaveRequest {
+  title: string;                   // 포트폴리오 제목
+  description: string;             // 설명
+  imageUrls: string[];             // 이미지 URL 목록
+}
+
+/** [응답] 포트폴리오 상세 정보 */
+export interface PortfolioResponse {
+  id: string;
+  vendorId: string;
+  title: string;
+  description: string;
+  imageUrls: string[];
+  createdAt: string;               // ISO Date String
+}
+
+/** 벤더 프로필 정보 (User 엔티티에서 파생) */
+export interface VendorProfile {
+  id: string;
+  email: string;
+  companyName: string;
+  businessRegistrationNumber: string;
+  businessLicenseUrl?: string;
+  vendorImageUrl?: string;
+  serviceAreas: string[];
+  contact?: string;
+  rating: number;
+  reviewCount: number;
+  createdAt: string;               // ISO Date String
+}
+
+// ============================================================================
+// 보낸 견적 목록 관련 타입
+// ============================================================================
+
+export interface SentQuoteResponse {
+  quoteId: string;
+  quotePrice: number;
+  vendorMessage: string;
+  quotedAt: string;
+  quotedAtFormatted: string;
+  estimateRequestId: string;
+  customerName: string;
+  layoutName: string;
+  moveType: string;
+  fromAddress: string;
+  toAddress: string;
+  moveDate: string;
+  requestDate: string;
+  status: string;
+  requestMethod: string;
+}
+
+// ============================================================================
+// 리뷰 답글 관련 타입
+// ============================================================================
+
+export interface ReviewReplyRequest {
+  vendorReply: string;
 }
 
 

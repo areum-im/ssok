@@ -1,0 +1,151 @@
+// /src/app/api/vendorService.ts
+// 벤더(파트너) 관련 API 서비스
+
+import { api } from "./authConfig";
+import {
+  VendorDashboardResponse,
+  VendorEstimateListResponse,
+  VendorQuoteSubmitRequest,
+  PortfolioSaveRequest,
+  PortfolioResponse,
+  PortfolioSummaryResponse,
+  ReviewResponse,
+  SentQuoteResponse,
+  ReviewReplyRequest,
+} from "@/types";
+
+/**
+ * 벤더 대시보드 통계 조회
+ * GET /api/v1/vendors/dashboard
+ * @requires ROLE_VENDOR
+ */
+export async function getVendorDashboard(): Promise<VendorDashboardResponse> {
+  const response = await api.get<VendorDashboardResponse>("/vendors/dashboard");
+  return response.data;
+}
+
+/**
+ * 벤더가 볼 수 있는 견적 요청 목록 조회
+ * GET /api/v1/vendors/estimates
+ * @requires ROLE_VENDOR
+ * @returns 역경매(AUCTION) 또는 지정된 직접 요청(DIRECT) 목록
+ */
+export async function getVendorEstimates(): Promise<VendorEstimateListResponse[]> {
+  const response = await api.get<VendorEstimateListResponse[]>("/vendors/estimates");
+  return response.data;
+}
+
+/**
+ * 견적 제출
+ * POST /api/v1/vendors/quotes
+ * @requires ROLE_VENDOR
+ */
+export async function submitQuote(quoteRequest: VendorQuoteSubmitRequest): Promise<void> {
+  await api.post("/vendors/quotes", quoteRequest);
+}
+
+/**
+ * 포트폴리오 생성
+ * POST /api/v1/vendors/portfolios
+ * @requires ROLE_VENDOR
+ */
+export async function createPortfolio(portfolioRequest: PortfolioSaveRequest): Promise<PortfolioResponse> {
+  const response = await api.post<PortfolioResponse>("/vendors/portfolios", portfolioRequest);
+  return response.data;
+}
+
+/**
+ * 포트폴리오 상세 조회
+ * GET /api/v1/vendors/portfolios/{id}
+ * @requires ROLE_VENDOR
+ */
+export async function getPortfolio(portfolioId: string): Promise<PortfolioResponse> {
+  const response = await api.get<PortfolioResponse>(`/vendors/portfolios/${portfolioId}`);
+  return response.data;
+}
+
+/**
+ * 내 포트폴리오 목록 조회
+ * GET /api/v1/vendors/portfolios/my
+ * @requires ROLE_VENDOR
+ */
+export async function getMyPortfolios(): Promise<PortfolioResponse[]> {
+  const response = await api.get<PortfolioResponse[]>("/vendors/portfolios/my");
+  return response.data;
+}
+
+/**
+ * 벤더의 리뷰 목록 조회
+ * GET /api/v1/reviews/vendor/{vendorId}
+ * @public 인증 불필요
+ */
+export async function getVendorReviews(vendorId: string): Promise<ReviewResponse[]> {
+  const response = await api.get<ReviewResponse[]>(`/reviews/vendor/${vendorId}`);
+  return response.data;
+}
+
+/**
+ * 포트폴리오 이미지 업로드
+ * POST /api/v1/vendors/portfolios/upload-image
+ * @requires ROLE_VENDOR
+ * @param imageFile - 업로드할 이미지 파일
+ * @returns 업로드된 이미지 URL
+ */
+export async function uploadPortfolioImage(imageFile: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("image", imageFile);
+
+  const response = await api.post<{ imageUrl: string }>(
+    "/vendors/portfolios/upload-image",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return response.data.imageUrl;
+}
+
+/**
+ * 내가 보낸 견적 목록 조회
+ * GET /api/v1/estimates/my (실제로는 Quote 필터링 필요)
+ * @requires ROLE_VENDOR
+ *
+ * Note: 백엔드에 벤더의 보낸 견적을 조회하는 전용 API가 없으므로,
+ * 견적 요청 목록에서 내가 제출한 견적을 포함한 데이터로 구성해야 합니다.
+ */
+export interface SentQuote {
+  id: string;
+  estimateRequestId: string;
+  customerName: string;
+  design: string;
+  amount: number;
+  submitDate: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  moveDate: string;
+  estimatedDuration?: string;
+  requestType: 'reverse_auction' | 'direct';
+}
+
+/**
+ * 벤더가 제출한 견적 목록 조회 (실제 백엔드 API 사용)
+ * GET /api/v1/vendors/quotes/sent
+ * @requires ROLE_VENDOR
+ */
+export async function getMySentQuotes(): Promise<SentQuoteResponse[]> {
+  const response = await api.get<SentQuoteResponse[]>("/vendors/quotes/sent");
+  return response.data;
+}
+
+/**
+ * 리뷰에 답글 작성
+ * POST /api/v1/reviews/{reviewId}/reply
+ * @requires ROLE_VENDOR
+ */
+export async function replyToReview(reviewId: string, vendorReply: string): Promise<ReviewResponse> {
+  const request: ReviewReplyRequest = { vendorReply };
+  const response = await api.post<ReviewResponse>(`/reviews/${reviewId}/reply`, request);
+  return response.data;
+}

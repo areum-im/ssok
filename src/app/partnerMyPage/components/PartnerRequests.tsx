@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Receipt,
   Calendar,
@@ -20,6 +20,8 @@ import {
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
+import { submitQuote } from '@/app/api/vendorService';
+import { VendorQuoteSubmitRequest } from '@/types';
 
 interface RequestDetails {
   fromElevator: boolean;
@@ -30,7 +32,7 @@ interface RequestDetails {
 }
 
 interface RequestData {
-  id: number;
+  id: string;
   customerName: string;
   design: string;
   moveType: string;
@@ -48,8 +50,8 @@ interface PartnerRequestsProps {
   setRequestType: (type: 'reverse' | 'direct') => void;
   reverseRequests: RequestData[];
   directRequests: RequestData[];
-  selectedRequestId: number | null;
-  setSelectedRequestId: (id: number | null) => void;
+  selectedRequestId: string | null;
+  setSelectedRequestId: (id: string | null) => void;
   getStatusBadge: (status: string) => React.ReactNode;
 }
 
@@ -66,6 +68,54 @@ export default function PartnerRequests({
   const selectedRequest = selectedRequestId
     ? allRequests.find(r => r.id === selectedRequestId)
     : null;
+
+  // 견적 제출 폼 상태
+  const [quotePrice, setQuotePrice] = useState('');
+  const [estimatedDuration, setEstimatedDuration] = useState('');
+  const [availableTime, setAvailableTime] = useState('');
+  const [vendorMessage, setVendorMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
+
+  // 견적 제출 핸들러
+  const handleSubmitQuote = async () => {
+    if (!selectedRequest || !quotePrice) {
+      alert('견적 금액을 입력해주세요.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      const quoteRequest: VendorQuoteSubmitRequest = {
+        estimateRequestId: selectedRequest.id.toString(),
+        quotePrice: parseInt(quotePrice),
+        vendorMessage: vendorMessage || '안전하고 신속하게 이사 작업을 진행하겠습니다.',
+        estimatedDuration,
+        availableTime,
+      };
+
+      await submitQuote(quoteRequest);
+
+      setSubmitSuccess(true);
+      alert('견적이 성공적으로 제출되었습니다!');
+
+      // 폼 초기화
+      setQuotePrice('');
+      setEstimatedDuration('');
+      setAvailableTime('');
+      setVendorMessage('');
+
+      // 3초 후 성공 메시지 제거
+      setTimeout(() => setSubmitSuccess(false), 3000);
+
+    } catch (error) {
+      console.error('견적 제출 실패:', error);
+      alert('견적 제출에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <div className="flex gap-4" style={{ height: 'calc(100vh - 200px)' }}>
@@ -282,12 +332,19 @@ export default function PartnerRequests({
                 {selectedRequest.status === 'pending' && (
                   <div>
                     <h4 className="text-lg mb-4">견적 제출</h4>
+                    {submitSuccess && (
+                      <div className="mb-4 p-3 rounded-xl bg-success/10 border border-success/30 text-success text-sm">
+                        ✓ 견적이 성공적으로 제출되었습니다!
+                      </div>
+                    )}
                     <div className="space-y-4">
                       <div>
-                        <label className="block text-sm mb-2">견적 금액 (원)</label>
+                        <label className="block text-sm mb-2">견적 금액 (원) *</label>
                         <input
                           type="number"
                           placeholder="예: 850000"
+                          value={quotePrice}
+                          onChange={(e) => setQuotePrice(e.target.value)}
                           className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                         />
                       </div>
@@ -296,6 +353,8 @@ export default function PartnerRequests({
                         <input
                           type="text"
                           placeholder="예: 4-5시간"
+                          value={estimatedDuration}
+                          onChange={(e) => setEstimatedDuration(e.target.value)}
                           className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                         />
                       </div>
@@ -304,6 +363,8 @@ export default function PartnerRequests({
                         <input
                           type="text"
                           placeholder="예: 오전 9시"
+                          value={availableTime}
+                          onChange={(e) => setAvailableTime(e.target.value)}
                           className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                         />
                       </div>
@@ -312,6 +373,8 @@ export default function PartnerRequests({
                         <textarea
                           placeholder="고객에게 전달할 메시지를 입력하세요"
                           rows={4}
+                          value={vendorMessage}
+                          onChange={(e) => setVendorMessage(e.target.value)}
                           className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none"
                         />
                       </div>
@@ -324,9 +387,14 @@ export default function PartnerRequests({
               <div className="px-6 py-4 border-t border-border/30 space-y-2">
                 {selectedRequest.status === 'pending' ? (
                   <>
-                    <SSoKButton variant="primary" className="w-full py-3">
+                    <SSoKButton
+                      variant="primary"
+                      className="w-full py-3"
+                      onClick={handleSubmitQuote}
+                      disabled={isSubmitting || !quotePrice}
+                    >
                       <Send className="w-4 h-4 mr-1.5" />
-                      견적 제출하기
+                      {isSubmitting ? '제출 중...' : '견적 제출하기'}
                     </SSoKButton>
                     <div className="flex gap-2">
                       <SSoKButton variant="ghost" className="flex-1">
