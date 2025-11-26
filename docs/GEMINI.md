@@ -748,3 +748,80 @@ MongoDB         Python ML Server
         *   **오류:** `EstimateRequestService`에서 신규 DTO들을 import하지 않음.
         *   **수정:** `import` 구문을 추가하여 해결했습니다.
 
+### 2025년 11월 26일 - 3D 에디터 저장 기능 오류 (405, 500) 해결
+
+**목표:** 3D 에디터에서 '마이페이지에 저장' 시 순차적으로 발생한 `405 Method Not Allowed`와 `500 Internal Server Error`를 해결하여 저장 기능을 정상화.
+
+**1. 문제 분석 과정:**
+
+1.  **초기 오류 (405 Method Not Allowed):**
+    *   **현상:** 프론트엔드(`useEditorState.ts`)가 새 레이아웃 생성 시, JSON 데이터를 `POST /api/v1/layouts`로 전송.
+    *   **원인:** 백엔드(`LayoutController.java`)에 해당 엔드포인트가 주석 처리되어 있고, AI 분석용 `POST /api/v1/layouts/upload` 엔드포인트만 활성화되어 있었음. API 경로가 존재하지 않아 405 오류 발생.
+
+2.  **1차 수정 및 2차 오류 (500 Internal Server Error):**
+    *   **시도:** 405 오류를 해결하기 위해 프론트엔드 요청을 `.../upload` API에 맞추고자, `FormData`를 사용해 `multipart/form-data` 형식으로 요청을 보내도록 수정함.
+    *   **현상:** 1차 수정 후, `500 Internal Server Error`가 발생. 사용자로부터 "multipart 파일이 아니라서 안된다"는 피드백을 받음.
+    *   **진짜 원인:** `.../upload` API는 단순 데이터 저장이 아닌, **AI(Flask) 서버로 이미지 파일을 보내 분석하는 특별한 목적의 API**였음. 프론트엔드에서 보낸 데이터(썸네일 없는 단순 3D 객체 정보)는 이 API의 요구사항(실제 이미지 파일)과 맞지 않았고, 백엔드가 이를 처리하려다 내부적으로 예외가 발생하여 500 오류를 반환한 것. **즉, 잘못된 API를 사용한 것이 근본 원인.**
+
+**2. 최종 해결책 (Full-Stack 수정):**
+
+문제의 근본 원인을 해결하기 위해, 각 기능에 맞는 API를 분리하고 올바르게 사용하도록 백엔드와 프론트엔드를 모두 수정.
+
+*   **백엔드 수정:**
+    1.  **`LayoutController.java`:** 주석 처리되어 있던 일반 JSON 저장용 `POST /api/v1/layouts` 엔드포인트를 다시 **활성화**. 이로써 AI 분석용(`.../upload`)과 일반 저장용(`.../layouts`) API가 공존하게 됨.
+    2.  **`LayoutService.java`:** `POST /api/v1/layouts` 요청을 처리할 `saveLayout` 서비스 메소드를 **활성화**. 이 메소드는 Flask 연동 없이 받은 데이터를 DB에 바로 저장함.
+
+*   **프론트엔드 수정:**
+    1.  **`src/app/editor/hooks/useEditorState.ts`:** 잘못된 1차 수정(FormData 사용)을 **모두 되돌리고**, 원래의 단순한 형태로 복원.
+    2.  새 레이아웃 생성 시, 복원된 백엔드 API인 `POST /api/v1/layouts`로 `application/json` 데이터를 전송하도록 함.
+
+**3. 기대 효과:**
+*   3D 에디터의 '저장' 기능이 의도에 맞는 올바른 API(`POST /layouts`)를 호출하게 되어 405, 500 오류가 모두 해결되었습니다.
+*   AI 분석 기능과 일반 저장 기능이 명확히 분리되어 향후 유지보수성이 향상되었습니다.
+*   사용자는 이제 3D 에디터에서 작업한 내용을 정상적으로 마이페이지에 저장할 수 있습니다.
+
+**4. 영향 받은 파일 목록:**
+*   **수정:**
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/controller/LayoutController.java`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/service/LayoutService.java`
+    *   `src/app/editor/hooks/useEditorState.ts`
+---
+### 2025년 11월 26일 - 파트너 마이페이지 오류 수정
+
+**목표:** 파트너 마이페이지의 견적 요청 목록이 보이지 않는 문제와 React 키 중복 경고 해결
+
+**1. 원인 분석:**
+
+1.  **데이터 미표시 문제:**
+    *   프론트엔드는 `GET /api/v1/vendors/estimates` API를 호출하여 견적 목록을 가져오려고 시도했습니다.
+    *   해당 API와 연결된 백엔드 레포지토리(`EstimateRequestRepository.java`)의 `findAvailableRequestsForVendor` 메소드에 잘못된 JPQL 쿼리가 `@Query` 어노테이션에 사용되고 있었습니다. Spring Data MongoDB는 JSON 형식의 쿼리를 기대하므로, 이 JPQL 쿼리는 런타임에 오류를 발생시켜 데이터를 전혀 반환하지 못했습니다.
+
+2.  **React 키 중복 경고 (`key=""`):**
+    *   **백엔드-프론트엔드 DTO 불일치:** 백엔드의 `VendorEstimateListResponse` DTO는 `requestId`라는 필드명으로 ID를 반환했지만, 프론트엔드의 타입(`src/types/index.ts`)과 컴포넌트(`partnerMyPage/page.tsx`)는 `id`라는 필드명을 기대했습니다. 이로 인해 `req.id`가 `undefined`가 되어, `req.id || ''` 로직에 의해 여러 항목의 키가 빈 문자열(`''`)로 할당되었습니다.
+    *   또한 `customerName`, `layoutName` 등의 필드도 백엔드 DTO에 없어 프론트엔드에서 `undefined`로 처리되고 있었습니다.
+
+**2. 해결 방안 (Full-Stack 수정):**
+
+*   **백엔드 수정:**
+    *   **`EstimateRequestRepository.java`:** `findAvailableRequestsForVendor` 메소드의 잘못된 JPQL 쿼리를 올바른 **MongoDB JSON 쿼리**로 수정하여, 파트너가 응답 가능한 견적 요청을 DB에서 올바르게 조회하도록 했습니다.
+    *   **`VendorEstimateListResponse.java`:** 프론트엔드와 데이터 구조를 맞추기 위해, `requestId` 필드명을 `id`로 변경하고, 누락되었던 `customerName`, `layoutName` 등 UI에 필요한 여러 필드를 추가했습니다.
+    *   **`VendorService.java`:** `getOpenEstimates` 메소드 내부의 DTO 변환 로직을 수정했습니다. 관련 `User`, `Layout`, `Quote` 레포지토리를 참조하여 `customerName`, `layoutName`, `quotesReceived` 등 새로 추가된 필드를 채우도록 구현했습니다.
+
+*   **프론트엔드 수정:**
+    *   **ID 타입 및 매핑 수정:**
+        *   `src/app/partnerMyPage/components/PartnerOverview.tsx`와 `src/app/partnerMyPage/components/PartnerRequests.tsx`: 컴포넌트 내부 인터페이스의 `id` 타입을 `number`에서 `string`으로 변경하여 타입 일관성을 맞췄습니다.
+        *   `src/app/partnerMyPage/page.tsx`: 백엔드 DTO가 `id` 필드를 직접 반환하게 되었으므로, `id: req.id` 와 같이 간단하고 명확하게 ID를 매핑하도록 수정했습니다.
+
+**3. 기대 효과:**
+*   파트너 마이페이지에 자신과 관련된 견적 요청 목록이 정상적으로 표시됩니다.
+*   React의 키 중복 경고가 사라지고, 컴포넌트가 안정적으로 렌더링됩니다.
+*   프론트엔드와 백엔드 간의 데이터 타입과 로직이 명확하게 일치하여 향후 유지보수성이 향상됩니다.
+
+**4. 영향 받은 파일 목록:**
+*   **수정:**
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/repository/EstimateRequestRepository.java`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/dto/VendorEstimateListResponse.java`
+    *   `ssok_back/src/main/java/com/ssok/movequote/ssok/service/VendorService.java`
+    *   `src/app/partnerMyPage/page.tsx`
+    *   `src/app/partnerMyPage/components/PartnerOverview.tsx`
+    *   `src/app/partnerMyPage/components/PartnerRequests.tsx`

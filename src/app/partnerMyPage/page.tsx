@@ -1,260 +1,80 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { User, Receipt, Send, MessageSquare, Settings } from "lucide-react";
 import { SSoKCard } from "@/components/design-system/SSoKCard";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
+import { useAuth } from "@/context/AuthContext";
+import { getVendorDashboard, getVendorEstimates, getVendorReviews, replyToReview } from "@/app/api/vendorService";
+import { VendorDashboardResponse, VendorEstimateListResponse, ReviewResponse } from "@/types";
 import PartnerOverview from "./components/PartnerOverview";
 import PartnerRequests from "./components/PartnerRequests";
 import PartnerSentQuotes from "./components/PartnerSentQuotes";
 import PartnerReviews from "./components/PartnerReviews";
 import PartnerSettings from "./components/PartnerSettings";
+import Link from "next/link";
 
 type TabType = "overview" | "requests" | "sentQuotes" | "reviews" | "settings";
 
-// 임시 데이터
-const mockPartner = {
-  companyName: "안심이사센터",
-  email: "partner@ansim.com",
-  phone: "02-1234-5678",
-  address: "서울시 강남구 테헤란로 123",
-  businessNumber: "123-45-67890",
-  rating: 4.8,
-  reviewCount: 342,
-  joinDate: "2023.03.15",
-  avatar: "🏢",
-};
-
-const mockStats = {
-  totalRequests: 45,
-  pendingRequests: 8,
-  sentQuotes: 38,
-  acceptedQuotes: 12,
-  totalReviews: 342,
-  monthlyRevenue: 15800000,
-};
-
-// 받은 견적 요청 (역경매)
-const mockReverseAuctionRequests = [
-  {
-    id: 1,
-    customerName: "김쏘옥",
-    design: "우리집 거실 배치도",
-    moveType: "원룸",
-    fromAddress: "서울시 강남구 역삼동",
-    toAddress: "서울시 송파구 잠실동",
-    moveDate: "2024-12-15",
-    requestDate: "2024.11.10",
-    quotesReceived: 5,
-    status: "pending",
-    details: {
-      fromElevator: false,
-      toElevator: true,
-      hasLargeFurniture: true,
-      needsPacking: true,
-      boxCount: 20,
-    },
-  },
-  {
-    id: 2,
-    customerName: "이동욱",
-    design: "안방 가구 배치",
-    moveType: "투룸",
-    fromAddress: "서울시 마포구 공덕동",
-    toAddress: "서울시 용산구 한남동",
-    moveDate: "2024-12-20",
-    requestDate: "2024.11.12",
-    quotesReceived: 3,
-    status: "submitted",
-    details: {
-      fromElevator: true,
-      toElevator: true,
-      hasLargeFurniture: false,
-      needsPacking: false,
-      boxCount: 15,
-    },
-  },
-];
-
-// 받은 견적 요청 (직접 선택)
-const mockDirectRequests = [
-  {
-    id: 3,
-    customerName: "박민수",
-    design: "주방 리모델링",
-    moveType: "쓰리룸",
-    fromAddress: "서울시 강동구 천호동",
-    toAddress: "서울시 강남구 대치동",
-    moveDate: "2024-12-18",
-    requestDate: "2024.11.11",
-    status: "pending",
-    details: {
-      fromElevator: true,
-      toElevator: false,
-      hasLargeFurniture: true,
-      needsPacking: true,
-      boxCount: 30,
-    },
-  },
-];
-
-// 보낸 견적
-const mockSentQuotes = [
-  {
-    id: 101,
-    customerName: "김쏘옥",
-    design: "우리집 거실 배치도",
-    amount: 850000,
-    submitDate: "2024.11.12",
-    status: "pending",
-    moveDate: "2024-12-15",
-    estimatedDuration: "4-5시간",
-    requestType: "reverse_auction",
-  },
-  {
-    id: 102,
-    customerName: "정수진",
-    design: "안방 가구 배치",
-    amount: 920000,
-    submitDate: "2024.11.10",
-    status: "accepted",
-    moveDate: "2024-12-10",
-    estimatedDuration: "4시간",
-    requestType: "direct",
-  },
-  {
-    id: 103,
-    customerName: "최영희",
-    design: "베란다 확장",
-    amount: 780000,
-    submitDate: "2024.11.08",
-    status: "rejected",
-    moveDate: "2024-12-05",
-    estimatedDuration: "3시간",
-    requestType: "reverse_auction",
-  },
-];
-
-// 받은 리뷰
-const mockReviews = [
-  {
-    id: 1,
-    customerName: "김쏘옥",
-    rating: 5,
-    date: "2024.11.14",
-    content:
-      "정말 친절하고 꼼꼼하게 이사해주셨어요! 가구 하나하나 소중히 다뤄주시고 배치까지 완벽했습니다.",
-    helpful: 12,
-    projectType: "원룸 이사",
-    hasReply: true,
-  },
-  {
-    id: 2,
-    customerName: "이동욱",
-    rating: 5,
-    date: "2024.11.10",
-    content:
-      "시간 약속을 잘 지키고 빠르게 처리해주셨습니다. 추가 비용도 없었고 만족스러웠어요.",
-    helpful: 8,
-    projectType: "투룸 이사",
-    hasReply: false,
-  },
-  {
-    id: 3,
-    customerName: "박민수",
-    rating: 4,
-    date: "2024.11.05",
-    content:
-      "전반적으로 좋았습니다. 다만 조금 더 빨리 끝났으면 하는 아쉬움이 있네요.",
-    helpful: 5,
-    projectType: "쓰리룸 이사",
-    hasReply: true,
-  },
-  {
-    id: 4,
-    customerName: "최지영",
-    rating: 5,
-    date: "2024.11.01",
-    content:
-      "이사 경험이 많지 않아 걱정했는데, 처음부터 끝까지 친절하게 안내해주셔서 감사했습니다!",
-    helpful: 15,
-    projectType: "원룸 이사",
-    hasReply: true,
-  },
-  {
-    id: 5,
-    customerName: "정수진",
-    rating: 3,
-    date: "2024.10.28",
-    content: "가격은 합리적이었으나 시간이 예상보다 오래 걸렸습니다.",
-    helpful: 3,
-    projectType: "투룸 이사",
-    hasReply: false,
-  },
-  {
-    id: 6,
-    customerName: "강민호",
-    rating: 5,
-    date: "2024.10.25",
-    content: "포장부터 정리까지 완벽했습니다. 강력 추천합니다!",
-    helpful: 20,
-    projectType: "쓰리룸 이사",
-    hasReply: true,
-  },
-  {
-    id: 7,
-    customerName: "윤서현",
-    rating: 4,
-    date: "2024.10.20",
-    content: "직원분들이 모두 친절하고 짐을 조심스럽게 다뤄주셨어요.",
-    helpful: 7,
-    projectType: "원룸 이사",
-    hasReply: false,
-  },
-  {
-    id: 8,
-    customerName: "한지우",
-    rating: 2,
-    date: "2024.10.15",
-    content: "몇 가지 물건이 파손되어 아쉬웠습니다. 보상은 잘 해주셨습니다.",
-    helpful: 4,
-    projectType: "투룸 이사",
-    hasReply: true,
-  },
-];
-
 export default function PartnerMyPage() {
+  const { user, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>("overview");
   const [isMobile, setIsMobile] = useState(false);
-  const [requestType, setRequestType] = useState<"reverse" | "direct">(
-    "reverse"
-  );
-  const [selectedRequestId, setSelectedRequestId] = useState<number | null>(
-    null
-  );
-  const [quoteFilter, setQuoteFilter] = useState<
-    "all" | "pending" | "accepted" | "rejected"
-  >("all");
+
+  // API 데이터 상태
+  const [dashboardData, setDashboardData] = useState<VendorDashboardResponse | null>(null);
+  const [estimateRequests, setEstimateRequests] = useState<VendorEstimateListResponse[]>([]);
+  const [reviews, setReviews] = useState<ReviewResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // UI 상태
+  const [requestType, setRequestType] = useState<"reverse" | "direct">("reverse");
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [quoteFilter, setQuoteFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
 
   // 리뷰 필터
-  const [reviewRatingFilter, setReviewRatingFilter] = useState<
-    "all" | 5 | 4 | 3 | 2 | 1
-  >("all");
-  const [reviewReplyFilter, setReviewReplyFilter] = useState<
-    "all" | "replied" | "unreplied"
-  >("all");
+  const [reviewRatingFilter, setReviewRatingFilter] = useState<"all" | 5 | 4 | 3 | 2 | 1>("all");
+  const [reviewReplyFilter, setReviewReplyFilter] = useState<"all" | "replied" | "unreplied">("all");
 
   // 답글 수정
-  const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
-  const [replyText, setReplyText] = useState<Record<number, string>>({});
+  const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState<Record<string, string>>({});
 
   // 비밀번호 유효성 검사
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
-  const [passwordStrength, setPasswordStrength] = useState<
-    "weak" | "medium" | "strong" | null
-  >(null);
+  const [passwordStrength, setPasswordStrength] = useState<"weak" | "medium" | "strong" | null>(null);
+
+  // 데이터 가져오기
+  const fetchData = useCallback(async () => {
+    if (!isAuthenticated || !user || user.role !== 'VENDOR') return;
+
+    try {
+      setIsLoading(true);
+      const [dashboard, estimates] = await Promise.all([
+        getVendorDashboard(),
+        getVendorEstimates(),
+      ]);
+
+      setDashboardData(dashboard);
+      setEstimateRequests(estimates);
+
+      // 리뷰는 사용자 ID로 가져오기
+      if (user.id) {
+        const vendorReviews = await getVendorReviews(user.id);
+        setReviews(vendorReviews);
+      }
+    } catch (error) {
+      console.error('데이터 로드 실패:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isAuthenticated, user]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   React.useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -350,6 +170,60 @@ export default function PartnerMyPage() {
     return "강함";
   };
 
+  // 인증되지 않은 경우
+  if (!isAuthenticated || !user) {
+    return (
+      <div className="w-full min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-muted-foreground">로그인이 필요한 페이지입니다.</p>
+          <Link href="/login" className="text-primary hover:underline mt-4 inline-block">
+            로그인 페이지로 이동
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // VENDOR 권한이 아닌 경우
+  if (user.role !== 'VENDOR') {
+    return (
+      <div className="w-full min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-muted-foreground">업체 회원 전용 페이지입니다.</p>
+          <Link href="/userMyPage" className="text-primary hover:underline mt-4 inline-block">
+            일반 마이페이지로 이동
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // 답글 저장 함수
+  const handleSaveReply = async (reviewId: string) => {
+    const reply = replyText[reviewId];
+    if (!reply || !reply.trim()) {
+      alert('답글 내용을 입력해주세요.');
+      return;
+    }
+
+    try {
+      await replyToReview(reviewId, reply.trim());
+      alert('답글이 성공적으로 저장되었습니다!');
+
+      // 리뷰 목록 다시 불러오기
+      if (user?.id) {
+        const vendorReviews = await getVendorReviews(user.id);
+        setReviews(vendorReviews);
+      }
+
+      // 편집 모드 종료
+      setEditingReplyId(null);
+    } catch (error) {
+      console.error('답글 저장 실패:', error);
+      alert('답글 저장에 실패했습니다. 다시 시도해주세요.');
+    }
+  };
+
   const tabs = [
     { id: "overview" as TabType, label: "개요", icon: User },
     { id: "requests" as TabType, label: "견적 요청", icon: Receipt },
@@ -367,9 +241,14 @@ export default function PartnerMyPage() {
       }
     > = {
       pending: { label: "대기중", variant: "warning" },
+      REQUESTED: { label: "대기중", variant: "warning" },
       submitted: { label: "제출완료", variant: "primary" },
+      IN_PROGRESS: { label: "진행중", variant: "primary" },
       accepted: { label: "수락됨", variant: "success" },
+      COMPLETED: { label: "완료됨", variant: "success" },
+      SELECTED: { label: "선택됨", variant: "success" },
       rejected: { label: "거절됨", variant: "error" },
+      CANCELED: { label: "취소됨", variant: "error" },
       expired: { label: "마감", variant: "default" },
     };
     const config = statusConfig[status] || {
@@ -378,6 +257,67 @@ export default function PartnerMyPage() {
     };
     return <SSoKBadge variant={config.variant}>{config.label}</SSoKBadge>;
   };
+
+  // 파트너 데이터 구성 (User 데이터에서 추출)
+  const partnerData = {
+    companyName: user.name || "업체명",
+    email: user.email,
+    phone: user.contact || "",
+    address: "",
+    businessNumber: "",
+    rating: dashboardData?.averageRating || 0,
+    reviewCount: dashboardData?.totalReviews || 0,
+    joinDate: user.createdAt ? new Date(user.createdAt).toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).replace(/\. /g, '.').replace(/\.$/, '') : "",
+    avatar: "🏢",
+  };
+
+  // 통계 데이터
+  const statsData = {
+    totalRequests: dashboardData?.totalRequests || 0,
+    pendingRequests: dashboardData?.pendingRequests || 0,
+    sentQuotes: dashboardData?.sentQuotes || 0,
+    acceptedQuotes: dashboardData?.acceptedQuotes || 0,
+    totalReviews: dashboardData?.totalReviews || 0,
+    monthlyRevenue: dashboardData?.monthlyRevenue || 0,
+  };
+
+  // 역경매 요청 필터링
+  const reverseRequests = estimateRequests.filter(req => req.requestMethod === 'AUCTION');
+
+  // 직접 요청 필터링
+  const directRequests = estimateRequests.filter(req => req.requestMethod === 'DIRECT');
+
+  // 리뷰 데이터 변환 (백엔드 ReviewResponse -> 컴포넌트 형식)
+  const transformedReviews = reviews.map(review => ({
+    id: review.reviewId, // 문자열 ID로 유지
+    customerName: review.reviewerName,
+    rating: review.rating,
+    date: new Date(review.createdAt).toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).replace(/\. /g, '.').replace(/\.$/, ''),
+    content: review.content,
+    helpful: review.helpfulCount || 0,
+    projectType: review.serviceType || review.projectName || "이사",
+    hasReply: !!(review.vendorReply && review.vendorReply.trim()), // 답글 여부 확인
+    vendorReply: review.vendorReply || null, // 답글 내용
+    repliedAt: review.repliedAt || null, // 답글 작성 시간
+  }));
+
+  if (isLoading) {
+    return (
+      <div className="w-full min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-muted-foreground">데이터를 불러오는 중...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -443,13 +383,21 @@ export default function PartnerMyPage() {
             <div className="animate-fadeIn">
               {activeTab === "overview" && (
                 <PartnerOverview
-                  partner={mockPartner}
-                  stats={mockStats}
-                  recentRequests={[
-                    ...mockReverseAuctionRequests,
-                    ...mockDirectRequests,
-                  ]}
-                  recentReviews={mockReviews}
+                  partner={partnerData}
+                  stats={statsData}
+                  recentRequests={estimateRequests.slice(0, 3).map(req => ({
+                    id: req.id || '', // ID를 문자열로 직접 사용
+                    customerName: req.customerName || '',
+                    design: req.layoutName || '',
+                    moveType: req.moveType || '',
+                    fromAddress: req.fromAddress || '',
+                    toAddress: req.toAddress || '',
+                    moveDate: req.moveDate || '',
+                    requestDate: req.requestDate || '',
+                    status: req.status ? req.status.toLowerCase() : 'requested',
+                    quotesReceived: req.quotesReceived || 0,
+                  }))}
+                  recentReviews={transformedReviews.slice(0, 3)}
                   onTabChange={setActiveTab}
                   getStatusBadge={getStatusBadge}
                 />
@@ -458,8 +406,43 @@ export default function PartnerMyPage() {
                 <PartnerRequests
                   requestType={requestType}
                   setRequestType={setRequestType}
-                  reverseRequests={mockReverseAuctionRequests}
-                  directRequests={mockDirectRequests}
+                  reverseRequests={reverseRequests.map(req => ({
+                    id: req.id, // ID를 문자열로 직접 사용
+                    customerName: req.customerName,
+                    design: req.layoutName,
+                    moveType: req.moveType,
+                    fromAddress: req.fromAddress,
+                    toAddress: req.toAddress,
+                    moveDate: req.moveDate,
+                    requestDate: req.requestDate,
+                    quotesReceived: req.quotesReceived || 0,
+                    status: req.status.toLowerCase(),
+                    details: {
+                      fromElevator: req.fromBuildingInfo?.isElevatorAvailable || false,
+                      toElevator: req.toBuildingInfo?.isElevatorAvailable || false,
+                      hasLargeFurniture: false,
+                      needsPacking: false,
+                      boxCount: 0,
+                    },
+                  }))}
+                  directRequests={directRequests.map(req => ({
+                    id: req.id, // ID를 문자열로 직접 사용
+                    customerName: req.customerName,
+                    design: req.layoutName,
+                    moveType: req.moveType,
+                    fromAddress: req.fromAddress,
+                    toAddress: req.toAddress,
+                    moveDate: req.moveDate,
+                    requestDate: req.requestDate,
+                    status: req.status.toLowerCase(),
+                    details: {
+                      fromElevator: req.fromBuildingInfo?.isElevatorAvailable || false,
+                      toElevator: req.toBuildingInfo?.isElevatorAvailable || false,
+                      hasLargeFurniture: false,
+                      needsPacking: false,
+                      boxCount: 0,
+                    },
+                  }))}
                   selectedRequestId={selectedRequestId}
                   setSelectedRequestId={setSelectedRequestId}
                   getStatusBadge={getStatusBadge}
@@ -467,7 +450,7 @@ export default function PartnerMyPage() {
               )}
               {activeTab === "sentQuotes" && (
                 <PartnerSentQuotes
-                  quotes={mockSentQuotes}
+                  quotes={[]} // TODO: 보낸 견적 API 구현 필요
                   quoteFilter={quoteFilter}
                   setQuoteFilter={setQuoteFilter}
                   getStatusBadge={getStatusBadge}
@@ -475,10 +458,10 @@ export default function PartnerMyPage() {
               )}
               {activeTab === "reviews" && (
                 <PartnerReviews
-                  reviews={mockReviews}
-                  partnerName={mockPartner.companyName}
-                  partnerRating={mockPartner.rating}
-                  partnerReviewCount={mockPartner.reviewCount}
+                  reviews={transformedReviews}
+                  partnerName={partnerData.companyName}
+                  partnerRating={partnerData.rating}
+                  partnerReviewCount={partnerData.reviewCount}
                   reviewRatingFilter={reviewRatingFilter}
                   setReviewRatingFilter={setReviewRatingFilter}
                   reviewReplyFilter={reviewReplyFilter}
@@ -487,11 +470,12 @@ export default function PartnerMyPage() {
                   setEditingReplyId={setEditingReplyId}
                   replyText={replyText}
                   setReplyText={setReplyText}
+                  onSaveReply={handleSaveReply}
                 />
               )}
               {activeTab === "settings" && (
                 <PartnerSettings
-                  partner={mockPartner}
+                  partner={partnerData}
                   newPassword={newPassword}
                   setNewPassword={setNewPassword}
                   confirmPassword={confirmPassword}

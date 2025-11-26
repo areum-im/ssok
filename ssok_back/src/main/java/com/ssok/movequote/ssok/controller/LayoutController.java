@@ -116,6 +116,21 @@ public class LayoutController {
   private final LayoutService layoutService;
 
   /**
+   * POST /api/v1/layouts : 3D 배치도 저장 (JSON)
+   * @AuthenticationPrincipal을 사용하여 JWT에서 추출된 사용자 정보를 가져옵니다.
+   */
+  @PostMapping
+  public ResponseEntity<LayoutResponse> saveLayout(
+          @Valid @RequestBody LayoutSaveRequest request,
+          @AuthenticationPrincipal User user) { // JWT 인증 성공 시 Spring Security Context에서 User 객체 주입
+
+    // 인증된 사용자 ID를 서비스 로직에 전달합니다.
+    LayoutResponse response = layoutService.saveLayout(request, user.getId());
+
+    return ResponseEntity.status(HttpStatus.CREATED).body(response);
+  }
+
+  /**
    * POST /api/v1/layouts/upload : 3D 배치도 업로드 (Flask 연동)
    */
   @PostMapping("/upload")

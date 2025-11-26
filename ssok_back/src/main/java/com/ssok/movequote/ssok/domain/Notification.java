@@ -48,6 +48,7 @@ public class Notification {
     QUOTE_REQUEST_CLOSED, // 견적 요청 마감/취소
     QUOTE_SELECTED, // 견적 낙찰 확정
     REVIEW_REQUEST, // 리뷰 작성 요청
+    REVIEW_REPLY, // 리뷰 답글 도착
 
     // 파트너(VENDOR) 대상
     NEW_ESTIMATE_REQUEST, // 신규 견적 요청 등록

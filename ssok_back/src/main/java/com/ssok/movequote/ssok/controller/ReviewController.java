@@ -3,6 +3,7 @@ package com.ssok.movequote.ssok.controller;
 import com.ssok.movequote.ssok.domain.Review;
 import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.ReviewResponse;
+import com.ssok.movequote.ssok.dto.ReviewReplyRequest;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.dto.HelpfulToggleResponse;
 import com.ssok.movequote.ssok.dto.KeywordStatResponse;
@@ -293,5 +294,50 @@ public class ReviewController {
 
         List<KeywordStatResponse> keywords = reviewService.getTopKeywords(limit);
         return ResponseEntity.ok(keywords);
+    }
+
+    // --------------------------------------------------------------------------
+    // ✅ [추가] 파트너가 리뷰에 답글 작성
+    // --------------------------------------------------------------------------
+
+    /**
+     * POST /api/v1/reviews/{reviewId}/reply : 파트너가 리뷰에 답글 작성
+     */
+    @PostMapping("/{reviewId}/reply")
+    public ResponseEntity<ReviewResponse> replyToReview(
+        @PathVariable String reviewId,
+        @Valid @RequestBody ReviewReplyRequest request,
+        @AuthenticationPrincipal User vendor) {
+
+        // 인증 확인 (파트너만 가능)
+        if (vendor == null || !"VENDOR".equals(vendor.getRole())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Review updatedReview = reviewService.replyToReview(
+            reviewId,
+            request.getVendorReply(),
+            vendor.getId()
+        );
+
+        ReviewResponse response = ReviewResponse.builder()
+            .reviewId(updatedReview.getId())
+            .reviewerName(updatedReview.getReviewerName())
+            .createdAt(updatedReview.getCreatedAt())
+            .projectName(updatedReview.getProjectName())
+            .content(updatedReview.getContent())
+            .rating(updatedReview.getRating())
+            .imageUrls(updatedReview.getImageUrls())
+            .partnerName(updatedReview.getPartnerName())
+            .vendorId(updatedReview.getVendorId())
+            .region(updatedReview.getRegion())
+            .serviceType(updatedReview.getServiceType())
+            .keywords(updatedReview.getKeywords())
+            .helpfulCount(updatedReview.getHelpfulCount())
+            .vendorReply(updatedReview.getVendorReply())
+            .repliedAt(updatedReview.getRepliedAt())
+            .build();
+
+        return ResponseEntity.ok(response);
     }
 }

@@ -7,7 +7,7 @@ import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 
 interface ReviewData {
-  id: number;
+  id: string; // 문자열 ID로 변경
   customerName: string;
   rating: number;
   date: string;
@@ -15,6 +15,8 @@ interface ReviewData {
   helpful: number;
   projectType: string;
   hasReply: boolean;
+  vendorReply?: string | null;
+  repliedAt?: string | null;
 }
 
 interface PartnerReviewsProps {
@@ -26,10 +28,11 @@ interface PartnerReviewsProps {
   setReviewRatingFilter: (filter: 'all' | 5 | 4 | 3 | 2 | 1) => void;
   reviewReplyFilter: 'all' | 'replied' | 'unreplied';
   setReviewReplyFilter: (filter: 'all' | 'replied' | 'unreplied') => void;
-  editingReplyId: number | null;
-  setEditingReplyId: (id: number | null) => void;
-  replyText: Record<number, string>;
-  setReplyText: (text: Record<number, string>) => void;
+  editingReplyId: string | null; // 문자열 ID로 변경
+  setEditingReplyId: (id: string | null) => void;
+  replyText: Record<string, string>; // 문자열 ID로 변경
+  setReplyText: (text: Record<string, string>) => void;
+  onSaveReply: (reviewId: string) => Promise<void>; // 답글 저장 함수 추가
 }
 
 export default function PartnerReviews({
@@ -44,7 +47,8 @@ export default function PartnerReviews({
   editingReplyId,
   setEditingReplyId,
   replyText,
-  setReplyText
+  setReplyText,
+  onSaveReply
 }: PartnerReviewsProps) {
   const filteredReviews = reviews.filter(review => {
     if (reviewRatingFilter !== 'all' && review.rating !== reviewRatingFilter) return false;
@@ -123,7 +127,6 @@ export default function PartnerReviews({
         <div className="space-y-4">
           {filteredReviews.map((review) => {
             const isEditing = editingReplyId === review.id;
-            const mockReply = review.hasReply ? '감사합니다! 고객님의 만족이 저희의 가장 큰 보람입니다. 앞으로도 최선을 다하겠습니다.' : '';
 
             return (
               <SSoKCard key={review.id} className="p-5 hover:shadow-lg transition-all">
@@ -156,17 +159,6 @@ export default function PartnerReviews({
                   <p className="text-xs text-muted">도움됨 {review.helpful}명</p>
                 </div>
 
-                {/* 답글 영역 */}
-                {review.hasReply && !isEditing && (
-                  <div className="mt-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Building className="w-4 h-4 text-primary" />
-                      <span className="text-sm text-primary">{partnerName}</span>
-                    </div>
-                    <p className="text-sm leading-relaxed">{mockReply}</p>
-                  </div>
-                )}
-
                 {/* 답글 수정 폼 */}
                 {isEditing && (
                   <div className="mt-3 p-4 rounded-xl bg-accent/20 border border-border">
@@ -175,7 +167,7 @@ export default function PartnerReviews({
                       <span className="text-sm">{partnerName}</span>
                     </div>
                     <textarea
-                      value={replyText[review.id] || mockReply}
+                      value={replyText[review.id] || ''}
                       onChange={(e) => setReplyText({ ...replyText, [review.id]: e.target.value })}
                       placeholder="고객에게 전달할 답글을 작성하세요"
                       rows={4}
@@ -186,7 +178,7 @@ export default function PartnerReviews({
                         variant="primary"
                         size="sm"
                         className="flex-1"
-                        onClick={() => setEditingReplyId(null)}
+                        onClick={() => onSaveReply(review.id)}
                       >
                         저장
                       </SSoKButton>
@@ -213,14 +205,31 @@ export default function PartnerReviews({
                       className="gap-1 w-full"
                       onClick={() => {
                         setEditingReplyId(review.id);
+                        // 기존 답글이 있으면 불러오기, 없으면 빈 문자열
                         if (!replyText[review.id]) {
-                          setReplyText({ ...replyText, [review.id]: mockReply });
+                          setReplyText({ ...replyText, [review.id]: review.vendorReply || '' });
                         }
                       }}
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       {review.hasReply ? '답글 수정' : '답글 작성'}
                     </SSoKButton>
+                  </div>
+                )}
+
+                {/* 기존 답글 표시 */}
+                {review.hasReply && review.vendorReply && !isEditing && (
+                  <div className="mt-3 p-4 bg-muted/30 rounded-xl border border-border/50">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Building className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-semibold text-foreground">{partnerName}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {review.repliedAt ? new Date(review.repliedAt).toLocaleDateString('ko-KR') : ''}
+                      </span>
+                    </div>
+                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
+                      {review.vendorReply}
+                    </p>
                   </div>
                 )}
               </SSoKCard>
