@@ -37,6 +37,7 @@ public class VendorService {
   private final PartnerRepository partnerRepository;
   private final ReviewRepository reviewRepository; // 💡 ReviewRepository 주입 추가
   private final NotificationService notificationService; // 💡 알림 서비스 주입
+  private final com.ssok.movequote.ssok.repository.LayoutRepository layoutRepository; // Layout 조회를 위한 주입
 
   // --------------------------------------------------------------------------
   // 1. 견적 요청 및 제출 (기존 로직 유지)
@@ -52,12 +53,41 @@ public class VendorService {
     // 1. 파트너가 응답 가능한 모든 요청을 조회 (AUCTION or DIRECT to me)
     List<EstimateRequest> requests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
 
-    // 2. (선택적 최적화) 이미 견적을 제출한 요청은 제외
-    // 이 로직은 현재는 없지만, 추가하면 사용성이 개선됩니다.
-
     // 3. DTO로 변환하여 반환
     return requests.stream()
-        .map(VendorEstimateListResponse::of)
+        .map(request -> {
+            // 고객 정보 조회
+            User customer = userRepository.findById(request.getUserId()).orElse(null);
+            String customerName = (customer != null) ? customer.getName() : "고객 정보 없음";
+
+            // 레이아웃 정보 조회
+            Layout layout = null;
+            if (request.getLayoutId() != null) {
+                layout = layoutRepository.findById(request.getLayoutId()).orElse(null);
+            }
+            String layoutName = (layout != null) ? layout.getName() : "도면 정보 없음";
+
+            // 받은 견적 수 조회
+            int quotesReceived = (int) quoteRepository.countAllByEstimateRequestId(request.getId());
+
+
+            return VendorEstimateListResponse.builder()
+                    .id(request.getId())
+                    .layoutId(request.getLayoutId())
+                    .layoutName(layoutName)
+                    .customerName(customerName)
+                    .moveDate(request.getMoveDate())
+                    .fromAddress(request.getFromAddress())
+                    .toAddress(request.getToAddress())
+                    .fromBuildingInfo(request.getFromBuildingInfo())
+                    .toBuildingInfo(request.getToBuildingInfo())
+                    .status(request.getStatus())
+                    .requestedAt(request.getRequestedAt())
+                    .volumeInfo(request.getVolumeInfo())
+                    .requestMethod(request.getRequestMethod())
+                    .quotesReceived(quotesReceived)
+                    .build();
+        })
         .collect(Collectors.toList());
   }
 
@@ -344,6 +374,52 @@ public class VendorService {
     // 2. Domain 객체를 Response DTO로 변환
     return partners.stream()
         .map(PartnerResponse::of)
+        .collect(Collectors.toList());
+  }
+
+  // --------------------------------------------------------------------------
+  // 9. 💡 [추가] 파트너가 보낸 견적 목록 조회
+  // --------------------------------------------------------------------------
+
+  /**
+   * 파트너가 제출한 모든 견적 목록을 조회합니다.
+   * 견적 정보와 함께 해당 견적 요청 정보를 포함하여 반환합니다.
+   *
+   * @param vendorId 현재 로그인한 파트너 ID
+   * @return 보낸 견적 목록 (최신순)
+   */
+  @Transactional(readOnly = true)
+  public List<SentQuoteResponse> getMySentQuotes(String vendorId) {
+
+    // 1. 파트너가 제출한 모든 견적 조회 (최신순)
+    List<Quote> quotes = quoteRepository.findAllByVendorIdOrderByQuotedAtDesc(vendorId);
+
+    // 2. 각 견적에 대한 EstimateRequest, User, Layout 정보를 조회하고 DTO로 변환
+    return quotes.stream()
+        .map(quote -> {
+          // 견적 요청 정보 조회
+          EstimateRequest estimateRequest = estimateRequestRepository
+              .findById(quote.getEstimateRequestId())
+              .orElse(null);
+
+          // EstimateRequest가 없으면 해당 견적은 스킵
+          if (estimateRequest == null) {
+            return null;
+          }
+
+          // 고객 정보 조회
+          User customer = userRepository.findById(estimateRequest.getUserId()).orElse(null);
+
+          // 평면도 정보 조회
+          Layout layout = null;
+          if (estimateRequest.getLayoutId() != null) {
+            layout = layoutRepository.findById(estimateRequest.getLayoutId()).orElse(null);
+          }
+
+          // DTO로 변환
+          return SentQuoteResponse.of(quote, estimateRequest, customer, layout);
+        })
+        .filter(response -> response != null) // null 제거
         .collect(Collectors.toList());
   }
 

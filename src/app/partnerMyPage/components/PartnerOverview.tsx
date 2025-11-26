@@ -38,7 +38,7 @@ interface StatsData {
 }
 
 interface RequestData {
-  id: number;
+  id: string;
   customerName: string;
   design: string;
   moveType: string;
@@ -51,7 +51,7 @@ interface RequestData {
 }
 
 interface ReviewData {
-  id: number;
+  id: string;
   customerName: string;
   rating: number;
   date: string;

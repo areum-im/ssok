@@ -3,6 +3,7 @@ package com.ssok.movequote.ssok.controller;
 import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.PortfolioResponse;
 import com.ssok.movequote.ssok.dto.PortfolioSaveRequest;
+import com.ssok.movequote.ssok.dto.SentQuoteResponse;
 import com.ssok.movequote.ssok.dto.VendorDashboardResponse;
 import com.ssok.movequote.ssok.dto.VendorEstimateListResponse;
 import com.ssok.movequote.ssok.dto.VendorQuoteSubmitRequest;
@@ -106,5 +107,20 @@ public class VendorController {
     VendorDashboardResponse response = vendorService.getDashboardSummary(vendor.getId());
 
     return ResponseEntity.ok(response);
+  }
+
+  // --------------------------------------------------------------------------
+  // 4. 보낸 견적 목록 조회 (추가된 로직)
+  // --------------------------------------------------------------------------
+
+  /**
+   * GET /api/v1/vendors/quotes/sent : 파트너가 제출한 견적 목록 조회
+   */
+  @GetMapping("/quotes/sent")
+  public ResponseEntity<List<SentQuoteResponse>> getMySentQuotes(@AuthenticationPrincipal User vendor) {
+
+    List<SentQuoteResponse> responses = vendorService.getMySentQuotes(vendor.getId());
+
+    return ResponseEntity.ok(responses);
   }
 }

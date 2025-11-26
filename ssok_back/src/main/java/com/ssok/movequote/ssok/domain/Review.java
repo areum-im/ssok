@@ -41,6 +41,10 @@ public class Review {
   private int helpfulCount;         // "도움돼요" 카운트
   private Set<String> helpfulUserIds; // "도움돼요"를 누른 사용자 ID 목록
 
+  // 💡 [추가] 파트너의 리뷰 답글
+  private String vendorReply;       // 파트너가 작성한 답글 내용
+  private LocalDateTime repliedAt;  // 답글 작성 시간
+
   @CreatedDate
   private LocalDateTime createdAt;
 
