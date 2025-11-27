@@ -1,5 +1,11 @@
 "use client";
-import React, { useState, ChangeEvent, FormEvent, useEffect, useMemo } from "react";
+import React, {
+  useState,
+  ChangeEvent,
+  FormEvent,
+  useEffect,
+  useMemo,
+} from "react";
 import { useRouter } from "next/navigation";
 import { submitEstimateRequest } from "../../api/requestService";
 import { getAllPartners } from "../../api/partnerService";
@@ -271,7 +277,9 @@ const PersonalInfoForm: React.FC = () => {
     toBuildingInfo: initialBuildingState,
   });
 
-  const [partners, setPartners] = useState<Partner[]>(USE_MOCK_DATA ? PARTNERS_DATA : []);
+  const [partners, setPartners] = useState<Partner[]>(
+    USE_MOCK_DATA ? PARTNERS_DATA : []
+  );
   const [isLoadingPartners, setIsLoadingPartners] = useState(!USE_MOCK_DATA);
   const [currentStep, setCurrentStep] = useState(1);
   const [isEnteringId, setIsEnteringId] = useState(false);
@@ -283,7 +291,7 @@ const PersonalInfoForm: React.FC = () => {
     if (!partnerSearchQuery) {
       return partners;
     }
-    return partners.filter(partner =>
+    return partners.filter((partner) =>
       partner.name.toLowerCase().includes(partnerSearchQuery.toLowerCase())
     );
   }, [partners, partnerSearchQuery]);
@@ -299,7 +307,9 @@ const PersonalInfoForm: React.FC = () => {
           setPartners(partnerList || []);
         } catch (error) {
           console.error("파트너 목록을 불러오는 데 실패했습니다.", error);
-          setValidationError("파트너 목록을 불러올 수 없습니다. 페이지를 새로고침 해주세요.");
+          setValidationError(
+            "파트너 목록을 불러올 수 없습니다. 페이지를 새로고침 해주세요."
+          );
         } finally {
           setIsLoadingPartners(false);
         }
@@ -307,8 +317,6 @@ const PersonalInfoForm: React.FC = () => {
       fetchPartners();
     }
   }, []); // USE_MOCK_DATA는 상수이므로 의존성 배열에 추가할 필요가 없습니다.
-
-
 
   const handleGeneralChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -397,9 +405,12 @@ const PersonalInfoForm: React.FC = () => {
       case 3:
         if (
           formData.requestMethod === "DIRECT" &&
-          (!formData.designatedVendorIds || formData.designatedVendorIds.length === 0)
+          (!formData.designatedVendorIds ||
+            formData.designatedVendorIds.length === 0)
         ) {
-          setValidationError("업체 지정 방식을 선택한 경우, 최소 1개 이상의 업체를 선택해야 합니다.");
+          setValidationError(
+            "업체 지정 방식을 선택한 경우, 최소 1개 이상의 업체를 선택해야 합니다."
+          );
           return false;
         }
         break;
@@ -444,8 +455,10 @@ const PersonalInfoForm: React.FC = () => {
       const response = await submitEstimateRequest(requestData);
 
       if (response && response.id) {
-        alert("✔️ 견적 요청이 성공적으로 접수되었습니다. 내 견적 목록 페이지로 이동합니다.");
-        router.push('/resultList');
+        alert(
+          "✔️ 견적 요청이 성공적으로 접수되었습니다. 내 견적 목록 페이지로 이동합니다."
+        );
+        router.push("/userMyPage");
       } else {
         console.error("API 응답 형식이 올바르지 않습니다:", response);
         throw new Error("API 응답에서 견적 ID를 찾을 수 없습니다.");
@@ -682,26 +695,56 @@ const PersonalInfoForm: React.FC = () => {
           견적 방식 선택 (필수)
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <label className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === 'AUCTION' ? 'bg-amber-600 border-amber-400 text-black' : 'bg-gray-700 border-gray-600 hover:bg-gray-600'}`}>
-            <input type="radio" name="requestMethod" value="AUCTION" checked={formData.requestMethod === 'AUCTION'} onChange={handleRequestMethodChange} className="hidden" />
+          <label
+            className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+              formData.requestMethod === "AUCTION"
+                ? "bg-amber-600 border-amber-400 text-black"
+                : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+            }`}
+          >
+            <input
+              type="radio"
+              name="requestMethod"
+              value="AUCTION"
+              checked={formData.requestMethod === "AUCTION"}
+              onChange={handleRequestMethodChange}
+              className="hidden"
+            />
             <h4 className="font-bold text-lg">역경매 방식</h4>
-            <p className="text-sm">여러 업체가 공개적으로 경쟁하여 최적의 견적을 제안합니다.</p>
+            <p className="text-sm">
+              여러 업체가 공개적으로 경쟁하여 최적의 견적을 제안합니다.
+            </p>
           </label>
-          <label className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === 'DIRECT' ? 'bg-amber-600 border-amber-400 text-black' : 'bg-gray-700 border-gray-600 hover:bg-gray-600'}`}>
-            <input type="radio" name="requestMethod" value="DIRECT" checked={formData.requestMethod === 'DIRECT'} onChange={handleRequestMethodChange} className="hidden" />
+          <label
+            className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
+              formData.requestMethod === "DIRECT"
+                ? "bg-amber-600 border-amber-400 text-black"
+                : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+            }`}
+          >
+            <input
+              type="radio"
+              name="requestMethod"
+              value="DIRECT"
+              checked={formData.requestMethod === "DIRECT"}
+              onChange={handleRequestMethodChange}
+              className="hidden"
+            />
             <h4 className="font-bold text-lg">업체 지정 방식</h4>
-            <p className="text-sm">원하는 업체를 직접 선택하여 비공개 견적을 받습니다.</p>
+            <p className="text-sm">
+              원하는 업체를 직접 선택하여 비공개 견적을 받습니다.
+            </p>
           </label>
         </div>
       </div>
 
       {/* 업체 지정 방식 선택 시 파트너 목록 */}
-      {formData.requestMethod === 'DIRECT' && (
+      {formData.requestMethod === "DIRECT" && (
         <div className="space-y-4">
           <h3 className="text-xl font-bold text-gray-200 border-b border-gray-700 pb-2">
             파트너 업체 선택 (필수)
           </h3>
-          
+
           {/* 검색창 추가 */}
           <div className="relative">
             <input
@@ -711,16 +754,41 @@ const PersonalInfoForm: React.FC = () => {
               onChange={(e) => setPartnerSearchQuery(e.target.value)}
               className="w-full p-3 pl-10 border border-gray-600 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-amber-500 transition duration-150"
             />
-            <svg className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            <svg
+              className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              ></path>
+            </svg>
           </div>
 
           {isLoadingPartners ? (
             <p className="text-gray-400">업체 목록을 불러오는 중입니다...</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-60 overflow-y-auto p-2 bg-gray-900 rounded-lg">
-              {filteredPartners.map(partner => (
-                <label key={partner.id} className={`flex items-center p-3 rounded-lg cursor-pointer transition-all ${formData.designatedVendorIds?.includes(partner.id) ? 'bg-amber-800 border-amber-600' : 'bg-gray-700 border-gray-600 hover:bg-gray-600'}`}>
-                  <input type="checkbox" checked={formData.designatedVendorIds?.includes(partner.id)} onChange={() => handleVendorChange(partner.id)} className="hidden" />
+              {filteredPartners.map((partner) => (
+                <label
+                  key={partner.id}
+                  className={`flex items-center p-3 rounded-lg cursor-pointer transition-all ${
+                    formData.designatedVendorIds?.includes(partner.id)
+                      ? "bg-amber-800 border-amber-600"
+                      : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={formData.designatedVendorIds?.includes(partner.id)}
+                    onChange={() => handleVendorChange(partner.id)}
+                    className="hidden"
+                  />
                   <span className="font-bold text-white">{partner.name}</span>
                 </label>
               ))}
@@ -800,15 +868,16 @@ const PersonalInfoForm: React.FC = () => {
           <li className="font-medium text-gray-300">
             견적 방식:{" "}
             <span className="font-bold text-gray-100">
-              {formData.requestMethod === 'AUCTION' ? '역경매' : '업체 지정'}
+              {formData.requestMethod === "AUCTION" ? "역경매" : "업체 지정"}
             </span>
-
           </li>
-          {formData.requestMethod === 'DIRECT' && (
-             <li className="col-span-1 sm:col-span-2 font-medium text-gray-300">
+          {formData.requestMethod === "DIRECT" && (
+            <li className="col-span-1 sm:col-span-2 font-medium text-gray-300">
               선택 업체:
               <span className="font-normal text-gray-100 block mt-1 p-2 bg-gray-700 rounded-md border border-gray-600 whitespace-pre-wrap">
-                {formData.designatedVendorIds?.map(id => partners.find(p => p.id === id)?.name).join(', ') || "없음"}
+                {formData.designatedVendorIds
+                  ?.map((id) => partners.find((p) => p.id === id)?.name)
+                  .join(", ") || "없음"}
               </span>
             </li>
           )}
