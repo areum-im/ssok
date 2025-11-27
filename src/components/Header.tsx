@@ -81,20 +81,11 @@ const Header = memo(function Header() {
             // ----------------------------------------------------
             <>
               {/* 프로필 이미지 클릭 시 사용자 유형에 따라 다른 페이지로 이동 */}
-              <Link
-                href={
-                  user?.role === "VENDOR" ? "/partnerMyPage" : "/userMyPage"
-                }
-                passHref
-              >
+              <Link href={user?.role === 'VENDOR' ? '/partnerMyPage' : '/userMyPage'} passHref>
                 <div
                   className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-[#5f00c7] hover:opacity-80 transition-opacity cursor-pointer"
                   style={{ backgroundImage: `url(${profileImage})` }}
-                  title={
-                    user?.role === "VENDOR"
-                      ? "업체 마이페이지로 이동"
-                      : "마이페이지로 이동"
-                  }
+                  title={user?.role === 'VENDOR' ? '업체 마이페이지로 이동' : '마이페이지로 이동'}
                 ></div>
               </Link>
 

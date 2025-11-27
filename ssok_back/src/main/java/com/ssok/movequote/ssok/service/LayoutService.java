@@ -177,6 +177,28 @@ public class LayoutService {
   private final String FLASK_INFER_URL = "http://localhost:5000/infer_single";
 
   /**
+   * 3D 배치 데이터를 저장합니다. (JSON 요청 처리)
+   * @param request 저장 요청 데이터
+   * @param userId 현재 인증된 사용자 ID
+   * @return 저장된 Layout의 응답 DTO
+   */
+  @Transactional
+  public LayoutResponse saveLayout(LayoutSaveRequest request, String userId) {
+    Layout layout = Layout.builder()
+            .userId(userId)
+            .name(request.getName())
+            .description(request.getDescription())
+            .layoutData(request.getLayoutData())
+            .thumbnailImage(request.getThumbnailImage())
+            .roomLayoutId(request.getRoomLayoutId())
+            .build();
+
+    Layout savedLayout = layoutRepository.save(layout);
+
+    return LayoutResponse.of(savedLayout);
+  }
+
+  /**
    * 파일과 레이아웃 정보를 Flask 서버로 보내고, MongoDB에 저장된 결과를 반환
    */
   @Transactional

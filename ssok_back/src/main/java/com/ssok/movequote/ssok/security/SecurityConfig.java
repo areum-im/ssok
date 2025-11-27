@@ -77,6 +77,9 @@ public class SecurityConfig {
             // 💡 [리뷰 추가] 리뷰 조회는 인증 없이 가능 (GET만)
             .requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
 
+            // 💡 [파트너 추가] 파트너 목록/상세 조회는 인증 없이 가능 (GET만)
+            .requestMatchers(HttpMethod.GET, "/api/v1/partners/**").permitAll()
+
             // 💡 [이미지 업로드 추가] 업로드된 이미지 파일 접근 허용
             .requestMatchers("/uploads/**").permitAll()
 

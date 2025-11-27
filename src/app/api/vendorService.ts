@@ -1,150 +1,176 @@
-// src/app/api/vendorService.ts
+// /src/app/api/vendorService.ts
+// 벤더(파트너) 관련 API 서비스
+
 import { api } from "./authConfig";
+import {
+  VendorDashboardResponse,
+  VendorEstimateListResponse,
+  VendorQuoteSubmitRequest,
+  PortfolioSaveRequest,
+  PortfolioResponse,
+  PortfolioSummaryResponse,
+  ReviewResponse,
+  SentQuoteResponse,
+  ReviewReplyRequest,
+} from "@/types";
 
 /**
- * Vendor(파트너 업체) 전용 API 서비스
- * ROLE_VENDOR 권한이 필요한 API 호출을 처리합니다.
- */
-
-// ========================================
-// 타입 정의
-// ========================================
-
-/**
- * 견적 요청 목록 응답 (VendorEstimateListResponse)
- */
-export interface VendorEstimateListResponse {
-  id: string;
-  userId: string;
-  layoutId: string;
-  moveDate: string;
-  fromAddress: string;
-  toAddress: string;
-  additionalRequests?: string | null;
-  volumeInfo: string;
-  status: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'CANCELED';
-  requestedAt: string;
-  fromBuildingInfo: BuildingInfo;
-  toBuildingInfo: BuildingInfo;
-  requestMethod: 'DIRECT' | 'AUCTION';
-  designatedVendorIds?: string[];
-}
-
-export interface BuildingInfo {
-  floor: number;
-  isElevatorAvailable: boolean;
-  buildingType: string;
-  isParkingAvailable: boolean;
-  requiredStairsWork: boolean;
-}
-
-/**
- * 견적 제출 요청 (VendorQuoteSubmitRequest)
- */
-export interface VendorQuoteSubmitRequest {
-  requestId: string;
-  quotePrice: number;
-  vendorMessage?: string;
-}
-
-/**
- * 대시보드 응답 (VendorDashboardResponse)
- */
-export interface VendorDashboardResponse {
-  totalQuotesSent: number;
-  pendingEstimates: number;
-  acceptedQuotes: number;
-  totalRevenue: number;
-  averageRating: number;
-  totalReviews: number;
-}
-
-// ========================================
-// API 함수
-// ========================================
-
-/**
- * [GET /api/v1/vendors/estimates]
- * 파트너가 응답할 수 있는 견적 요청 목록을 조회합니다.
- * - AUCTION 방식의 모든 요청
- * - 자신에게 직접 지정된 DIRECT 요청
- */
-export async function getVendorEstimates(): Promise<VendorEstimateListResponse[]> {
-  try {
-    console.log('[Vendor API] 견적 요청 목록 조회');
-    const response = await api.get<VendorEstimateListResponse[]>('/vendors/estimates');
-    console.log('✅ 견적 요청 목록 응답:', response.data);
-    return response.data;
-  } catch (error: any) {
-    console.error('❌ 견적 요청 목록 조회 실패:', error);
-    const message = error.response?.data?.message || '견적 요청 목록을 불러오는 중 오류가 발생했습니다.';
-    throw new Error(message);
-  }
-}
-
-/**
- * [POST /api/v1/vendors/quotes]
- * 특정 견적 요청에 대해 견적을 제출합니다.
- */
-export async function submitQuote(request: VendorQuoteSubmitRequest): Promise<void> {
-  try {
-    console.log('[Vendor API] 견적 제출:', request);
-    await api.post('/vendors/quotes', request);
-    console.log('✅ 견적 제출 성공');
-  } catch (error: any) {
-    console.error('❌ 견적 제출 실패:', error);
-    const message = error.response?.data?.message || '견적 제출 중 오류가 발생했습니다.';
-    throw new Error(message);
-  }
-}
-
-/**
- * [GET /api/v1/vendors/dashboard]
- * 파트너 대시보드 요약 정보를 조회합니다.
+ * 벤더 대시보드 통계 조회
+ * GET /api/v1/vendors/dashboard
+ * @requires ROLE_VENDOR
  */
 export async function getVendorDashboard(): Promise<VendorDashboardResponse> {
-  try {
-    console.log('[Vendor API] 대시보드 정보 조회');
-    const response = await api.get<VendorDashboardResponse>('/vendors/dashboard');
-    console.log('✅ 대시보드 정보 응답:', response.data);
-    return response.data;
-  } catch (error: any) {
-    console.error('❌ 대시보드 정보 조회 실패:', error);
-    const message = error.response?.data?.message || '대시보드 정보를 불러오는 중 오류가 발생했습니다.';
-    throw new Error(message);
-  }
+  const response = await api.get<VendorDashboardResponse>("/vendors/dashboard");
+  return response.data;
 }
 
 /**
- * [GET /api/v1/vendors/portfolios/my]
- * 현재 파트너의 포트폴리오 목록을 조회합니다.
+ * 벤더가 볼 수 있는 견적 요청 목록 조회
+ * GET /api/v1/vendors/estimates
+ * @requires ROLE_VENDOR
+ * @returns 역경매(AUCTION) 또는 지정된 직접 요청(DIRECT) 목록
  */
-export async function getMyPortfolios(): Promise<any[]> {
-  try {
-    console.log('[Vendor API] 내 포트폴리오 목록 조회');
-    const response = await api.get('/vendors/portfolios/my');
-    console.log('✅ 포트폴리오 목록 응답:', response.data);
-    return response.data;
-  } catch (error: any) {
-    console.error('❌ 포트폴리오 목록 조회 실패:', error);
-    const message = error.response?.data?.message || '포트폴리오 목록을 불러오는 중 오류가 발생했습니다.';
-    throw new Error(message);
-  }
+export async function getVendorEstimates(): Promise<
+  VendorEstimateListResponse[]
+> {
+  const response = await api.get<VendorEstimateListResponse[]>(
+    "/vendors/estimates"
+  );
+  return response.data;
 }
 
 /**
- * [POST /api/v1/vendors/portfolios]
- * 새로운 포트폴리오를 저장합니다.
+ * 견적 제출
+ * POST /api/v1/vendors/quotes
+ * @requires ROLE_VENDOR
  */
-export async function savePortfolio(portfolio: any): Promise<any> {
-  try {
-    console.log('[Vendor API] 포트폴리오 저장:', portfolio);
-    const response = await api.post('/vendors/portfolios', portfolio);
-    console.log('✅ 포트폴리오 저장 성공:', response.data);
-    return response.data;
-  } catch (error: any) {
-    console.error('❌ 포트폴리오 저장 실패:', error);
-    const message = error.response?.data?.message || '포트폴리오 저장 중 오류가 발생했습니다.';
-    throw new Error(message);
-  }
+export async function submitQuote(
+  quoteRequest: VendorQuoteSubmitRequest
+): Promise<void> {
+  await api.post("/vendors/quotes", quoteRequest);
+}
+
+/**
+ * 포트폴리오 생성
+ * POST /api/v1/vendors/portfolios
+ * @requires ROLE_VENDOR
+ */
+export async function createPortfolio(
+  portfolioRequest: PortfolioSaveRequest
+): Promise<PortfolioResponse> {
+  const response = await api.post<PortfolioResponse>(
+    "/vendors/portfolios",
+    portfolioRequest
+  );
+  return response.data;
+}
+
+/**
+ * 포트폴리오 상세 조회
+ * GET /api/v1/vendors/portfolios/{id}
+ * @requires ROLE_VENDOR
+ */
+export async function getPortfolio(
+  portfolioId: string
+): Promise<PortfolioResponse> {
+  const response = await api.get<PortfolioResponse>(
+    `/vendors/portfolios/${portfolioId}`
+  );
+  return response.data;
+}
+
+/**
+ * 내 포트폴리오 목록 조회
+ * GET /api/v1/vendors/portfolios/my
+ * @requires ROLE_VENDOR
+ */
+export async function getMyPortfolios(): Promise<PortfolioResponse[]> {
+  const response = await api.get<PortfolioResponse[]>("/vendors/portfolios/my");
+  return response.data;
+}
+
+/**
+ * 벤더의 리뷰 목록 조회
+ * GET /api/v1/reviews/vendor/{vendorId}
+ * @public 인증 불필요
+ */
+export async function getVendorReviews(
+  vendorId: string
+): Promise<ReviewResponse[]> {
+  const response = await api.get<ReviewResponse[]>(
+    `/reviews/vendor/${vendorId}`
+  );
+  return response.data;
+}
+
+/**
+ * 포트폴리오 이미지 업로드
+ * POST /api/v1/vendors/portfolios/upload-image
+ * @requires ROLE_VENDOR
+ * @param imageFile - 업로드할 이미지 파일
+ * @returns 업로드된 이미지 URL
+ */
+export async function uploadPortfolioImage(imageFile: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("image", imageFile);
+
+  const response = await api.post<{ imageUrl: string }>(
+    "/vendors/portfolios/upload-image",
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    }
+  );
+
+  return response.data.imageUrl;
+}
+
+/**
+ * 내가 보낸 견적 목록 조회
+ * GET /api/v1/estimates/my (실제로는 Quote 필터링 필요)
+ * @requires ROLE_VENDOR
+ *
+ * Note: 백엔드에 벤더의 보낸 견적을 조회하는 전용 API가 없으므로,
+ * 견적 요청 목록에서 내가 제출한 견적을 포함한 데이터로 구성해야 합니다.
+ */
+export interface SentQuote {
+  id: string;
+  estimateRequestId: string;
+  customerName: string;
+  design: string;
+  amount: number;
+  submitDate: string;
+  status: "pending" | "accepted" | "rejected";
+  moveDate: string;
+  estimatedDuration?: string;
+  requestType: "reverse_auction" | "direct";
+}
+
+/**
+ * 벤더가 제출한 견적 목록 조회 (실제 백엔드 API 사용)
+ * GET /api/v1/vendors/quotes/sent
+ * @requires ROLE_VENDOR
+ */
+export async function getMySentQuotes(): Promise<SentQuoteResponse[]> {
+  const response = await api.get<SentQuoteResponse[]>("/vendors/quotes/sent");
+  return response.data;
+}
+
+/**
+ * 리뷰에 답글 작성
+ * POST /api/v1/reviews/{reviewId}/reply
+ * @requires ROLE_VENDOR
+ */
+export async function replyToReview(
+  reviewId: string,
+  vendorReply: string
+): Promise<ReviewResponse> {
+  const request: ReviewReplyRequest = { vendorReply };
+  const response = await api.post<ReviewResponse>(
+    `/reviews/${reviewId}/reply`,
+    request
+  );
+  return response.data;
 }

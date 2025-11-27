@@ -68,6 +68,6 @@ public interface EstimateRequestRepository extends MongoRepository<EstimateReque
   // =======================================================
   // 💡 [수정] 파트너가 응답 가능한 견적 요청 목록 조회 (제출 제외 조건 추가)
   // =======================================================
-  @Query("SELECT er FROM EstimateRequest er WHERE er.status = 'REQUESTED' AND (er.requestMethod = 'AUCTION' OR (er.requestMethod = 'DIRECT' AND ?1 MEMBER OF er.designatedVendorIds))")
+  @Query("{ 'status': 'REQUESTED', '$or': [ { 'requestMethod': 'AUCTION' }, { 'requestMethod': 'DIRECT', 'designatedVendorIds': ?0 } ] }")
   List<EstimateRequest> findAvailableRequestsForVendor(String vendorId);
 }

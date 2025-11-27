@@ -238,4 +238,47 @@ public class ReviewService {
             .map(entry -> new KeywordStatResponse(entry.getKey(), entry.getValue()))
             .collect(Collectors.toList());
     }
+
+    // --------------------------------------------------------------------------
+    // ✅ [추가] 파트너가 리뷰에 답글 작성
+    // --------------------------------------------------------------------------
+
+    /**
+     * 파트너가 리뷰에 답글을 작성합니다.
+     *
+     * @param reviewId 리뷰 ID
+     * @param vendorReply 답글 내용
+     * @param vendorId 현재 로그인한 파트너 ID
+     * @return 업데이트된 리뷰
+     */
+    @Transactional
+    public Review replyToReview(String reviewId, String vendorReply, String vendorId) {
+        // 1. 리뷰 존재 여부 확인
+        Review review = reviewRepository.findById(reviewId)
+            .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+
+        // 2. 본인 리뷰인지 확인 (해당 파트너에 대한 리뷰인지)
+        if (!review.getVendorId().equals(vendorId)) {
+            throw new IllegalArgumentException("본인에게 작성된 리뷰에만 답글을 달 수 있습니다.");
+        }
+
+        // 3. 답글 작성
+        review.setVendorReply(vendorReply);
+        review.setRepliedAt(LocalDateTime.now());
+        review.setUpdatedAt(LocalDateTime.now());
+
+        Review updatedReview = reviewRepository.save(review);
+
+        // 4. 💡 [알림 생성] 리뷰 작성자에게 답글 알림 전송
+        String message = "파트너가 회원님의 리뷰에 답글을 남겼습니다.";
+        notificationService.createNotification(
+            review.getUserId(),
+            Notification.RecipientRole.USER,
+            Notification.NotificationType.REVIEW_REPLY,
+            message,
+            reviewId
+        );
+
+        return updatedReview;
+    }
 }

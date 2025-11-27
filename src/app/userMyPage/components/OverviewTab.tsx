@@ -125,14 +125,13 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ setActiveTab }) => {
               가입일: {user?.createdAt ? formatDate(user.createdAt) : '-'}
             </p>
           </div>
-          <SSoKButton
-            variant="outline"
+          <button
             onClick={() => setActiveTab('settings')}
-            className="gap-2"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-foreground hover:text-primary transition-colors"
           >
             <Settings className="w-4 h-4" />
             정보수정
-          </SSoKButton>
+          </button>
         </div>
       </SSoKCard>
 

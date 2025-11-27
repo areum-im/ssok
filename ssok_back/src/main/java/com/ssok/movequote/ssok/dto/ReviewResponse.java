@@ -25,4 +25,8 @@ public class ReviewResponse {
   private String serviceType;           // 서비스 타입
   private List<String> keywords;        // 키워드
   private Integer helpfulCount;         // 도움돼요 카운트
+
+  // ✅ 파트너 답글 필드
+  private String vendorReply;           // 파트너가 작성한 답글 내용
+  private LocalDateTime repliedAt;      // 답글 작성 시간
 }
