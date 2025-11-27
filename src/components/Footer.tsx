@@ -1,115 +1,202 @@
-// components/Footer.tsx
-
-// Next.js의 Link 컴포넌트를 가져옵니다. 페이지 이동을 위해 <a> 대신 사용합니다.
+'use client';
+import React from 'react';
+import { motion } from 'framer-motion';
+import Logo from './Logo';
+import { 
+  Facebook, 
+  Instagram,
+  Mail,
+  Phone,
+  MapPin,
+  Clock
+} from 'lucide-react';
 import Link from 'next/link';
-// CSS Modules 파일을 가져옵니다. styles 객체로 CSS 클래스를 관리합니다.
-import styles from './Footer.module.css';
-import Image from 'next/image';
 
-// Footer 컴포넌트를 정의합니다.
-const Footer = () => {
+const KakaoTalkIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 4C7 4 3 7.134 3 11c0 2.489 1.64 4.693 4.12 5.95-.22.805-.673 2.405-.767 2.792-.105.434.165.427.355.31.138-.086 2.18-1.42 2.532-1.645a9.448 9.448 0 0 0 2.76.393c5 0 9-3.134 9-7s-4-7-9-7z"/>
+  </svg>
+);
+
+const NaverIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 4h4l6 10V4h4v16h-4l-6-10v10H5V4z"/>
+  </svg>
+);
+
+export default function Footer() {
+  const links = {
+    product: [
+      { label: '3D 도면 생성', href: '/editor' },
+      { label: '견적 요청', href: '/request' },
+      { label: '파트너 찾기', href: '/partners' },
+      { label: '이용후기', href: '/review' },
+    ],
+    company: [
+      { label: '회사 소개', href: '#' },
+      { label: '채용', href: '#' },
+      { label: '블로그', href: '#' },
+      { label: '문의하기', href: '#' },
+    ],
+    support: [
+      { label: '고객센터', href: '#' },
+      { label: '자주 묻는 질문', href: '#' },
+      { label: '이용약관', href: '#' },
+      { label: '개인정보처리방침', href: '#' },
+    ],
+  };
+
+  const socials = [
+    { icon: Facebook, href: '#', label: 'Facebook' },
+    { icon: Instagram, href: '#', label: 'Instagram' },
+    { icon: KakaoTalkIcon, href: '#', label: 'KakaoTalk' },
+    { icon: NaverIcon, href: '#', label: 'Naver' },
+  ];
+
+  const contacts = [
+    { icon: Phone, text: '1588-0000' },
+    { icon: Mail, text: 'support@ssok.com' },
+    { icon: MapPin, text: '서울특별시 강남구 테헤란로 123' },
+  ];
+
   return (
-    // <footer> 태그에 CSS Modules의 'siteFooter' 스타일을 적용합니다.
-    <footer className={styles.siteFooter}>
+    <footer className="bg-[#1E293B] text-white">
+      <div className="max-w-7xl mx-auto px-6 md:px-12 py-16 md:py-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-12">
+          <div className="lg:col-span-2">
+            <Logo variant="white" size="lg" showText={true} className="mb-6" />
+            <p className="text-[#94A3B8] mb-6 leading-relaxed max-w-sm">
+              AI 기술로 쉽고 빠르게 3D 도면을 생성하고, 
+              전문 이사 업체의 견적을 한 번에 비교하세요.
+            </p>
+            
+            <div className="flex items-center gap-3">
+              {socials.map((social, index) => {
+                const Icon = social.icon;
+                return (
+                  <motion.a
+                    key={index}
+                    href={social.href}
+                    whileHover={{ scale: 1.1, y: -2 }}
+                    whileTap={{ scale: 0.9 }}
+                    className="w-10 h-10 bg-white/10 hover:bg-[#6366F1] rounded-xl flex items-center justify-center transition-colors"
+                    aria-label={social.label}
+                  >
+                    <Icon size={18} />
+                  </motion.a>
+                );
+              })}
+            </div>
+          </div>
 
-      {/* 푸터 내용물을 감싸는 컨테이너 */}
-      <div className={styles.footerContainer}>
-
-        {/* 왼쪽 컬럼: 로고, 링크, 회사 정보 */}
-        <div className={styles.footerLeft}>
-          
-          {/* 로고: 텍스트 대신 <Image>를 사용해도 좋습니다. */}
-         <div className="flex items-center gap-1">
-          <Link href="/main" className="flex items-center gap-1">
-            <Image src="/boxmodi.svg" alt="SSoK Logo" width={62} height={62} />
-            <span className="text-xl font-bold text-white">SSoK</span>
-          </Link>
-        </div>
-
-          {/* GNB(Global Navigation Bar)와 비슷한 네비게이션 링크 */}
-          <nav className={styles.footerNav}>
-            <ul>
-              <li><Link href="/about">회사소개</Link></li>
-              <li><Link href="/partners">파트너 모집</Link></li>
-              <li><Link href="/careers">채용</Link></li>
-              <li><Link href="/terms">이용약관</Link></li>
-              <li>
-                {/* 개인정보처리방침은 강조 스타일을 적용합니다. */}
-                <Link href="/privacy" className={styles.privacyPolicy}>
-                  개인정보처리방침
-                </Link>
-              </li>
+          <div>
+            <h3 
+              className="mb-4"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            >
+              서비스
+            </h3>
+            <ul className="space-y-3">
+              {links.product.map((link, index) => (
+                <li key={index}>
+                  <Link href={link.href} className="inline-block">
+                    <motion.span
+                      whileHover={{ x: 4 }}
+                      className="text-[#94A3B8] hover:text-white transition-colors block cursor-pointer"
+                    >
+                      {link.label}
+                    </motion.span>
+                  </Link>
+                </li>
+              ))}
             </ul>
-          </nav>
-
-          {/* 사업자 정보 */}
-          <div className={styles.businessInfo}>
-            <p>
-              <span>대표: CodeSSoK</span>
-              <span>주소: 부산광역시 서면</span>
-            </p>
-            <p>
-              <span>사업자등록번호: 123-45-67890</span>
-              <span>통신판매업신고: 제 2025-부산서면-503호</span>
-            </p>
-            <p>
-              {/* target="_blank" rel="noopener noreferrer"는 
-                보안을 위해 새 탭에서 열 때 권장되는 속성입니다.
-              */}
-              <a 
-                href="#" 
-                target="_blank" 
-                rel="noopener noreferrer"
-              >
-                사업자정보 확인 &gt;
-              </a>
-            </p>
           </div>
 
-          {/* 법적 고지 텍스트 */}
-          <p className={styles.legalDisclaimer}>
-            SSoK은 이사 중개 플랫폼입니다. 서비스 제공자로서의 역할에 대한 법적 고지 사항을 여기에 간략하게 작성합니다.
-          </p>
+          <div>
+            <h3 
+              className="mb-4"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            >
+              회사
+            </h3>
+            <ul className="space-y-3">
+              {links.company.map((link, index) => (
+                <li key={index}>
+                  <Link href={link.href}>
+                    <motion.span
+                      whileHover={{ x: 4 }}
+                      className="text-[#94A3B8] hover:text-white transition-colors inline-block cursor-pointer"
+                    >
+                      {link.label}
+                    </motion.span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          {/* 저작권 */}
-          <p className={styles.copyright}>
-            © CodeSSoK Inc. All Rights Reserved.
-          </p>
+          <div>
+            <h3 
+              className="mb-4"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            >
+              고객지원
+            </h3>
+            <ul className="space-y-3">
+              {links.support.map((link, index) => (
+                <li key={index}>
+                    <Link href={link.href}>
+                        <motion.span
+                        whileHover={{ x: 4 }}
+                        className="text-[#94A3B8] hover:text-white transition-colors inline-block cursor-pointer"
+                        >
+                        {link.label}
+                        </motion.span>
+                    </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        {/* 오른쪽 컬럼: 소셜, 고객센터 */}
-        <div className={styles.footerRight}>
-
-          {/* 소셜 미디어 아이콘 링크 (외부 링크는 <a> 태그 사용) */}
-          <div className={styles.socialLinks}>
-            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer">
-              [인스타]
-            </a>
-            <a href="https://blog.naver.com" target="_blank" rel="noopener noreferrer">
-              [블로그]
-            </a>
+        <div className="border-t border-white/10 pt-8 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {contacts.map((contact, index) => {
+              const Icon = contact.icon;
+              return (
+                <div key={index} className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                    <Icon size={18} className="text-[#6366F1]" />
+                  </div>
+                  <span className="text-[#94A3B8]">{contact.text}</span>
+                </div>
+              );
+            })}
+            
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Clock size={18} className="text-[#6366F1]" />
+              </div>
+              <div className="text-[#94A3B8]">
+                <div>평일 09:00 - 18:00</div>
+                <div className="text-xs text-[#64748B]">주말 및 공휴일 휴무</div>
+              </div>
+            </div>
           </div>
-
-          {/* 고객센터 정보 */}
-          <div className={styles.customerService}>
-            <Link href="/support" className={styles.csLink}>
-              고객센터 바로가기 &gt;
-            </Link>
-            <p className={styles.csPhone}>1588-0000</p>
-            <p className={styles.csHours}>
-              운영시간: 평일 09:00 ~ 18:00 (점심 12:30 ~ 13:30)
-            </p>
-            <p className={styles.csInfo}>
-              견적 문의는 앱 내의 1:1 채팅으로 주시면 가장 빠릅니다.
-            </p>
-          </div>
-
         </div>
 
+        <div className="border-t border-white/10 pt-8">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <p className="text-[#94A3B8] text-sm">
+              © 2024 SSoK. All rights reserved.
+            </p>
+            <div className="flex items-center gap-6 text-sm">
+              <Link href="#" className="text-[#94A3B8] hover:text-white transition-colors">개인정보처리방침 </Link>
+              <Link href="#" className="text-[#94A3B8] hover:text-white transition-colors">이용약관 </Link>
+            </div>
+          </div>
+        </div>
       </div>
     </footer>
   );
-};
-
-// 다른 파일에서 이 컴포넌트를 import할 수 있도록 export합니다.
-export default Footer;
+}
