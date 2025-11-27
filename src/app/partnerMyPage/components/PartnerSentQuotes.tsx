@@ -4,21 +4,10 @@ import React from 'react';
 import { Calendar, Home, Clock, Send } from 'lucide-react';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
-
-interface QuoteData {
-  id: number;
-  customerName: string;
-  design: string;
-  amount: number;
-  submitDate: string;
-  status: string;
-  moveDate: string;
-  estimatedDuration: string;
-  requestType: string;
-}
+import { SentQuoteResponse } from '@/types';
 
 interface PartnerSentQuotesProps {
-  quotes: QuoteData[];
+  quotes: SentQuoteResponse[];
   quoteFilter: 'all' | 'pending' | 'accepted' | 'rejected';
   setQuoteFilter: (filter: 'all' | 'pending' | 'accepted' | 'rejected') => void;
   getStatusBadge: (status: string) => React.ReactNode;
@@ -74,10 +63,10 @@ export default function PartnerSentQuotes({
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredQuotes.map((quote) => (
-          <SSoKCard key={quote.id} className="p-5 hover:shadow-lg transition-all">
+          <SSoKCard key={quote.quoteId} className="p-5 hover:shadow-lg transition-all">
             <div className="flex items-start justify-between mb-3">
               <div className="flex-1">
-                <h3 className="text-base mb-1">{quote.design}</h3>
+                <h3 className="text-base mb-1">{quote.layoutName}</h3>
                 <p className="text-sm text-muted">{quote.customerName}</p>
               </div>
               {getStatusBadge(quote.status)}
@@ -87,23 +76,25 @@ export default function PartnerSentQuotes({
               <div className="flex items-center gap-2 text-sm">
                 <Calendar className="w-4 h-4 text-muted" />
                 <span className="text-muted">제출일:</span>
-                <span>{quote.submitDate}</span>
+                <span>{quote.quotedAtFormatted || quote.quotedAt?.substring(0, 10) || '-'}</span>
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <Home className="w-4 h-4 text-muted" />
                 <span className="text-muted">이사일:</span>
-                <span>{quote.moveDate}</span>
+                <span>{quote.moveDate || '-'}</span>
               </div>
               <div className="flex items-center gap-2 text-sm">
                 <Clock className="w-4 h-4 text-muted" />
                 <span className="text-muted">소요시간:</span>
-                <span>{quote.estimatedDuration}</span>
+                <span>{quote.estimatedDuration || '-'}</span>
               </div>
             </div>
 
             <div className="pt-4 border-t border-border/30">
               <p className="text-sm text-muted mb-1">견적 금액</p>
-              <p className="text-2xl text-primary mb-3">{quote.amount.toLocaleString()}원</p>
+              <p className="text-2xl text-primary mb-3">
+                {quote.quotePrice ? quote.quotePrice.toLocaleString() : '0'}원
+              </p>
 
               <div className="flex gap-2">
                 <SSoKButton variant="outline" size="sm" className="flex-1">

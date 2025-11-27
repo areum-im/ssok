@@ -5,7 +5,7 @@ import { User, Receipt, Send, MessageSquare, Settings } from "lucide-react";
 import { SSoKCard } from "@/components/design-system/SSoKCard";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
 import { useAuth } from "@/context/AuthContext";
-import { getVendorDashboard, getVendorEstimates, getVendorReviews, replyToReview } from "@/app/api/vendorService";
+import { getVendorDashboard, getVendorEstimates, getMySentQuotes, getVendorReviews, replyToReview } from "@/app/api/vendorService";
 import { VendorDashboardResponse, VendorEstimateListResponse, ReviewResponse } from "@/types";
 import PartnerOverview from "./components/PartnerOverview";
 import PartnerRequests from "./components/PartnerRequests";
@@ -24,6 +24,7 @@ export default function PartnerMyPage() {
   // API 데이터 상태
   const [dashboardData, setDashboardData] = useState<VendorDashboardResponse | null>(null);
   const [estimateRequests, setEstimateRequests] = useState<VendorEstimateListResponse[]>([]);
+  const [sentQuotes, setSentQuotes] = useState<any[]>([]);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -52,13 +53,15 @@ export default function PartnerMyPage() {
 
     try {
       setIsLoading(true);
-      const [dashboard, estimates] = await Promise.all([
+      const [dashboard, estimates, quotes] = await Promise.all([
         getVendorDashboard(),
         getVendorEstimates(),
+        getMySentQuotes(),
       ]);
 
       setDashboardData(dashboard);
       setEstimateRequests(estimates);
+      setSentQuotes(quotes);
 
       // 리뷰는 사용자 ID로 가져오기
       if (user.id) {
@@ -393,7 +396,7 @@ export default function PartnerMyPage() {
                     fromAddress: req.fromAddress || '',
                     toAddress: req.toAddress || '',
                     moveDate: req.moveDate || '',
-                    requestDate: req.requestDate || '',
+                    requestDate: req.requestedAt || '',
                     status: req.status ? req.status.toLowerCase() : 'requested',
                     quotesReceived: req.quotesReceived || 0,
                   }))}
@@ -406,51 +409,80 @@ export default function PartnerMyPage() {
                 <PartnerRequests
                   requestType={requestType}
                   setRequestType={setRequestType}
-                  reverseRequests={reverseRequests.map(req => ({
-                    id: req.id, // ID를 문자열로 직접 사용
-                    customerName: req.customerName,
-                    design: req.layoutName,
-                    moveType: req.moveType,
-                    fromAddress: req.fromAddress,
-                    toAddress: req.toAddress,
-                    moveDate: req.moveDate,
-                    requestDate: req.requestDate,
-                    quotesReceived: req.quotesReceived || 0,
-                    status: req.status.toLowerCase(),
-                    details: {
-                      fromElevator: req.fromBuildingInfo?.isElevatorAvailable || false,
-                      toElevator: req.toBuildingInfo?.isElevatorAvailable || false,
-                      hasLargeFurniture: false,
-                      needsPacking: false,
-                      boxCount: 0,
-                    },
-                  }))}
-                  directRequests={directRequests.map(req => ({
-                    id: req.id, // ID를 문자열로 직접 사용
-                    customerName: req.customerName,
-                    design: req.layoutName,
-                    moveType: req.moveType,
-                    fromAddress: req.fromAddress,
-                    toAddress: req.toAddress,
-                    moveDate: req.moveDate,
-                    requestDate: req.requestDate,
-                    status: req.status.toLowerCase(),
-                    details: {
-                      fromElevator: req.fromBuildingInfo?.isElevatorAvailable || false,
-                      toElevator: req.toBuildingInfo?.isElevatorAvailable || false,
-                      hasLargeFurniture: false,
-                      needsPacking: false,
-                      boxCount: 0,
-                    },
-                  }))}
+                  reverseRequests={reverseRequests.map(req => {
+                    // volumeInfo에서 박스 수량 추출
+                    let boxCount = 0;
+                    if (req.volumeInfo) {
+                      const match = req.volumeInfo.match(/(\d+)\s*박스/);
+                      if (match) {
+                        boxCount = parseInt(match[1], 10);
+                      }
+                    }
+
+                    return {
+                      id: req.id,
+                      layoutId: req.layoutId,
+                      customerName: req.customerName,
+                      design: req.layoutName,
+                      pdfUrl: req.pdfUrl,
+                      imageUrl: req.imageUrl,
+                      moveType: req.moveType,
+                      fromAddress: req.fromAddress,
+                      toAddress: req.toAddress,
+                      moveDate: req.moveDate,
+                      requestDate: req.requestedAt,
+                      quotesReceived: req.quotesReceived || 0,
+                      status: req.status.toLowerCase(),
+                      details: {
+                        fromElevator: req.fromBuildingInfo?.isElevatorAvailable || false,
+                        toElevator: req.toBuildingInfo?.isElevatorAvailable || false,
+                        hasLargeFurniture: false,
+                        needsPacking: false,
+                        boxCount: boxCount,
+                      },
+                    };
+                  })}
+                  directRequests={directRequests.map(req => {
+                    // volumeInfo에서 박스 수량 추출
+                    let boxCount = 0;
+                    if (req.volumeInfo) {
+                      const match = req.volumeInfo.match(/(\d+)\s*박스/);
+                      if (match) {
+                        boxCount = parseInt(match[1], 10);
+                      }
+                    }
+
+                    return {
+                      id: req.id,
+                      layoutId: req.layoutId,
+                      customerName: req.customerName,
+                      design: req.layoutName,
+                      pdfUrl: req.pdfUrl,
+                      imageUrl: req.imageUrl,
+                      moveType: req.moveType,
+                      fromAddress: req.fromAddress,
+                      toAddress: req.toAddress,
+                      moveDate: req.moveDate,
+                      requestDate: req.requestedAt,
+                      status: req.status.toLowerCase(),
+                      details: {
+                        fromElevator: req.fromBuildingInfo?.isElevatorAvailable || false,
+                        toElevator: req.toBuildingInfo?.isElevatorAvailable || false,
+                        hasLargeFurniture: false,
+                        needsPacking: false,
+                        boxCount: boxCount,
+                      },
+                    };
+                  })}
                   selectedRequestId={selectedRequestId}
                   setSelectedRequestId={setSelectedRequestId}
                   getStatusBadge={getStatusBadge}
+                  onQuoteSubmitted={fetchData}
                 />
               )}
               {activeTab === "sentQuotes" && (
                 <PartnerSentQuotes
-                  quotes={[]} // TODO: 보낸 견적 API 구현 필요
+                  quotes={sentQuotes}
                   quoteFilter={quoteFilter}
                   setQuoteFilter={setQuoteFilter}
                   getStatusBadge={getStatusBadge}
