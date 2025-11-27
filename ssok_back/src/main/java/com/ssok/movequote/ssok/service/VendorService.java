@@ -3,13 +3,13 @@ package com.ssok.movequote.ssok.service;
 import com.ssok.movequote.ssok.domain.*;
 import com.ssok.movequote.ssok.dto.*;
 import com.ssok.movequote.ssok.dto.PartnerResponse;
-import com.ssok.movequote.ssok.dto.PartnerDetailResponse; // 💡 상세 DTO import 추가
+import com.ssok.movequote.ssok.dto.PartnerDetailResponse;
 import com.ssok.movequote.ssok.repository.EstimateRequestRepository;
 import com.ssok.movequote.ssok.repository.PortfolioRepository;
 import com.ssok.movequote.ssok.repository.QuoteRepository;
 import com.ssok.movequote.ssok.repository.UserRepository;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
-import com.ssok.movequote.ssok.repository.ReviewRepository; // 💡 ReviewRepository import 추가
+import com.ssok.movequote.ssok.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,10 +18,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Map; // 💡 리뷰 통계를 위한 Map import
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
@@ -35,12 +34,12 @@ public class VendorService {
   private final PortfolioRepository portfolioRepository;
   private final UserRepository userRepository;
   private final PartnerRepository partnerRepository;
-  private final ReviewRepository reviewRepository; // 💡 ReviewRepository 주입 추가
-  private final NotificationService notificationService; // 💡 알림 서비스 주입
-  private final com.ssok.movequote.ssok.repository.LayoutRepository layoutRepository; // Layout 조회를 위한 주입
+  private final ReviewRepository reviewRepository;
+  private final NotificationService notificationService;
+  private final com.ssok.movequote.ssok.repository.LayoutRepository layoutRepository;
 
   // --------------------------------------------------------------------------
-  // 1. 견적 요청 및 제출 (기존 로직 유지)
+  // 1. 견적 요청 및 제출
   // --------------------------------------------------------------------------
 
   /**
@@ -105,13 +104,11 @@ public class VendorService {
    * @param request 견적 제출 DTO
    * @param vendorId 현재 인증된 파트너 ID
    */
-// VendorService.java 내 submitQuote 메서드 수정
   @Transactional
   public void submitQuote(VendorQuoteSubmitRequest request, String vendorId) {
 
     // 1. 견적 요청 존재 확인
     EstimateRequest estimateRequest = estimateRequestRepository.findById(request.getRequestId())
-        // 에러 메시지 개선: 불필요한 request.getRequestId() 노출 제거
         .orElseThrow(() -> new NoSuchElementException("요청된 견적 요청을 찾을 수 없습니다."));
 
     // 2. 이미 견적을 제출했는지 확인 (중복 제출 방지)
@@ -151,7 +148,7 @@ public class VendorService {
   }
 
   // --------------------------------------------------------------------------
-  // 2. 포트폴리오 관리 (누락된 구현부 완성)
+  // 2. 포트폴리오 관리
   // --------------------------------------------------------------------------
 
   /**
@@ -215,8 +212,19 @@ public class VendorService {
   }
 
   // --------------------------------------------------------------------------
-  // 7. 💡 [추가] 파트너 대시보드 요약 정보 조회
+  // 3. 파트너 목록 및 상세 조회
   // --------------------------------------------------------------------------
+
+  /**
+   * 일반 사용자에게 제공되는 파트너 중, 필터링 조건에 맞는 전체 개수를 조회합니다.
+   */
+  @Transactional(readOnly = true)
+  public long getTotalPartnerCount(
+      String category, String region, String search) {
+
+    // Repository의 countPartnersByCriteria 메서드를 호출하여 개수를 조회합니다.
+    return partnerRepository.countPartnersByCriteria(category, region, search);
+  }
 
   /**
    * 파트너 대시보드에 필요한 핵심 요약 정보를 조회합니다.
@@ -240,35 +248,47 @@ public class VendorService {
         .map(PortfolioResponse::of)
         .collect(Collectors.toList());
 
-    // 3. 견적 관련 건수 조회 (핵심 수정)
+    // 3. 견적 관련 건수 조회
     int openEstimateCount = (int) estimateRequestRepository.countByFinalVendorIdAndStatus(
         vendorId,
         EstimateRequest.Status.REQUESTED
     );
 
-    // 내가 제출한 총 견적 건수 (QuoteRepository에 countAllByVendorId가 있다고 가정)
+    // 내가 제출한 총 견적 건수
     int submittedQuoteCount = (int) quoteRepository.countAllByVendorId(vendorId);
+
+    // 💡 [추가] 통계 지표 계산
+    // 1. 전체 견적 요청 건수 (내가 응답 가능한 모든 요청 수)
+    int totalRequests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId).size();
+
+    // 2. 성사된 거래 건수 & 월 매출
+    List<Quote> myQuotes = quoteRepository.findAllByVendorIdOrderByQuotedAtDesc(vendorId);
+    int acceptedQuotes = 0;
+    long monthlyRevenue = 0;
+
+    for (Quote quote : myQuotes) {
+      EstimateRequest request = estimateRequestRepository.findById(quote.getEstimateRequestId()).orElse(null);
+      if (request != null && request.getStatus() == EstimateRequest.Status.COMPLETED && vendorId.equals(request.getFinalVendorId())) {
+         acceptedQuotes++;
+         monthlyRevenue += quote.getQuotePrice();
+      }
+    }
 
     // 4. VendorDashboardResponse DTO 생성 및 반환
     return VendorDashboardResponse.builder()
         .vendorId(partner.getId())
         .vendorName(partner.getName())
-
-        // 💡 평점 및 리뷰 지표
         .averageRating(partner.getRating())
         .reviewCount(partner.getReviewCount())
-
-        // 💡 통계 지표
         .portfolioCount(portfolioCount)
         .submittedQuoteCount(submittedQuoteCount)
         .openEstimateCount(openEstimateCount)
+        .totalRequests(totalRequests)
+        .acceptedQuotes(acceptedQuotes)
+        .monthlyRevenue(monthlyRevenue)
         .recentPortfolios(recentPortfolios)
         .build();
   }
-
-  // --------------------------------------------------------------------------
-  // 4. 일반 사용자용 파트너 검색 목록 조회 (기존 로직 유지)
-  // --------------------------------------------------------------------------
 
   /**
    * 일반 사용자에게 제공되는 파트너 목록을 동적 필터링, 검색, 정렬하여 조회합니다.
@@ -315,34 +335,14 @@ public class VendorService {
         .build();
   }
 
-  // --------------------------------------------------------------------------
-  // 5. 필터링 조건에 맞는 전체 파트너 수 조회 (기존 로직 유지)
-  // --------------------------------------------------------------------------
-
-  /**
-   * 일반 사용자에게 제공되는 파트너 중, 필터링 조건에 맞는 전체 개수를 조회합니다.
-   */
-  @Transactional(readOnly = true)
-  public long getTotalPartnerCount(
-      String category, String region, String search) {
-
-    // Repository의 countPartnersByCriteria 메서드를 호출하여 개수를 조회합니다.
-    return partnerRepository.countPartnersByCriteria(category, region, search);
-  }
-
-  // --------------------------------------------------------------------------
-  // 6. 💡 [추가] 파트너 상세 정보 조회 (vendorId 사용)
-  // --------------------------------------------------------------------------
-
   /**
    * 특정 파트너의 상세 정보(기본 정보, 포트폴리오, 리뷰 요약 및 통계)를 조회합니다.
    *
    * @param vendorId 조회할 파트너 ID (Partner 도메인의 ID와 동일)
    * @return PartnerDetailResponse DTO
    */
-
   @Transactional(readOnly = true)
-  public PartnerDetailResponse getPartnerDetail(String vendorId) { // 💡 vendorId 사용 통일
+  public PartnerDetailResponse getPartnerDetail(String vendorId) {
 
     // 1. 파트너 기본 정보 조회 (404 처리)
     Partner partner = partnerRepository.findById(vendorId)
@@ -365,10 +365,6 @@ public class VendorService {
     return PartnerDetailResponse.of(partner, portfolios, recentReviews, ratingDistribution);
   }
 
-  // --------------------------------------------------------------------------
-  // 8. 💡 [추가] 모든 활성 파트너 목록 조회 (리뷰 작성용)
-  // --------------------------------------------------------------------------
-
   /**
    * 모든 활성 파트너 목록을 조회합니다. (리뷰 작성 시 업체 선택 드롭다운용)
    * 페이지네이션 없이 전체 목록을 반환합니다.
@@ -387,10 +383,6 @@ public class VendorService {
         .map(PartnerResponse::of)
         .collect(Collectors.toList());
   }
-
-  // --------------------------------------------------------------------------
-  // 9. 💡 [추가] 파트너가 보낸 견적 목록 조회
-  // --------------------------------------------------------------------------
 
   /**
    * 파트너가 제출한 모든 견적 목록을 조회합니다.
@@ -433,8 +425,5 @@ public class VendorService {
         .filter(response -> response != null) // null 제거
         .collect(Collectors.toList());
   }
-
-
-
 
 }
