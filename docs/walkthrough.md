@@ -46,3 +46,18 @@
 
 > [!NOTE]
 > 참고: 기존에 저장된 도면들은 이미지가 계속 안 보일 수 있습니다. 수정된 코드는 **새로 저장하거나 수정하는 도면**부터 적용됩니다.
+
+---
+
+## 2025-11-27 16:00 - 견적 제출 오류 및 보낸 견적 목록 수정
+
+### 작업 내용
+- **백엔드 (VendorController.java)**: 견적 제출 시 400 에러 디버깅을 위해 로그를 추가하고, 실수로 발생한 문법 오류를 수정하여 정상 복구했습니다.
+- **백엔드 (SentQuoteResponse.java)**: `estimatedDuration` 필드가 누락되어 추가했습니다.
+- **프론트엔드 (PartnerSentQuotes.tsx)**:
+  - `TypeError: Cannot read properties of undefined` 에러 해결 (날짜 필드 안전하게 처리).
+  - 백엔드 DTO와 필드명이 일치하도록 수정 (`amount` -> `quotePrice`, `design` -> `layoutName` 등).
+- **프론트엔드 (types/index.ts)**: `SentQuoteResponse` 인터페이스에 `estimatedDuration` 필드 추가.
+
+### 결과
+- 견적 제출 기능이 정상 작동하며, 제출 후 "보낸 견적" 탭에서 에러 없이 목록을 확인할 수 있습니다.

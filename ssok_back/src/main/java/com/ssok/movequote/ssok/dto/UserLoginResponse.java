@@ -11,4 +11,5 @@ public class UserLoginResponse {
   private String token; // JWT 토큰
   private String email;
   private String role; // 사용자 역할 (USER 또는 VENDOR)
+  private String createdAt; // 가입일 (ISO Date String)
 }
