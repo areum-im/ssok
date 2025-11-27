@@ -16,6 +16,8 @@ public class VendorEstimateListResponse {
   private String id; // 견적 요청 ID
   private String layoutId;  // 연결된 3D 배치도 ID
   private String layoutName; // 도면 이름
+  private String pdfUrl; // 도면 PDF URL
+  private String imageUrl; // 도면 이미지 URL
   private String customerName; // 고객 이름
 
   // 이사 정보

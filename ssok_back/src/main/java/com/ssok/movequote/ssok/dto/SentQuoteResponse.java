@@ -25,6 +25,7 @@ public class SentQuoteResponse {
   private String vendorMessage;         // 파트너가 남긴 메시지
   private LocalDateTime quotedAt;       // 견적 제출 시간
   private String quotedAtFormatted;     // 견적 제출 시간 (포맷: "2025.01.15")
+  private String estimatedDuration;     // 예상 소요 시간 (추가)
 
   // ============== EstimateRequest 정보 ==============
   private String estimateRequestId;     // 견적 요청 ID
@@ -78,6 +79,7 @@ public class SentQuoteResponse {
         .quoteId(quote.getId())
         .quotePrice(quote.getQuotePrice())
         .vendorMessage(quote.getVendorMessage())
+        .estimatedDuration(quote.getEstimatedDuration()) // 추가
         .quotedAt(quote.getQuotedAt())
         .quotedAtFormatted(quote.getQuotedAt() != null
             ? quote.getQuotedAt().format(formatter)

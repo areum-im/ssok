@@ -20,4 +20,10 @@ public class VendorQuoteSubmitRequest {
 
   // 선택: 고객에게 전달할 메시지 또는 견적 조건 설명
   private String vendorMessage;
+
+  // 선택: 예상 소요 시간 (예: "4-5시간")
+  private String estimatedDuration;
+
+  // 선택: 작업 가능 시간 (예: "오전 9시")
+  private String availableTime;
 }

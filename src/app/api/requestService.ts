@@ -9,7 +9,11 @@ import { EstimateRequest, QuoteResponse } from '../../types/request';
 export const submitEstimateRequest = async (requestData: EstimateRequest) => {
   try {
     console.log('견적 요청 API 호출 데이터:', requestData);
-    const response = await api.post('/estimates', requestData);
+    const dataToSend = { ...requestData };
+    if (dataToSend.requestMethod === 'AUCTION') {
+      dataToSend.designatedVendorIds = null;
+    }
+    const response = await api.post('/estimates', dataToSend);
     console.log('견적 요청 API 응답:', response.data);
     return response.data;
   } catch (error) {
