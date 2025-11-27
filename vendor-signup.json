@@ -1,0 +1,10 @@
+{
+  "email": "vendor1@ssok.com",
+  "password": "vendor1234",
+  "name": "테스트 이사업체",
+  "role": "VENDOR",
+  "contact": "010-1234-5678",
+  "companyName": "SSoK 이사",
+  "businessRegistrationNumber": "123-45-67890",
+  "serviceAreas": "서울,경기"
+}

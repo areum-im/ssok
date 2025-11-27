@@ -1,0 +1,24 @@
+{
+  "requestMethod": "AUCTION",
+  "designatedVendorIds": [],
+  "layoutId": "test-layout-123",
+  "moveDate": "2025-12-01",
+  "fromAddress": "서울시 관악구 신림동 123",
+  "toAddress": "서울시 강남구 역삼동 456",
+  "additionalRequests": "조심스럽게 옮겨주세요. 깨지기 쉬운 물건이 많습니다.",
+  "volumeInfo": "5톤",
+  "fromBuildingInfo": {
+    "floor": 3,
+    "isElevatorAvailable": false,
+    "buildingType": "빌라",
+    "isParkingAvailable": true,
+    "requiredStairsWork": true
+  },
+  "toBuildingInfo": {
+    "floor": 5,
+    "isElevatorAvailable": true,
+    "buildingType": "아파트",
+    "isParkingAvailable": true,
+    "requiredStairsWork": false
+  }
+}
