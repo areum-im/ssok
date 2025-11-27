@@ -64,10 +64,26 @@ public class UserController {
     String token = jwtTokenProvider.generateToken(authenticatedUser);
 
     // 3. 응답 반환
+    String createdAtStr = "";
+    if (authenticatedUser.getCreatedAt() != null) {
+      createdAtStr = authenticatedUser.getCreatedAt().toString();
+    } else if (authenticatedUser.getId() != null) {
+      try {
+        long timestamp = Long.parseLong(authenticatedUser.getId().substring(0, 8), 16) * 1000;
+        createdAtStr = java.time.Instant.ofEpochMilli(timestamp)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDateTime()
+            .toString();
+      } catch (Exception e) {
+        createdAtStr = java.time.LocalDateTime.now().toString();
+      }
+    }
+
     return ResponseEntity.ok(UserLoginResponse.builder()
         .token(token)
         .email(authenticatedUser.getEmail())
         .role(authenticatedUser.getRole().name())
+        .createdAt(createdAtStr)
         .build());
   }
 
@@ -137,5 +153,14 @@ public class UserController {
 
     String imageUrl = userService.uploadProfileImage(user.getId(), file);
     return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
+  }
+
+  /**
+   * DELETE /api/v1/users/my : 현재 인증된 사용자를 탈퇴 처리합니다.
+   */
+  @DeleteMapping("/my")
+  public ResponseEntity<Void> deleteMyAccount(@AuthenticationPrincipal User user) {
+    userService.deleteUser(user.getId());
+    return ResponseEntity.noContent().build(); // 204 No Content
   }
 }

@@ -53,8 +53,15 @@ public class VendorService {
     // 1. 파트너가 응답 가능한 모든 요청을 조회 (AUCTION or DIRECT to me)
     List<EstimateRequest> requests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
 
-    // 3. DTO로 변환하여 반환
+    // 2. 내가 이미 견적을 제출한 요청은 제외
     return requests.stream()
+        .filter(request -> {
+            // 이 요청에 내가 이미 견적을 제출했는지 확인
+            boolean alreadySubmitted = quoteRepository.findByEstimateRequestIdAndVendorId(
+                request.getId(), vendorId
+            ).isPresent();
+            return !alreadySubmitted; // 제출하지 않은 요청만 포함
+        })
         .map(request -> {
             // 고객 정보 조회
             User customer = userRepository.findById(request.getUserId()).orElse(null);
@@ -75,6 +82,8 @@ public class VendorService {
                     .id(request.getId())
                     .layoutId(request.getLayoutId())
                     .layoutName(layoutName)
+                    .pdfUrl(layout != null ? layout.getPdfUrl() : null)
+                    .imageUrl(layout != null ? layout.getImageUrl() : null)
                     .customerName(customerName)
                     .moveDate(request.getMoveDate())
                     .fromAddress(request.getFromAddress())
@@ -116,6 +125,8 @@ public class VendorService {
         .vendorId(vendorId)
         .quotePrice(request.getQuotePrice())
         .vendorMessage(request.getVendorMessage())
+        .estimatedDuration(request.getEstimatedDuration())
+        .availableTime(request.getAvailableTime())
         .quotedAt(LocalDateTime.now())
         .build();
 

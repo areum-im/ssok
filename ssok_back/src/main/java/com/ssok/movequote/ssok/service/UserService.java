@@ -228,4 +228,23 @@ public class UserService {
 
           return imageUrl;
       }
-    }
+
+  /**
+   * 사용자 계정을 삭제합니다.
+   * @param userId 삭제할 사용자의 ID
+   * @throws IllegalArgumentException 사용자를 찾을 수 없을 경우
+   */
+  @Transactional
+  public void deleteUser(String userId) {
+    // 1. 사용자 ID로 User 객체 조회 (없으면 예외 발생)
+    User user = userRepository.findById(userId)
+        .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
+
+    // 2. 사용자 삭제
+    userRepository.delete(user);
+    log.info("사용자 계정이 삭제되었습니다. User ID: {}", userId);
+
+    // TODO: 연관된 데이터 (예: 레이아웃, 견적 요청 등) 처리 로직 추가 (선택적)
+    // 현재는 사용자만 삭제하며, 다른 엔티티와의 CASCADE 설정에 따라 자동으로 삭제될 수도 있습니다.
+  }
+}

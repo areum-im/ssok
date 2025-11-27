@@ -1,14 +1,47 @@
-react-dom-client.development.js:25630 Download the React DevTools for a better development experience: https://react.dev/link/react-devtools
-partnerService.ts:36 [백엔드 연동] 필터링/정렬된 파트너 목록 조회 요청: {
-  "page": 0,
-  "size": 8
-}
-:8080/api/v1/partners?page=0&size=8:1  Failed to load resource: the server responded with a status of 401 ()
-authConfig.ts:57 401 Unauthorized 응답 감지. 토큰을 제거합니다.
-(anonymous) @ authConfig.ts:57
-intercept-console-error.ts:44 ❌ 필터링/정렬된 파트너 목록 조회 실패: AxiosError
-error @ intercept-console-error.ts:44
-intercept-console-error.ts:44 파트너 목록 조회 실패: Error: Unauthorized: Authentication Failed
-    at getFilteredPartners (partnerService.ts:45:11)
-    at async PartnerList.useEffect.fetchPartners (page.tsx:163:26)
-error @ intercept-console-error.ts:44
+[{
+	"resource": "/c:/workspace/ssok/src/app/partnerMyPage/page.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'createdAt' does not exist on type 'UserResponse'.",
+	"source": "ts",
+	"startLineNumber": 270,
+	"startColumn": 20,
+	"endLineNumber": 270,
+	"endColumn": 29,
+	"origin": "extHost1"
+},{
+	"resource": "/c:/workspace/ssok/src/app/partnerMyPage/page.tsx",
+	"owner": "typescript",
+	"code": "2339",
+	"severity": 8,
+	"message": "Property 'createdAt' does not exist on type 'UserResponse'.",
+	"source": "ts",
+	"startLineNumber": 270,
+	"startColumn": 46,
+	"endLineNumber": 270,
+	"endColumn": 55,
+	"origin": "extHost1"
+},{
+	"resource": "/c:/workspace/ssok/src/app/partnerMyPage/page.tsx",
+	"owner": "typescript",
+	"code": "2322",
+	"severity": 8,
+	"message": "Type 'Dispatch<SetStateAction<TabType>>' is not assignable to type '(tab: string) => void'.\n  Types of parameters 'value' and 'tab' are incompatible.\n    Type 'string' is not assignable to type 'SetStateAction<TabType>'.",
+	"source": "ts",
+	"startLineNumber": 401,
+	"startColumn": 19,
+	"endLineNumber": 401,
+	"endColumn": 30,
+	"relatedInformation": [
+		{
+			"startLineNumber": 69,
+			"startColumn": 3,
+			"endLineNumber": 69,
+			"endColumn": 14,
+			"message": "The expected type comes from property 'onTabChange' which is declared here on type 'IntrinsicAttributes & PartnerOverviewProps'",
+			"resource": "/c:/workspace/ssok/src/app/partnerMyPage/components/PartnerOverview.tsx"
+		}
+	],
+	"origin": "extHost1"
+}]

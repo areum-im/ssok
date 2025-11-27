@@ -44,6 +44,7 @@ export interface UserResponse {
   contact?: string; // 연락처 필드 추가
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
+  createdAt?: string; // 가입일 (ISO Date String)
   // ... 기타 사용자 정보 필드
 }
 
@@ -117,6 +118,10 @@ export interface LayoutResponse {
   thumbnailImage?: string | null;
   /** 작업공간(room) ID - HW가 추가 */
   roomLayoutId?: string | null;
+  /** 도면 PDF URL */
+  pdfUrl?: string | null;
+  /** 도면 이미지 URL */
+  imageUrl?: string | null;
   /** 백엔드의 LocalDateTime -> ISO Date String */
   createdAt: string;
   /** 백엔드의 LocalDateTime -> ISO Date String */
@@ -509,13 +514,16 @@ export interface VendorDashboardResponse {
 /** [응답] GET /api/v1/vendors/estimates - 벤더용 견적 요청 목록 */
 export interface VendorEstimateListResponse {
   id: string;                      // EstimateRequest ID
+  layoutId?: string;               // 연결된 3D 배치도 ID
   customerName: string;            // 고객 이름
   layoutName: string;              // 도면 이름
+  pdfUrl?: string;                 // 도면 PDF URL
+  imageUrl?: string;               // 도면 이미지 URL
   moveType: string;                // 이사 타입 (원룸, 투룸 등)
   fromAddress: string;             // 출발지
   toAddress: string;               // 도착지
   moveDate: string;                // 이사 날짜 (ISO Date String)
-  requestDate: string;             // 요청 날짜 (ISO Date String)
+  requestedAt: string;             // 요청 날짜 (ISO Date String)
   requestMethod: 'DIRECT' | 'AUCTION';  // 요청 방식
   status: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'CANCELED';
   quotesReceived?: number;         // 받은 견적 수 (역경매인 경우)
@@ -536,9 +544,9 @@ export interface BuildingInfo {
 
 /** [요청] POST /api/v1/vendors/quotes - 견적 제출 요청 */
 export interface VendorQuoteSubmitRequest {
-  estimateRequestId: string;       // 견적 요청 ID
+  requestId: string;               // 견적 요청 ID (백엔드 필드명과 일치)
   quotePrice: number;              // 견적 금액
-  vendorMessage: string;           // 업체 메시지
+  vendorMessage?: string;          // 업체 메시지 (선택)
   estimatedDuration?: string;      // 예상 소요 시간
   availableTime?: string;          // 가능 시간대
   includedServices?: string[];     // 포함된 서비스
@@ -587,6 +595,7 @@ export interface SentQuoteResponse {
   vendorMessage: string;
   quotedAt: string;
   quotedAtFormatted: string;
+  estimatedDuration?: string; // 추가
   estimateRequestId: string;
   customerName: string;
   layoutName: string;

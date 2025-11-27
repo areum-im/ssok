@@ -20,6 +20,7 @@ import {
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
+import { SSoKSelect } from '@/components/design-system/SSoKSelect';
 import { submitQuote } from '@/app/api/vendorService';
 import { VendorQuoteSubmitRequest } from '@/types';
 
@@ -33,8 +34,11 @@ interface RequestDetails {
 
 interface RequestData {
   id: string;
+  layoutId?: string;
   customerName: string;
   design: string;
+  pdfUrl?: string;
+  imageUrl?: string;
   moveType: string;
   fromAddress: string;
   toAddress: string;
@@ -53,6 +57,7 @@ interface PartnerRequestsProps {
   selectedRequestId: string | null;
   setSelectedRequestId: (id: string | null) => void;
   getStatusBadge: (status: string) => React.ReactNode;
+  onQuoteSubmitted?: () => void;
 }
 
 export default function PartnerRequests({
@@ -62,7 +67,8 @@ export default function PartnerRequests({
   directRequests,
   selectedRequestId,
   setSelectedRequestId,
-  getStatusBadge
+  getStatusBadge,
+  onQuoteSubmitted
 }: PartnerRequestsProps) {
   const allRequests = requestType === 'reverse' ? reverseRequests : directRequests;
   const selectedRequest = selectedRequestId
@@ -84,15 +90,21 @@ export default function PartnerRequests({
       return;
     }
 
+    const parsedPrice = parseInt(quotePrice);
+    if (isNaN(parsedPrice) || parsedPrice <= 0) {
+      alert('올바른 견적 금액을 입력해주세요.');
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 
       const quoteRequest: VendorQuoteSubmitRequest = {
-        estimateRequestId: selectedRequest.id.toString(),
-        quotePrice: parseInt(quotePrice),
+        requestId: selectedRequest.id.toString(),
+        quotePrice: parsedPrice,
         vendorMessage: vendorMessage || '안전하고 신속하게 이사 작업을 진행하겠습니다.',
-        estimatedDuration,
-        availableTime,
+        estimatedDuration: estimatedDuration || undefined,
+        availableTime: availableTime || undefined,
       };
 
       await submitQuote(quoteRequest);
@@ -106,14 +118,35 @@ export default function PartnerRequests({
       setAvailableTime('');
       setVendorMessage('');
 
+      // 선택 해제
+      setSelectedRequestId(null);
+
+      // 데이터 새로고침
+      if (onQuoteSubmitted) {
+        onQuoteSubmitted();
+      }
+
       // 3초 후 성공 메시지 제거
       setTimeout(() => setSubmitSuccess(false), 3000);
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('견적 제출 실패:', error);
-      alert('견적 제출에 실패했습니다. 다시 시도해주세요.');
+      console.error('에러 응답:', error.response?.data);
+      console.error('요청 데이터:', quoteRequest);
+      alert(`견적 제출에 실패했습니다.\n${error.response?.data?.message || error.message}`);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  // 견적 거절 핸들러
+  const handleRejectQuote = () => {
+    if (!selectedRequest) return;
+
+    if (confirm('이 견적 요청을 거절하시겠습니까?')) {
+      alert('견적 요청을 거절했습니다.');
+      setSelectedRequestId(null);
+      // TODO: 향후 거절 API가 추가되면 여기서 호출
     }
   };
 
@@ -328,8 +361,37 @@ export default function PartnerRequests({
                   </div>
                 </div>
 
+                {/* 도면 */}
+                {(selectedRequest.pdfUrl || selectedRequest.imageUrl) && (
+                  <div>
+                    <h4 className="text-lg mb-4">도면</h4>
+                    <div className="p-4 rounded-xl bg-accent/20 space-y-3">
+                      {selectedRequest.pdfUrl && (
+                        <a
+                          href={selectedRequest.pdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                        >
+                          <Receipt className="w-4 h-4" />
+                          PDF 도면 보기
+                        </a>
+                      )}
+                      {selectedRequest.imageUrl && (
+                        <div className="border border-border rounded-lg overflow-hidden">
+                          <img
+                            src={selectedRequest.imageUrl}
+                            alt="도면 이미지"
+                            className="w-full h-auto"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {/* 견적 제출 폼 */}
-                {selectedRequest.status === 'pending' && (
+                {selectedRequest.status === 'requested' && (
                   <div>
                     <h4 className="text-lg mb-4">견적 제출</h4>
                     {submitSuccess && (
@@ -348,26 +410,41 @@ export default function PartnerRequests({
                           className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                         />
                       </div>
-                      <div>
-                        <label className="block text-sm mb-2">예상 소요 시간</label>
-                        <input
-                          type="text"
-                          placeholder="예: 4-5시간"
-                          value={estimatedDuration}
-                          onChange={(e) => setEstimatedDuration(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-sm mb-2">작업 가능 시간</label>
-                        <input
-                          type="text"
-                          placeholder="예: 오전 9시"
-                          value={availableTime}
-                          onChange={(e) => setAvailableTime(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                        />
-                      </div>
+                      <SSoKSelect
+                        label="예상 소요 시간"
+                        value={estimatedDuration}
+                        onChange={(e) => setEstimatedDuration(e.target.value)}
+                        options={[
+                          { value: '', label: '선택하세요' },
+                          { value: '1-2시간', label: '1-2시간' },
+                          { value: '2-3시간', label: '2-3시간' },
+                          { value: '3-4시간', label: '3-4시간' },
+                          { value: '4-5시간', label: '4-5시간' },
+                          { value: '5-6시간', label: '5-6시간' },
+                          { value: '6-8시간', label: '6-8시간' },
+                          { value: '8시간 이상', label: '8시간 이상' },
+                        ]}
+                      />
+                      <SSoKSelect
+                        label="작업 가능 시간"
+                        value={availableTime}
+                        onChange={(e) => setAvailableTime(e.target.value)}
+                        options={[
+                          { value: '', label: '선택하세요' },
+                          { value: '오전 8시', label: '오전 8시' },
+                          { value: '오전 9시', label: '오전 9시' },
+                          { value: '오전 10시', label: '오전 10시' },
+                          { value: '오전 11시', label: '오전 11시' },
+                          { value: '정오 12시', label: '정오 12시' },
+                          { value: '오후 1시', label: '오후 1시' },
+                          { value: '오후 2시', label: '오후 2시' },
+                          { value: '오후 3시', label: '오후 3시' },
+                          { value: '오후 4시', label: '오후 4시' },
+                          { value: '오후 5시', label: '오후 5시' },
+                          { value: '오후 6시', label: '오후 6시' },
+                          { value: '협의 가능', label: '협의 가능' },
+                        ]}
+                      />
                       <div>
                         <label className="block text-sm mb-2">메시지</label>
                         <textarea
@@ -385,7 +462,7 @@ export default function PartnerRequests({
 
               {/* 하단 액션 버튼 */}
               <div className="px-6 py-4 border-t border-border/30 space-y-2">
-                {selectedRequest.status === 'pending' ? (
+                {selectedRequest.status === 'requested' ? (
                   <>
                     <SSoKButton
                       variant="primary"
@@ -401,7 +478,11 @@ export default function PartnerRequests({
                         <MessageCircle className="w-4 h-4 mr-1.5" />
                         고객에게 문의하기
                       </SSoKButton>
-                      <SSoKButton variant="outline" className="flex-1 text-error hover:bg-error/10 hover:border-error">
+                      <SSoKButton
+                        variant="outline"
+                        className="flex-1 text-error hover:bg-error/10 hover:border-error"
+                        onClick={handleRejectQuote}
+                      >
                         <X className="w-4 h-4 mr-1.5" />
                         거절하기
                       </SSoKButton>

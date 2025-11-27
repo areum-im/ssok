@@ -10,6 +10,8 @@ import com.ssok.movequote.ssok.dto.VendorQuoteSubmitRequest;
 import com.ssok.movequote.ssok.service.VendorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,6 +24,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class VendorController {
 
+  private static final Logger log = LoggerFactory.getLogger(VendorController.class);
   private final VendorService vendorService;
 
   // --------------------------------------------------------------------------
@@ -48,6 +51,8 @@ public class VendorController {
   public ResponseEntity<Void> submitQuote(
       @Valid @RequestBody VendorQuoteSubmitRequest request,
       @AuthenticationPrincipal User vendor) { // ROLE_VENDOR만 접근 가능
+
+    log.info("견적 제출 요청 수신: vendorId={}, request={}", vendor.getId(), request);
 
     vendorService.submitQuote(request, vendor.getId());
 

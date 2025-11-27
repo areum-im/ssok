@@ -190,6 +190,7 @@ public class LayoutService {
             .description(request.getDescription())
             .layoutData(request.getLayoutData())
             .thumbnailImage(request.getThumbnailImage())
+            .imageUrl(request.getThumbnailImage()) // thumbnailImage를 imageUrl로도 저장
             .roomLayoutId(request.getRoomLayoutId())
             .build();
 
@@ -251,6 +252,7 @@ public class LayoutService {
           .description(request.getDescription())
           .layoutData(flaskData.getLayoutData())
           .thumbnailImage(flaskData.getThumbnailImage())
+          .imageUrl(flaskData.getThumbnailImage()) // thumbnailImage를 imageUrl로도 저장
           .roomLayoutId(request.getRoomLayoutId())
           .build();
 
@@ -322,6 +324,7 @@ public class LayoutService {
     existing.setDescription(request.getDescription());
     existing.setLayoutData(request.getLayoutData());
     existing.setThumbnailImage(request.getThumbnailImage());
+    existing.setImageUrl(request.getThumbnailImage()); // thumbnailImage를 imageUrl로도 저장
     existing.setRoomLayoutId(request.getRoomLayoutId());
 
     Layout updated = layoutRepository.save(existing);

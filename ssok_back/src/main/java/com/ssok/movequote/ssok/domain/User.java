@@ -51,6 +51,9 @@ public class User implements UserDetails {
   private String vendorImageUrl;
   private List<String> serviceAreas; // 주요 서비스 지역
 
+  @org.springframework.data.annotation.CreatedDate
+  private LocalDateTime createdAt; // 가입일 (자동 생성)
+
   // =======================================================
 // UserDetails 구현부 (Spring Security를 위한 필수 메서드)
 // =======================================================
