@@ -62,4 +62,23 @@ api.interceptors.response.use(
   }
 );
 
-export { api, setAuthToken, removeAuthToken, getAuthToken };
+// ===============================================
+// 3. 공개 API용 Axios 인스턴스 (인증 불필요)
+// ===============================================
+
+const publicApi = axios.create({
+  baseURL: BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+// 공개 API는 401 에러 시 자동 로그아웃 처리 안 함
+publicApi.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+export { api, publicApi, setAuthToken, removeAuthToken, getAuthToken };
