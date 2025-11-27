@@ -80,14 +80,21 @@ const Header = memo(function Header() {
             // 💡 [수정 1] 로그인 했을 때 UI (마이페이지 아이콘 + 로그아웃 텍스트)
             // ----------------------------------------------------
             <>
-              {/* 마이페이지 아이콘: 사용자 role에 따라 userMyPage 또는 partnerMyPage로 이동 */}
-
-
-              <Link href={myPagePath} passHref>
+              {/* 프로필 이미지 클릭 시 사용자 유형에 따라 다른 페이지로 이동 */}
+              <Link
+                href={
+                  user?.role === "VENDOR" ? "/partnerMyPage" : "/userMyPage"
+                }
+                passHref
+              >
                 <div
                   className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-[#5f00c7] hover:opacity-80 transition-opacity cursor-pointer"
                   style={{ backgroundImage: `url(${profileImage})` }}
-                  title="마이페이지로 이동" // 마우스를 올렸을 때 툴팁 추가
+                  title={
+                    user?.role === "VENDOR"
+                      ? "업체 마이페이지로 이동"
+                      : "마이페이지로 이동"
+                  }
                 ></div>
               </Link>
 
@@ -126,13 +133,13 @@ const Header = memo(function Header() {
                 회원가입
               </Link>
 
-               <span className="text-gray-600">|</span>
+              <span className="text-gray-600">|</span>
 
               {/* <Link 
                 className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
                 href="/person.svg"
               /> */}
-            
+
               <button
                 onClick={handleSimulateLogin}
                 className="px-4 py-2 text-sm font-bold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
