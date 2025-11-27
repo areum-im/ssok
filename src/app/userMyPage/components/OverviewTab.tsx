@@ -63,6 +63,58 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ setActiveTab }) => {
     fetchData();
   }, [fetchData]);
 
+  // Combined and sorted quotes for display
+  const combinedQuotes = React.useMemo(() => {
+    const allQuotes: any[] = [];
+
+    // Add direct quotes
+    directQuotes.forEach(quote => {
+      allQuotes.push({
+        type: 'direct',
+        id: quote.id,
+        createdAt: quote.quotedAt, // Assuming quotedAt is the creation date for DirectQuote
+        companyName: quote.companyName,
+        amount: quote.quotePrice,
+        status: quote.status,
+        designName: null, // Direct quotes don't have a designName in this context
+      });
+    });
+
+    // Add individual quotes from reverse auctions, if available
+    reverseAuctions.forEach(auction => {
+      if (auction.quotes && auction.quotes.length > 0) {
+        auction.quotes.forEach(quote => {
+          allQuotes.push({
+            type: 'reverse_auction_quote', // Indicate it's an actual quote from a reverse auction
+            id: quote.id,
+            createdAt: quote.createdAt, // Assuming createdAt is the creation date for ReverseAuction quote
+            companyName: quote.companyName,
+            amount: quote.amount,
+            status: quote.status,
+            designName: auction.designName, // Add design name for context
+          });
+        });
+      } else {
+        // If no quotes yet for a reverse auction, display the auction request itself
+        allQuotes.push({
+          type: 'reverse_auction_request',
+          id: auction.id,
+          createdAt: auction.createdAt,
+          companyName: '역경매 요청: ' + auction.designName,
+          amount: null, // No specific amount yet
+          status: auction.status,
+          designName: auction.designName,
+        });
+      }
+    });
+
+    // Sort by createdAt/quotedAt descending (most recent first)
+    allQuotes.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    return allQuotes;
+  }, [directQuotes, reverseAuctions]);
+
+
   // 통계 계산
   const stats = {
     totalDesigns: designs.length,
@@ -84,21 +136,20 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ setActiveTab }) => {
     return `${year}.${month}.${day}`;
   };
 
-  // 레이아웃 상태 결정 (임시로 모두 completed로 설정)
-  const getLayoutStatus = (layout: LayoutResponse) => {
-    // [백엔드 연동] TODO: 실제 상태 필드가 있으면 사용
-    return 'completed';
-  };
+
 
   const getStatusBadge = (status: string) => {
-    const statusConfig: Record<string, { label: string; variant: 'default' | 'primary' | 'success' | 'warning' | 'error' }> = {
-      completed: { label: '완료', variant: 'success' },
-      draft: { label: '임시저장', variant: 'default' },
-      pending: { label: '검토중', variant: 'warning' },
-      accepted: { label: '수락', variant: 'success' },
-      rejected: { label: '거절', variant: 'error' }
+    const statusConfig: Record<string, { label: string; variant: 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info' }> = {
+      WAITING: { label: '견적 확인중', variant: 'info' },       // ReverseAuction 초기 상태
+      PENDING: { label: '견적 확인중', variant: 'info' },       // DirectQuote 초기 상태, 역경매 내부 견적 대기
+      ACTIVE: { label: '대기중', variant: 'warning' },         // ReverseAuction 진행 중, 파트너 견적 제출 대기
+      IN_PROGRESS: { label: '진행중', variant: 'primary' },    // ReverseAuction 진행 중
+      ACCEPTED: { label: '진행중', variant: 'primary' },       // 직접/역경매 견적 수락됨
+      COMPLETED: { label: '완료', variant: 'success' },        // ReverseAuction 완료
+      REJECTED: { label: '거절', variant: 'error' },          // 견적 거절됨
+      default: { label: status, variant: 'default' }           // 매핑되지 않은 기타 상태
     };
-    const config = statusConfig[status] || { label: status, variant: 'default' as const };
+    const config = statusConfig[status] || statusConfig['default'];
     return <SSoKBadge variant={config.variant}>{config.label}</SSoKBadge>;
   };
 
@@ -206,7 +257,7 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ setActiveTab }) => {
                     <p className="text-sm truncate">{design.name}</p>
                     <p className="text-xs text-muted-foreground">{formatDate(design.createdAt)}</p>
                   </div>
-                  {getStatusBadge(getLayoutStatus(design))}
+
                 </div>
               ))
             ) : (
@@ -228,22 +279,24 @@ const OverviewTab: React.FC<OverviewTabProps> = ({ setActiveTab }) => {
             </button>
           </div>
           <div className="space-y-3">
-            {directQuotes.length > 0 ? (
-              directQuotes.slice(0, 3).map((quote) => (
+            {combinedQuotes.length > 0 ? (
+              combinedQuotes.slice(0, 3).map((item) => (
                 <div
-                  key={quote.id}
+                  key={item.id}
                   className="flex items-center gap-3 p-3 rounded-xl bg-accent/20 hover:bg-accent/40 hover:shadow-md transition-all cursor-pointer border border-border/50"
                 >
                   <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center">
                     <Building className="w-6 h-6 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate">{quote.companyName}</p>
+                    <p className="text-sm truncate">
+                      {item.type === 'reverse_auction_request' ? item.companyName : item.companyName + (item.designName ? ` (${item.designName})` : '')}
+                    </p>
                     <p className="text-xs text-muted-foreground">
-                      {quote.amount ? quote.amount.toLocaleString() + '원' : '응답 대기중'}
+                      {item.amount ? item.amount.toLocaleString() + '원' : '응답 대기중'}
                     </p>
                   </div>
-                  {getStatusBadge(quote.status)}
+                  {getStatusBadge(item.status)}
                 </div>
               ))
             ) : (

@@ -138,4 +138,13 @@ public class UserController {
     String imageUrl = userService.uploadProfileImage(user.getId(), file);
     return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
   }
+
+  /**
+   * DELETE /api/v1/users/my : 현재 인증된 사용자를 탈퇴 처리합니다.
+   */
+  @DeleteMapping("/my")
+  public ResponseEntity<Void> deleteMyAccount(@AuthenticationPrincipal User user) {
+    userService.deleteUser(user.getId());
+    return ResponseEntity.noContent().build(); // 204 No Content
+  }
 }
