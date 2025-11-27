@@ -35,6 +35,12 @@ public class Layout {
   // HW가 추가 - 작업공간(room) ID 저장용
   private String roomLayoutId;
 
+  // 도면 PDF URL (S3 등에 업로드된 경우)
+  private String pdfUrl;
+
+  // 도면 이미지 URL (S3 등에 업로드된 경우)
+  private String imageUrl;
+
   @CreatedDate
   private LocalDateTime createdAt;
 
