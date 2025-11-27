@@ -1,29 +1,47 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import Logo from './Logo';
-import { Menu, X } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import Logo from "./Logo";
+import { Menu, X } from "lucide-react";
+import Link from "next/link";
+
+import { useAuth } from "@/context/AuthContext";
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+ // ✅ 1. useAuth Hook을 통해 전역 상태 가져오기
+const { isAuthenticated, user, logout } = useAuth();
+
+ // ✅ 2. isLoggedIn 대신 isAuthenticated 사용
+// ✅ 3. userProfile 대신 user 사용
+
+// (참고) 기본 이미지 (user.profileImage가 없을 때 대비)
+const defaultProfileImage = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces";
+
+const handleLogout = () => {
+  logout(); // ✅ 4. 실제 로그아웃 함수 호출
+  setIsMobileMenuOpen(false);
+};
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const navItems = [
-    { label: '배치도 만들기', href: '/editor' },
-    { label: '이사 견적 받기', href: '/request' },
-    { label: '파트너 업체', href: '/partners' },
-    { label: '이용후기', href: '/review' },
+    { label: "배치도 만들기", href: "/editor" },
+    { label: "이사 견적 받기", href: "/request" },
+    { label: "파트너 업체", href: "/partners" },
+    { label: "이용후기", href: "/review" },
   ];
+
 
   return (
     <motion.header
@@ -31,9 +49,7 @@ export default function Header() {
       animate={{ y: 0 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? 'bg-white/80 backdrop-blur-xl shadow-lg'
-          : 'bg-transparent'
+        isScrolled ? "bg-white/80 backdrop-blur-xl shadow-lg" : "bg-transparent"
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 md:px-12">
@@ -45,9 +61,9 @@ export default function Header() {
             whileTap={{ scale: 0.95 }}
             className="cursor-pointer"
           >
-            <Logo 
-              variant={isScrolled ? 'default' : 'default'} 
-              size="md" 
+            <Logo
+              variant={isScrolled ? "default" : "default"}
+              size="md"
               showText={true}
             />
           </motion.a>
@@ -60,34 +76,69 @@ export default function Header() {
                 href={item.href}
                 whileHover={{ y: -2 }}
                 className="text-[#1E293B] hover:text-[#6366F1] transition-colors"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 {item.label}
               </motion.a>
             ))}
           </nav>
-
-          {/* CTA Buttons */}
+          {/* CTA Buttons (Desktop) */}
           <div className="hidden md:flex items-center gap-4">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="px-6 py-2.5 text-[#1E293B] hover:text-[#6366F1] transition-colors"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
-              로그인
-            </motion.button>
-            <motion.button
-              whileHover={{ 
-                scale: 1.05,
-                boxShadow: '0 10px 30px rgba(99, 102, 241, 0.3)'
-              }}
-              whileTap={{ scale: 0.95 }}
-              className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
-              시작하기
-            </motion.button>
+            {/* 👇 4. isLoggedIn 대신 isAuthenticated 사용 */}
+            {isAuthenticated && user ? (
+              // [로그인 후]
+              <div className="flex items-center gap-4">
+                <Link href="/userMyPage">
+                  <motion.div
+                    whileHover={{ scale: 1.1 }}
+                    className="w-10 h-10 rounded-full border-2 border-[#6366F1] overflow-hidden cursor-pointer"
+                  >
+                    {/* 👇 5. userProfile 대신 실제 user 데이터 사용 */}
+                    <img
+                      src={user.profileImageUrl || defaultProfileImage}
+                      alt={user.nickname || "사용자"}
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.div>
+                </Link>
+
+                {/* 로그아웃 버튼 */}
+                <button
+                  onClick={handleLogout}
+                  className="text-sm font-medium text-[#64748B] hover:text-[#1E293B] transition-colors"
+                >
+                  로그아웃
+                </button>
+              </div>
+            ) : (
+              // [로그인 전]: 기존 코드 (로그인/시작하기)
+              <>
+                <Link href="/login">
+                  <motion.div
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="px-6 py-2.5 text-[#1E293B] hover:text-[#6366F1] transition-colors cursor-pointer"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    로그인
+                  </motion.div>
+                </Link>
+
+                <Link href="/join">
+                  <motion.div
+                    whileHover={{
+                      scale: 1.05,
+                      boxShadow: "0 10px 30px rgba(99, 102, 241, 0.3)",
+                    }}
+                    whileTap={{ scale: 0.95 }}
+                    className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all cursor-pointer"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    시작하기
+                  </motion.div>
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -104,7 +155,7 @@ export default function Header() {
         {isMobileMenuOpen && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
+            animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="md:hidden border-t border-[#E2E8F0] py-4"
           >
@@ -114,25 +165,64 @@ export default function Header() {
                   key={index}
                   href={item.href}
                   className="text-[#1E293B] hover:text-[#6366F1] transition-colors py-2"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
                   {item.label}
                 </a>
               ))}
+
+              {/* 하단 버튼 영역 */}
               <div className="flex flex-col gap-3 pt-4 border-t border-[#E2E8F0]">
-                <button
-                  className="px-6 py-2.5 text-[#1E293B] hover:text-[#6366F1] transition-colors text-left"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                >
-                  로그인
-                </button>
-                <button
-                  className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                >
-                  시작하기
-                </button>
+                {isLoggedIn ? (
+                  // [로그인 후]
+                  <>
+                    <Link
+                      href="/mypage"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <div className="flex items-center gap-3 px-2 py-2">
+                        <img
+                          src={userProfile.profileImage}
+                          alt={userProfile.nickname}
+                          className="w-8 h-8 rounded-full border border-[#6366F1]"
+                        />
+                        <span className="font-medium text-[#1E293B]">
+                          {userProfile.nickname}님
+                        </span>
+                      </div>
+                    </Link>
+                    <button
+                      onClick={() => {
+                        handleLogout();
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className="text-left px-2 py-2 text-[#64748B] hover:text-[#1E293B]"
+                    >
+                      로그아웃
+                    </button>
+                  </>
+                ) : (
+                  // [로그인 전]
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <div className="px-6 py-2.5 text-[#1E293B] ...">
+                        로그인
+                      </div>
+                    </Link>
+                    <Link
+                      href="/join"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <div className="px-6 py-2.5 bg-[#6366F1] ...">
+                        시작하기
+                      </div>
+                    </Link>
+                  </>
+                )}
               </div>
             </nav>
           </motion.div>
