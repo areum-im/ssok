@@ -45,3 +45,9 @@ next-env.d.ts
 
 # 학습된 모델 파일 및 기타 대용량 바이너리 무시
 ssok_ai/horizonnet/pretrained/resnet50_rnn__st3d.pth
+
+# 개인용 문서
+docs/GEMINI.md
+docs/GEMINI2.md
+docs/walkthrough.md
+debug.txt

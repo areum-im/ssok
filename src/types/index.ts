@@ -45,6 +45,7 @@ export interface UserResponse {
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
   createdAt?: string; // 가입일 (ISO Date String)
+  companyName?: string; // 업체명 (VENDOR인 경우)
   // ... 기타 사용자 정보 필드
 }
 
@@ -204,27 +205,7 @@ export interface Partner {
   reviewCount: number;
   services: string[];
   description: string;
-  profileImageUrl?: string;
-  // 백엔드 Partner 엔티티에 있는 다른 필드들도 필요에 따라 추가
-}
-
-/** 파트너 목록 조회 응답 아이템 타입 (백엔드 PartnerResponse와 일치) */
-export interface PartnerResponse {
-  id: string;
-  name: string;
-  category: string;
-  region: string;
-  rating: number;
-  reviewCount: number;
-  profileImageUrl?: string;
-  description: string;
-  services: string[];
-}
-
-/** 파트너 페이지네이션 응답 타입 (백엔드 PartnerPageResponse와 일치) */
-export interface PartnerPageResponse {
-  partners: PartnerResponse[];
-  totalElements: number;
+  profileImageUrl?: string; // 추가
 }
 
 /** 리뷰 데이터 타입 (기존 ReviewResponse와 유사) */
@@ -500,15 +481,19 @@ export interface HelpfulToggleResponse {
 // ===========================================
 
 /** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
+/** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
 export interface VendorDashboardResponse {
-  totalRequests: number;          // 받은 총 요청 수
-  pendingRequests: number;         // 대기중인 요청 수
-  sentQuotes: number;              // 보낸 견적 수
-  acceptedQuotes: number;          // 수락된 견적 수
-  totalReviews: number;            // 총 리뷰 수
-  averageRating: number;           // 평균 평점
-  monthlyRevenue?: number;         // 월 매출 (선택)
-  recentPortfolios: PortfolioSummaryResponse[];  // 최근 포트폴리오
+  vendorId: string;
+  vendorName: string;
+  averageRating: number;
+  reviewCount: number;             // totalReviews -> reviewCount
+  openEstimateCount: number;       // pendingRequests -> openEstimateCount
+  submittedQuoteCount: number;     // sentQuotes -> submittedQuoteCount
+  portfolioCount: number;
+  totalRequests: number;
+  acceptedQuotes: number;
+  monthlyRevenue: number;
+  recentPortfolios: PortfolioSummaryResponse[];
 }
 
 /** [응답] GET /api/v1/vendors/estimates - 벤더용 견적 요청 목록 */

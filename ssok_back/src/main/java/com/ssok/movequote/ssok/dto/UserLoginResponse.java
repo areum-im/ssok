@@ -12,4 +12,5 @@ public class UserLoginResponse {
   private String email;
   private String role; // 사용자 역할 (USER 또는 VENDOR)
   private String createdAt; // 가입일 (ISO Date String)
+  private String companyName; // 업체명 (VENDOR인 경우)
 }
