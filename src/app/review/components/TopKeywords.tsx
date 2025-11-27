@@ -1,4 +1,4 @@
-g// src/app/review/components/TopKeywords.tsx
+// src/app/review/components/TopKeywords.tsx
 import React from 'react';
 import { Sparkles } from 'lucide-react';
 import { KeywordStat } from '@/app/api/reviewService';

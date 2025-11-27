@@ -18,21 +18,13 @@ const Header = memo(function Header() {
 
   // 2. (임시) 테스트를 위한 가상 로그인 함수
   const handleSimulateLogin = () => {
-    const mockUser = {
-      id: "mock-id-123",
-      email: "mock@user.com",
-      name: "테스트 사용자",
-      role: "USER" as const,
-      profileImageUrl: DEFAULT_PROFILE_IMAGE_URL,
-    };
-    login(mockUser);
+    const mockUserEmail = "mock@user.com";
+    const mockUserRole = "USER";
+    login(mockUserEmail, mockUserRole);
   };
 
   // 실제 사용자 프로필 이미지 URL을 결정하는 변수
   const profileImage = user?.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL;
-
-  // 사용자 role에 따라 마이페이지 경로를 결정하는 변수
-  const myPagePath = user?.role === "VENDOR" ? "/partnerMyPage" : "/userMyPage";
 
   return (
     <header className="bg-[#f5ebe4] backdrop-blur-sm sticky top-0 z-50 border-b border-border-light dark:border-border-dark px-4">
@@ -124,13 +116,13 @@ const Header = memo(function Header() {
                 회원가입
               </Link>
 
-              <span className="text-gray-600">|</span>
+               <span className="text-gray-600">|</span>
 
               {/* <Link 
                 className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
                 href="/person.svg"
               /> */}
-
+            
               <button
                 onClick={handleSimulateLogin}
                 className="px-4 py-2 text-sm font-bold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"

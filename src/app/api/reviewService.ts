@@ -1,6 +1,6 @@
 // /src/app/api/reviewService.ts
 
-import { api, publicApi } from "./authConfig";
+import { api } from "./authConfig";
 import { ReviewSaveRequest, ReviewResponse, HelpfulToggleResponse } from "@/types";
 
 /**
@@ -50,11 +50,11 @@ export async function getReviewsByVendor(
 // --------------------------------------------------------------------------
 
 /**
- * [GET /api/v1/reviews/all] 모든 리뷰 목록 조회 (공개 API - 인증 불필요)
+ * [GET /api/v1/reviews/all] 모든 리뷰 목록 조회
  */
 export async function getAllReviews(): Promise<ReviewResponse[]> {
   try {
-    const response = await publicApi.get<ReviewResponse[]>("/reviews/all");
+    const response = await api.get<ReviewResponse[]>("/reviews/all");
     return response.data;
   } catch (error: any) {
     const message =

@@ -5,17 +5,8 @@ import { User, Receipt, Send, MessageSquare, Settings } from "lucide-react";
 import { SSoKCard } from "@/components/design-system/SSoKCard";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
 import { useAuth } from "@/context/AuthContext";
-import {
-  getVendorDashboard,
-  getVendorEstimates,
-  getVendorReviews,
-  replyToReview,
-} from "@/app/api/vendorService";
-import {
-  VendorDashboardResponse,
-  VendorEstimateListResponse,
-  ReviewResponse,
-} from "@/types";
+import { getVendorDashboard, getVendorEstimates, getVendorReviews, replyToReview } from "@/app/api/vendorService";
+import { VendorDashboardResponse, VendorEstimateListResponse, ReviewResponse } from "@/types";
 import PartnerOverview from "./components/PartnerOverview";
 import PartnerRequests from "./components/PartnerRequests";
 import PartnerSentQuotes from "./components/PartnerSentQuotes";
@@ -31,32 +22,19 @@ export default function PartnerMyPage() {
   const [isMobile, setIsMobile] = useState(false);
 
   // API 데이터 상태
-  const [dashboardData, setDashboardData] =
-    useState<VendorDashboardResponse | null>(null);
-  const [estimateRequests, setEstimateRequests] = useState<
-    VendorEstimateListResponse[]
-  >([]);
+  const [dashboardData, setDashboardData] = useState<VendorDashboardResponse | null>(null);
+  const [estimateRequests, setEstimateRequests] = useState<VendorEstimateListResponse[]>([]);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // UI 상태
-  const [requestType, setRequestType] = useState<"reverse" | "direct">(
-    "reverse"
-  );
-  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(
-    null
-  );
-  const [quoteFilter, setQuoteFilter] = useState<
-    "all" | "pending" | "accepted" | "rejected"
-  >("all");
+  const [requestType, setRequestType] = useState<"reverse" | "direct">("reverse");
+  const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const [quoteFilter, setQuoteFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
 
   // 리뷰 필터
-  const [reviewRatingFilter, setReviewRatingFilter] = useState<
-    "all" | 5 | 4 | 3 | 2 | 1
-  >("all");
-  const [reviewReplyFilter, setReviewReplyFilter] = useState<
-    "all" | "replied" | "unreplied"
-  >("all");
+  const [reviewRatingFilter, setReviewRatingFilter] = useState<"all" | 5 | 4 | 3 | 2 | 1>("all");
+  const [reviewReplyFilter, setReviewReplyFilter] = useState<"all" | "replied" | "unreplied">("all");
 
   // 답글 수정
   const [editingReplyId, setEditingReplyId] = useState<string | null>(null);
@@ -66,13 +44,11 @@ export default function PartnerMyPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
-  const [passwordStrength, setPasswordStrength] = useState<
-    "weak" | "medium" | "strong" | null
-  >(null);
+  const [passwordStrength, setPasswordStrength] = useState<"weak" | "medium" | "strong" | null>(null);
 
   // 데이터 가져오기
   const fetchData = useCallback(async () => {
-    if (!isAuthenticated || !user || user.role !== "VENDOR") return;
+    if (!isAuthenticated || !user || user.role !== 'VENDOR') return;
 
     try {
       setIsLoading(true);
@@ -90,7 +66,7 @@ export default function PartnerMyPage() {
         setReviews(vendorReviews);
       }
     } catch (error) {
-      console.error("데이터 로드 실패:", error);
+      console.error('데이터 로드 실패:', error);
     } finally {
       setIsLoading(false);
     }
@@ -199,13 +175,8 @@ export default function PartnerMyPage() {
     return (
       <div className="w-full min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <p className="text-lg text-muted-foreground">
-            로그인이 필요한 페이지입니다.
-          </p>
-          <Link
-            href="/login"
-            className="text-primary hover:underline mt-4 inline-block"
-          >
+          <p className="text-lg text-muted-foreground">로그인이 필요한 페이지입니다.</p>
+          <Link href="/login" className="text-primary hover:underline mt-4 inline-block">
             로그인 페이지로 이동
           </Link>
         </div>
@@ -214,17 +185,12 @@ export default function PartnerMyPage() {
   }
 
   // VENDOR 권한이 아닌 경우
-  if (user.role !== "VENDOR") {
+  if (user.role !== 'VENDOR') {
     return (
       <div className="w-full min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <p className="text-lg text-muted-foreground">
-            업체 회원 전용 페이지입니다.
-          </p>
-          <Link
-            href="/userMyPage"
-            className="text-primary hover:underline mt-4 inline-block"
-          >
+          <p className="text-lg text-muted-foreground">업체 회원 전용 페이지입니다.</p>
+          <Link href="/userMyPage" className="text-primary hover:underline mt-4 inline-block">
             일반 마이페이지로 이동
           </Link>
         </div>
@@ -236,13 +202,13 @@ export default function PartnerMyPage() {
   const handleSaveReply = async (reviewId: string) => {
     const reply = replyText[reviewId];
     if (!reply || !reply.trim()) {
-      alert("답글 내용을 입력해주세요.");
+      alert('답글 내용을 입력해주세요.');
       return;
     }
 
     try {
       await replyToReview(reviewId, reply.trim());
-      alert("답글이 성공적으로 저장되었습니다!");
+      alert('답글이 성공적으로 저장되었습니다!');
 
       // 리뷰 목록 다시 불러오기
       if (user?.id) {
@@ -253,8 +219,8 @@ export default function PartnerMyPage() {
       // 편집 모드 종료
       setEditingReplyId(null);
     } catch (error) {
-      console.error("답글 저장 실패:", error);
-      alert("답글 저장에 실패했습니다. 다시 시도해주세요.");
+      console.error('답글 저장 실패:', error);
+      alert('답글 저장에 실패했습니다. 다시 시도해주세요.');
     }
   };
 
@@ -301,16 +267,11 @@ export default function PartnerMyPage() {
     businessNumber: "",
     rating: dashboardData?.averageRating || 0,
     reviewCount: dashboardData?.totalReviews || 0,
-    joinDate: user.createdAt
-      ? new Date(user.createdAt)
-          .toLocaleDateString("ko-KR", {
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-          })
-          .replace(/\. /g, ".")
-          .replace(/\.$/, "")
-      : "",
+    joinDate: user.createdAt ? new Date(user.createdAt).toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).replace(/\. /g, '.').replace(/\.$/, '') : "",
     avatar: "🏢",
   };
 
@@ -325,28 +286,21 @@ export default function PartnerMyPage() {
   };
 
   // 역경매 요청 필터링
-  const reverseRequests = estimateRequests.filter(
-    (req) => req.requestMethod === "AUCTION"
-  );
+  const reverseRequests = estimateRequests.filter(req => req.requestMethod === 'AUCTION');
 
   // 직접 요청 필터링
-  const directRequests = estimateRequests.filter(
-    (req) => req.requestMethod === "DIRECT"
-  );
+  const directRequests = estimateRequests.filter(req => req.requestMethod === 'DIRECT');
 
   // 리뷰 데이터 변환 (백엔드 ReviewResponse -> 컴포넌트 형식)
-  const transformedReviews = reviews.map((review) => ({
+  const transformedReviews = reviews.map(review => ({
     id: review.reviewId, // 문자열 ID로 유지
     customerName: review.reviewerName,
     rating: review.rating,
-    date: new Date(review.createdAt)
-      .toLocaleDateString("ko-KR", {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      })
-      .replace(/\. /g, ".")
-      .replace(/\.$/, ""),
+    date: new Date(review.createdAt).toLocaleDateString('ko-KR', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).replace(/\. /g, '.').replace(/\.$/, ''),
     content: review.content,
     helpful: review.helpfulCount || 0,
     projectType: review.serviceType || review.projectName || "이사",
@@ -359,9 +313,7 @@ export default function PartnerMyPage() {
     return (
       <div className="w-full min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
-          <p className="text-lg text-muted-foreground">
-            데이터를 불러오는 중...
-          </p>
+          <p className="text-lg text-muted-foreground">데이터를 불러오는 중...</p>
         </div>
       </div>
     );
@@ -433,16 +385,16 @@ export default function PartnerMyPage() {
                 <PartnerOverview
                   partner={partnerData}
                   stats={statsData}
-                  recentRequests={estimateRequests.slice(0, 3).map((req) => ({
-                    id: req.id || "", // ID를 문자열로 직접 사용
-                    customerName: req.customerName || "",
-                    design: req.layoutName || "",
-                    moveType: req.moveType || "",
-                    fromAddress: req.fromAddress || "",
-                    toAddress: req.toAddress || "",
-                    moveDate: req.moveDate || "",
-                    requestDate: req.requestDate || "",
-                    status: req.status ? req.status.toLowerCase() : "requested",
+                  recentRequests={estimateRequests.slice(0, 3).map(req => ({
+                    id: req.id || '', // ID를 문자열로 직접 사용
+                    customerName: req.customerName || '',
+                    design: req.layoutName || '',
+                    moveType: req.moveType || '',
+                    fromAddress: req.fromAddress || '',
+                    toAddress: req.toAddress || '',
+                    moveDate: req.moveDate || '',
+                    requestDate: req.requestDate || '',
+                    status: req.status ? req.status.toLowerCase() : 'requested',
                     quotesReceived: req.quotesReceived || 0,
                   }))}
                   recentReviews={transformedReviews.slice(0, 3)}
@@ -454,7 +406,7 @@ export default function PartnerMyPage() {
                 <PartnerRequests
                   requestType={requestType}
                   setRequestType={setRequestType}
-                  reverseRequests={reverseRequests.map((req) => ({
+                  reverseRequests={reverseRequests.map(req => ({
                     id: req.id, // ID를 문자열로 직접 사용
                     customerName: req.customerName,
                     design: req.layoutName,
@@ -466,16 +418,14 @@ export default function PartnerMyPage() {
                     quotesReceived: req.quotesReceived || 0,
                     status: req.status.toLowerCase(),
                     details: {
-                      fromElevator:
-                        req.fromBuildingInfo?.isElevatorAvailable || false,
-                      toElevator:
-                        req.toBuildingInfo?.isElevatorAvailable || false,
+                      fromElevator: req.fromBuildingInfo?.isElevatorAvailable || false,
+                      toElevator: req.toBuildingInfo?.isElevatorAvailable || false,
                       hasLargeFurniture: false,
                       needsPacking: false,
                       boxCount: 0,
                     },
                   }))}
-                  directRequests={directRequests.map((req) => ({
+                  directRequests={directRequests.map(req => ({
                     id: req.id, // ID를 문자열로 직접 사용
                     customerName: req.customerName,
                     design: req.layoutName,
@@ -486,10 +436,8 @@ export default function PartnerMyPage() {
                     requestDate: req.requestDate,
                     status: req.status.toLowerCase(),
                     details: {
-                      fromElevator:
-                        req.fromBuildingInfo?.isElevatorAvailable || false,
-                      toElevator:
-                        req.toBuildingInfo?.isElevatorAvailable || false,
+                      fromElevator: req.fromBuildingInfo?.isElevatorAvailable || false,
+                      toElevator: req.toBuildingInfo?.isElevatorAvailable || false,
                       hasLargeFurniture: false,
                       needsPacking: false,
                       boxCount: 0,
