@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { ChevronLeft, Sparkles, ChevronRight, X } from 'lucide-react';
 
 // Child Components
 import { ReviewCardNew } from './components/ReviewCardNew';
 import { ReviewFilterBar } from './components/ReviewFilterBar';
-import { ReviewFormModal } from './components/ReviewFormModal';
 import { RegionFilterModal } from '@/components/modals/RegionFilterModal';
 import { ServiceTypeFilterModal } from '@/components/modals/ServiceTypeFilterModal';
 import { TopKeywords } from './components/TopKeywords';
@@ -22,6 +22,8 @@ import { SSoKActiveFilters } from '@/components/design-system/SSoKActiveFilters'
 type FilterKey = keyof React.ComponentProps<typeof SSoKActiveFilters>['filters'];
 
 export default function ReviewPage() {
+  const router = useRouter();
+
   // --- HOOKS ---
   const {
     reviews,
@@ -57,10 +59,8 @@ export default function ReviewPage() {
   const { topKeywords } = useTopKeywords();
 
   // --- MODAL STATE ---
-  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
   const [isRegionModalOpen, setIsRegionModalOpen] = useState(false);
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
-  const [selectedReview, setSelectedReview] = useState<ReviewResponse | null>(null); // For detail view modal, if needed
 
   const activeFiltersForComponent = {
     keyword: filters.keyword || undefined,
@@ -98,12 +98,6 @@ export default function ReviewPage() {
                 </span>
               </div>
             </div>
-            <button
-              onClick={() => setIsReviewModalOpen(true)}
-              className="px-4 py-2 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition-colors flex-shrink-0"
-            >
-              리뷰 작성
-            </button>
           </div>
         </div>
       </header>
@@ -157,7 +151,7 @@ export default function ReviewPage() {
                 <ReviewCardNew
                   key={review.reviewId}
                   review={review}
-                  onClick={() => setSelectedReview(review)}
+                  onClick={() => router.push(`/review/${review.reviewId}`)}
                   animationDelay={idx * 0.05}
                   isHelpfulClicked={helpfulClickedSet.has(review.reviewId)}
                   onHelpfulClick={() => handleHelpfulClick(review.reviewId)}
@@ -223,11 +217,6 @@ export default function ReviewPage() {
       </main>
 
       {/* MODALS */}
-      <ReviewFormModal
-        isOpen={isReviewModalOpen}
-        onClose={() => setIsReviewModalOpen(false)}
-        onSubmit={(reviewData) => handleReviewSubmit(reviewData, () => setIsReviewModalOpen(false))}
-      />
       <RegionFilterModal
         isOpen={isRegionModalOpen}
         onClose={() => setIsRegionModalOpen(false)}

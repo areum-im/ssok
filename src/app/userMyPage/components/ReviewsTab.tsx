@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   MessageSquare,
   Star,
@@ -19,6 +20,7 @@ import { getMyReviews, deleteReview } from '@/app/api/reviewService';
 import { ReviewResponse } from '@/types';
 
 const ReviewsTab = () => {
+  const router = useRouter();
   const { isAuthenticated } = useAuth();
   const [reviewSortOrder, setReviewSortOrder] = useState<'latest' | 'oldest'>('latest');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
@@ -163,7 +165,7 @@ const ReviewsTab = () => {
                         onClick={(e) => {
                           e.stopPropagation();
                           setOpenMenuId(null);
-                          alert('리뷰 수정 기능은 준비중입니다.');
+                          router.push(`/review/${review.reviewId}/edit`);
                         }}
                         className="w-full px-4 py-2 text-left text-sm transition-all flex items-center gap-2 hover:bg-accent/50"
                       >

@@ -1,14 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { ChevronLeft, Star, ThumbsUp, MapPin, Calendar, Building2 } from 'lucide-react';
 import { ReviewResponse } from '@/types';
-import { getAllReviews } from '@/app/api/reviewService';
+import { getAllReviews, toggleHelpfulStatus } from '@/app/api/reviewService';
 
 export default function ReviewDetailPage() {
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const reviewId = params.id as string;
 
   const [review, setReview] = useState<ReviewResponse | null>(null);
@@ -39,10 +40,18 @@ export default function ReviewDetailPage() {
     if (reviewId) {
       fetchReview();
     }
-  }, [reviewId]);
+  }, [reviewId, searchParams]); // searchParams 추가하여 쿼리 파라미터 변경 시 리프레시
 
-  const handleHelpfulClick = () => {
-    setIsHelpfulClicked(!isHelpfulClicked);
+  const handleHelpfulClick = async () => {
+    try {
+      const response = await toggleHelpfulStatus(reviewId);
+      setIsHelpfulClicked(response.isHelpfulClicked);
+      // review의 helpfulCount도 업데이트
+      setReview(prev => prev ? {...prev, helpfulCount: response.helpfulCount} : null);
+    } catch (error: any) {
+      console.error('도움됨 처리 실패:', error);
+      alert(error.message || '로그인이 필요합니다.');
+    }
   };
 
   if (isLoading) {
@@ -162,7 +171,7 @@ export default function ReviewDetailPage() {
           <div>
             <h3 className="text-xs font-semibold text-[#64748B] mb-3 uppercase tracking-wide">리뷰 내용</h3>
             <p className="text-[#1E293B] leading-relaxed whitespace-pre-wrap">
-              {review.comment}
+              {review.content || review.comment || ''}
             </p>
           </div>
         </div>

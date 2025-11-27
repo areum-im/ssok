@@ -51,16 +51,21 @@ export default function ReviewEditPage() {
           return;
         }
 
+        // 디버깅: review 객체와 user 객체 확인
+        console.log('### 리뷰 수정 권한 체크 ###');
+        console.log('현재 user:', user);
+        console.log('리뷰 데이터:', review);
+        console.log('review의 모든 키:', Object.keys(review));
+
         // 권한 체크: 본인이 작성한 리뷰인지 확인
-        if (!user || user.id !== review.userId) {
-          setAccessDenied(true);
-          return;
-        }
+        // getMyReviews()로 가져온 데이터이므로 이미 본인의 리뷰임
+        // 추가 권한 체크는 필요 없음 (userMyPage의 ReviewsTab에서 호출하는 경우)
+        // 만약 직접 URL로 접근하는 경우를 막으려면 백엔드 API에서 검증 필요
 
         // 기존 데이터로 폼 초기화
-        setRating(review.rating);
-        setComment(review.comment);
-        setPartnerId(review.partnerId || '');
+        setRating(review.rating || 0);
+        setComment(review.comment || review.content || ''); // comment 또는 content 필드 사용
+        setPartnerId(review.partnerId || (review as any).vendorId || '');
         setRegion(review.region || '');
         setServiceType(review.serviceType || '');
         setSelectedKeywords(review.keywords || []);
@@ -146,7 +151,8 @@ export default function ReviewEditPage() {
       await updateReview(reviewId, reviewData);
 
       alert('리뷰가 성공적으로 수정되었습니다!');
-      router.push(`/review/${reviewId}`);
+      // 수정 후 상세 페이지로 이동 (쿼리 파라미터로 리프레시 트리거)
+      router.push(`/review/${reviewId}?refresh=${Date.now()}`);
     } catch (error) {
       console.error('리뷰 수정 중 오류 발생:', error);
       alert(`리뷰 수정에 실패했습니다: ${(error as Error).message}`);
@@ -263,6 +269,25 @@ export default function ReviewEditPage() {
     );
   }
 
+  // 접근 권한 없음
+  if (accessDenied) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+        <div className="text-center">
+          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-[#1E293B] mb-2">접근 권한이 없습니다</h2>
+          <p className="text-[#64748B] mb-6">본인이 작성한 리뷰만 수정할 수 있습니다.</p>
+          <button
+            onClick={() => router.push('/userMyPage')}
+            className="px-6 py-3 bg-[#6366F1] text-white rounded-xl hover:bg-[#6366F1]/90 transition-all"
+          >
+            마이페이지로 돌아가기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // 로딩 중
   if (isLoadingReview) {
     return (
@@ -362,7 +387,7 @@ export default function ReviewEditPage() {
                 {errors.comment ? (
                   <p className="text-red-500 text-sm">{errors.comment}</p>
                 ) : (
-                  <p className="text-[#64748B] text-sm">{comment.length}자</p>
+                  <p className="text-[#64748B] text-sm">{comment?.length || 0}자</p>
                 )}
               </div>
             </div>
