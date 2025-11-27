@@ -1,8 +1,14 @@
-'use client';
+"use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from "@/context/AuthContext";
 import { submitEstimateRequest } from "@/app/api/requestService";
 import { getAllPartners } from "@/app/api/partnerService";
 import { getLayouts } from "@/app/api/layoutService";
@@ -27,18 +33,18 @@ const initialFormData = {
   fromAddress: "",
   toAddress: "",
   additionalRequests: "",
-  volumeInfo: "5톤",
+  volumeInfo: "",
   fromBuildingInfo: initialBuildingState,
   toBuildingInfo: initialBuildingState,
   fromAddressDetail: "",
   toAddressDetail: "",
   moveType: "studio",
   boxCount: "20",
-  name: '',
-  phone: '',
-  emailLocal: '',
-  emailDomain: 'naver.com',
-  customEmailDomain: '',
+  name: "",
+  phone: "",
+  emailLocal: "",
+  emailDomain: "naver.com",
+  customEmailDomain: "",
   fromElevator: true,
   toElevator: true,
   hasParking: true,
@@ -56,10 +62,24 @@ interface RequestFormContextType {
   showLoginAlert: boolean;
   setCurrentStep: (step: number) => void;
   setFormData: React.Dispatch<React.SetStateAction<typeof initialFormData>>;
-  handleInputChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
-  handleBuildingInfoChange: (field: 'fromBuildingInfo' | 'toBuildingInfo', e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
-  handleCheckboxChange: (name: keyof typeof initialFormData, checked: boolean) => void;
-  handleBuildingCheckboxChange: (field: 'fromBuildingInfo' | 'toBuildingInfo', name: keyof BuildingInfo, checked: boolean) => void;
+  handleInputChange: (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) => void;
+  handleBuildingInfoChange: (
+    field: "fromBuildingInfo" | "toBuildingInfo",
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => void;
+  handleCheckboxChange: (
+    name: keyof typeof initialFormData,
+    checked: boolean
+  ) => void;
+  handleBuildingCheckboxChange: (
+    field: "fromBuildingInfo" | "toBuildingInfo",
+    name: keyof BuildingInfo,
+    checked: boolean
+  ) => void;
   handlePhoneChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleNext: () => void;
   handlePrevious: () => void;
@@ -68,12 +88,14 @@ interface RequestFormContextType {
   validateStep: (step: number) => boolean;
 }
 
-const RequestFormContext = createContext<RequestFormContextType | undefined>(undefined);
+const RequestFormContext = createContext<RequestFormContextType | undefined>(
+  undefined
+);
 
 export const useRequestForm = () => {
   const context = useContext(RequestFormContext);
   if (!context) {
-    throw new Error('useRequestForm must be used within a RequestFormProvider');
+    throw new Error("useRequestForm must be used within a RequestFormProvider");
   }
   return context;
 };
@@ -89,38 +111,60 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
   const [isLoadingLayouts, setIsLoadingLayouts] = useState(false);
   const [formData, setFormData] = useState(initialFormData);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleInputChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleBuildingInfoChange = (field: 'fromBuildingInfo' | 'toBuildingInfo', e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const handleBuildingInfoChange = (
+    field: "fromBuildingInfo" | "toBuildingInfo",
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+  ) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [field]: { ...prev[field], [name]: value }
+      [field]: { ...prev[field], [name]: value },
     }));
   };
 
-  const handleCheckboxChange = (name: keyof typeof initialFormData, checked: boolean) => {
-    setFormData(prev => ({ ...prev, [name]: checked }));
+  const handleCheckboxChange = (
+    name: keyof typeof initialFormData,
+    checked: boolean
+  ) => {
+    setFormData((prev) => ({ ...prev, [name]: checked }));
   };
 
-  const handleBuildingCheckboxChange = (field: 'fromBuildingInfo' | 'toBuildingInfo', name: keyof BuildingInfo, checked: boolean) => {
-    setFormData(prev => ({
+  const handleBuildingCheckboxChange = (
+    field: "fromBuildingInfo" | "toBuildingInfo",
+    name: keyof BuildingInfo,
+    checked: boolean
+  ) => {
+    setFormData((prev) => ({
       ...prev,
-      [field]: { ...prev[field], [name]: checked }
+      [field]: { ...prev[field], [name]: checked },
     }));
   };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/[^0-9]/g, '');
-    let formattedValue = '';
+    const value = e.target.value.replace(/[^0-9]/g, "");
+    let formattedValue = "";
     if (value.length <= 3) formattedValue = value;
-    else if (value.length <= 7) formattedValue = `${value.slice(0, 3)}-${value.slice(3)}`;
-    else if (value.length <= 11) formattedValue = `${value.slice(0, 3)}-${value.slice(3, 7)}-${value.slice(7)}`;
-    else formattedValue = `${value.slice(0, 3)}-${value.slice(3, 7)}-${value.slice(7, 11)}`;
-    setFormData(prev => ({ ...prev, phone: formattedValue }));
+    else if (value.length <= 7)
+      formattedValue = `${value.slice(0, 3)}-${value.slice(3)}`;
+    else if (value.length <= 11)
+      formattedValue = `${value.slice(0, 3)}-${value.slice(3, 7)}-${value.slice(
+        7
+      )}`;
+    else
+      formattedValue = `${value.slice(0, 3)}-${value.slice(3, 7)}-${value.slice(
+        7,
+        11
+      )}`;
+    setFormData((prev) => ({ ...prev, phone: formattedValue }));
   };
 
   useEffect(() => {
@@ -164,13 +208,20 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
   const validateStep = (step: number): boolean => {
     switch (step) {
       case 1:
-        if (isAuthenticated && (!formData.layoutId || !formData.layoutId.trim())) {
+        if (
+          isAuthenticated &&
+          (!formData.layoutId || !formData.layoutId.trim())
+        ) {
           alert("로그인 상태에서는 3D 배치 선택이 필수입니다.");
           return false;
         }
         return true;
       case 2:
-        if (!formData.fromAddress.trim() || !formData.toAddress.trim() || !formData.moveDate) {
+        if (
+          !formData.fromAddress.trim() ||
+          !formData.toAddress.trim() ||
+          !formData.moveDate
+        ) {
           alert("출발지, 도착지, 이사 날짜를 모두 입력해주세요.");
           return false;
         }
@@ -181,28 +232,43 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
           alert("과거 날짜는 선택할 수 없습니다.");
           return false;
         }
-        if (!formData.fromBuildingInfo.floor || formData.fromBuildingInfo.floor <= 0 || !formData.toBuildingInfo.floor || formData.toBuildingInfo.floor <= 0) {
+        if (
+          !formData.fromBuildingInfo.floor ||
+          formData.fromBuildingInfo.floor <= 0 ||
+          !formData.toBuildingInfo.floor ||
+          formData.toBuildingInfo.floor <= 0
+        ) {
           alert("출발지 및 도착지 층수를 올바르게 입력해주세요.");
           return false;
         }
         return true;
       case 4:
-        if (formData.requestMethod === "DIRECT" && formData.designatedVendorIds.length === 0) {
+        if (
+          formData.requestMethod === "DIRECT" &&
+          formData.designatedVendorIds.length === 0
+        ) {
           alert("직접 선택 방식은 최소 1개 이상의 업체를 선택해야 합니다.");
           return false;
         }
         return true;
       case 5:
-        if (!formData.name.trim() || !formData.phone.trim() || !formData.emailLocal.trim()) {
+        if (
+          !formData.name.trim() ||
+          !formData.phone.trim() ||
+          !formData.emailLocal.trim()
+        ) {
           alert("이름, 전화번호, 이메일을 모두 입력해주세요.");
           return false;
         }
-        const phoneDigits = formData.phone.replace(/\D/g, '');
+        const phoneDigits = formData.phone.replace(/\D/g, "");
         if (phoneDigits.length < 10) {
           alert("올바른 전화번호를 입력해주세요.");
           return false;
         }
-        if (formData.emailDomain === 'custom' && !formData.customEmailDomain.trim()) {
+        if (
+          formData.emailDomain === "custom" &&
+          !formData.customEmailDomain.trim()
+        ) {
           alert("이메일 도메인을 직접 입력해주세요.");
           return false;
         }
@@ -218,9 +284,10 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     if (validateStep(currentStep)) {
-      if (currentStep < 5) { // Assuming 5 steps total
+      if (currentStep < 5) {
+        // Assuming 5 steps total
         setCurrentStep(currentStep + 1);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: "smooth" });
       } else {
         // Logic to open confirmation modal will be handled in the page
       }
@@ -230,14 +297,19 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
   const handlePrevious = () => {
     if (currentStep > 1) {
       setCurrentStep(currentStep - 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // Final validation across all steps can be added here
-    
+
+    // volumeInfo에 박스 수량 포함
+    const volumeInfoWithBoxCount = formData.boxCount
+      ? `${formData.volumeInfo}, ${formData.boxCount}박스`
+      : formData.volumeInfo;
+
     const requestData: EstimateRequest = {
       requestMethod: formData.requestMethod,
       designatedVendorIds: formData.designatedVendorIds,
@@ -246,16 +318,22 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       fromAddress: `${formData.fromAddress} ${formData.fromAddressDetail}`,
       toAddress: `${formData.toAddress} ${formData.toAddressDetail}`,
       additionalRequests: formData.additionalRequests,
-      volumeInfo: formData.volumeInfo,
-      fromBuildingInfo: { ...formData.fromBuildingInfo, floor: Number(formData.fromBuildingInfo.floor) },
-      toBuildingInfo: { ...formData.toBuildingInfo, floor: Number(formData.toBuildingInfo.floor) },
+      volumeInfo: volumeInfoWithBoxCount,
+      fromBuildingInfo: {
+        ...formData.fromBuildingInfo,
+        floor: Number(formData.fromBuildingInfo.floor),
+      },
+      toBuildingInfo: {
+        ...formData.toBuildingInfo,
+        floor: Number(formData.toBuildingInfo.floor),
+      },
     };
 
     try {
       const response = await submitEstimateRequest(requestData);
       if (response && response.id) {
         alert("✔️ 견적 요청이 성공적으로 접수되었습니다.");
-        router.push('/resultList');
+        router.push("/resultList");
       } else {
         throw new Error("API 응답에서 견적 ID를 찾을 수 없습니다.");
       }
