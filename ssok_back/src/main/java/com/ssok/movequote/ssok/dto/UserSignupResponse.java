@@ -25,11 +25,29 @@ public class UserSignupResponse {
   // 파트너(VENDOR) 전용 정보 (공개 가능한 정보만 포함)
   private String companyName;
   private List<String> serviceAreas;
+  private String createdAt; // 가입일 (ISO Date String)
 
   /**
    * User 도메인 객체를 Response DTO로 변환하는 정적 팩토리 메서드입니다.
    */
   public static UserSignupResponse of(User user) {
+    // createdAt이 없으면 ObjectId에서 추출 (기존 유저 호환성)
+    String createdAtStr = "";
+    if (user.getCreatedAt() != null) {
+      createdAtStr = user.getCreatedAt().toString();
+    } else if (user.getId() != null) {
+      // MongoDB ObjectId의 앞 4바이트는 타임스탬프
+      try {
+        long timestamp = Long.parseLong(user.getId().substring(0, 8), 16) * 1000;
+        createdAtStr = java.time.Instant.ofEpochMilli(timestamp)
+            .atZone(java.time.ZoneId.systemDefault())
+            .toLocalDateTime()
+            .toString();
+      } catch (Exception e) {
+        createdAtStr = java.time.LocalDateTime.now().toString(); // fallback
+      }
+    }
+
     return UserSignupResponse.builder()
         .id(user.getId())
         .email(user.getEmail())
@@ -38,6 +56,7 @@ public class UserSignupResponse {
         .role(user.getRole())
         .companyName(user.getCompanyName())
         .serviceAreas(user.getServiceAreas())
+        .createdAt(createdAtStr)
         .build();
   }
 }

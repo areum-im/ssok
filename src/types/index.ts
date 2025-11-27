@@ -44,6 +44,7 @@ export interface UserResponse {
   contact?: string; // 연락처 필드 추가
   role: "USER" | "VENDOR";
   profileImageUrl?: string | null;
+  createdAt?: string; // 가입일 (ISO Date String)
   // ... 기타 사용자 정보 필드
 }
 
