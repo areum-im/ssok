@@ -85,7 +85,7 @@ function QuoteRequestForm() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pt-0.5">
       <header className="bg-card border-b border-border/30">
         <div className="max-w-5xl mx-auto px-4 py-6">
           <h1 className="text-foreground">견적 요청하기</h1>

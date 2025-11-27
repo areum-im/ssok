@@ -15,7 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <ErrorBoundary>
       <div className="flex flex-col min-h-screen">
         <Header />
-        <main className="flex-grow">{children}</main>
+        <main className="flex-1 pt-20">{children}</main>
         {/* Footer를 DOM에서 제거하는 대신 hidden 클래스로 제어합니다. */}
         <div className={showFooter ? "" : "hidden"}>
           <Footer />

@@ -1,159 +1,233 @@
-// /src/components/Header.tsx
-
-// Context를 사용하려면 클라이언트 컴포넌트여야 합니다.
 "use client";
 
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import Logo from "./Logo";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
-import { useAuth } from "@/context/AuthContext"; // 우리가 만든 useAuth Hook을 가져옵니다.
-import React, { memo } from "react"; // React와 memo를 import 합니다.
 
-// 기본 프로필 이미지 URL 정의
-const DEFAULT_PROFILE_IMAGE_URL = "/images/journey/go.png";
+import { useAuth } from "@/context/AuthContext";
 
-// memo로 컴포넌트를 감싸서 불필요한 리렌더링을 방지합니다.
-const Header = memo(function Header() {
-  // 1. useAuth Hook을 호출하여 인증 상태와 함수들을 가져옵니다.
-  const { isAuthenticated, user, login, logout } = useAuth();
+export default function Header() {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  // 2. (임시) 테스트를 위한 가상 로그인 함수
-  const handleSimulateLogin = () => {
-    const mockUserEmail = "mock@user.com";
-    const mockUserRole = "USER";
-    login(mockUserEmail, mockUserRole);
-  };
+ // ✅ 1. useAuth Hook을 통해 전역 상태 가져오기
+const { isAuthenticated, user, logout } = useAuth();
 
-  // 실제 사용자 프로필 이미지 URL을 결정하는 변수
-  const profileImage = user?.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL;
+ // ✅ 2. isLoggedIn 대신 isAuthenticated 사용
+// ✅ 3. userProfile 대신 user 사용
+
+// (참고) 기본 이미지 (user.profileImage가 없을 때 대비)
+const defaultProfileImage = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces";
+
+const handleLogout = () => {
+  logout(); // ✅ 4. 실제 로그아웃 함수 호출
+  setIsMobileMenuOpen(false);
+};
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  const navItems = [
+    { label: "배치도 만들기", href: "/editor" },
+    { label: "이사 견적 받기", href: "/request" },
+    { label: "파트너 업체", href: "/partners" },
+    { label: "이용후기", href: "/review" },
+  ];
+
 
   return (
-    <header className="bg-[#f5ebe4] backdrop-blur-sm sticky top-0 z-50 border-b border-border-light dark:border-border-dark px-4">
-      <nav className="container mx-auto px-6 py-3 flex justify-between items-center">
-        {/* 로고 */}
-        <div className="flex items-center gap-1">
-          <Link href="/main" className="flex items-center gap-1">
-            <Image src="/boxmodi.svg" alt="SSoK Logo" width={62} height={62} />
-            <span className="text-xl font-bold text-[#212121]">SSoK</span>
-          </Link>
+    <motion.header
+      initial={{ y: -100 }}
+      animate={{ y: 0 }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled ? "bg-white/80 backdrop-blur-xl shadow-lg" : "bg-transparent"
+      }`}
+    >
+      <div className="max-w-7xl mx-auto px-6 md:px-12">
+        <div className="flex items-center justify-between h-20">
+          {/* Logo */}
+          <motion.a
+            href="#"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="cursor-pointer"
+          >
+            <Logo
+              variant={isScrolled ? "default" : "default"}
+              size="md"
+              showText={true}
+            />
+          </motion.a>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-8">
+            {navItems.map((item, index) => (
+              <motion.a
+                key={index}
+                href={item.href}
+                whileHover={{ y: -2 }}
+                className="text-[#1E293B] hover:text-[#6366F1] transition-colors"
+                style={{ fontFamily: "GmarketSans, sans-serif" }}
+              >
+                {item.label}
+              </motion.a>
+            ))}
+          </nav>
+          {/* CTA Buttons (Desktop) */}
+          <div className="hidden md:flex items-center gap-4">
+            {/* 👇 4. isLoggedIn 대신 isAuthenticated 사용 */}
+            {isAuthenticated && user ? (
+              // [로그인 후]
+              <div className="flex items-center gap-4">
+                <Link href="/userMyPage">
+                  <motion.div
+                    whileHover={{ scale: 1.1 }}
+                    className="w-10 h-10 rounded-full border-2 border-[#6366F1] overflow-hidden cursor-pointer"
+                  >
+                    {/* 👇 5. userProfile 대신 실제 user 데이터 사용 */}
+                    <img
+                      src={user.profileImageUrl || defaultProfileImage}
+                      alt={user.nickname || "사용자"}
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.div>
+                </Link>
+
+                {/* 로그아웃 버튼 */}
+                <button
+                  onClick={handleLogout}
+                  className="text-sm font-medium text-[#64748B] hover:text-[#1E293B] transition-colors"
+                >
+                  로그아웃
+                </button>
+              </div>
+            ) : (
+              // [로그인 전]: 기존 코드 (로그인/시작하기)
+              <>
+                <Link href="/login">
+                  <motion.div
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="px-6 py-2.5 text-[#1E293B] hover:text-[#6366F1] transition-colors cursor-pointer"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    로그인
+                  </motion.div>
+                </Link>
+
+                <Link href="/join">
+                  <motion.div
+                    whileHover={{
+                      scale: 1.05,
+                      boxShadow: "0 10px 30px rgba(99, 102, 241, 0.3)",
+                    }}
+                    whileTap={{ scale: 0.95 }}
+                    className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all cursor-pointer"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    시작하기
+                  </motion.div>
+                </Link>
+              </>
+            )}
+          </div>
+
+          {/* Mobile Menu Button */}
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className="md:hidden p-2 text-[#1E293B]"
+          >
+            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+          </motion.button>
         </div>
 
-        {/* 네비게이션 링크 */}
-        <div className="hidden md:flex items-center gap-8">
-          <Link
-            className="text-sm font-medium text-[#5D5753] hover:text-amber-600 transition-colors"
-            href="/editor"
+        {/* Mobile Menu */}
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="md:hidden border-t border-[#E2E8F0] py-4"
           >
-            3D 배치도 만들기
-          </Link>
-          <Link
-            className="text-sm font-medium text-[#5D5753] hover:text-amber-600 transition-colors"
-            href="/request"
-          >
-            이사 견적 받기
-          </Link>
-          <Link
-            className="text-sm font-medium text-[#5D5753] hover:text-amber-500 transition-colors"
-            href="/partners"
-          >
-            파트너 업체 보기
-          </Link>
-          <Link
-            className="text-sm font-medium text-[#5D5753] hover:text-amber-600 transition-colors"
-            href="/review"
-          >
-            이용후기
-          </Link>
-        </div>
+            <nav className="flex flex-col gap-4">
+              {navItems.map((item, index) => (
+                <a
+                  key={index}
+                  href={item.href}
+                  className="text-[#1E293B] hover:text-[#6366F1] transition-colors py-2"
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  {item.label}
+                </a>
+              ))}
 
-        {/* 3. 로그인 상태에 따라 다른 UI를 렌더링 (조건부 렌더링) */}
-        <div className="hidden md:flex items-center gap-4">
-          {isAuthenticated && user ? (
-            // ----------------------------------------------------
-            // 💡 [수정 1] 로그인 했을 때 UI (마이페이지 아이콘 + 로그아웃 텍스트)
-            // ----------------------------------------------------
-            <>
-              {/* 프로필 이미지 클릭 시 사용자 유형에 따라 다른 페이지로 이동 */}
-              <Link href={user?.role === 'VENDOR' ? '/partnerMyPage' : '/userMyPage'} passHref>
-                <div
-                  className="h-10 w-10 rounded-full bg-cover bg-center border-2 border-[#5f00c7] hover:opacity-80 transition-opacity cursor-pointer"
-                  style={{ backgroundImage: `url(${profileImage})` }}
-                  title={user?.role === 'VENDOR' ? '업체 마이페이지로 이동' : '마이페이지로 이동'}
-                ></div>
-              </Link>
-
-              {/* "Logout" 버튼을 "로그아웃" 아이콘 버튼으로 변경합니다. */}
-              <button
-                onClick={logout}
-                // 다른 네비게이션 링크와 스타일을 통일합니다.
-                className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
-              >
-                <Image src="/exit.svg" alt="로그아웃" width={34} height={34} />
-              </button>
-            </>
-          ) : (
-            // ----------------------------------------------------
-            // 💡 [수정 2] 로그아웃 했을 때 UI ("로그인 | 회원가입")
-            // ----------------------------------------------------
-            <>
-              {/* "Login" 버튼을 "로그인" 텍스트 링크로 변경합니다. */}
-              <Link
-                // 다른 네비게이션 링크와 스타일을 통일합니다.
-                className="text-sm font-medium text-black hover:text-amber-600 transition-colors"
-                href="/login"
-              >
-                로그인
-              </Link>
-
-              {/* " | " 구분자를 추가합니다. */}
-              <span className="text-gray-600">|</span>
-
-              {/* "Sign Up" 버튼을 "회원가입" 텍스트 링크로 변경합니다. */}
-              <Link
-                // 다른 네비게이션 링크와 스타일을 통일합니다.
-                className="text-sm font-medium text-gray-300 hover:text-amber-600 transition-colors"
-                href="/join"
-              >
-                회원가입
-              </Link>
-
-               <span className="text-gray-600">|</span>
-
-              {/* <Link 
-                className="text-sm font-medium text-gray-300 hover:text-amber-500 transition-colors"
-                href="/person.svg"
-              /> */}
-            
-              <button
-                onClick={handleSimulateLogin}
-                className="px-4 py-2 text-sm font-bold bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
-              >
-                Simulate Login
-              </button>
-            </>
-            // ----------------------------------------------------
-          )}
-        </div>
-
-        {/* 모바일 메뉴 버튼 (햄버거) */}
-        <button className="md:hidden text-white">
-          <svg
-            className="h-6 w-6"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M4 6h16M4 12h16m-7 6h7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-            ></path>
-          </svg>
-        </button>
-      </nav>
-    </header>
+              {/* 하단 버튼 영역 */}
+              <div className="flex flex-col gap-3 pt-4 border-t border-[#E2E8F0]">
+                {isLoggedIn ? (
+                  // [로그인 후]
+                  <>
+                    <Link
+                      href="/mypage"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <div className="flex items-center gap-3 px-2 py-2">
+                        <img
+                          src={userProfile.profileImage}
+                          alt={userProfile.nickname}
+                          className="w-8 h-8 rounded-full border border-[#6366F1]"
+                        />
+                        <span className="font-medium text-[#1E293B]">
+                          {userProfile.nickname}님
+                        </span>
+                      </div>
+                    </Link>
+                    <button
+                      onClick={() => {
+                        handleLogout();
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className="text-left px-2 py-2 text-[#64748B] hover:text-[#1E293B]"
+                    >
+                      로그아웃
+                    </button>
+                  </>
+                ) : (
+                  // [로그인 전]
+                  <>
+                    <Link
+                      href="/login"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <div className="px-6 py-2.5 text-[#1E293B] ...">
+                        로그인
+                      </div>
+                    </Link>
+                    <Link
+                      href="/join"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      <div className="px-6 py-2.5 bg-[#6366F1] ...">
+                        시작하기
+                      </div>
+                    </Link>
+                  </>
+                )}
+              </div>
+            </nav>
+          </motion.div>
+        )}
+      </div>
+    </motion.header>
   );
-});
-
-export default Header;
+}
