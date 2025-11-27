@@ -84,6 +84,7 @@ public class UserController {
         .email(authenticatedUser.getEmail())
         .role(authenticatedUser.getRole().name())
         .createdAt(createdAtStr)
+        .companyName(authenticatedUser.getCompanyName())
         .build());
   }
 

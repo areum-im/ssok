@@ -66,7 +66,7 @@ interface PartnerOverviewProps {
   stats: StatsData;
   recentRequests: RequestData[];
   recentReviews: ReviewData[];
-  onTabChange: (tab: string) => void;
+  onTabChange: (tab: "overview" | "requests" | "sentQuotes" | "reviews" | "settings") => void;
   getStatusBadge: (status: string) => React.ReactNode;
 }
 

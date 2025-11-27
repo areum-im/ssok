@@ -263,13 +263,13 @@ export default function PartnerMyPage() {
 
   // 파트너 데이터 구성 (User 데이터에서 추출)
   const partnerData = {
-    companyName: user.name || "업체명",
+    companyName: user.companyName || user.name || "업체명",
     email: user.email,
     phone: user.contact || "",
     address: "",
     businessNumber: "",
     rating: dashboardData?.averageRating || 0,
-    reviewCount: dashboardData?.totalReviews || 0,
+    reviewCount: dashboardData?.reviewCount || 0,
     joinDate: user.createdAt ? new Date(user.createdAt).toLocaleDateString('ko-KR', {
       year: 'numeric',
       month: '2-digit',
@@ -281,10 +281,10 @@ export default function PartnerMyPage() {
   // 통계 데이터
   const statsData = {
     totalRequests: dashboardData?.totalRequests || 0,
-    pendingRequests: dashboardData?.pendingRequests || 0,
-    sentQuotes: dashboardData?.sentQuotes || 0,
+    pendingRequests: dashboardData?.openEstimateCount || 0,
+    sentQuotes: dashboardData?.submittedQuoteCount || 0,
     acceptedQuotes: dashboardData?.acceptedQuotes || 0,
-    totalReviews: dashboardData?.totalReviews || 0,
+    totalReviews: dashboardData?.reviewCount || 0,
     monthlyRevenue: dashboardData?.monthlyRevenue || 0,
   };
 
