@@ -20,8 +20,8 @@ export default function Header() {
 
   // ✅ [NEW] user role에 따른 마이페이지 경로 설정 함수
   const getMyPageLink = () => {
-    // user가 존재하고 role이 'Vendor'면 기업 마이페이지 (/partnerMyPage), 아니면 일반 사용자 마이페이지 (/userMyPage)
-    return user?.role === "Vendor" ? "/partnerMyPage" : "/userMyPage";
+    // user가 존재하고 role이 'VENDOR'면 기업 마이페이지 (/partnerMyPage), 아니면 일반 사용자 마이페이지 (/userMyPage)
+    return user?.role === "VENDOR" ? "/partnerMyPage" : "/userMyPage";
   };
 
   const handleLogout = () => {
