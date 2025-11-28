@@ -159,6 +159,12 @@ public class UserService {
       if (request.getCompanyName() != null) user.setCompanyName(request.getCompanyName());
       if (request.getBusinessRegistrationNumber() != null) user.setBusinessRegistrationNumber(request.getBusinessRegistrationNumber());
       if (request.getBusinessLicenseUrl() != null) user.setBusinessLicenseUrl(request.getBusinessLicenseUrl());
+      if (request.getLongDescription() != null) user.setLongDescription(request.getLongDescription());
+      if (request.getWorkingHours() != null) user.setWorkingHours(request.getWorkingHours());
+      if (request.getServiceArea() != null) user.setServiceArea(request.getServiceArea());
+      if (request.getExperience() != null) user.setExperience(request.getExperience());
+      if (request.getTeamSize() != null) user.setTeamSize(request.getTeamSize());
+      if (request.getInsurance() != null) user.setInsurance(request.getInsurance());
 
       // 서비스 지역 처리 (문자열 -> List<String>)
       if (request.getServiceAreas() != null) {
@@ -182,6 +188,13 @@ public class UserService {
           partner.setProfileImageUrl(request.getProfileImageUrl());
           log.info("Partner profileImageUrl 업데이트: {}", request.getProfileImageUrl());
         }
+        if (request.getLongDescription() != null) partner.setLongDescription(request.getLongDescription());
+        if (request.getWorkingHours() != null) partner.setWorkingHours(request.getWorkingHours());
+        if (request.getServiceArea() != null) partner.setServiceArea(request.getServiceArea());
+        if (request.getExperience() != null) partner.setExperience(request.getExperience());
+        if (request.getTeamSize() != null) partner.setTeamSize(request.getTeamSize());
+        if (request.getInsurance() != null) partner.setInsurance(request.getInsurance());
+        if (request.getBusinessRegistrationNumber() != null) partner.setBusinessNumber(request.getBusinessRegistrationNumber());
 
         Partner savedPartner = partnerRepository.save(partner);
         log.info("✅ Partner 엔티티 동기화 완료: partnerId={}, name={}", savedPartner.getId(), savedPartner.getName());

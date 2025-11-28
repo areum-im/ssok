@@ -299,6 +299,15 @@ export default function PartnerDetailPage() {
                     <span className="font-semibold mr-2 text-foreground">영업 시간:</span>
                     <span className="text-muted-foreground">{partner.workingHours}</span>
                   </li>
+                  {partner.businessNumber && (
+                    <li className="flex items-start">
+                      <svg className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <span className="font-semibold mr-2 text-foreground">사업자 번호:</span>
+                      <span className="text-muted-foreground">{partner.businessNumber}</span>
+                    </li>
+                  )}
                   {/* 추가 정보들 */}
                 </ul>
                 <div className="mt-6 pt-6 border-t border-border">
