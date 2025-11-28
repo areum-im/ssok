@@ -12,19 +12,22 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
- // ✅ 1. useAuth Hook을 통해 전역 상태 가져오기
-const { isAuthenticated, user, logout } = useAuth();
+  // ✅ 1. useAuth Hook을 통해 전역 상태 가져오기
+  const { isAuthenticated, user, logout } = useAuth();
 
- // ✅ 2. isLoggedIn 대신 isAuthenticated 사용
-// ✅ 3. userProfile 대신 user 사용
+  // (참고) 기본 이미지 (user?.profileImageUrl이 없을 때 대비)
+  const defaultProfileImage = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces";
 
-// (참고) 기본 이미지 (user.profileImage가 없을 때 대비)
-const defaultProfileImage = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces";
+  // ✅ [NEW] user role에 따른 마이페이지 경로 설정 함수
+  const getMyPageLink = () => {
+    // user가 존재하고 role이 'VENDOR'면 기업 마이페이지 (/partnerMyPage), 아니면 일반 사용자 마이페이지 (/userMyPage)
+    return user?.role === "VENDOR" ? "/partnerMyPage" : "/userMyPage";
+  };
 
-const handleLogout = () => {
-  logout(); // ✅ 4. 실제 로그아웃 함수 호출
-  setIsMobileMenuOpen(false);
-};
+  const handleLogout = () => {
+    logout(); // ✅ 실제 로그아웃 함수 호출
+    setIsMobileMenuOpen(false);
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -54,9 +57,9 @@ const handleLogout = () => {
     >
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         <div className="flex items-center justify-between h-20">
-          {/* Logo */}
+          {/* Logo - ✅ 로고 클릭 시 / (홈) 경로로 이동하도록 수정 */}
           <motion.a
-            href="#"
+            href="/"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             className="cursor-pointer"
@@ -68,7 +71,7 @@ const handleLogout = () => {
             />
           </motion.a>
 
-          {/* Desktop Navigation */}
+          {/* Desktop Navigation (생략) */}
           <nav className="hidden md:flex items-center gap-8">
             {navItems.map((item, index) => (
               <motion.a
@@ -82,18 +85,19 @@ const handleLogout = () => {
               </motion.a>
             ))}
           </nav>
+          
           {/* CTA Buttons (Desktop) */}
           <div className="hidden md:flex items-center gap-4">
-            {/* 👇 4. isLoggedIn 대신 isAuthenticated 사용 */}
+            {/* 로그인 상태 확인 */}
             {isAuthenticated && user ? (
               // [로그인 후]
               <div className="flex items-center gap-4">
-                <Link href="/userMyPage">
+                {/* ✅ user role에 따라 myPage 링크 설정 적용 완료 */}
+                <Link href={getMyPageLink()}>
                   <motion.div
                     whileHover={{ scale: 1.1 }}
                     className="w-10 h-10 rounded-full border-2 border-[#6366F1] overflow-hidden cursor-pointer"
                   >
-                    {/* 👇 5. userProfile 대신 실제 user 데이터 사용 */}
                     <img
                       src={user.profileImageUrl || defaultProfileImage}
                       alt={user.nickname || "사용자"}
@@ -102,7 +106,7 @@ const handleLogout = () => {
                   </motion.div>
                 </Link>
 
-                {/* 로그아웃 버튼 */}
+                {/* 로그아웃 버튼 (생략) */}
                 <button
                   onClick={handleLogout}
                   className="text-sm font-medium text-[#64748B] hover:text-[#1E293B] transition-colors"
@@ -111,7 +115,7 @@ const handleLogout = () => {
                 </button>
               </div>
             ) : (
-              // [로그인 전]: 기존 코드 (로그인/시작하기)
+              // [로그인 전] (생략)
               <>
                 <Link href="/login">
                   <motion.div
@@ -141,7 +145,7 @@ const handleLogout = () => {
             )}
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile Menu Button (생략) */}
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -160,6 +164,7 @@ const handleLogout = () => {
             className="md:hidden border-t border-[#E2E8F0] py-4"
           >
             <nav className="flex flex-col gap-4">
+              {/* Navigation Items (생략) */}
               {navItems.map((item, index) => (
                 <a
                   key={index}
@@ -174,29 +179,28 @@ const handleLogout = () => {
 
               {/* 하단 버튼 영역 */}
               <div className="flex flex-col gap-3 pt-4 border-t border-[#E2E8F0]">
-                {isLoggedIn ? (
+                {/* ✅ isLoggedIn 대신 isAuthenticated, userProfile 대신 user 사용 */}
+                {isAuthenticated && user ? (
                   // [로그인 후]
                   <>
+                    {/* ✅ user role에 따라 mypage 링크 설정 적용 완료 */}
                     <Link
-                      href="/mypage"
+                      href={getMyPageLink()}
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
                       <div className="flex items-center gap-3 px-2 py-2">
                         <img
-                          src={userProfile.profileImage}
-                          alt={userProfile.nickname}
+                          src={user.profileImageUrl || defaultProfileImage}
+                          alt={user.nickname || "사용자"}
                           className="w-8 h-8 rounded-full border border-[#6366F1]"
                         />
                         <span className="font-medium text-[#1E293B]">
-                          {userProfile.nickname}님
+                          {user.nickname || "사용자"}님
                         </span>
                       </div>
                     </Link>
                     <button
-                      onClick={() => {
-                        handleLogout();
-                        setIsMobileMenuOpen(false);
-                      }}
+                      onClick={handleLogout}
                       className="text-left px-2 py-2 text-[#64748B] hover:text-[#1E293B]"
                     >
                       로그아웃
@@ -205,11 +209,14 @@ const handleLogout = () => {
                 ) : (
                   // [로그인 전]
                   <>
+                    {/* 👇 모바일 로그인 버튼 클래스 수정 */}
                     <Link
                       href="/login"
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
-                      <div className="px-6 py-2.5 text-[#1E293B] ...">
+                      <div className="px-6 py-2.5 text-[#1E293B] hover:text-[#6366F1] transition-colors cursor-pointer"
+                           style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
                         로그인
                       </div>
                     </Link>
@@ -217,7 +224,10 @@ const handleLogout = () => {
                       href="/join"
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
-                      <div className="px-6 py-2.5 bg-[#6366F1] ...">
+                      {/* 👇 모바일 시작하기 버튼 클래스 수정 */}
+                      <div className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all cursor-pointer"
+                           style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
                         시작하기
                       </div>
                     </Link>

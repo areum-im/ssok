@@ -46,6 +46,11 @@ export default function PersonalLogin({ onBack }: PersonalLoginProps) {
         setIsSubmitting(true);
         const response = await login({ email, password });
 
+        if (response.role !== 'USER') {
+          alert(`이 계정은 ${response.role === "USER" ? "개인" : "업체"} 회원입니다. 개인회원 로그인 페이지에서는 개인회원 계정만 로그인할 수 있습니다.`);
+          return;
+        }
+
         authLogin(response);
         alert('로그인 성공!');
         router.push('/');
