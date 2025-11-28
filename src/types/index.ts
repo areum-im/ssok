@@ -46,7 +46,37 @@ export interface UserResponse {
   profileImageUrl?: string | null;
   createdAt?: string; // 가입일 (ISO Date String)
   companyName?: string; // 업체명 (VENDOR인 경우)
+  businessRegistrationNumber?: string; // 사업자 등록번호 (VENDOR인 경우)
+  serviceAreas?: string[]; // 서비스 지역 (VENDOR인 경우)
+  address?: string; // 주소
+  longDescription?: string; // 업체 소개 (VENDOR인 경우)
+  workingHours?: string; // 영업 시간 (VENDOR인 경우)
+  serviceArea?: string; // 서비스 지역 (VENDOR인 경우)
+  experience?: string; // 경력 (VENDOR인 경우)
+  teamSize?: string; // 팀 규모 (VENDOR인 경우)
+  insurance?: string; // 보험 (VENDOR인 경우)
   // ... 기타 사용자 정보 필드
+}
+
+/** [요청] PUT /users/my - 회원정보 수정 */
+export interface UserUpdateRequest {
+  name?: string;
+  nickname?: string;
+  contact?: string;
+  profileImageUrl?: string;
+  newPassword?: string;
+
+  // VENDOR 전용 필드
+  companyName?: string;
+  businessRegistrationNumber?: string;
+  businessLicenseUrl?: string;
+  serviceAreas?: string; // 문자열로 받아서 백엔드에서 List로 변환
+  longDescription?: string; // 업체 소개
+  workingHours?: string; // 영업 시간
+  serviceArea?: string; // 서비스 지역
+  experience?: string; // 경력
+  teamSize?: string; // 팀 규모
+  insurance?: string; // 보험
 }
 
 /** [응답] GET /favorites/my - 찜 목록 */
@@ -219,12 +249,13 @@ export interface Review {
 
 /** 파트너 상세 데이터 타입 (Partner 타입 확장) */
 export interface PartnerDetail extends Partner {
-  longDescription?: string; // 상세 설명 (임시)
-  workingHours: string;
-  serviceArea: string;
-  experience: string;
-  teamSize: string;
-  insurance: string;
+  longDescription?: string; // 상세 설명
+  workingHours: string; // 영업 시간
+  serviceArea: string; // 서비스 지역
+  experience: string; // 경력
+  teamSize: string; // 팀 규모
+  insurance: string; // 보험
+  businessNumber?: string; // 사업자 번호
   portfolios: PortfolioSummaryResponse[]; // 백엔드 PortfolioSummaryResponse[]와 일치
   ratingDistribution: { [key: number]: number }; // 백엔드 Map<Integer, Long>과 일치
   // reviews 필드는 별도 API로 가져오므로 PartnerDetail에서는 제거
