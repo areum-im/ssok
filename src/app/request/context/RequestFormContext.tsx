@@ -333,7 +333,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       const response = await submitEstimateRequest(requestData);
       if (response && response.id) {
         alert("✔️ 견적 요청이 성공적으로 접수되었습니다.");
-        router.push("/resultList");
+        router.push("/userMyPage");
       } else {
         throw new Error("API 응답에서 견적 ID를 찾을 수 없습니다.");
       }
