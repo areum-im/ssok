@@ -1,8 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
+import { updateMyProfile } from '@/app/api/userService';
+import { UserUpdateRequest } from '@/types';
+import { useAuth } from '@/context/AuthContext';
 
 interface PartnerData {
   companyName: string;
@@ -24,6 +27,7 @@ interface PartnerSettingsProps {
   handleConfirmPasswordChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   getStrengthColor: () => string;
   getStrengthText: () => string;
+  onProfileUpdated?: () => void;
 }
 
 export default function PartnerSettings({
@@ -35,8 +39,70 @@ export default function PartnerSettings({
   handlePasswordChange,
   handleConfirmPasswordChange,
   getStrengthColor,
-  getStrengthText
+  getStrengthText,
+  onProfileUpdated
 }: PartnerSettingsProps) {
+  const { updateUser } = useAuth();
+
+  // 폼 상태
+  const [companyName, setCompanyName] = useState(partner.companyName);
+  const [contact, setContact] = useState(partner.phone);
+  const [businessNumber, setBusinessNumber] = useState(partner.businessNumber);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // 저장 핸들러
+  const handleSave = async () => {
+    // 유효성 검사
+    if (newPassword && newPassword !== confirmPassword) {
+      alert('비밀번호가 일치하지 않습니다.');
+      return;
+    }
+
+    if (newPassword && passwordStrength === 'weak') {
+      alert('더 강력한 비밀번호를 설정해주세요.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      const updateData: UserUpdateRequest = {
+        companyName: companyName || undefined,
+        contact: contact || undefined,
+        businessRegistrationNumber: businessNumber || undefined,
+      };
+
+      // 비밀번호 변경이 있을 경우에만 추가
+      if (newPassword && newPassword.trim()) {
+        updateData.newPassword = newPassword;
+      }
+
+      const updatedUser = await updateMyProfile(updateData);
+
+      // AuthContext의 사용자 정보 즉시 업데이트
+      updateUser(updatedUser);
+
+      alert('회원정보가 성공적으로 수정되었습니다!');
+
+      // 프로필 업데이트 콜백 호출
+      if (onProfileUpdated) {
+        onProfileUpdated();
+      }
+    } catch (error) {
+      console.error('회원정보 수정 실패:', error);
+      alert('회원정보 수정에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // 취소 핸들러
+  const handleCancel = () => {
+    setCompanyName(partner.companyName);
+    setContact(partner.phone);
+    setBusinessNumber(partner.businessNumber);
+  };
+
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <h2 className="text-2xl">업체 정보 수정</h2>
@@ -47,31 +113,26 @@ export default function PartnerSettings({
             <label className="block text-sm mb-2">업체명</label>
             <input
               type="text"
-              defaultValue={partner.companyName}
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
             />
           </div>
           <div>
-            <label className="block text-sm mb-2">이메일</label>
+            <label className="block text-sm mb-2">이메일 (변경 불가)</label>
             <input
               type="email"
-              defaultValue={partner.email}
-              className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              value={partner.email}
+              disabled
+              className="w-full px-4 py-3 rounded-xl border border-border/30 bg-accent/20 text-foreground/50 cursor-not-allowed"
             />
           </div>
           <div>
             <label className="block text-sm mb-2">전화번호</label>
             <input
               type="tel"
-              defaultValue={partner.phone}
-              className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-            />
-          </div>
-          <div>
-            <label className="block text-sm mb-2">사업장 주소</label>
-            <input
-              type="text"
-              defaultValue={partner.address}
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
             />
           </div>
@@ -79,12 +140,13 @@ export default function PartnerSettings({
             <label className="block text-sm mb-2">사업자 등록번호</label>
             <input
               type="text"
-              defaultValue={partner.businessNumber}
+              value={businessNumber}
+              onChange={(e) => setBusinessNumber(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
             />
           </div>
           <div>
-            <label className="block text-sm mb-2">비밀번호 변경</label>
+            <label className="block text-sm mb-2">비밀번호 변경 (선택)</label>
             <input
               type="password"
               placeholder="새 비밀번호"
@@ -117,27 +179,23 @@ export default function PartnerSettings({
             )}
           </div>
           <div className="flex gap-3 pt-4">
-            <SSoKButton variant="primary" className="flex-1">
-              저장하기
+            <SSoKButton
+              variant="primary"
+              className="flex-1"
+              onClick={handleSave}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? '저장 중...' : '저장하기'}
             </SSoKButton>
-            <SSoKButton variant="outline">
+            <SSoKButton
+              variant="outline"
+              onClick={handleCancel}
+              disabled={isSubmitting}
+            >
               취소
             </SSoKButton>
           </div>
         </div>
-      </SSoKCard>
-
-      <SSoKCard className="p-6">
-        <h3 className="text-base mb-3">업체 소개</h3>
-        <textarea
-          placeholder="업체를 소개하는 내용을 작성하세요"
-          rows={6}
-          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none"
-          defaultValue="20년 경력의 전문 이사팀이 안전하고 빠르게 이사를 도와드립니다. 가구 보호를 위한 전문 포장재를 사용하며, 고객 만족을 최우선으로 생각합니다."
-        />
-        <SSoKButton variant="primary" className="w-full mt-4">
-          저장하기
-        </SSoKButton>
       </SSoKCard>
     </div>
   );

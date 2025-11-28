@@ -18,7 +18,7 @@ import { getReviewsByVendor } from '@/app/api/reviewService';
 
 export default function PartnerDetailPage() {
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
 
   const [partner, setPartner] = useState<PartnerDetail | null>(null);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
@@ -121,19 +121,23 @@ export default function PartnerDetailPage() {
           {/* 왼쪽: 상세 정보 및 리뷰 */}
           <div className="lg:col-span-2 space-y-8">
             {/* 포트폴리오 이미지 */}
-            <div>
-              <h2 className="text-2xl font-bold text-foreground mb-4">포트폴리오</h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {partner.portfolios.map((portfolio, index) => (
-                  <img
-                    key={index}
-                    src={portfolio.imageUrls[0]} // 첫 번째 이미지를 대표 이미지로 사용
-                    alt={`${partner.name} 포트폴리오 ${index + 1}`}
-                    className="rounded-xl aspect-video object-cover w-full h-full"
-                  />
-                ))}
+            {partner.portfolios && partner.portfolios.length > 0 && (
+              <div>
+                <h2 className="text-2xl font-bold text-foreground mb-4">포트폴리오</h2>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {partner.portfolios
+                    .filter(portfolio => portfolio.imageUrls && portfolio.imageUrls.length > 0)
+                    .map((portfolio, index) => (
+                      <img
+                        key={index}
+                        src={portfolio.imageUrls[0]} // 첫 번째 이미지를 대표 이미지로 사용
+                        alt={`${partner.name} 포트폴리오 ${index + 1}`}
+                        className="rounded-xl aspect-video object-cover w-full h-full shadow-sm hover:shadow-md transition-shadow"
+                      />
+                    ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* 업체 소개 */}
             <div>

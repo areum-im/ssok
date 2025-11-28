@@ -99,6 +99,76 @@ public class VendorController {
     return ResponseEntity.ok(responses);
   }
 
+  /**
+   * PUT /api/v1/vendors/portfolios/{id} : 포트폴리오 수정
+   */
+  @PutMapping("/portfolios/{id}")
+  public ResponseEntity<PortfolioResponse> updatePortfolio(
+      @PathVariable String id,
+      @Valid @RequestBody PortfolioSaveRequest request,
+      @AuthenticationPrincipal User vendor) {
+
+    PortfolioResponse response = vendorService.updatePortfolio(id, request, vendor.getId());
+
+    return ResponseEntity.ok(response);
+  }
+
+  /**
+   * DELETE /api/v1/vendors/portfolios/{id} : 포트폴리오 삭제
+   */
+  @DeleteMapping("/portfolios/{id}")
+  public ResponseEntity<Void> deletePortfolio(
+      @PathVariable String id,
+      @AuthenticationPrincipal User vendor) {
+
+    vendorService.deletePortfolio(id, vendor.getId());
+
+    return ResponseEntity.noContent().build();
+  }
+
+  /**
+   * POST /api/v1/vendors/portfolio-images : 포트폴리오 이미지 업로드
+   * (현재는 주석 처리 - Base64 방식 사용 중)
+   */
+  /*
+  @PostMapping("/portfolio-images")
+  public ResponseEntity<Map<String, String>> uploadPortfolioImage(
+      @RequestParam("image") MultipartFile file,
+      @AuthenticationPrincipal User vendor) throws IOException {
+
+    // 파일 유효성 검사
+    if (file.isEmpty()) {
+      throw new IllegalArgumentException("파일이 비어있습니다.");
+    }
+    if (file.getSize() > 5 * 1024 * 1024) { // 5MB 제한
+      throw new IllegalArgumentException("파일 크기는 5MB 이하여야 합니다.");
+    }
+    String contentType = file.getContentType();
+    if (contentType == null || !contentType.startsWith("image/")) {
+      throw new IllegalArgumentException("이미지 파일만 업로드 가능합니다.");
+    }
+
+    // 파일 저장
+    String originalFilename = file.getOriginalFilename();
+    String extension = originalFilename != null && originalFilename.contains(".")
+        ? originalFilename.substring(originalFilename.lastIndexOf("."))
+        : "";
+    String filename = UUID.randomUUID().toString() + extension;
+
+    Path uploadPath = Paths.get("uploads/portfolios");
+    if (!Files.exists(uploadPath)) {
+      Files.createDirectories(uploadPath);
+    }
+
+    Path filePath = uploadPath.resolve(filename);
+    Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+    String imageUrl = "http://localhost:8080/uploads/portfolios/" + filename;
+
+    return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
+  }
+  */
+
   // --------------------------------------------------------------------------
   // 3. 파트너 대시보드 (추가된 로직)
   // --------------------------------------------------------------------------

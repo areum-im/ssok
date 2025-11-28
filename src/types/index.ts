@@ -46,7 +46,25 @@ export interface UserResponse {
   profileImageUrl?: string | null;
   createdAt?: string; // 가입일 (ISO Date String)
   companyName?: string; // 업체명 (VENDOR인 경우)
+  businessRegistrationNumber?: string; // 사업자 등록번호 (VENDOR인 경우)
+  serviceAreas?: string[]; // 서비스 지역 (VENDOR인 경우)
+  address?: string; // 주소
   // ... 기타 사용자 정보 필드
+}
+
+/** [요청] PUT /users/my - 회원정보 수정 */
+export interface UserUpdateRequest {
+  name?: string;
+  nickname?: string;
+  contact?: string;
+  profileImageUrl?: string;
+  newPassword?: string;
+
+  // VENDOR 전용 필드
+  companyName?: string;
+  businessRegistrationNumber?: string;
+  businessLicenseUrl?: string;
+  serviceAreas?: string; // 문자열로 받아서 백엔드에서 List로 변환
 }
 
 /** [응답] GET /favorites/my - 찜 목록 */
