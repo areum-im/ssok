@@ -1,0 +1,262 @@
+import { Point2D, Wall, Room, Furniture } from '@/store/editorStore';
+import { calculateArea, formatArea } from './geometry';
+
+// 그리드 그리기
+export const drawGrid = (ctx: CanvasRenderingContext2D, startX: number, startY: number, endX: number, endY: number, scale: number) => {
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1 / scale;
+
+  const gridSize = 50;
+
+  const firstX = Math.floor(startX / gridSize) * gridSize;
+  const firstY = Math.floor(startY / gridSize) * gridSize;
+
+  for (let x = firstX; x <= endX; x += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(x, startY);
+    ctx.lineTo(x, endY);
+    ctx.stroke();
+  }
+
+  for (let y = firstY; y <= endY; y += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(startX, y);
+    ctx.lineTo(endX, y);
+    ctx.stroke();
+  }
+};
+
+// 점 그리기
+export const drawPoint = (ctx: CanvasRenderingContext2D, point: Point2D, color: string, scale: number) => {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, 5 / scale, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+// 치수 라벨 그리기
+export const drawLabel = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number, scale: number) => {
+  ctx.save();
+  ctx.font = `${12 / scale}px sans-serif`;
+  const metrics = ctx.measureText(text);
+  const padding = 4 / scale;
+  const width = metrics.width + padding * 2;
+  const height = 20 / scale;
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1 / scale;
+
+  ctx.beginPath();
+  ctx.roundRect(x - width / 2, y - height / 2, width, height, 4 / scale);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#1e293b';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+};
+
+// 방 그리기
+export const drawRooms = (ctx: CanvasRenderingContext2D, rooms: Room[], scale: number) => {
+  rooms.forEach((room) => {
+    if (room.points.length < 3) return;
+
+    // 다각형 채우기
+    ctx.fillStyle = room.color || 'rgba(96, 165, 250, 0.2)';
+    ctx.beginPath();
+    ctx.moveTo(room.points[0].x, room.points[0].y);
+    for (let i = 1; i < room.points.length; i++) {
+      ctx.lineTo(room.points[i].x, room.points[i].y);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    // 다각형 테두리
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 2 / scale; // scale 적용 필요? 원본은 2 고정이었으나 줌 고려하면 scale 나누는게 맞음. 원본 유지하려면 2.
+    // 원본 코드에서는 ctx.lineWidth = 2; 였음. 줌인 시 선이 굵어짐.
+    // 다른 요소들은 / scale 처리했으므로 여기도 통일성 있게 / scale 처리하거나, 
+    // 사용자가 "확대해도 선 두께 유지"를 원한다면 / scale.
+    // 일단 일관성을 위해 / scale 적용하지 않고 원본 유지 (또는 2 / scale로 변경).
+    // 원본 Canvas2D.tsx의 drawRooms에서는 lineWidth = 2 였음 (줌 적용 전).
+    // 줌 적용 후 drawWalls 등은 / scale 했음. drawRooms는 누락되었을 수도 있음.
+    // 여기서는 2 / scale로 개선하여 적용.
+    ctx.lineWidth = 2 / scale;
+    ctx.stroke();
+
+    // 꼭짓점 그리기
+    room.points.forEach((point) => {
+      drawPoint(ctx, point, '#3b82f6', scale);
+    });
+
+    // 각 벽의 길이 표시
+    for (let i = 0; i < room.points.length; i++) {
+      const start = room.points[i];
+      const end = room.points[(i + 1) % room.points.length];
+
+      const midX = (start.x + end.x) / 2;
+      const midY = (start.y + end.y) / 2;
+
+      const length = Math.sqrt(
+        Math.pow(end.x - start.x, 2) +
+        Math.pow(end.y - start.y, 2)
+      ) / 50;
+
+      if (length > 0.5) {
+        drawLabel(ctx, `${length.toFixed(1)}m`, midX, midY, scale);
+      }
+    }
+
+    // 방 이름 표시
+    if (room.name) {
+      const centerX = room.points.reduce((sum, p) => sum + p.x, 0) / room.points.length;
+      const centerY = room.points.reduce((sum, p) => sum + p.y, 0) / room.points.length;
+
+      ctx.fillStyle = '#1f2937';
+      ctx.font = `bold ${14 / scale}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(room.name, centerX, centerY - (10 / scale));
+
+      const area = calculateArea(room.points);
+      ctx.font = `${12 / scale}px sans-serif`;
+      ctx.fillStyle = '#4b5563';
+      ctx.fillText(formatArea(area), centerX, centerY + (10 / scale));
+    }
+  });
+};
+
+// 가구 그리기
+export const drawFurniture = (ctx: CanvasRenderingContext2D, furnitureList: Furniture[], selectedId: string | null, scale: number) => {
+  furnitureList.forEach((item) => {
+    ctx.save();
+
+    ctx.translate(item.position.x, item.position.y);
+    ctx.rotate((item.rotation * Math.PI) / 180);
+
+    const widthPx = item.width * 0.5;
+    const depthPx = item.depth * 0.5;
+
+    const isSelected = item.id === selectedId;
+
+    ctx.fillStyle = isSelected ? 'rgba(249, 115, 22, 0.3)' : 'rgba(251, 146, 60, 0.2)';
+    ctx.strokeStyle = isSelected ? '#f97316' : '#fb923c';
+    ctx.lineWidth = (isSelected ? 2 : 1) / scale;
+
+    ctx.fillRect(-widthPx / 2, -depthPx / 2, widthPx, depthPx);
+    ctx.strokeRect(-widthPx / 2, -depthPx / 2, widthPx, depthPx);
+
+    ctx.fillStyle = '#c2410c';
+    ctx.font = `${10 / scale}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(item.name, 0, 0);
+
+    ctx.beginPath();
+    ctx.moveTo(0, -depthPx / 2);
+    ctx.lineTo(-3 / scale * 2, -depthPx / 2 + 5 / scale * 2); // 화살표 크기도 스케일 고려? 일단 단순화
+    // 원본: -3, +5. 스케일 고려 안하면 줌아웃시 안보임.
+    // 여기서는 원본 값 유지하되, 필요시 조정. 일단 원본 값 사용.
+    ctx.lineTo(-3, -depthPx / 2 + 5);
+    ctx.lineTo(3, -depthPx / 2 + 5);
+    ctx.closePath();
+    ctx.fillStyle = '#f97316';
+    ctx.fill();
+
+    ctx.restore();
+  });
+};
+
+// 벽 그리기
+export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selectedId: string | null, scale: number) => {
+  walls.forEach((wall) => {
+    const isSelected = wall.id === selectedId;
+
+    ctx.strokeStyle = isSelected ? '#f97316' : '#1f2937';
+    ctx.lineWidth = (isSelected ? 6 : 4) / scale;
+    ctx.lineCap = 'round';
+
+    ctx.beginPath();
+    ctx.moveTo(wall.start.x, wall.start.y);
+    ctx.lineTo(wall.end.x, wall.end.y);
+    ctx.stroke();
+
+    drawPoint(ctx, wall.start, '#3b82f6', scale);
+    drawPoint(ctx, wall.end, '#3b82f6', scale);
+
+    const midX = (wall.start.x + wall.end.x) / 2;
+    const midY = (wall.start.y + wall.end.y) / 2;
+    const length = Math.sqrt(
+      Math.pow(wall.end.x - wall.start.x, 2) +
+      Math.pow(wall.end.y - wall.start.y, 2)
+    ) / 50;
+
+    drawLabel(ctx, `${length.toFixed(1)}m`, midX, midY, scale);
+  });
+};
+
+// 임시 사각형 그리기
+export const drawTempRectangle = (ctx: CanvasRenderingContext2D, start: Point2D, end: Point2D, scale: number) => {
+  const width = end.x - start.x;
+  const height = end.y - start.y;
+
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.1)';
+  ctx.fillRect(start.x, start.y, width, height);
+
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 2 / scale;
+  ctx.setLineDash([5 / scale, 5 / scale]);
+  ctx.strokeRect(start.x, start.y, width, height);
+  ctx.setLineDash([]);
+
+  drawPoint(ctx, end, '#ef4444', scale);
+  drawPoint(ctx, { x: start.x, y: end.y }, '#ef4444', scale);
+
+  const widthM = Math.abs(end.x - start.x) / 50;
+  const heightM = Math.abs(end.y - start.y) / 50;
+
+  drawLabel(ctx, `${widthM.toFixed(1)}m`, (start.x + end.x) / 2, Math.min(start.y, end.y) - 15 / scale, scale);
+  drawLabel(ctx, `${heightM.toFixed(1)}m`, Math.min(start.x, end.x) - 25 / scale, (start.y + end.y) / 2, scale);
+};
+
+// 임시 다각형 그리기
+export const drawTempPolygon = (ctx: CanvasRenderingContext2D, points: Point2D[], currentMouse: Point2D | null, scale: number) => {
+  if (points.length === 0) return;
+
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 2 / scale;
+  ctx.setLineDash([5 / scale, 5 / scale]);
+  ctx.beginPath();
+  ctx.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) {
+    ctx.lineTo(points[i].x, points[i].y);
+  }
+  if (currentMouse) {
+    ctx.lineTo(currentMouse.x, currentMouse.y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  points.forEach(p => drawPoint(ctx, p, '#ef4444', scale));
+  if (currentMouse) drawPoint(ctx, currentMouse, '#ef4444', scale);
+
+  if (points.length >= 2 && currentMouse) {
+    const tempPoints = [...points, currentMouse];
+    const area = calculateArea(tempPoints);
+
+    const lastPoint = points[points.length - 1];
+    const midX = (lastPoint.x + currentMouse.x) / 2;
+    const midY = (lastPoint.y + currentMouse.y) / 2;
+
+    drawLabel(ctx, formatArea(area), midX, midY + 20 / scale, scale);
+
+    const length = Math.sqrt(
+      Math.pow(currentMouse.x - lastPoint.x, 2) +
+      Math.pow(currentMouse.y - lastPoint.y, 2)
+    ) / 50;
+    drawLabel(ctx, `${length.toFixed(1)}m`, midX, midY - 20 / scale, scale);
+  }
+};

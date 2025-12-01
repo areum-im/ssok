@@ -6,8 +6,8 @@ import { OrbitControls, Grid } from '@react-three/drei';
 import { useEditorStore, Furniture } from '@/store/editorStore';
 import * as THREE from 'three';
 
-// 2D 픽셀을 3D 미터로 변환하는 스케일 (20px = 1m)
-const PIXEL_TO_METER = 1 / 20;
+// 2D 픽셀을 3D 미터로 변환하는 스케일 (50px = 1m)
+const PIXEL_TO_METER = 1 / 50;
 
 // 벽을 3D 박스로 렌더링
 function Wall3D({ wall }: { wall: any }) {
@@ -63,9 +63,10 @@ function Room3D({ room }: { room: any }) {
 
   // Shape 생성 (바닥용)
   const floorShape = new THREE.Shape();
-  floorShape.moveTo(relativePoints[0].x, relativePoints[0].z);
+  // 3D 공간에서 X축 회전(-90도) 시 Z좌표가 반전되므로, Shape 생성 시 Y좌표(3D의 Z)를 미리 반전시켜야 함
+  floorShape.moveTo(relativePoints[0].x, -relativePoints[0].z);
   for (let i = 1; i < relativePoints.length; i++) {
-    floorShape.lineTo(relativePoints[i].x, relativePoints[i].z);
+    floorShape.lineTo(relativePoints[i].x, -relativePoints[i].z);
   }
   floorShape.closePath();
 
