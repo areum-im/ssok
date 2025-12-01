@@ -3,7 +3,7 @@
 import React from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Grid } from '@react-three/drei';
-import { useEditorStore } from '@/store/editorStore';
+import { useEditorStore, Furniture } from '@/store/editorStore';
 import * as THREE from 'three';
 
 // 2D 픽셀을 3D 미터로 변환하는 스케일 (20px = 1m)
@@ -134,9 +134,99 @@ function Room3D({ room }: { room: any }) {
   );
 }
 
+// 가구를 3D 박스로 렌더링
+function Furniture3D({ item }: { item: Furniture }) {
+  // 3D 좌표 변환
+  const x = item.position.x * PIXEL_TO_METER;
+  const z = item.position.y * PIXEL_TO_METER;
+
+  // 크기 변환 (cm -> m)
+  const width = item.width / 100;
+  const height = item.height / 100;
+  const depth = item.depth / 100;
+
+  // 회전 (도 -> 라디안)
+  const rotationY = -(item.rotation * Math.PI) / 180;
+
+  // 색상 결정 (타입별)
+  let color = '#fb923c'; // 기본 오렌지
+  if (item.type === 'sofa') color = '#f97316';
+  if (item.type === 'bed') color = '#3b82f6';
+  if (item.type === 'wardrobe') color = '#8b5cf6';
+  if (item.type === 'desk') color = '#10b981';
+
+  return (
+    <group position={[x, 0, z]} rotation={[0, rotationY, 0]}>
+      {/* 가구 본체 */}
+      <mesh position={[0, height / 2, 0]}>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
+
+      {/* 바닥 그림자 효과 (약간 띄움) */}
+      <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width + 0.1, depth + 0.1]} />
+        <meshBasicMaterial color="#000000" opacity={0.2} transparent />
+      </mesh>
+
+      {/* 앞쪽 표시 (작은 돌기) */}
+      <mesh position={[0, height / 2, -depth / 2 - 0.05]}>
+        <boxGeometry args={[0.1, 0.1, 0.1]} />
+        <meshStandardMaterial color="#ffffff" />
+      </mesh>
+    </group>
+  );
+}
+
 // 3D 씬
 function Scene() {
-  const { walls, rooms } = useEditorStore();
+  const { walls, rooms, furniture } = useEditorStore();
+
+  // 전체 요소의 중심점 계산
+  const center = React.useMemo(() => {
+    if (walls.length === 0 && rooms.length === 0 && furniture.length === 0) {
+      return [0, 0, 0] as [number, number, number];
+    }
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+
+    // 벽 좌표 포함
+    walls.forEach(wall => {
+      minX = Math.min(minX, wall.start.x, wall.end.x);
+      maxX = Math.max(maxX, wall.start.x, wall.end.x);
+      minZ = Math.min(minZ, wall.start.y, wall.end.y);
+      maxZ = Math.max(maxZ, wall.start.y, wall.end.y);
+    });
+
+    // 방 좌표 포함
+    rooms.forEach(room => {
+      room.points.forEach(p => {
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minZ = Math.min(minZ, p.y);
+        maxZ = Math.max(maxZ, p.y);
+      });
+    });
+
+    // 가구 좌표 포함
+    furniture.forEach(item => {
+      minX = Math.min(minX, item.position.x);
+      maxX = Math.max(maxX, item.position.x);
+      minZ = Math.min(minZ, item.position.y);
+      maxZ = Math.max(maxZ, item.position.y);
+    });
+
+    // 값이 없는 경우 (초기 상태 등) 처리
+    if (minX === Infinity) return [0, 0, 0] as [number, number, number];
+
+    const centerX = (minX + maxX) / 2 * PIXEL_TO_METER;
+    const centerZ = (minZ + maxZ) / 2 * PIXEL_TO_METER;
+
+    return [centerX, 0, centerZ] as [number, number, number];
+  }, [walls, rooms, furniture]);
 
   return (
     <>
@@ -159,6 +249,7 @@ function Scene() {
         fadeStrength={1}
         followCamera={false}
         infiniteGrid={false}
+        position={[center[0], -0.01, center[2]]}
       />
 
       {/* 방 렌더링 (먼저) */}
@@ -171,27 +262,32 @@ function Scene() {
         <Wall3D key={wall.id} wall={wall} />
       ))}
 
-      {/* 카메라 컨트롤 */}
+      {/* 가구 렌더링 */}
+      {furniture.map((item) => (
+        <Furniture3D key={item.id} item={item} />
+      ))}
+
+      {/* 카메라 컨트롤 - 중심점을 타겟으로 설정 */}
       <OrbitControls
         enableDamping
         dampingFactor={0.05}
-        minDistance={5}
+        minDistance={2}
         maxDistance={100}
         maxPolarAngle={Math.PI / 2.1}
-        target={[0, 0, 0]}
+        target={center}
       />
     </>
   );
 }
 
 export default function Canvas3D() {
-  const { walls, rooms } = useEditorStore();
+  const { walls, rooms, furniture } = useEditorStore();
 
   return (
     <div className="w-full h-full relative bg-slate-100">
       <Canvas
         camera={{
-          position: [15, 15, 15],
+          position: [10, 10, 10], // 초기 카메라 위치 조정
           fov: 60,
         }}
         shadows
@@ -206,7 +302,7 @@ export default function Canvas3D() {
           <p className="text-sm font-medium">3D 뷰어</p>
         </div>
         <div className="space-y-1 text-xs text-muted">
-          <p>벽: {walls.length}개 | 방: {rooms.length}개</p>
+          <p>벽: {walls.length}개 | 방: {rooms.length}개 | 가구: {furniture.length}개</p>
           <div className="pt-2 border-t border-border mt-2">
             <p className="font-medium text-foreground mb-1">조작법:</p>
             <p>• 마우스 좌클릭 드래그: 회전</p>

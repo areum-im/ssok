@@ -67,11 +67,10 @@ export default function FloorplanCanvas({ mode }: FloorplanCanvasProps) {
               <button
                 key={category.id}
                 onClick={() => setSelectedCategory(category.id)}
-                className={`flex-1 flex flex-col items-center gap-1 py-3 transition-colors ${
-                  selectedCategory === category.id
+                className={`flex-1 flex flex-col items-center gap-1 py-3 transition-colors ${selectedCategory === category.id
                     ? 'bg-primary/10 text-primary border-b-2 border-primary'
                     : 'hover:bg-accent text-muted'
-                }`}
+                  }`}
               >
                 <Icon className="w-5 h-5" />
                 <span className="text-xs">{category.name}</span>
@@ -90,11 +89,13 @@ export default function FloorplanCanvas({ mode }: FloorplanCanvasProps) {
                 className="p-3 cursor-move hover:shadow-lg transition-all"
                 draggable
                 onDragStart={(e) => {
+                  console.log('Drag started for:', item.name); // Debug log
                   e.dataTransfer.setData('furnitureId', item.id);
                   e.dataTransfer.setData('furnitureName', item.name);
                 }}
+                onClick={() => console.log('Clicked furniture:', item.name)} // Debug log
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 pointer-events-none"> {/* Prevent children from blocking drag? */}
                   <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
                     <ItemIcon className="w-5 h-5 text-primary" />
                   </div>
