@@ -230,6 +230,60 @@ public class VendorService {
         .collect(Collectors.toList());
   }
 
+  /**
+   * 포트폴리오 수정
+   * @param portfolioId 수정할 포트폴리오 ID
+   * @param request 수정 요청 DTO
+   * @param vendorId 현재 로그인한 파트너 ID
+   * @return 수정된 포트폴리오 응답 DTO
+   */
+  @Transactional
+  public PortfolioResponse updatePortfolio(String portfolioId, PortfolioSaveRequest request, String vendorId) {
+
+    // 1. 포트폴리오 조회
+    Portfolio portfolio = portfolioRepository.findById(portfolioId)
+        .orElseThrow(() -> new IllegalArgumentException("포트폴리오를 찾을 수 없습니다: " + portfolioId));
+
+    // 2. 권한 확인 (본인의 포트폴리오인지)
+    if (!portfolio.getVendorId().equals(vendorId)) {
+      throw new IllegalArgumentException("본인의 포트폴리오만 수정할 수 있습니다.");
+    }
+
+    // 3. 포트폴리오 정보 업데이트
+    portfolio.setTitle(request.getTitle());
+    portfolio.setDescription(request.getDescription());
+    portfolio.setImageUrls(request.getImageUrls());
+
+    // 4. 저장
+    Portfolio updated = portfolioRepository.save(portfolio);
+
+    // 5. DTO 변환 후 반환
+    return PortfolioResponse.of(updated);
+  }
+
+  /**
+   * 포트폴리오 삭제
+   * @param portfolioId 삭제할 포트폴리오 ID
+   * @param vendorId 현재 로그인한 파트너 ID
+   */
+  @Transactional
+  public void deletePortfolio(String portfolioId, String vendorId) {
+
+    // 1. 포트폴리오 조회
+    Portfolio portfolio = portfolioRepository.findById(portfolioId)
+        .orElseThrow(() -> new IllegalArgumentException("포트폴리오를 찾을 수 없습니다: " + portfolioId));
+
+    // 2. 권한 확인 (본인의 포트폴리오인지)
+    if (!portfolio.getVendorId().equals(vendorId)) {
+      throw new IllegalArgumentException("본인의 포트폴리오만 삭제할 수 있습니다.");
+    }
+
+    // 3. 삭제
+    portfolioRepository.delete(portfolio);
+
+    log.info("포트폴리오 삭제 완료: portfolioId={}, vendorId={}", portfolioId, vendorId);
+  }
+
   // --------------------------------------------------------------------------
   // 3. 파트너 목록 및 상세 조회
   // --------------------------------------------------------------------------

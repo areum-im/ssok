@@ -31,4 +31,10 @@ public class UserUpdateRequest {
   private String businessRegistrationNumber;
   private String businessLicenseUrl;
   private String serviceAreas; // 서비스 지역은 문자열로 받아 서비스에서 List<String>으로 처리 (간소화)
+  private String longDescription; // 업체 소개
+  private String workingHours; // 영업 시간
+  private String serviceArea; // 서비스 지역
+  private String experience; // 경력
+  private String teamSize; // 팀 규모
+  private String insurance; // 보험
 }

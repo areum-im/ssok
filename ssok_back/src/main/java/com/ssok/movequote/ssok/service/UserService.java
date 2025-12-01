@@ -154,14 +154,52 @@ public class UserService {
 
     // 4. 파트너 전용 정보 업데이트 (role이 VENDOR이고 해당 필드가 요청에 포함된 경우)
     if (user.getRole() == User.Role.VENDOR) {
+      log.info("VENDOR 사용자 정보 업데이트 시작: userId={}, companyName={}", userId, request.getCompanyName());
+
       if (request.getCompanyName() != null) user.setCompanyName(request.getCompanyName());
       if (request.getBusinessRegistrationNumber() != null) user.setBusinessRegistrationNumber(request.getBusinessRegistrationNumber());
       if (request.getBusinessLicenseUrl() != null) user.setBusinessLicenseUrl(request.getBusinessLicenseUrl());
+      if (request.getLongDescription() != null) user.setLongDescription(request.getLongDescription());
+      if (request.getWorkingHours() != null) user.setWorkingHours(request.getWorkingHours());
+      if (request.getServiceArea() != null) user.setServiceArea(request.getServiceArea());
+      if (request.getExperience() != null) user.setExperience(request.getExperience());
+      if (request.getTeamSize() != null) user.setTeamSize(request.getTeamSize());
+      if (request.getInsurance() != null) user.setInsurance(request.getInsurance());
 
       // 서비스 지역 처리 (문자열 -> List<String>)
       if (request.getServiceAreas() != null) {
         List<String> areas = Arrays.asList(request.getServiceAreas().split(","));
         user.setServiceAreas(areas);
+      }
+
+      // 💡 Partner 엔티티도 함께 업데이트 (partners 컬렉션 동기화)
+      log.info("Partner 엔티티 조회 시도: userId={}", userId);
+      java.util.Optional<Partner> partnerOpt = partnerRepository.findById(userId);
+
+      if (partnerOpt.isPresent()) {
+        Partner partner = partnerOpt.get();
+        log.info("Partner 엔티티 발견: partnerId={}, 기존 name={}", partner.getId(), partner.getName());
+
+        if (request.getCompanyName() != null) {
+          partner.setName(request.getCompanyName());
+          log.info("Partner name 업데이트: {} -> {}", partner.getName(), request.getCompanyName());
+        }
+        if (request.getProfileImageUrl() != null && !request.getProfileImageUrl().isBlank()) {
+          partner.setProfileImageUrl(request.getProfileImageUrl());
+          log.info("Partner profileImageUrl 업데이트: {}", request.getProfileImageUrl());
+        }
+        if (request.getLongDescription() != null) partner.setLongDescription(request.getLongDescription());
+        if (request.getWorkingHours() != null) partner.setWorkingHours(request.getWorkingHours());
+        if (request.getServiceArea() != null) partner.setServiceArea(request.getServiceArea());
+        if (request.getExperience() != null) partner.setExperience(request.getExperience());
+        if (request.getTeamSize() != null) partner.setTeamSize(request.getTeamSize());
+        if (request.getInsurance() != null) partner.setInsurance(request.getInsurance());
+        if (request.getBusinessRegistrationNumber() != null) partner.setBusinessNumber(request.getBusinessRegistrationNumber());
+
+        Partner savedPartner = partnerRepository.save(partner);
+        log.info("✅ Partner 엔티티 동기화 완료: partnerId={}, name={}", savedPartner.getId(), savedPartner.getName());
+      } else {
+        log.warn("⚠️ Partner 엔티티를 찾을 수 없습니다: userId={}", userId);
       }
     }
 

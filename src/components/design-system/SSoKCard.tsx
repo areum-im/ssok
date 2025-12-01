@@ -1,14 +1,12 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 
-interface SSoKCardProps {
+interface SSoKCardProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   className?: string;
-  onClick?: () => void;
-  style?: React.CSSProperties;
 }
 
-export function SSoKCard({ children, className, onClick, style }: SSoKCardProps) {
+export function SSoKCard({ children, className, ...props }: SSoKCardProps) {
   return (
     <div
       className={cn(
@@ -16,8 +14,7 @@ export function SSoKCard({ children, className, onClick, style }: SSoKCardProps)
         'animate-in fade-in-0 slide-in-from-bottom-4 duration-500',
         className
       )}
-      onClick={onClick}
-      style={style}
+      {...props}
     >
       {children}
     </div>

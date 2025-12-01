@@ -41,6 +41,15 @@ public class Partner {
   private String description; // 업체 소개 (PartnerCard.tsx에서 사용)
   private List<String> services; // 제공 서비스 목록 (PartnerCard.tsx에서 사용)
 
+  // 상세 정보
+  private String longDescription; // 상세 업체 소개 (PartnerDetail에서 사용)
+  private String workingHours; // 영업 시간
+  private String serviceArea; // 서비스 지역
+  private String experience; // 경력
+  private String teamSize; // 팀 규모
+  private String insurance; // 보험
+  private String businessNumber; // 사업자 번호
+
   private boolean isVerified; // 검증 여부
   private boolean isActive; // 서비스 활성화 여부
   private String geminiSummary;

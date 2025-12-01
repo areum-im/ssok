@@ -1,0 +1,1186 @@
+'use client';
+
+import React, { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { useCanvas2D } from '../../../hooks/useCanvas2D';
+import { useEditorStore } from '@/store/editorStore';
+import Canvas3D from '../../Canvas3D';
+import { saveLayout } from '@/app/api/layoutService';
+import type { LayoutSaveRequest } from '@/types';
+import {
+  drawGrid, drawWalls, drawRooms, drawFurniture,
+  drawTempRectangle, drawTempPolygon, drawPoint, drawLabel, drawTempOpening, drawTempWall
+} from '../../../utils/canvasDrawing';
+import {
+  ArrowLeft,
+  Save,
+  Undo,
+  Redo,
+  ZoomIn,
+  ZoomOut,
+  Box,
+  Sofa,
+  Bed,
+  UtensilsCrossed,
+  Monitor,
+  Armchair,
+  Lamp,
+  Download,
+  Share2,
+  Square,
+  Minus,
+  RectangleVertical,
+  RectangleHorizontal,
+  DoorOpen,
+  Trash2,
+  StickyNote,
+  Tag,
+  Truck,
+  Package,
+  Plus,
+  Move,
+  BrickWall,
+  Grid3x3,
+  Pentagon,
+  RotateCw, Settings
+} from 'lucide-react';
+
+interface FloorPlanEditorProps {
+  floorPlan: any;
+  mode: 'draw' | 'search' | 'ai-scan';
+  onBack: () => void;
+}
+
+interface FurnitureItem {
+  id: string;
+  name: string;
+  category: string;
+  icon: any;
+  color: string;
+  size: string; // CBM
+  status: 'take' | 'dispose' | 'new' | 'disposed'; // disposed 상태 추가
+  memo?: string;
+  placed?: boolean;
+  x?: number;
+  y?: number;
+  originalId?: string; // 원본 inventory ID 추적
+  type?: string; // 3D 모델 매핑용 타입
+  width?: number; // 가로 (cm)
+  depth?: number; // 세로/깊이 (cm)
+  height?: number; // 높이 (cm)
+}
+
+type DrawingTool = 'select' | 'wall' | 'room' | 'door' | 'window' | null;
+
+// 내 이삿짐 리스트 (3D 모델 지원 항목만) - 실제 크기(cm) 적용
+const myFurnitureInventory: FurnitureItem[] = [
+  { id: '1', name: '퀸 침대', category: '침실', icon: Bed, color: '#EC4899', size: '1.2', status: 'take', placed: false, type: 'bed', width: 150, depth: 200, height: 80 },
+  { id: '2', name: '식탁 (4인용)', category: '주방', icon: UtensilsCrossed, color: '#14B8A6', size: '0.6', status: 'take', placed: false, type: 'table', width: 140, depth: 80, height: 75 },
+  { id: '3', name: '의자', category: '서재', icon: Armchair, color: '#F59E0B', size: '0.2', status: 'take', placed: false, type: 'chair', width: 50, depth: 50, height: 90 },
+  { id: '4', name: '냉장고', category: '주방', icon: Box, color: '#3B82F6', size: '1.0', status: 'take', placed: false, type: 'wardrobe', width: 90, depth: 90, height: 180 },
+  { id: '5', name: '노트북', category: '서재', icon: Monitor, color: '#8B5CF6', size: '0.1', status: 'take', placed: false, type: 'tv', width: 40, depth: 30, height: 2 },
+];
+
+// 가구 라이브러리 (새 가구)
+const furnitureLibrary = [
+  { id: 'lib-1', name: '새 침대', category: '침실', icon: Bed, color: '#EC4899', size: '1.3', type: 'bed', width: 160, depth: 210, height: 55 },
+  { id: 'lib-2', name: '새 식탁', category: '주방', icon: UtensilsCrossed, color: '#14B8A6', size: '0.7', type: 'table', width: 160, depth: 85, height: 75 },
+  { id: 'lib-3', name: '새 의자', category: '서재', icon: Armchair, color: '#F59E0B', size: '0.2', type: 'chair', width: 55, depth: 55, height: 95 },
+  { id: 'lib-4', name: '새 냉장고', category: '주방', icon: Box, color: '#3B82F6', size: '1.0', type: 'wardrobe', width: 95, depth: 95, height: 185 },
+  { id: 'lib-5', name: '새 노트북', category: '서재', icon: Monitor, color: '#8B5CF6', size: '0.1', type: 'tv', width: 35, depth: 25, height: 2 },
+];
+
+// 도면 그리기 도구
+const drawingTools = [
+  { id: 'select', name: '선택', icon: Move, color: '#64748B' },
+  { id: 'wall', name: '벽 그리기', icon: Minus, color: '#1E293B' },
+  { id: 'room', name: '방 그리기', icon: Square, color: '#6366F1' },
+  { id: 'door', name: '문', icon: DoorOpen, color: '#10B981' },
+  { id: 'window', name: '창문', icon: RectangleHorizontal, color: '#3B82F6' },
+];
+
+export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEditorProps) {
+  const [inventory, setInventory] = useState<FurnitureItem[]>(myFurnitureInventory);
+  const [placedItems, setPlacedItems] = useState<FurnitureItem[]>([]);
+  const [selectedItem, setSelectedItem] = useState<FurnitureItem | null>(null);
+  const [zoom, setZoom] = useState(100);
+  const [showMemoModal, setShowMemoModal] = useState(false);
+  const [currentMemo, setCurrentMemo] = useState('');
+  // const [rooms, setRooms] = useState<any[]>([]); // Removed conflict
+  const [selectedTool, setSelectedTool] = useState<DrawingTool>('select');
+  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<FurnitureItem | null>(null);
+  const [history, setHistory] = useState<{ inventory: FurnitureItem[], placedItems: FurnitureItem[] }[]>([]);
+  const isDeletingRef = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [lastSavedId, setLastSavedId] = useState<string | null>(null);
+
+  // Canvas2D Hook
+  const {
+    canvasRef,
+    scale, setScale,
+    offset, setOffset,
+    editMode, setEditMode,
+    selectedId, setSelectedId,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
+    handleDrop,
+    handleDragOver,
+    handleRotateFurniture,
+    walls, rooms, furniture: canvasFurniture, // Rename to avoid conflict with local inventory
+    addWall, addRoom, addFurniture,
+    updateFurniture, deleteFurniture, deleteWall,
+    // Drawing State
+    tempWallPoint,
+    tempWallEnd,
+    isDraggingRoom,
+    roomStartPoint,
+    roomEndPoint,
+    isPolygonMode,
+    setIsPolygonMode,
+    polygonPoints,
+    isDraggingFurniture,
+    isPanning,
+    isSpacePressed,
+    tempOpening,
+    getViewCenter
+  } = useCanvas2D();
+
+  const {
+    viewMode, setViewMode,
+    wallHeight, setWallHeight
+  } = useEditorStore();
+
+  // Canvas Drawing Effect
+  React.useEffect(() => {
+    const renderCanvas = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Canvas 크기 설정 (부모 요소에 맞춤)
+      const parent = canvas.parentElement;
+      if (parent) {
+        canvas.width = parent.offsetWidth;
+        canvas.height = parent.offsetHeight;
+      }
+
+      // 배경 클리어
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(offset.x, offset.y);
+      ctx.scale(scale, scale);
+
+      // 그리드 그리기
+      const startX = -offset.x / scale;
+      const startY = -offset.y / scale;
+      const endX = (canvas.width - offset.x) / scale;
+      const endY = (canvas.height - offset.y) / scale;
+      drawGrid(ctx, startX, startY, endX, endY, scale);
+
+      // 방 그리기
+      drawRooms(ctx, rooms, scale);
+
+      // 가구 그리기
+      drawFurniture(ctx, canvasFurniture, selectedId, scale);
+
+      // 벽 그리기
+      drawWalls(ctx, walls, selectedId, scale);
+
+      // 임시 벽 점 그리기
+      if (tempWallPoint && editMode === 'wall') {
+        drawPoint(ctx, tempWallPoint, '#ef4444', scale);
+
+        // 임시 벽 선 그리기 (진행 중)
+        if (tempWallEnd) {
+          drawTempWall(ctx, tempWallPoint, tempWallEnd, scale);
+        }
+      }
+
+      // 임시 방 그리기 (드래그 중)
+      if (isDraggingRoom && roomStartPoint && roomEndPoint) {
+        drawTempRectangle(ctx, roomStartPoint, roomEndPoint, scale);
+      }
+
+      // 다각형 방 그리기 (진행 중)
+      if (editMode === 'room' && isPolygonMode && polygonPoints.length > 0) {
+        drawTempPolygon(ctx, polygonPoints, tempWallPoint, scale);
+      }
+
+      // 임시 문/창문 그리기 (미리보기)
+      if (tempOpening && (editMode === 'door' || editMode === 'window')) {
+        drawTempOpening(ctx, tempOpening, walls, scale);
+      }
+
+      ctx.restore();
+    };
+
+    // 초기 렌더링 및 리사이즈 감지
+    const canvas = canvasRef.current;
+    if (canvas) {
+      // 레이아웃이 완전히 잡힌 후 렌더링하기 위해 지연 실행
+      const timer = setTimeout(() => {
+        renderCanvas();
+      }, 10);
+
+      const resizeObserver = new ResizeObserver(() => {
+        requestAnimationFrame(renderCanvas);
+      });
+
+      if (canvas.parentElement) {
+        resizeObserver.observe(canvas.parentElement);
+      }
+
+      return () => {
+        clearTimeout(timer);
+        resizeObserver.disconnect();
+      };
+    }
+  }, [walls, rooms, canvasFurniture, selectedId, scale, offset, canvasRef, tempWallPoint, tempWallEnd, isDraggingRoom, roomStartPoint, roomEndPoint, isPolygonMode, polygonPoints, editMode, tempOpening, viewMode]);
+
+
+  // 모드에 따라 초기 탭 설정
+  // draw: 도구 탭으로 시작 (도면 그려야 함)
+  // search, ai-scan: 가구 탭으로 시작 (도면 이미 있음)
+  const [leftPanelTab, setLeftPanelTab] = useState<'tools' | 'furniture'>(
+    mode === 'draw' ? 'tools' : 'furniture'
+  );
+
+
+  // 도구 탭 표시 여부 (draw 모드에서만 표시)
+  const showToolsTab = mode === 'draw';
+
+  // Ctrl+Z 실행 취소
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        handleUndo();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [history]);
+
+  // 히스토리 저장
+  const saveHistory = () => {
+    setHistory(prev => [...prev.slice(-9), { inventory: [...inventory], placedItems: [...placedItems] }]);
+  };
+
+  // 실행 취소
+  const handleUndo = () => {
+    if (history.length > 0) {
+      const previousState = history[history.length - 1];
+      setInventory(previousState.inventory);
+      setPlacedItems(previousState.placedItems);
+      setHistory(prev => prev.slice(0, -1));
+    }
+  };
+
+  // 총 물량 계산 (폐기/새 가구 제외)
+  const calculateTotalCBM = () => {
+    return inventory
+      .filter(item => item.status === 'take' && item.placed)
+      .reduce((total, item) => total + parseFloat(item.size), 0)
+      .toFixed(1);
+  };
+
+  const getTruckSize = () => {
+    const cbm = parseFloat(calculateTotalCBM());
+    if (cbm < 3) return '1톤 트럭';
+    if (cbm < 5) return '2.5톤 트럭';
+    if (cbm < 8) return '5톤 트럭';
+    return '5톤 이상';
+  };
+
+  const handleStatusChange = (id: string, newStatus: 'take' | 'dispose' | 'new' | 'disposed') => {
+    saveHistory();
+
+    // disposed 상태로 변경 시 캔버스에서도 제거
+    if (newStatus === 'disposed') {
+      // placedItems에서 해당 originalId를 가진 아이템 제거
+      setPlacedItems(placedItems.filter(item => item.originalId !== id));
+
+      // inventory 업데이트
+      setInventory(inventory.map(item =>
+        item.id === id ? { ...item, status: newStatus, placed: false } : item
+      ));
+    }
+    // disposed에서 dispose로 복원 시
+    else if (newStatus === 'dispose') {
+      setInventory(inventory.map(item =>
+        item.id === id ? { ...item, status: newStatus } : item
+      ));
+    }
+    // 일반 상태 변경
+    else {
+      setInventory(inventory.map(item =>
+        item.id === id ? { ...item, status: newStatus } : item
+      ));
+    }
+  };
+
+  // 3D 모드에서 사용할 레이아웃 중심점 계산
+  const getLayoutCenter = () => {
+    const { walls, rooms, furniture } = useEditorStore.getState();
+
+    if (walls.length === 0 && rooms.length === 0 && furniture.length === 0) {
+      return { x: 400, y: 300 }; // Default center if empty
+    }
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    // 벽 좌표 포함
+    walls.forEach(wall => {
+      minX = Math.min(minX, wall.start.x, wall.end.x);
+      maxX = Math.max(maxX, wall.start.x, wall.end.x);
+      minY = Math.min(minY, wall.start.y, wall.end.y);
+      maxY = Math.max(maxY, wall.start.y, wall.end.y);
+    });
+
+    // 방 좌표 포함
+    rooms.forEach(room => {
+      room.points.forEach(p => {
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minY = Math.min(minY, p.y);
+        maxY = Math.max(maxY, p.y);
+      });
+    });
+
+    // 가구 좌표 포함
+    furniture.forEach(item => {
+      minX = Math.min(minX, item.position.x);
+      maxX = Math.max(maxX, item.position.x);
+      minY = Math.min(minY, item.position.y);
+      maxY = Math.max(maxY, item.position.y);
+    });
+
+    // 값이 없는 경우 처리
+    if (minX === Infinity) return { x: 400, y: 300 };
+
+    return {
+      x: (minX + maxX) / 2,
+      y: (minY + maxY) / 2
+    };
+  };
+
+  const handleAddToCanvas = (item: FurnitureItem) => {
+    saveHistory();
+
+    // 1. Add to Canvas Store
+    const newFurniture = {
+      id: `furniture-${Date.now()}`,
+      type: item.type || item.category, // Use type if available, else category
+      name: item.name,
+      position: viewMode === '3d' ? getLayoutCenter() : getViewCenter(), // Use layout center in 3D, view center in 2D
+      rotation: 0,
+      width: item.width || 100, // Use item width or default
+      depth: item.depth || 60,  // Use item depth or default
+      height: item.height || 80, // Use item height or default
+    };
+    addFurniture(newFurniture);
+
+    // 2. Update Local State (for Summary & Inventory UI)
+    const newItem = {
+      ...item,
+      id: newFurniture.id, // Sync ID
+      originalId: item.id, // Keep track of original inventory ID
+      placed: true,
+      x: 50, // Dummy values for local state (not used for rendering anymore)
+      y: 50,
+    };
+    setPlacedItems([...placedItems, newItem]);
+
+    // Update inventory if it's from inventory
+    if (!item.id.startsWith('lib-')) {
+      setInventory(inventory.map(i =>
+        i.id === item.id ? { ...i, placed: true } : i
+      ));
+    }
+  };
+
+  const handleAddNewFurniture = (libItem: any) => {
+    handleAddToCanvas({
+      ...libItem,
+      status: 'new'
+    });
+  };
+
+  const handleSave = async () => {
+    if (isSaving) return; // 중복 저장 방지
+
+    try {
+      setIsSaving(true);
+
+      // 1. Zustand Store에서 현재 도면 데이터 가져오기
+      const { getLayoutData } = useEditorStore.getState();
+      const layoutData = getLayoutData();
+
+      // 2. 데이터 검증
+      if (layoutData.walls.length === 0 && layoutData.rooms.length === 0 && layoutData.furniture.length === 0) {
+        alert('저장할 도면 데이터가 없습니다.');
+        setIsSaving(false);
+        return;
+      }
+
+      // 3. JSON 문자열로 변환
+      const layoutDataString = JSON.stringify(layoutData);
+
+      // 4. 레이아웃 이름 생성 (날짜 기반)
+      const now = new Date();
+      const layoutName = `도면 ${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      // 5. API 요청 객체 생성
+      const request: LayoutSaveRequest = {
+        name: layoutName,
+        layoutData: layoutDataString,
+        description: `에디터에서 생성한 도면 - 벽: ${layoutData.walls.length}개, 방: ${layoutData.rooms.length}개, 가구: ${layoutData.furniture.length}개`,
+      };
+
+      // 6. API 호출
+      console.log('Saving layout...', request);
+      const response = await saveLayout(request);
+
+      // 7. 저장 성공
+      setLastSavedId(response.id);
+      console.log('Layout saved successfully:', response);
+      alert(`도면이 저장되었습니다!\nID: ${response.id}\n이름: ${response.name}`);
+
+    } catch (error: any) {
+      console.error('Save layout error:', error);
+      alert(`저장 중 오류가 발생했습니다.\n${error.message || '알 수 없는 오류'}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleAddMemo = () => {
+    if (selectedItem && currentMemo) {
+      setPlacedItems(placedItems.map(item =>
+        item.id === selectedItem.id ? { ...item, memo: currentMemo } : item
+      ));
+      setInventory(inventory.map(item =>
+        item.id === selectedItem.id ? { ...item, memo: currentMemo } : item
+      ));
+      setShowMemoModal(false);
+      setCurrentMemo('');
+      setSelectedItem(null);
+    }
+  };
+
+  const handleDeleteItem = () => {
+    if (itemToDelete) {
+      // placedItems에서 삭제
+      setPlacedItems(placedItems.filter(item => item.id !== itemToDelete.id));
+
+      // inventory에서 placed 상태 업데이트 (originalId 사용)
+      if (itemToDelete.originalId) {
+        setInventory(inventory.map(item =>
+          item.id === itemToDelete.originalId ? { ...item, placed: false } : item
+        ));
+      }
+
+      // Canvas Store에서 삭제
+      // Note: itemToDelete.id in local state matches canvas furniture id
+      deleteFurniture(itemToDelete.id);
+
+      setShowDeleteModal(false);
+      setItemToDelete(null);
+    }
+  };
+
+  return (
+    <div className="min-h-screen pt-20 bg-[#F8FAFC]">
+      {/* Header */}
+      <div className="bg-white shadow-sm border-b border-[#E2E8F0]">
+        <div className="max-w-full px-6 md:px-12 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={onBack}
+                className="p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors"
+              >
+                <ArrowLeft className="w-6 h-6 text-[#64748B]" />
+              </motion.button>
+              <div>
+                <h2
+                  className="text-[#1E293B]"
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                >
+                  이삿짐 배치 및 물량 산출
+                </h2>
+                <p
+                  className="text-[#64748B] text-sm"
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                >
+                  {isSaving ? '저장 중...' : lastSavedId ? `마지막 저장: ${lastSavedId.substring(0, 8)}...` : '수동 저장 모드'}
+                </p>
+              </div>
+            </div>
+
+            <div className="hidden md:flex items-center gap-2">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={handleUndo}
+                disabled={history.length === 0}
+                className={`p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors ${history.length === 0 ? 'opacity-50 cursor-not-allowed' : ''}`}
+              >
+                <Undo className="w-5 h-5 text-[#64748B]" />
+              </motion.button>
+              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors opacity-50 cursor-not-allowed" disabled>
+                <Redo className="w-5 h-5 text-[#64748B]" />
+              </motion.button>
+              <div className="w-px h-6 bg-[#E2E8F0] mx-2" />
+              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => setScale(Math.min(scale + 0.1, 2))} className="p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors">
+                <ZoomIn className="w-5 h-5 text-[#64748B]" />
+              </motion.button>
+              <span className="text-[#64748B] min-w-[60px] text-center" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{Math.round(scale * 100)}%</span>
+              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={() => setScale(Math.max(scale - 0.1, 0.1))} className="p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors">
+                <ZoomOut className="w-5 h-5 text-[#64748B]" />
+              </motion.button>
+              <div className="w-px h-6 bg-[#E2E8F0] mx-2" />
+              <button
+                onClick={() => setViewMode(viewMode === '2d' ? '3d' : '2d')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${viewMode === '3d'
+                  ? 'bg-[#6366F1] text-white'
+                  : 'bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]'
+                  }`}
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                {viewMode === '2d' ? '3D 뷰' : '2D 뷰'}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors">
+                <Share2 className="w-5 h-5 text-[#64748B]" />
+              </motion.button>
+              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors">
+                <Download className="w-5 h-5 text-[#64748B]" />
+              </motion.button>
+              <motion.button
+                whileHover={{ scale: isSaving ? 1 : 1.05 }}
+                whileTap={{ scale: isSaving ? 1 : 0.95 }}
+                onClick={handleSave}
+                disabled={isSaving}
+                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${isSaving
+                  ? 'bg-[#94A3B8] cursor-not-allowed'
+                  : 'bg-[#6366F1] hover:bg-[#5558E3]'
+                  } text-white`}
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                <Save className={`w-4 h-4 ${isSaving ? 'animate-pulse' : ''}`} />
+                <span className="hidden md:inline">{isSaving ? '저장 중...' : '저장'}</span>
+              </motion.button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="flex h-[calc(100vh-180px)]">
+        {/* Left Panel - Tools and Furniture Tabs */}
+        <div className="w-80 bg-white border-r border-[#E2E8F0] flex flex-col">
+          {/* Tab Switcher */}
+          <div className="flex border-b border-[#E2E8F0] p-2 gap-2">
+            {showToolsTab && (
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setLeftPanelTab('tools')}
+                className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${leftPanelTab === 'tools'
+                  ? 'bg-[#6366F1] text-white shadow-md'
+                  : 'bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]'
+                  }`}
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                <Grid3x3 className="w-4 h-4" />
+                <span className="text-sm">도구</span>
+              </motion.button>
+            )}
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setLeftPanelTab('furniture')}
+              className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${leftPanelTab === 'furniture'
+                ? 'bg-[#6366F1] text-white shadow-md'
+                : 'bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]'
+                }`}
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            >
+              <Package className="w-4 h-4" />
+              <span className="text-sm">가구</span>
+            </motion.button>
+          </div>
+
+          {/* Panel Content */}
+          <div className="flex-1 overflow-y-auto">
+            {leftPanelTab === 'tools' ? (
+              /* Drawing Tools Panel */
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    도면 그리기 도구
+                  </h3>
+                  <Grid3x3 className="w-5 h-5 text-[#6366F1]" />
+                </div>
+
+                <div className="space-y-2">
+                  {drawingTools.map((tool) => {
+                    const Icon = tool.icon;
+                    return (
+                      <motion.button
+                        key={tool.id}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => {
+                          setEditMode(tool.id as any);
+                          setSelectedTool(tool.id as DrawingTool);
+                        }}
+                        className={`w-full p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${selectedTool === tool.id
+                          ? 'bg-[#6366F1]/10 border-[#6366F1]'
+                          : 'bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]/50'
+                          }`}
+                      >
+                        <div
+                          className="w-12 h-12 rounded-xl flex items-center justify-center"
+                          style={{
+                            backgroundColor: selectedTool === tool.id ? `${tool.color}20` : `${tool.color}10`
+                          }}
+                        >
+                          <Icon className="w-6 h-6" style={{ color: tool.color }} />
+                        </div>
+                        <span
+                          className={`${selectedTool === tool.id ? 'text-[#6366F1]' : 'text-[#1E293B]'
+                            } `}
+                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                        >
+                          {tool.name}
+                        </span>
+                      </motion.button>
+                    );
+                  })}
+                </div>
+
+                {/* Room Drawing Mode Toggle */}
+                {selectedTool === 'room' && (
+                  <div className="mt-4 p-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl">
+                    <h4 className="text-[#1E293B] mb-3 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      방 그리기 모드
+                    </h4>
+                    <div className="flex gap-2">
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => setIsPolygonMode(false)}
+                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${!isPolygonMode
+                          ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                          : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50'
+                          }`}
+                      >
+                        <Square className="w-5 h-5" />
+                        <span className="text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                          드래그
+                        </span>
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => setIsPolygonMode(true)}
+                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${isPolygonMode
+                          ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                          : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50'
+                          }`}
+                      >
+                        <Pentagon className="w-5 h-5" />
+                        <span className="text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                          다각형
+                        </span>
+                      </motion.button>
+                    </div>
+                  </div>
+                )}
+
+
+                {/* Instructions */}
+                <div className="mt-6 p-4 bg-[#6366F1]/5 border border-[#6366F1]/20 rounded-xl">
+                  <h4 className="text-[#1E293B] mb-2 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    💡 사용 방법
+                  </h4>
+                  <ul className="text-[#64748B] text-xs space-y-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    <li>• 벽 그리기: 클릭하여 벽 그리기</li>
+                    <li>• 방 그리기: 드래그 또는 다각형 모드</li>
+                    <li>• 다각형 모드: 클릭으로 점 찍고 시작점 근처 클릭으로 완성</li>
+                    <li>• 문/창문: 벽에 클릭하여 추가</li>
+                    <li>• 선택: 요소 이동 및 수정</li>
+                  </ul>
+                </div>
+              </div>
+            ) : (
+              /* Furniture Inventory Panel */
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    내 이삿짐 리스트
+                  </h3>
+                  <Package className="w-5 h-5 text-[#6366F1]" />
+                </div>
+
+                <div className="space-y-2">
+                  {inventory.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`p-3 rounded-xl border-2 transition-all ${item.status === 'disposed'
+                          ? 'bg-gray-100 border-gray-300 opacity-50'
+                          : item.status === 'dispose'
+                            ? 'bg-red-50 border-red-200 opacity-60'
+                            : item.placed
+                              ? 'bg-green-50 border-green-200'
+                              : 'bg-[#F8FAFC] border-[#E2E8F0]'
+                          }`}
+                      >
+                        <div className="flex items-start gap-3">
+                          <div
+                            className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
+                            style={{ backgroundColor: `${item.color}20` }}
+                          >
+                            <Icon className="w-5 h-5" style={{ color: item.color }} />
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <h4 className="text-[#1E293B] text-sm truncate" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                {item.name}
+                              </h4>
+                              <span className="text-xs text-[#64748B] whitespace-nowrap" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                {item.size} CBM
+                              </span>
+                            </div>
+
+                            {item.memo && (
+                              <div className="mt-1 flex items-center gap-1 text-xs text-[#6366F1]">
+                                <StickyNote className="w-3 h-3" />
+                                <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>{item.memo}</span>
+                              </div>
+                            )}
+
+                            <div className="flex gap-1 mt-2">
+                              {item.status === 'disposed' ? (
+                                // 폐기됨 상태: 복원 버튼만 표시
+                                <button
+                                  onClick={() => handleStatusChange(item.id, 'take')}
+                                  className="px-3 py-1.5 text-xs rounded-lg bg-green-500 text-white hover:bg-green-600"
+                                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                >
+                                  ✓ 복원
+                                </button>
+                              ) : (
+                                // 일반 상태: 가져감/폐기 버튼
+                                <>
+                                  <button
+                                    onClick={() => handleStatusChange(item.id, 'take')}
+                                    className={`px-2 py-1 text-xs rounded-lg ${item.status === 'take'
+                                      ? 'bg-[#6366F1] text-white'
+                                      : 'bg-[#E2E8F0] text-[#64748B]'
+                                      }`}
+                                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                  >
+                                    가져감
+                                  </button>
+                                  <button
+                                    onClick={() => handleStatusChange(item.id, 'disposed')}
+                                    className="px-2 py-1 text-xs rounded-lg bg-[#E2E8F0] text-[#64748B] hover:bg-red-500 hover:text-white"
+                                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                  >
+                                    폐기
+                                  </button>
+                                  {!item.placed && item.status === 'take' && (
+                                    <button
+                                      onClick={() => handleAddToCanvas(item)}
+                                      className="px-2 py-1 text-xs rounded-lg bg-green-500 text-white ml-auto"
+                                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                    >
+                                      배치
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* New Furniture Library */}
+                <div className="mt-6 pt-6 border-t border-[#E2E8F0]">
+                  <h4 className="text-[#1E293B] mb-3" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    가구 라이브러리 (새 가구)
+                  </h4>
+                  <div className="space-y-2">
+                    {furnitureLibrary.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <motion.div
+                          key={item.id}
+                          whileHover={{ scale: 1.02 }}
+                          onClick={() => handleAddNewFurniture(item)}
+                          className="p-3 bg-[#6366F1]/5 border-2 border-[#6366F1]/20 rounded-xl cursor-pointer hover:bg-[#6366F1]/10"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div
+                              className="w-10 h-10 rounded-lg flex items-center justify-center"
+                              style={{ backgroundColor: `${item.color}20` }}
+                            >
+                              <Icon className="w-5 h-5" style={{ color: item.color }} />
+                            </div>
+                            <div className="flex-1">
+                              <p className="text-[#1E293B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                {item.name}
+                              </p>
+                              <p className="text-xs text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                운반 제외 (0 CBM)
+                              </p>
+                            </div>
+                            <Plus className="w-4 h-4 text-[#6366F1]" />
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Center - Canvas */}
+        <div className="flex-1 relative overflow-hidden bg-[#F8FAFC]">
+          {viewMode === '2d' ? (
+            <>
+              <canvas
+                ref={canvasRef}
+                className="w-full h-full block touch-none"
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                style={{
+                  cursor: isPanning || isSpacePressed ? 'grab' : editMode === 'select' ? (isDraggingFurniture ? 'grabbing' : 'grab') : 'crosshair',
+                }}
+              />
+
+            </>
+          ) : (
+            <Canvas3D />
+          )}
+        </div>
+
+        {/* Right Panel - Unified Properties */}
+        <div className="w-80 bg-white border-l border-[#E2E8F0] overflow-y-auto flex flex-col">
+          {selectedId ? (
+            // --- Selection Mode ---
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-6 border-b border-[#E2E8F0] pb-4">
+                <h3 className="text-[#1E293B] font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  속성 편집
+                </h3>
+                <button
+                  onClick={() => setSelectedId(null)}
+                  className="p-1 hover:bg-[#F8FAFC] rounded-lg transition-colors"
+                >
+                  <span className="text-[#64748B]">×</span>
+                </button>
+              </div>
+
+              {/* Furniture Properties */}
+              {canvasFurniture.find(f => f.id === selectedId) && (() => {
+                const item = canvasFurniture.find(f => f.id === selectedId)!;
+                return (
+                  <div className="space-y-6">
+                    {/* Name */}
+                    <div>
+                      <label className="block text-xs font-medium text-[#64748B] mb-1">이름</label>
+                      <div className="text-[#1E293B] font-medium">{item.name}</div>
+                    </div>
+
+                    {/* Dimensions */}
+                    <div className="space-y-3">
+                      <label className="block text-xs font-medium text-[#64748B]">크기 (cm)</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] text-[#94A3B8] mb-1">가로 (W)</label>
+                          <input
+                            type="number"
+                            value={item.width}
+                            onChange={(e) => updateFurniture(item.id, { width: Number(e.target.value) })}
+                            className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-[#94A3B8] mb-1">높이 (H)</label>
+                          <input
+                            type="number"
+                            value={item.height}
+                            onChange={(e) => updateFurniture(item.id, { height: Number(e.target.value) })}
+                            className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-[#94A3B8] mb-1">깊이 (D)</label>
+                          <input
+                            type="number"
+                            value={item.depth}
+                            onChange={(e) => updateFurniture(item.id, { depth: Number(e.target.value) })}
+                            className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Rotation */}
+                    <div>
+                      <label className="block text-xs font-medium text-[#64748B] mb-2">회전</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="range"
+                          min="0"
+                          max="360"
+                          value={item.rotation}
+                          onChange={(e) => updateFurniture(item.id, { rotation: Number(e.target.value) })}
+                          className="flex-1 accent-[#6366F1]"
+                        />
+                        <span className="text-xs w-8 text-right">{Math.round(item.rotation)}°</span>
+                      </div>
+                      <button
+                        onClick={handleRotateFurniture}
+                        className="mt-2 w-full py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-sm text-[#64748B] hover:bg-[#F1F5F9] flex items-center justify-center gap-2"
+                      >
+                        <RotateCw className="w-4 h-4" />
+                        90도 회전
+                      </button>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="pt-4 border-t border-[#E2E8F0]">
+                      <button
+                        onClick={() => {
+                          deleteFurniture(item.id);
+                          setSelectedId(null);
+                        }}
+                        className="w-full py-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        삭제하기
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+            // --- Default Mode (Summary & Global Settings) ---
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  프로젝트 설정
+                </h3>
+                <Settings className="w-5 h-5 text-[#64748B]" />
+              </div>
+
+              {/* Global Settings */}
+              <div className="mb-6 p-4 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                <h4 className="text-sm font-medium text-[#1E293B] mb-3">기본 설정</h4>
+                <div>
+                  <label className="block text-xs text-[#64748B] mb-1">벽 높이 (cm)</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      value={wallHeight}
+                      onChange={(e) => setWallHeight(Number(e.target.value))}
+                      className="flex-1 px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="w-full h-px bg-[#E2E8F0] mb-6" />
+
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  예상 물량
+                </h3>
+                <Truck className="w-5 h-5 text-[#6366F1]" />
+              </div>
+
+              <div className="bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl p-6 text-white mb-4">
+                <p className="text-sm opacity-90 mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  총 물량
+                </p>
+                <h2 className="text-3xl mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {calculateTotalCBM()} CBM
+                </h2>
+                <p className="text-sm opacity-90" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {getTruckSize()}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="p-3 bg-[#F8FAFC] rounded-xl">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      가져갈 가구
+                    </span>
+                    <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {inventory.filter(i => i.status === 'take').length}개
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-red-50 rounded-xl">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-red-600 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      폐기할 가구
+                    </span>
+                    <span className="text-red-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {inventory.filter(i => i.status === 'dispose').length}개
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-green-50 rounded-xl">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-green-600 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      새 가구 (운반 제외)
+                    </span>
+                    <span className="text-green-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {placedItems.filter(i => i.status === 'new').length}개
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="w-full mt-6 py-4 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                견적 요청하기
+              </motion.button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Memo Modal */}
+      <AnimatePresence>
+        {showMemoModal && selectedItem && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowMemoModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.9 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6"
+            >
+              <h3 className="text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                메모 추가: {selectedItem.name}
+              </h3>
+              <textarea
+                value={currentMemo}
+                onChange={(e) => setCurrentMemo(e.target.value)}
+                placeholder='예: "머리 방향 창문 쪽", "파손 주의"'
+                className="w-full h-32 p-3 border-2 border-[#E2E8F0] rounded-xl focus:border-[#6366F1] focus:outline-none resize-none"
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              />
+              <div className="flex gap-2 mt-4">
+                <button
+                  onClick={() => setShowMemoModal(false)}
+                  className="flex-1 py-2 border-2 border-[#E2E8F0] rounded-xl hover:bg-[#F8FAFC] transition-colors"
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                >
+                  취소
+                </button>
+                <button
+                  onClick={handleAddMemo}
+                  className="flex-1 py-2 bg-[#6366F1] text-white rounded-xl hover:bg-[#5558E3] transition-colors"
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                >
+                  저장
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete Modal */}
+      <AnimatePresence>
+        {showDeleteModal && itemToDelete && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowDeleteModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0.9 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6"
+            >
+              <h3 className="text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                삭제 확인
+              </h3>
+              <p className="text-[#64748B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                "{itemToDelete.name}"을(를) 삭제하시겠습니까?
+              </p>
+              <div className="flex gap-2 mt-4">
+                <button
+                  onClick={() => setShowDeleteModal(false)}
+                  className="flex-1 py-2 border-2 border-[#E2E8F0] rounded-xl hover:bg-[#F8FAFC] transition-colors"
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                >
+                  취소
+                </button>
+                <button
+                  onClick={handleDeleteItem}
+                  className="flex-1 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600 transition-colors"
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                >
+                  삭제
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div >
+  );
+}

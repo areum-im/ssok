@@ -1,20 +1,21 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { User, Receipt, Send, MessageSquare, Settings } from "lucide-react";
+import { User, Receipt, Send, MessageSquare, Settings, Image } from "lucide-react";
 import { SSoKCard } from "@/components/design-system/SSoKCard";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
 import { useAuth } from "@/context/AuthContext";
-import { getVendorDashboard, getVendorEstimates, getMySentQuotes, getVendorReviews, replyToReview } from "@/app/api/vendorService";
-import { VendorDashboardResponse, VendorEstimateListResponse, ReviewResponse } from "@/types";
+import { getVendorDashboard, getVendorEstimates, getMySentQuotes, getVendorReviews, replyToReview, getMyPortfolios } from "@/app/api/vendorService";
+import { VendorDashboardResponse, VendorEstimateListResponse, ReviewResponse, PortfolioResponse } from "@/types";
 import PartnerOverview from "./components/PartnerOverview";
 import PartnerRequests from "./components/PartnerRequests";
 import PartnerSentQuotes from "./components/PartnerSentQuotes";
 import PartnerReviews from "./components/PartnerReviews";
 import PartnerSettings from "./components/PartnerSettings";
+import PartnerPortfolio from "./components/PartnerPortfolio";
 import Link from "next/link";
 
-type TabType = "overview" | "requests" | "sentQuotes" | "reviews" | "settings";
+type TabType = "overview" | "requests" | "sentQuotes" | "reviews" | "portfolio" | "settings";
 
 export default function PartnerMyPage() {
   const { user, isAuthenticated } = useAuth();
@@ -26,6 +27,7 @@ export default function PartnerMyPage() {
   const [estimateRequests, setEstimateRequests] = useState<VendorEstimateListResponse[]>([]);
   const [sentQuotes, setSentQuotes] = useState<any[]>([]);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
+  const [portfolios, setPortfolios] = useState<PortfolioResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // UI 상태
@@ -53,15 +55,17 @@ export default function PartnerMyPage() {
 
     try {
       setIsLoading(true);
-      const [dashboard, estimates, quotes] = await Promise.all([
+      const [dashboard, estimates, quotes, myPortfolios] = await Promise.all([
         getVendorDashboard(),
         getVendorEstimates(),
         getMySentQuotes(),
+        getMyPortfolios(),
       ]);
 
       setDashboardData(dashboard);
       setEstimateRequests(estimates);
       setSentQuotes(quotes);
+      setPortfolios(myPortfolios);
 
       // 리뷰는 사용자 ID로 가져오기
       if (user.id) {
@@ -232,6 +236,7 @@ export default function PartnerMyPage() {
     { id: "requests" as TabType, label: "견적 요청", icon: Receipt },
     { id: "sentQuotes" as TabType, label: "보낸 견적", icon: Send },
     { id: "reviews" as TabType, label: "리뷰 관리", icon: MessageSquare },
+    { id: "portfolio" as TabType, label: "포트폴리오", icon: Image },
     { id: "settings" as TabType, label: "업체정보", icon: Settings },
   ];
 
@@ -266,8 +271,15 @@ export default function PartnerMyPage() {
     companyName: user.companyName || user.name || "업체명",
     email: user.email,
     phone: user.contact || "",
-    address: "",
-    businessNumber: "",
+    address: user.address || "",
+    businessNumber: user.businessRegistrationNumber || "",
+    profileImageUrl: user.profileImageUrl,
+    longDescription: user.longDescription,
+    workingHours: user.workingHours,
+    serviceArea: user.serviceArea,
+    experience: user.experience,
+    teamSize: user.teamSize,
+    insurance: user.insurance,
     rating: dashboardData?.averageRating || 0,
     reviewCount: dashboardData?.reviewCount || 0,
     joinDate: user.createdAt ? new Date(user.createdAt).toLocaleDateString('ko-KR', {
@@ -505,6 +517,12 @@ export default function PartnerMyPage() {
                   onSaveReply={handleSaveReply}
                 />
               )}
+              {activeTab === "portfolio" && (
+                <PartnerPortfolio
+                  portfolios={portfolios}
+                  onPortfoliosUpdated={fetchData}
+                />
+              )}
               {activeTab === "settings" && (
                 <PartnerSettings
                   partner={partnerData}
@@ -518,6 +536,7 @@ export default function PartnerMyPage() {
                   handleConfirmPasswordChange={handleConfirmPasswordChange}
                   getStrengthColor={getStrengthColor}
                   getStrengthText={getStrengthText}
+                  onProfileUpdated={fetchData}
                 />
               )}
             </div>

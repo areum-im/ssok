@@ -75,6 +75,25 @@ export async function getMyPortfolios(): Promise<PortfolioResponse[]> {
 }
 
 /**
+ * 포트폴리오 수정
+ * PUT /api/v1/vendors/portfolios/{id}
+ * @requires ROLE_VENDOR
+ */
+export async function updatePortfolio(portfolioId: string, portfolioRequest: PortfolioSaveRequest): Promise<PortfolioResponse> {
+  const response = await api.put<PortfolioResponse>(`/vendors/portfolios/${portfolioId}`, portfolioRequest);
+  return response.data;
+}
+
+/**
+ * 포트폴리오 삭제
+ * DELETE /api/v1/vendors/portfolios/{id}
+ * @requires ROLE_VENDOR
+ */
+export async function deletePortfolio(portfolioId: string): Promise<void> {
+  await api.delete(`/vendors/portfolios/${portfolioId}`);
+}
+
+/**
  * 벤더의 리뷰 목록 조회
  * GET /api/v1/reviews/vendor/{vendorId}
  * @public 인증 불필요

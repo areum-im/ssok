@@ -15,14 +15,19 @@ import { ReviewCardNew } from '@/app/review/components/ReviewCardNew';
 import { PartnerDetail, ReviewResponse } from '@/types';
 import { getPartnerDetails } from '@/app/api/partnerService';
 import { getReviewsByVendor } from '@/app/api/reviewService';
+import PortfolioModal from '../components/PortfolioModal';
 
 export default function PartnerDetailPage() {
   const params = useParams();
-  const id = params.id as string;
+  const id = params?.id as string;
 
   const [partner, setPartner] = useState<PartnerDetail | null>(null);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // 포트폴리오 모달 상태
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedPortfolioIndex, setSelectedPortfolioIndex] = useState(0);
 
   // 리뷰 정렬 및 필터링 상태 추가
   const [reviewSort, setReviewSort] = useState<'latest' | 'rating_desc' | 'rating_asc'>('latest');
@@ -37,6 +42,15 @@ export default function PartnerDetailPage() {
         // [백엔드 연동] 실제 서비스 함수를 사용하도록 수정
         const partnerData = await getPartnerDetails(id);
         const reviewsData = await getReviewsByVendor(id);
+
+        // 🔍 디버깅: 포트폴리오 데이터 확인
+        console.log('📊 Partner Data:', partnerData);
+        console.log('📸 Portfolios Count:', partnerData.portfolios?.length);
+        console.log('📸 Portfolios Detail:', partnerData.portfolios);
+        partnerData.portfolios?.forEach((p, idx) => {
+          console.log(`  Portfolio ${idx}:`, p.title, 'Images:', p.imageUrls?.length, p.imageUrls);
+        });
+
         setPartner(partnerData);
         setReviews(reviewsData);
 
@@ -120,20 +134,80 @@ export default function PartnerDetailPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* 왼쪽: 상세 정보 및 리뷰 */}
           <div className="lg:col-span-2 space-y-8">
-            {/* 포트폴리오 이미지 */}
-            <div>
-              <h2 className="text-2xl font-bold text-foreground mb-4">포트폴리오</h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {partner.portfolios.map((portfolio, index) => (
-                  <img
-                    key={index}
-                    src={portfolio.imageUrls[0]} // 첫 번째 이미지를 대표 이미지로 사용
-                    alt={`${partner.name} 포트폴리오 ${index + 1}`}
-                    className="rounded-xl aspect-video object-cover w-full h-full"
-                  />
-                ))}
+            {/* 포트폴리오 이미지 섹션 */}
+            {partner.portfolios && partner.portfolios.length > 0 && (
+              <div>
+                <h2 className="text-2xl font-bold text-foreground mb-4">포트폴리오</h2>
+
+                {/* 갤러리형 그리드 시작 */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-auto md:h-[400px]">
+
+                  {/* 1. 가장 큰 메인 이미지 (왼쪽) */}
+                  {partner.portfolios[0] && partner.portfolios[0].imageUrls && partner.portfolios[0].imageUrls.length > 0 && (
+                    <div
+                      className="relative h-[300px] md:h-[400px] rounded-xl overflow-hidden cursor-pointer group"
+                      onClick={() => {
+                        setSelectedPortfolioIndex(0);
+                        setIsModalOpen(true);
+                      }}
+                    >
+                      <img
+                        src={partner.portfolios[0].imageUrls[0]}
+                        alt="메인 포트폴리오"
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                  )}
+
+                  {/* 2. 오른쪽 작은 이미지들 (2개) */}
+                  <div className="grid grid-cols-2 md:grid-cols-1 gap-4 h-auto md:h-[400px]">
+
+                    {/* 우상단 이미지 */}
+                    {partner.portfolios[1] && partner.portfolios[1].imageUrls && partner.portfolios[1].imageUrls.length > 0 && (
+                      <div
+                        className="relative h-[150px] md:h-[190px] rounded-xl overflow-hidden cursor-pointer group"
+                        onClick={() => {
+                          setSelectedPortfolioIndex(1);
+                          setIsModalOpen(true);
+                        }}
+                      >
+                        <img
+                          src={partner.portfolios[1].imageUrls[0]}
+                          alt="서브 포트폴리오 1"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                    )}
+
+                    {/* 우하단 이미지 (+더보기 오버레이) */}
+                    {partner.portfolios[2] && partner.portfolios[2].imageUrls && partner.portfolios[2].imageUrls.length > 0 && (
+                      <div
+                        className="relative h-[150px] md:h-[190px] rounded-xl overflow-hidden cursor-pointer group"
+                        onClick={() => {
+                          setSelectedPortfolioIndex(2);
+                          setIsModalOpen(true);
+                        }}
+                      >
+                        <img
+                          src={partner.portfolios[2].imageUrls[0]}
+                          alt="서브 포트폴리오 2"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+
+                        {/* 4개 이상일 때만 나오는 검은색 막 (더보기) */}
+                        {partner.portfolios.length > 3 && (
+                          <div className="absolute inset-0 bg-black/60 flex items-center justify-center pointer-events-none">
+                            <span className="text-white font-bold text-xl">
+                              +{partner.portfolios.length - 3}장 더보기
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
 
             {/* 업체 소개 */}
             <div>
@@ -190,9 +264,9 @@ export default function PartnerDetailPage() {
                       isHelpfulClicked={false} // [백엔드 연동] TODO: 사용자의 '도움돼요' 여부
                       onHelpfulClick={() => { /* '도움돼요' 토글 (미구현) */ }}
                       onKeywordClick={() => { /* 키워드 필터링 (미구현) */ }}
-                      onPartnerNameClick={() => {}}
-                      onServiceTypeClick={() => {}}
-                      onRegionClick={() => {}}
+                      onPartnerNameClick={() => { }}
+                      onServiceTypeClick={() => { }}
+                      onRegionClick={() => { }}
                     />
                   ))
                 ) : (
@@ -225,6 +299,15 @@ export default function PartnerDetailPage() {
                     <span className="font-semibold mr-2 text-foreground">영업 시간:</span>
                     <span className="text-muted-foreground">{partner.workingHours}</span>
                   </li>
+                  {partner.businessNumber && (
+                    <li className="flex items-start">
+                      <svg className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <span className="font-semibold mr-2 text-foreground">사업자 번호:</span>
+                      <span className="text-muted-foreground">{partner.businessNumber}</span>
+                    </li>
+                  )}
                   {/* 추가 정보들 */}
                 </ul>
                 <div className="mt-6 pt-6 border-t border-border">
@@ -237,6 +320,16 @@ export default function PartnerDetailPage() {
           </aside>
         </div>
       </div>
+
+      {/* 포트폴리오 모달 */}
+      {partner.portfolios && partner.portfolios.length > 0 && (
+        <PortfolioModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          portfolios={partner.portfolios}
+          initialIndex={selectedPortfolioIndex}
+        />
+      )}
     </div>
   );
 }

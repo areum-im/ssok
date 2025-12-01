@@ -1,14 +1,6 @@
 import { api } from './authConfig';
 import { AuthUser } from '@/context/AuthContext';
-
-// 백엔드의 UserUpdateRequest DTO와 일치해야 합니다.
-export interface UserUpdateRequest {
-  name?: string;
-  nickname?: string;
-  contact?: string;
-  password?: string;
-  profileImageUrl?: string; // 프로필 이미지 URL 필드 추가
-}
+import { UserUpdateRequest } from '@/types';
 
 /**
  * [GET /users/my] 현재 로그인된 사용자의 프로필 정보를 가져옵니다.

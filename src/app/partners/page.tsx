@@ -515,7 +515,15 @@ export default function PartnerList() {
                 <div className="flex lg:flex-col gap-3 lg:gap-0">
                   {/* 업체 로고/이미지 */}
                   <div className="w-24 h-24 lg:w-full lg:h-36 rounded-xl bg-accent flex items-center justify-center text-4xl lg:text-4xl flex-shrink-0 lg:mb-3 transition-transform duration-300 overflow-hidden">
-                    {partner.logo}
+                    {partner.image ? (
+                      <img
+                        src={partner.image}
+                        alt={partner.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      partner.logo
+                    )}
                   </div>
                   
                   {/* 업체 정보 */}

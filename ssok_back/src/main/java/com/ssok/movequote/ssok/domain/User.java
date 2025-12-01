@@ -50,6 +50,12 @@ public class User implements UserDetails {
   private String businessLicenseUrl; // 사업자 등록증 사본 URL
   private String vendorImageUrl;
   private List<String> serviceAreas; // 주요 서비스 지역
+  private String longDescription; // 업체 소개
+  private String workingHours; // 영업 시간
+  private String serviceArea; // 서비스 지역
+  private String experience; // 경력
+  private String teamSize; // 팀 규모
+  private String insurance; // 보험
 
   @org.springframework.data.annotation.CreatedDate
   private LocalDateTime createdAt; // 가입일 (자동 생성)

@@ -24,6 +24,29 @@ import { SSoKSelect } from '@/components/design-system/SSoKSelect';
 import { submitQuote } from '@/app/api/vendorService';
 import { VendorQuoteSubmitRequest } from '@/types';
 
+// 필터 옵션 상수
+const REGION_OPTIONS = [
+  { value: 'all', label: '전체 지역' },
+  { value: '서울', label: '서울' },
+  { value: '경기', label: '경기' },
+  { value: '인천', label: '인천' },
+  { value: '부산', label: '부산' },
+  { value: '대구', label: '대구' },
+  { value: '대전', label: '대전' },
+  { value: '광주', label: '광주' },
+  { value: '울산', label: '울산' },
+];
+
+const MOVE_TYPE_OPTIONS = [
+  { value: 'all', label: '전체 유형' },
+  { value: '원룸', label: '원룸' },
+  { value: '투룸', label: '투룸' },
+  { value: '쓰리룸', label: '쓰리룸' },
+  { value: '아파트', label: '아파트' },
+  { value: '오피스텔', label: '오피스텔' },
+  { value: '빌라', label: '빌라' },
+];
+
 interface RequestDetails {
   fromElevator: boolean;
   toElevator: boolean;
@@ -70,7 +93,28 @@ export default function PartnerRequests({
   getStatusBadge,
   onQuoteSubmitted
 }: PartnerRequestsProps) {
-  const allRequests = requestType === 'reverse' ? reverseRequests : directRequests;
+  // 필터 상태
+  const [selectedRegion, setSelectedRegion] = useState<string>('all');
+  const [selectedMoveType, setSelectedMoveType] = useState<string>('all');
+
+  // 기본 요청 목록
+  const baseRequests = requestType === 'reverse' ? reverseRequests : directRequests;
+
+  // 필터링 로직
+  const filteredRequests = baseRequests.filter((request) => {
+    // 지역 필터
+    const regionMatch = selectedRegion === 'all' ||
+      request.fromAddress.includes(selectedRegion) ||
+      request.toAddress.includes(selectedRegion);
+
+    // 이사 유형 필터
+    const moveTypeMatch = selectedMoveType === 'all' ||
+      request.moveType === selectedMoveType;
+
+    return regionMatch && moveTypeMatch;
+  });
+
+  const allRequests = filteredRequests;
   const selectedRequest = selectedRequestId
     ? allRequests.find(r => r.id === selectedRequestId)
     : null;
@@ -187,6 +231,73 @@ export default function PartnerRequests({
             <span className="text-sm">직접 선택</span>
           </button>
         </div>
+
+        {/* 필터 섹션 */}
+        <SSoKCard className="p-3">
+          <div className="space-y-3">
+            {/* 지역 필터 */}
+            <div>
+              <label htmlFor="region-filter" className="block text-xs text-muted mb-1.5">
+                지역 필터
+              </label>
+              <select
+                id="region-filter"
+                value={selectedRegion}
+                onChange={(e) => setSelectedRegion(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              >
+                {REGION_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 이사 유형 필터 */}
+            <div>
+              <label htmlFor="movetype-filter" className="block text-xs text-muted mb-1.5">
+                이사 유형
+              </label>
+              <select
+                id="movetype-filter"
+                value={selectedMoveType}
+                onChange={(e) => setSelectedMoveType(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              >
+                {MOVE_TYPE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 필터 상태 및 초기화 */}
+            <div className="flex items-center justify-between pt-1">
+              <div className="text-xs text-muted">
+                {(selectedRegion !== 'all' || selectedMoveType !== 'all') ? (
+                  <span className="text-primary">
+                    필터링: {filteredRequests.length}개 / 전체 {baseRequests.length}개
+                  </span>
+                ) : (
+                  <span>전체 {baseRequests.length}개</span>
+                )}
+              </div>
+              {(selectedRegion !== 'all' || selectedMoveType !== 'all') && (
+                <button
+                  onClick={() => {
+                    setSelectedRegion('all');
+                    setSelectedMoveType('all');
+                  }}
+                  className="text-xs px-2 py-1 rounded-md bg-accent/50 hover:bg-accent text-muted hover:text-foreground transition-colors"
+                >
+                  초기화
+                </button>
+              )}
+            </div>
+          </div>
+        </SSoKCard>
 
         {/* 요청 목록 */}
         <div className="space-y-3 flex-1 overflow-y-auto pr-2">
