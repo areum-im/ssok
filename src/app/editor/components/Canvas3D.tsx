@@ -1,13 +1,29 @@
 'use client';
 
 import React from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Grid } from '@react-three/drei';
+import { Canvas, useThree, ThreeEvent } from '@react-three/fiber';
+import { OrbitControls, Grid, useGLTF } from '@react-three/drei';
 import { useEditorStore, Furniture } from '@/store/editorStore';
 import * as THREE from 'three';
 
 // 2D 픽셀을 3D 미터로 변환하는 스케일 (50px = 1m)
 const PIXEL_TO_METER = 1 / 50;
+
+// 가구 타입별 모델 경로 매핑
+const MODEL_MAP: Record<string, string> = {
+  'bed': '/models/bed.glb',
+  // 'sofa': '/models/sofa.glb', // 파일 없음 -> 박스로 렌더링
+  'wardrobe': '/models/refrigerator.glb', // 임시 대체
+  'desk': '/models/table.glb',
+  'chair': '/models/chair.glb',
+  'tv': '/models/laptop.glb', // 임시 대체
+  'table': '/models/table.glb',
+};
+
+// 모델 프리로딩
+Object.values(MODEL_MAP).forEach(path => {
+  useGLTF.preload(path);
+});
 
 // 벽을 3D 박스로 렌더링
 function Wall3D({ wall }: { wall: any }) {
@@ -44,7 +60,7 @@ function Wall3D({ wall }: { wall: any }) {
   }
 
   // 오프닝이 있는 경우 벽을 분할하여 렌더링
-  const parts: JSX.Element[] = [];
+  const parts: React.ReactNode[] = [];
 
   // 오프닝을 위치 순으로 정렬
   const sortedOpenings = [...wall.openings].sort((a: any, b: any) => a.position - b.position);
@@ -269,8 +285,13 @@ function Room3D({ room }: { room: any }) {
   );
 }
 
-// 가구를 3D 박스로 렌더링
+// 가구를 3D 모델로 렌더링
 function Furniture3D({ item }: { item: Furniture }) {
+  const { updateFurniture, setSelectedId } = useEditorStore();
+  const { camera, gl, controls } = useThree(); // Access controls
+  const [isDragging, setIsDragging] = React.useState(false);
+  const floorPlane = React.useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
+
   // 3D 좌표 변환
   const x = item.position.x * PIXEL_TO_METER;
   const z = item.position.y * PIXEL_TO_METER;
@@ -283,6 +304,99 @@ function Furniture3D({ item }: { item: Furniture }) {
   // 회전 (도 -> 라디안)
   const rotationY = -(item.rotation * Math.PI) / 180;
 
+  // 모델 로드
+  const modelPath = MODEL_MAP[item.type];
+
+  const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation(); // Prevent orbit controls from taking over
+    setIsDragging(true);
+    setSelectedId(item.id);
+    (e.target as Element).setPointerCapture(e.pointerId);
+
+    if (controls) {
+      (controls as any).enabled = false; // Disable camera movement
+    }
+  };
+
+  const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    setIsDragging(false);
+    (e.target as Element).releasePointerCapture(e.pointerId);
+
+    if (controls) {
+      (controls as any).enabled = true; // Re-enable camera movement
+    }
+  };
+
+  const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
+    if (!isDragging) return;
+    e.stopPropagation();
+
+    // Calculate intersection with floor plane
+    const planeIntersectPoint = new THREE.Vector3();
+    e.ray.intersectPlane(floorPlane, planeIntersectPoint);
+
+    if (planeIntersectPoint) {
+      // Convert back to pixels (50px = 1m)
+      const newX = planeIntersectPoint.x / PIXEL_TO_METER;
+      const newY = planeIntersectPoint.z / PIXEL_TO_METER; // Z is Y in 2D
+
+      updateFurniture(item.id, { position: { x: newX, y: newY } });
+    }
+  };
+
+  // 모델이 있는 경우
+  if (modelPath) {
+    const { scene } = useGLTF(modelPath);
+
+    // 모델 복제 (여러 가구가 같은 모델을 쓸 때 문제 방지)
+    const clone = React.useMemo(() => {
+      const clonedScene = scene.clone();
+
+      // 모델의 Bounding Box 계산하여 스케일 조정
+      const box = new THREE.Box3().setFromObject(clonedScene);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+
+      // 스케일 비율 계산 (목표 크기 / 원본 크기)
+      // 0으로 나누기 방지
+      const scaleX = size.x > 0 ? width / size.x : 1;
+      const scaleY = size.y > 0 ? height / size.y : 1;
+      const scaleZ = size.z > 0 ? depth / size.z : 1;
+
+      // 모델 중심점 맞추기 (바닥 기준)
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+
+      // 모델의 바닥이 (0,0,0)에 오도록 조정
+      clonedScene.position.x = -center.x * scaleX;
+      clonedScene.position.y = -box.min.y * scaleY; // 바닥 높이 맞춤
+      clonedScene.position.z = -center.z * scaleZ;
+
+      clonedScene.scale.set(scaleX, scaleY, scaleZ);
+
+      return clonedScene;
+    }, [scene, width, height, depth]);
+
+    return (
+      <group
+        position={[x, 0, z]}
+        rotation={[0, rotationY, 0]}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerMove={handlePointerMove}
+      >
+        <primitive object={clone} />
+        {/* 바닥 그림자 효과 (Z-fighting 방지 위해 0.02로 상향) */}
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[width + 0.2, depth + 0.2]} />
+          <meshBasicMaterial color="#000000" opacity={0.2} transparent />
+        </mesh>
+      </group>
+    );
+  }
+
+  // 모델이 없는 경우 (박스로 렌더링)
   // 색상 결정 (타입별)
   let color = '#fb923c'; // 기본 오렌지
   if (item.type === 'sofa') color = '#f97316';
@@ -291,15 +405,21 @@ function Furniture3D({ item }: { item: Furniture }) {
   if (item.type === 'desk') color = '#10b981';
 
   return (
-    <group position={[x, 0, z]} rotation={[0, rotationY, 0]}>
+    <group
+      position={[x, 0, z]}
+      rotation={[0, rotationY, 0]}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerMove={handlePointerMove}
+    >
       {/* 가구 본체 */}
       <mesh position={[0, height / 2, 0]}>
         <boxGeometry args={[width, height, depth]} />
         <meshStandardMaterial color={color} />
       </mesh>
 
-      {/* 바닥 그림자 효과 (약간 띄움) */}
-      <mesh position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* 바닥 그림자 효과 (Z-fighting 방지 위해 0.02로 상향) */}
+      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[width + 0.1, depth + 0.1]} />
         <meshBasicMaterial color="#000000" opacity={0.2} transparent />
       </mesh>
@@ -363,13 +483,45 @@ function Scene() {
     return [centerX, 0, centerZ] as [number, number, number];
   }, [walls, rooms, furniture]);
 
+  // 초기 카메라 위치 조정
+  const isAdjusted = React.useRef(false);
+  const { camera, controls } = useThree();
+
+  React.useEffect(() => {
+    if (!isAdjusted.current && (walls.length > 0 || rooms.length > 0 || furniture.length > 0)) {
+      // 중심점에서 일정 거리 떨어진 곳으로 카메라 이동
+      const offset = 8; // 8m 거리
+      camera.position.set(center[0] + offset, offset, center[2] + offset);
+      camera.lookAt(center[0], 0, center[2]);
+
+      // 컨트롤 타겟 업데이트
+      if (controls) {
+        (controls as any).target.set(center[0], 0, center[2]);
+        (controls as any).update();
+      }
+
+      isAdjusted.current = true;
+    }
+  }, [center, camera, controls, walls.length, rooms.length, furniture.length]);
+
   return (
     <>
       {/* 조명 */}
-      <ambientLight intensity={0.7} />
+      <ambientLight intensity={0.5} />
       <directionalLight position={[10, 10, 5]} intensity={1} castShadow />
       <directionalLight position={[-10, 10, -5]} intensity={0.5} />
       <hemisphereLight intensity={0.3} />
+
+      {/* 카메라 컨트롤 - 중심점을 타겟으로 설정 */}
+      <OrbitControls
+        makeDefault
+        enableDamping
+        dampingFactor={0.05}
+        minDistance={2}
+        maxDistance={100}
+        maxPolarAngle={Math.PI / 2.1}
+        target={center}
+      />
 
       {/* 그리드 */}
       <Grid
@@ -384,33 +536,29 @@ function Scene() {
         fadeStrength={1}
         followCamera={false}
         infiniteGrid={false}
-        position={[center[0], -0.01, center[2]]}
+        position={[center?.[0] ?? 0, -0.01, center?.[2] ?? 0]}
       />
 
       {/* 방 렌더링 (먼저) */}
-      {rooms.map((room) => (
-        <Room3D key={room.id} room={room} />
-      ))}
+      {
+        rooms.map((room) => (
+          <Room3D key={room.id} room={room} />
+        ))
+      }
 
       {/* 벽 렌더링 */}
-      {walls.map((wall) => (
-        <Wall3D key={wall.id} wall={wall} />
-      ))}
+      {
+        walls.map((wall) => (
+          <Wall3D key={wall.id} wall={wall} />
+        ))
+      }
 
       {/* 가구 렌더링 */}
-      {furniture.map((item) => (
-        <Furniture3D key={item.id} item={item} />
-      ))}
-
-      {/* 카메라 컨트롤 - 중심점을 타겟으로 설정 */}
-      <OrbitControls
-        enableDamping
-        dampingFactor={0.05}
-        minDistance={2}
-        maxDistance={100}
-        maxPolarAngle={Math.PI / 2.1}
-        target={center}
-      />
+      {
+        furniture.map((item) => (
+          <Furniture3D key={item.id} item={item} />
+        ))
+      }
     </>
   );
 }

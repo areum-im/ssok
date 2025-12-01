@@ -287,6 +287,7 @@ export const drawTempRectangle = (ctx: CanvasRenderingContext2D, start: Point2D,
 };
 
 // 임시 다각형 그리기
+// 임시 다각형 그리기
 export const drawTempPolygon = (ctx: CanvasRenderingContext2D, points: Point2D[], currentMouse: Point2D | null, scale: number) => {
   if (points.length === 0) return;
 
@@ -323,4 +324,24 @@ export const drawTempPolygon = (ctx: CanvasRenderingContext2D, points: Point2D[]
     ) / 50;
     drawLabel(ctx, `${length.toFixed(1)}m`, midX, midY - 20 / scale, scale);
   }
+};
+
+// 임시 벽 그리기 (직선)
+export const drawTempWall = (ctx: CanvasRenderingContext2D, start: Point2D, end: Point2D, scale: number) => {
+  ctx.beginPath();
+  ctx.moveTo(start.x, start.y);
+  ctx.lineTo(end.x, end.y);
+  
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 2 / scale;
+  ctx.setLineDash([5 / scale, 5 / scale]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 길이 표시
+  const length = Math.sqrt(Math.pow(end.x - start.x, 2) + Math.pow(end.y - start.y, 2)) / 50;
+  drawLabel(ctx, `${length.toFixed(1)}m`, (start.x + end.x) / 2, (start.y + end.y) / 2, scale);
+
+  // 끝점 표시
+  drawPoint(ctx, end, '#ef4444', scale);
 };

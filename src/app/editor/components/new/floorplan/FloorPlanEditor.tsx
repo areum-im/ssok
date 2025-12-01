@@ -9,7 +9,7 @@ import { saveLayout } from '@/app/api/layoutService';
 import type { LayoutSaveRequest } from '@/types';
 import {
   drawGrid, drawWalls, drawRooms, drawFurniture,
-  drawTempRectangle, drawTempPolygon, drawPoint, drawLabel, drawTempOpening
+  drawTempRectangle, drawTempPolygon, drawPoint, drawLabel, drawTempOpening, drawTempWall
 } from '../../../utils/canvasDrawing';
 import {
   ArrowLeft,
@@ -64,28 +64,30 @@ interface FurnitureItem {
   x?: number;
   y?: number;
   originalId?: string; // 원본 inventory ID 추적
+  type?: string; // 3D 모델 매핑용 타입
+  width?: number; // 가로 (cm)
+  depth?: number; // 세로/깊이 (cm)
+  height?: number; // 높이 (cm)
 }
 
 type DrawingTool = 'select' | 'wall' | 'room' | 'door' | 'window' | null;
 
-// 내 이삿짐 리스트 (기본 제공)
+// 내 이삿짐 리스트 (3D 모델 지원 항목만) - 실제 크기(cm) 적용
 const myFurnitureInventory: FurnitureItem[] = [
-  { id: '1', name: '퀸 침대', category: '침실', icon: Bed, color: '#EC4899', size: '1.2', status: 'take', placed: false },
-  { id: '2', name: '3인 소파', category: '거실', icon: Sofa, color: '#3B82F6', size: '0.8', status: 'take', placed: false },
-  { id: '3', name: 'TV 55인치', category: '거실', icon: Monitor, color: '#8B5CF6', size: '0.3', status: 'take', placed: false },
-  { id: '4', name: '식탁 (4인용)', category: '주방', icon: UtensilsCrossed, color: '#14B8A6', size: '0.6', status: 'take', placed: false },
-  { id: '5', name: '낡은 장롱', category: '침실', icon: Box, color: '#64748B', size: '1.5', status: 'take', placed: false },
-  { id: '6', name: '책상', category: '서재', icon: Box, color: '#6366F1', size: '0.4', status: 'take', placed: false },
-  { id: '7', name: '의자 2개', category: '서재', icon: Armchair, color: '#F59E0B', size: '0.2', status: 'take', placed: false },
-  { id: '8', name: '스탠드', category: '침실', icon: Lamp, color: '#F59E0B', size: '0.1', status: 'take', placed: false },
+  { id: '1', name: '퀸 침대', category: '침실', icon: Bed, color: '#EC4899', size: '1.2', status: 'take', placed: false, type: 'bed', width: 150, depth: 200, height: 80 },
+  { id: '2', name: '식탁 (4인용)', category: '주방', icon: UtensilsCrossed, color: '#14B8A6', size: '0.6', status: 'take', placed: false, type: 'table', width: 140, depth: 80, height: 75 },
+  { id: '3', name: '의자', category: '서재', icon: Armchair, color: '#F59E0B', size: '0.2', status: 'take', placed: false, type: 'chair', width: 50, depth: 50, height: 90 },
+  { id: '4', name: '냉장고', category: '주방', icon: Box, color: '#3B82F6', size: '1.0', status: 'take', placed: false, type: 'wardrobe', width: 90, depth: 90, height: 180 },
+  { id: '5', name: '노트북', category: '서재', icon: Monitor, color: '#8B5CF6', size: '0.1', status: 'take', placed: false, type: 'tv', width: 40, depth: 30, height: 2 },
 ];
 
 // 가구 라이브러리 (새 가구)
 const furnitureLibrary = [
-  { id: 'lib-1', name: '새 소파', category: '거실', icon: Sofa, color: '#3B82F6', size: '0.9' },
-  { id: 'lib-2', name: '새 침대', category: '침실', icon: Bed, color: '#EC4899', size: '1.3' },
-  { id: 'lib-3', name: '새 TV장', category: '거실', icon: Box, color: '#10B981', size: '0.5' },
-  { id: 'lib-4', name: '새 식탁', category: '주방', icon: UtensilsCrossed, color: '#14B8A6', size: '0.7' },
+  { id: 'lib-1', name: '새 침대', category: '침실', icon: Bed, color: '#EC4899', size: '1.3', type: 'bed', width: 160, depth: 210, height: 55 },
+  { id: 'lib-2', name: '새 식탁', category: '주방', icon: UtensilsCrossed, color: '#14B8A6', size: '0.7', type: 'table', width: 160, depth: 85, height: 75 },
+  { id: 'lib-3', name: '새 의자', category: '서재', icon: Armchair, color: '#F59E0B', size: '0.2', type: 'chair', width: 55, depth: 55, height: 95 },
+  { id: 'lib-4', name: '새 냉장고', category: '주방', icon: Box, color: '#3B82F6', size: '1.0', type: 'wardrobe', width: 95, depth: 95, height: 185 },
+  { id: 'lib-5', name: '새 노트북', category: '서재', icon: Monitor, color: '#8B5CF6', size: '0.1', type: 'tv', width: 35, depth: 25, height: 2 },
 ];
 
 // 도면 그리기 도구
@@ -131,6 +133,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
     addFurniture, deleteFurniture,
     // Drawing State
     tempWallPoint,
+    tempWallEnd,
     isDraggingRoom,
     roomStartPoint,
     roomEndPoint,
@@ -140,70 +143,101 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
     isDraggingFurniture,
     isPanning,
     isSpacePressed,
-    tempOpening
+    tempOpening,
+    getViewCenter
   } = useCanvas2D();
 
   const { viewMode, setViewMode } = useEditorStore();
 
   // Canvas Drawing Effect
   React.useEffect(() => {
+    const renderCanvas = () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Canvas 크기 설정 (부모 요소에 맞춤)
+      const parent = canvas.parentElement;
+      if (parent) {
+        canvas.width = parent.offsetWidth;
+        canvas.height = parent.offsetHeight;
+      }
+
+      // 배경 클리어
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(offset.x, offset.y);
+      ctx.scale(scale, scale);
+
+      // 그리드 그리기
+      const startX = -offset.x / scale;
+      const startY = -offset.y / scale;
+      const endX = (canvas.width - offset.x) / scale;
+      const endY = (canvas.height - offset.y) / scale;
+      drawGrid(ctx, startX, startY, endX, endY, scale);
+
+      // 방 그리기
+      drawRooms(ctx, rooms, scale);
+
+      // 가구 그리기
+      drawFurniture(ctx, canvasFurniture, selectedId, scale);
+
+      // 벽 그리기
+      drawWalls(ctx, walls, selectedId, scale);
+
+      // 임시 벽 점 그리기
+      if (tempWallPoint && editMode === 'wall') {
+        drawPoint(ctx, tempWallPoint, '#ef4444', scale);
+
+        // 임시 벽 선 그리기 (진행 중)
+        if (tempWallEnd) {
+          drawTempWall(ctx, tempWallPoint, tempWallEnd, scale);
+        }
+      }
+
+      // 임시 방 그리기 (드래그 중)
+      if (isDraggingRoom && roomStartPoint && roomEndPoint) {
+        drawTempRectangle(ctx, roomStartPoint, roomEndPoint, scale);
+      }
+
+      // 다각형 방 그리기 (진행 중)
+      if (editMode === 'room' && isPolygonMode && polygonPoints.length > 0) {
+        drawTempPolygon(ctx, polygonPoints, tempWallPoint, scale);
+      }
+
+      // 임시 문/창문 그리기 (미리보기)
+      if (tempOpening && (editMode === 'door' || editMode === 'window')) {
+        drawTempOpening(ctx, tempOpening, walls, scale);
+      }
+
+      ctx.restore();
+    };
+
+    // 초기 렌더링 및 리사이즈 감지
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (canvas) {
+      // 레이아웃이 완전히 잡힌 후 렌더링하기 위해 지연 실행
+      const timer = setTimeout(() => {
+        renderCanvas();
+      }, 10);
 
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+      const resizeObserver = new ResizeObserver(() => {
+        requestAnimationFrame(renderCanvas);
+      });
 
-    // Canvas 크기 설정 (부모 요소에 맞춤)
-    // Note: 부모 div의 크기를 가져와야 함.
-    // 여기서는 간단히 canvas.offsetWidth를 사용하지만, 리사이즈 이벤트 처리가 필요할 수 있음.
-    canvas.width = canvas.offsetWidth;
-    canvas.height = canvas.offsetHeight;
+      if (canvas.parentElement) {
+        resizeObserver.observe(canvas.parentElement);
+      }
 
-    // 배경 클리어
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-    ctx.translate(offset.x, offset.y);
-    ctx.scale(scale, scale);
-
-    // 그리드 그리기
-    const startX = -offset.x / scale;
-    const startY = -offset.y / scale;
-    const endX = (canvas.width - offset.x) / scale;
-    const endY = (canvas.height - offset.y) / scale;
-    drawGrid(ctx, startX, startY, endX, endY, scale);
-
-    // 방 그리기
-    drawRooms(ctx, rooms, scale);
-
-    // 가구 그리기
-    drawFurniture(ctx, canvasFurniture, selectedId, scale);
-
-    // 벽 그리기
-    drawWalls(ctx, walls, selectedId, scale);
-
-    // 임시 벽 점 그리기
-    if (tempWallPoint && editMode === 'wall') {
-      drawPoint(ctx, tempWallPoint, '#ef4444', scale);
+      return () => {
+        clearTimeout(timer);
+        resizeObserver.disconnect();
+      };
     }
-
-    // 임시 방 그리기 (드래그 중)
-    if (isDraggingRoom && roomStartPoint && roomEndPoint) {
-      drawTempRectangle(ctx, roomStartPoint, roomEndPoint, scale);
-    }
-
-    // 다각형 방 그리기 (진행 중)
-    if (editMode === 'room' && isPolygonMode && polygonPoints.length > 0) {
-      drawTempPolygon(ctx, polygonPoints, tempWallPoint, scale);
-    }
-
-    // 임시 문/창문 그리기 (미리보기)
-    if (tempOpening && (editMode === 'door' || editMode === 'window')) {
-      drawTempOpening(ctx, tempOpening, walls, scale);
-    }
-
-    ctx.restore();
-  }, [walls, rooms, canvasFurniture, selectedId, scale, offset, canvasRef, tempWallPoint, isDraggingRoom, roomStartPoint, roomEndPoint, isPolygonMode, polygonPoints, editMode, tempOpening]);
+  }, [walls, rooms, canvasFurniture, selectedId, scale, offset, canvasRef, tempWallPoint, tempWallEnd, isDraggingRoom, roomStartPoint, roomEndPoint, isPolygonMode, polygonPoints, editMode, tempOpening, viewMode]);
 
 
   // 모드에 따라 초기 탭 설정
@@ -287,19 +321,67 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
     }
   };
 
+  // 3D 모드에서 사용할 레이아웃 중심점 계산
+  const getLayoutCenter = () => {
+    const { walls, rooms, furniture } = useEditorStore.getState();
+
+    if (walls.length === 0 && rooms.length === 0 && furniture.length === 0) {
+      return { x: 400, y: 300 }; // Default center if empty
+    }
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minY = Infinity;
+    let maxY = -Infinity;
+
+    // 벽 좌표 포함
+    walls.forEach(wall => {
+      minX = Math.min(minX, wall.start.x, wall.end.x);
+      maxX = Math.max(maxX, wall.start.x, wall.end.x);
+      minY = Math.min(minY, wall.start.y, wall.end.y);
+      maxY = Math.max(maxY, wall.start.y, wall.end.y);
+    });
+
+    // 방 좌표 포함
+    rooms.forEach(room => {
+      room.points.forEach(p => {
+        minX = Math.min(minX, p.x);
+        maxX = Math.max(maxX, p.x);
+        minY = Math.min(minY, p.y);
+        maxY = Math.max(maxY, p.y);
+      });
+    });
+
+    // 가구 좌표 포함
+    furniture.forEach(item => {
+      minX = Math.min(minX, item.position.x);
+      maxX = Math.max(maxX, item.position.x);
+      minY = Math.min(minY, item.position.y);
+      maxY = Math.max(maxY, item.position.y);
+    });
+
+    // 값이 없는 경우 처리
+    if (minX === Infinity) return { x: 400, y: 300 };
+
+    return {
+      x: (minX + maxX) / 2,
+      y: (minY + maxY) / 2
+    };
+  };
+
   const handleAddToCanvas = (item: FurnitureItem) => {
     saveHistory();
 
     // 1. Add to Canvas Store
     const newFurniture = {
       id: `furniture-${Date.now()}`,
-      type: item.category, // Use category as type for now
+      type: item.type || item.category, // Use type if available, else category
       name: item.name,
-      position: { x: 400, y: 300 }, // Center-ish
+      position: viewMode === '3d' ? getLayoutCenter() : getViewCenter(), // Use layout center in 3D, view center in 2D
       rotation: 0,
-      width: 100, // Default size, maybe map from item.size?
-      depth: 60,
-      height: 80,
+      width: item.width || 100, // Use item width or default
+      depth: item.depth || 60,  // Use item depth or default
+      height: item.height || 80, // Use item height or default
     };
     addFurniture(newFurniture);
 

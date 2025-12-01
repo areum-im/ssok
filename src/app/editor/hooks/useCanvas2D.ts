@@ -7,6 +7,7 @@ export const useCanvas2D = () => {
 
   // 벽 그리기용 임시 상태
   const [tempWallPoint, setTempWallPoint] = useState<Point2D | null>(null);
+  const [tempWallEnd, setTempWallEnd] = useState<Point2D | null>(null);
 
   // 방 그리기용 드래그 상태
   const [isDraggingRoom, setIsDraggingRoom] = useState(false);
@@ -36,6 +37,24 @@ export const useCanvas2D = () => {
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState<Point2D | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
+
+  // 화면 중심 좌표 계산
+  const getViewCenter = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    
+    // 캔버스 크기 가져오기 (부모 요소 기준)
+    const parent = canvas.parentElement;
+    const width = parent ? parent.offsetWidth : canvas.width;
+    const height = parent ? parent.offsetHeight : canvas.height;
+
+    // 화면 중심점 (스크린 좌표)
+    const screenX = width / 2;
+    const screenY = height / 2;
+
+    // 월드 좌표로 변환
+    return toWorld(screenX, screenY, scale, offset);
+  };
 
   // Zustand 스토어에서 상태 가져오기
   const {
@@ -110,6 +129,31 @@ export const useCanvas2D = () => {
     }
 
     let { x, y } = toWorld(screenX, screenY, scale, offset);
+
+    // 0. 가구 선택 우선 처리 (스마트 선택)
+    // 그리기 모드여도 가구를 클릭하면 가구 선택/이동 모드로 자동 전환
+    const clickedFurniture = furniture.slice().reverse().find(item => {
+      const halfWidth = item.width / 2;
+      const halfDepth = item.depth / 2;
+      return (
+        x >= item.position.x - halfWidth &&
+        x <= item.position.x + halfWidth &&
+        y >= item.position.y - halfDepth &&
+        y <= item.position.y + halfDepth
+      );
+    });
+
+    if (clickedFurniture) {
+      // 가구를 클릭했다면 무조건 선택 모드로 전환하고 드래그 시작
+      setEditMode('select');
+      setSelectedId(clickedFurniture.id);
+      setIsDraggingFurniture(true);
+      setDragOffset({
+        x: x - clickedFurniture.position.x,
+        y: y - clickedFurniture.position.y
+      });
+      return;
+    }
 
     // 벽 그리기 모드일 때 스냅 적용
     if (editMode === 'wall') {
@@ -367,8 +411,19 @@ export const useCanvas2D = () => {
         }
       }
 
-      // 일단 여기서는 좌표만 계산.
+      // 2. 직선 보정 (자석 효과) - 시작점이 있을 때만
+      if (tempWallPoint) {
+        if (Math.abs(x - tempWallPoint.x) < SNAP_THRESHOLD) x = tempWallPoint.x;
+        if (Math.abs(y - tempWallPoint.y) < SNAP_THRESHOLD) y = tempWallPoint.y;
+      }
+      
+      // 현재 마우스 위치 업데이트 (벽 끝점 미리보기용)
+      setTempWallEnd({ x, y });
+    } else {
+      setTempWallEnd(null);
     }
+
+    // 문/창문 그리기 모드 (미리보기)
 
     // 문/창문 그리기 모드 (미리보기)
     if (editMode === 'door' || editMode === 'window') {
@@ -658,6 +713,7 @@ export const useCanvas2D = () => {
     canvasRef,
     // State
     tempWallPoint, setTempWallPoint,
+    tempWallEnd, setTempWallEnd,
     tempOpening, setTempOpening,
     isDraggingRoom, setIsDraggingRoom,
     roomStartPoint, setRoomStartPoint,
@@ -669,10 +725,13 @@ export const useCanvas2D = () => {
     offset, setOffset,
     isPanning, setIsPanning,
     isSpacePressed,
+    getViewCenter, // Export function
+
     // Store
     walls, rooms, furniture,
     editMode, selectedId,
     setEditMode, setSelectedId,
+
     // Handlers
     handleDrop,
     handleDragOver,
@@ -680,6 +739,7 @@ export const useCanvas2D = () => {
     handleMouseMove,
     handleMouseUp,
     handleRotateFurniture,
+
     // Store Actions
     addWall, addRoom, addFurniture,
     updateFurniture, updateWall, deleteFurniture, deleteWall,
