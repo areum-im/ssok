@@ -41,6 +41,7 @@ export interface Furniture {
   width: number; // cm
   depth: number; // cm
   height: number; // cm
+  memo?: string; // 메모
 }
 
 // 에디터 상태
@@ -58,6 +59,10 @@ interface EditorState {
 
   // 선택된 객체
   selectedId: string | null;
+
+  // 설정
+  wallHeight: number; // 벽 높이 (cm)
+  setWallHeight: (height: number) => void;
 
   // 액션들
   addWall: (wall: Wall) => void;
@@ -102,6 +107,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   viewMode: '2d',
   editMode: null,
   selectedId: null,
+  wallHeight: 240, // 기본 2.4m
+
+  setWallHeight: (height) => set({ wallHeight: height }),
 
   // 벽 관련 액션
   addWall: (wall) =>

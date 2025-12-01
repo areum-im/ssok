@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Canvas, useThree, ThreeEvent } from '@react-three/fiber';
-import { OrbitControls, Grid, useGLTF } from '@react-three/drei';
+import { OrbitControls, Grid, useGLTF, TransformControls } from '@react-three/drei';
 import { useEditorStore, Furniture } from '@/store/editorStore';
 import * as THREE from 'three';
 
@@ -27,6 +27,7 @@ Object.values(MODEL_MAP).forEach(path => {
 
 // 벽을 3D 박스로 렌더링
 function Wall3D({ wall }: { wall: any }) {
+  const { wallHeight: storeWallHeight } = useEditorStore();
   const start = wall.start;
   const end = wall.end;
 
@@ -43,7 +44,7 @@ function Wall3D({ wall }: { wall: any }) {
   const angle = Math.atan2(end.y - start.y, end.x - start.x);
 
   // 벽 높이와 두께
-  const wallHeight = 2.5; // 2.5m
+  const wallHeight = storeWallHeight / 100; // cm -> m
   const wallThickness = 0.15; // 15cm
 
   // 오프닝이 없는 경우 통벽 렌더링
@@ -379,20 +380,55 @@ function Furniture3D({ item }: { item: Furniture }) {
     }, [scene, width, height, depth]);
 
     return (
-      <group
-        position={[x, 0, z]}
-        rotation={[0, rotationY, 0]}
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
-        onPointerMove={handlePointerMove}
-      >
-        <primitive object={clone} />
-        {/* 바닥 그림자 효과 (Z-fighting 방지 위해 0.02로 상향) */}
-        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[width + 0.2, depth + 0.2]} />
-          <meshBasicMaterial color="#000000" opacity={0.2} transparent />
-        </mesh>
-      </group>
+      <>
+        <group
+          position={[x, 0, z]}
+          rotation={[0, rotationY, 0]}
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+        // onPointerMove removed (handled by TransformControls)
+        >
+          <primitive object={clone} />
+          {/* 바닥 그림자 효과 */}
+          <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[width + 0.2, depth + 0.2]} />
+            <meshBasicMaterial color="#000000" opacity={0.2} transparent />
+          </mesh>
+        </group>
+
+        {/* Transform Controls (Selection) */}
+        {useEditorStore.getState().selectedId === item.id && (
+          <TransformControls
+            position={[x, 0, z]}
+            rotation={[0, rotationY, 0]}
+            mode="translate" // Default mode, can be toggled via UI/Keys if needed
+            onObjectChange={(e: any) => {
+              if (e?.target?.object) {
+                const obj = e.target.object;
+                // Update position
+                const newX = obj.position.x / PIXEL_TO_METER;
+                const newY = obj.position.z / PIXEL_TO_METER;
+
+                // Update rotation (Y-axis)
+                const newRotation = -(obj.rotation.y * 180) / Math.PI;
+
+                // Update scale (approximate, better to use separate scale handles or UI)
+                // Note: TransformControls scales the object itself. 
+                // We need to map this back to width/height/depth.
+                // For now, let's stick to Translation and Rotation via Gizmo.
+                // Scaling is safer via UI inputs to maintain aspect ratios or specific dimensions.
+
+                updateFurniture(item.id, {
+                  position: { x: newX, y: newY },
+                  rotation: newRotation
+                });
+              }
+            }}
+            onMouseDown={() => { if (controls) (controls as any).enabled = false; }}
+            onMouseUp={() => { if (controls) (controls as any).enabled = true; }}
+          />
+        )}
+      </>
     );
   }
 
@@ -405,31 +441,55 @@ function Furniture3D({ item }: { item: Furniture }) {
   if (item.type === 'desk') color = '#10b981';
 
   return (
-    <group
-      position={[x, 0, z]}
-      rotation={[0, rotationY, 0]}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerMove={handlePointerMove}
-    >
-      {/* 가구 본체 */}
-      <mesh position={[0, height / 2, 0]}>
-        <boxGeometry args={[width, height, depth]} />
-        <meshStandardMaterial color={color} />
-      </mesh>
+    <>
+      <group
+        position={[x, 0, z]}
+        rotation={[0, rotationY, 0]}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+      >
+        {/* 가구 본체 */}
+        <mesh position={[0, height / 2, 0]}>
+          <boxGeometry args={[width, height, depth]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
 
-      {/* 바닥 그림자 효과 (Z-fighting 방지 위해 0.02로 상향) */}
-      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[width + 0.1, depth + 0.1]} />
-        <meshBasicMaterial color="#000000" opacity={0.2} transparent />
-      </mesh>
+        {/* 바닥 그림자 효과 */}
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[width + 0.1, depth + 0.1]} />
+          <meshBasicMaterial color="#000000" opacity={0.2} transparent />
+        </mesh>
 
-      {/* 앞쪽 표시 (작은 돌기) */}
-      <mesh position={[0, height / 2, -depth / 2 - 0.05]}>
-        <boxGeometry args={[0.1, 0.1, 0.1]} />
-        <meshStandardMaterial color="#ffffff" />
-      </mesh>
-    </group>
+        {/* 앞쪽 표시 (작은 돌기) */}
+        <mesh position={[0, height / 2, -depth / 2 - 0.05]}>
+          <boxGeometry args={[0.1, 0.1, 0.1]} />
+          <meshStandardMaterial color="#ffffff" />
+        </mesh>
+      </group>
+
+      {/* Transform Controls (Selection) */}
+      {useEditorStore.getState().selectedId === item.id && (
+        <TransformControls
+          position={[x, 0, z]}
+          rotation={[0, rotationY, 0]}
+          onObjectChange={(e: any) => {
+            if (e?.target?.object) {
+              const obj = e.target.object;
+              const newX = obj.position.x / PIXEL_TO_METER;
+              const newY = obj.position.z / PIXEL_TO_METER;
+              const newRotation = -(obj.rotation.y * 180) / Math.PI;
+
+              updateFurniture(item.id, {
+                position: { x: newX, y: newY },
+                rotation: newRotation
+              });
+            }
+          }}
+          onMouseDown={() => { if (controls) (controls as any).enabled = false; }}
+          onMouseUp={() => { if (controls) (controls as any).enabled = true; }}
+        />
+      )}
+    </>
   );
 }
 

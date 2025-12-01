@@ -42,7 +42,7 @@ import {
   BrickWall,
   Grid3x3,
   Pentagon,
-  RotateCw,
+  RotateCw, Settings
 } from 'lucide-react';
 
 interface FloorPlanEditorProps {
@@ -130,7 +130,8 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
     handleDragOver,
     handleRotateFurniture,
     walls, rooms, furniture: canvasFurniture, // Rename to avoid conflict with local inventory
-    addFurniture, deleteFurniture,
+    addWall, addRoom, addFurniture,
+    updateFurniture, deleteFurniture, deleteWall,
     // Drawing State
     tempWallPoint,
     tempWallEnd,
@@ -147,7 +148,10 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
     getViewCenter
   } = useCanvas2D();
 
-  const { viewMode, setViewMode } = useEditorStore();
+  const {
+    viewMode, setViewMode,
+    wallHeight, setWallHeight
+  } = useEditorStore();
 
   // Canvas Drawing Effect
   React.useEffect(() => {
@@ -246,6 +250,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
   const [leftPanelTab, setLeftPanelTab] = useState<'tools' | 'furniture'>(
     mode === 'draw' ? 'tools' : 'furniture'
   );
+
 
   // 도구 탭 표시 여부 (draw 모드에서만 표시)
   const showToolsTab = mode === 'draw';
@@ -709,6 +714,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                   </div>
                 )}
 
+
                 {/* Instructions */}
                 <div className="mt-6 p-4 bg-[#6366F1]/5 border border-[#6366F1]/20 rounded-xl">
                   <h4 className="text-[#1E293B] mb-2 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
@@ -881,128 +887,206 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                 }}
               />
 
-              {/* Furniture Control Panel - Floating */}
-              {selectedId && editMode === 'select' && canvasFurniture.find(f => f.id === selectedId) && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                  className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-white shadow-xl rounded-xl border-2 border-[#E2E8F0] p-3 flex items-center gap-3"
-                >
-                  <div className="flex items-center gap-2 px-3 border-r border-[#E2E8F0]">
-                    <span className="text-[#1E293B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                      가구 선택됨
-                    </span>
-                  </div>
-
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={handleRotateFurniture}
-                    className="p-2 bg-[#6366F1] text-white rounded-lg hover:bg-[#5558E3] transition-colors flex items-center gap-2"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                  >
-                    <RotateCw className="w-4 h-4" />
-                    <span className="text-sm">회전 (R)</span>
-                  </motion.button>
-
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    onClick={() => {
-                      const furniture = canvasFurniture.find(f => f.id === selectedId);
-                      if (furniture) {
-                        deleteFurniture(selectedId);
-                        setSelectedId(null);
-                      }
-                    }}
-                    className="p-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors flex items-center gap-2"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    <span className="text-sm">삭제</span>
-                  </motion.button>
-
-                  <button
-                    onClick={() => setSelectedId(null)}
-                    className="p-2 hover:bg-[#F8FAFC] rounded-lg transition-colors ml-2"
-                  >
-                    <span className="text-[#64748B] text-xl">×</span>
-                  </button>
-                </motion.div>
-              )}
             </>
           ) : (
             <Canvas3D />
           )}
         </div>
 
-        {/* Right Panel - Summary */}
-        <div className="w-80 bg-white border-l border-[#E2E8F0] overflow-y-auto">
-          <div className="p-4">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                예상 물량
-              </h3>
-              <Truck className="w-5 h-5 text-[#6366F1]" />
-            </div>
+        {/* Right Panel - Unified Properties */}
+        <div className="w-80 bg-white border-l border-[#E2E8F0] overflow-y-auto flex flex-col">
+          {selectedId ? (
+            // --- Selection Mode ---
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-6 border-b border-[#E2E8F0] pb-4">
+                <h3 className="text-[#1E293B] font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  속성 편집
+                </h3>
+                <button
+                  onClick={() => setSelectedId(null)}
+                  className="p-1 hover:bg-[#F8FAFC] rounded-lg transition-colors"
+                >
+                  <span className="text-[#64748B]">×</span>
+                </button>
+              </div>
 
-            <div className="bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl p-6 text-white mb-4">
-              <p className="text-sm opacity-90 mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                총 물량
-              </p>
-              <h2 className="text-3xl mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                {calculateTotalCBM()} CBM
-              </h2>
-              <p className="text-sm opacity-90" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                {getTruckSize()}
-              </p>
-            </div>
+              {/* Furniture Properties */}
+              {canvasFurniture.find(f => f.id === selectedId) && (() => {
+                const item = canvasFurniture.find(f => f.id === selectedId)!;
+                return (
+                  <div className="space-y-6">
+                    {/* Name */}
+                    <div>
+                      <label className="block text-xs font-medium text-[#64748B] mb-1">이름</label>
+                      <div className="text-[#1E293B] font-medium">{item.name}</div>
+                    </div>
 
-            <div className="space-y-3">
-              <div className="p-3 bg-[#F8FAFC] rounded-xl">
-                <div className="flex justify-between mb-1">
-                  <span className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    가져갈 가구
-                  </span>
-                  <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    {inventory.filter(i => i.status === 'take').length}개
-                  </span>
+                    {/* Dimensions */}
+                    <div className="space-y-3">
+                      <label className="block text-xs font-medium text-[#64748B]">크기 (cm)</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] text-[#94A3B8] mb-1">가로 (W)</label>
+                          <input
+                            type="number"
+                            value={item.width}
+                            onChange={(e) => updateFurniture(item.id, { width: Number(e.target.value) })}
+                            className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-[#94A3B8] mb-1">높이 (H)</label>
+                          <input
+                            type="number"
+                            value={item.height}
+                            onChange={(e) => updateFurniture(item.id, { height: Number(e.target.value) })}
+                            className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-[#94A3B8] mb-1">깊이 (D)</label>
+                          <input
+                            type="number"
+                            value={item.depth}
+                            onChange={(e) => updateFurniture(item.id, { depth: Number(e.target.value) })}
+                            className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Rotation */}
+                    <div>
+                      <label className="block text-xs font-medium text-[#64748B] mb-2">회전</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="range"
+                          min="0"
+                          max="360"
+                          value={item.rotation}
+                          onChange={(e) => updateFurniture(item.id, { rotation: Number(e.target.value) })}
+                          className="flex-1 accent-[#6366F1]"
+                        />
+                        <span className="text-xs w-8 text-right">{Math.round(item.rotation)}°</span>
+                      </div>
+                      <button
+                        onClick={handleRotateFurniture}
+                        className="mt-2 w-full py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-sm text-[#64748B] hover:bg-[#F1F5F9] flex items-center justify-center gap-2"
+                      >
+                        <RotateCw className="w-4 h-4" />
+                        90도 회전
+                      </button>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="pt-4 border-t border-[#E2E8F0]">
+                      <button
+                        onClick={() => {
+                          deleteFurniture(item.id);
+                          setSelectedId(null);
+                        }}
+                        className="w-full py-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        삭제하기
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          ) : (
+            // --- Default Mode (Summary & Global Settings) ---
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  프로젝트 설정
+                </h3>
+                <Settings className="w-5 h-5 text-[#64748B]" />
+              </div>
+
+              {/* Global Settings */}
+              <div className="mb-6 p-4 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                <h4 className="text-sm font-medium text-[#1E293B] mb-3">기본 설정</h4>
+                <div>
+                  <label className="block text-xs text-[#64748B] mb-1">벽 높이 (cm)</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      value={wallHeight}
+                      onChange={(e) => setWallHeight(Number(e.target.value))}
+                      className="flex-1 px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="p-3 bg-red-50 rounded-xl">
-                <div className="flex justify-between mb-1">
-                  <span className="text-red-600 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    폐기할 가구
-                  </span>
-                  <span className="text-red-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    {inventory.filter(i => i.status === 'dispose').length}개
-                  </span>
+              <div className="w-full h-px bg-[#E2E8F0] mb-6" />
+
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  예상 물량
+                </h3>
+                <Truck className="w-5 h-5 text-[#6366F1]" />
+              </div>
+
+              <div className="bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl p-6 text-white mb-4">
+                <p className="text-sm opacity-90 mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  총 물량
+                </p>
+                <h2 className="text-3xl mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {calculateTotalCBM()} CBM
+                </h2>
+                <p className="text-sm opacity-90" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {getTruckSize()}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <div className="p-3 bg-[#F8FAFC] rounded-xl">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      가져갈 가구
+                    </span>
+                    <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {inventory.filter(i => i.status === 'take').length}개
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-red-50 rounded-xl">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-red-600 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      폐기할 가구
+                    </span>
+                    <span className="text-red-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {inventory.filter(i => i.status === 'dispose').length}개
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-green-50 rounded-xl">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-green-600 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      새 가구 (운반 제외)
+                    </span>
+                    <span className="text-green-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {placedItems.filter(i => i.status === 'new').length}개
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <div className="p-3 bg-green-50 rounded-xl">
-                <div className="flex justify-between mb-1">
-                  <span className="text-green-600 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    새 가구 (운반 제외)
-                  </span>
-                  <span className="text-green-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    {placedItems.filter(i => i.status === 'new').length}개
-                  </span>
-                </div>
-              </div>
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="w-full mt-6 py-4 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                견적 요청하기
+              </motion.button>
             </div>
-
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="w-full mt-6 py-4 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
-              견적 요청하기
-            </motion.button>
-          </div>
+          )}
         </div>
       </div>
 
@@ -1097,6 +1181,6 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </div >
   );
 }
