@@ -2,13 +2,13 @@
 
 import React, { useState } from 'react';
 import EditorSelectionModal from './components/EditorSelectionModal';
-import EditorLayout from './components/EditorLayout';
+import FloorPlanEditor from './components/new/floorplan/FloorPlanEditor';
 
 export default function EditorPage() {
   const [showSelectionModal, setShowSelectionModal] = useState(true);
-  const [editorMode, setEditorMode] = useState<'search' | 'upload' | 'draw' | null>(null);
+  const [editorMode, setEditorMode] = useState<'search' | 'upload' | 'draw' | 'ai-scan' | null>(null);
 
-  const handleModeSelect = (mode: 'search' | 'upload' | 'draw') => {
+  const handleModeSelect = (mode: 'search' | 'upload' | 'draw' | 'ai-scan') => {
     setEditorMode(mode);
     setShowSelectionModal(false);
   };
@@ -25,7 +25,11 @@ export default function EditorPage() {
           backgroundSize: '40px 40px'
         }}>
           {!showSelectionModal && editorMode && (
-            <EditorLayout mode={editorMode} />
+            <FloorPlanEditor
+              floorPlan={null}
+              mode={editorMode === 'upload' ? 'ai-scan' : editorMode}
+              onBack={() => setShowSelectionModal(true)}
+            />
           )}
         </div>
       </div>

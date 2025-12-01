@@ -562,6 +562,9 @@ export const useCanvas2D = () => {
     handleMouseMove,
     handleMouseUp,
     handleRotateFurniture,
+    // Store Actions
+    addWall, addRoom, addFurniture,
+    updateFurniture, deleteFurniture, deleteWall,
     // handleWheel removed (handled internally)
   };
 };
