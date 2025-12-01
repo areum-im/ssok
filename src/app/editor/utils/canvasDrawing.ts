@@ -1,4 +1,4 @@
-import { Point2D, Wall, Room, Furniture } from '@/store/editorStore';
+import { Point2D, Wall, Room, Furniture, Opening } from '@/store/editorStore';
 import { calculateArea, formatArea } from './geometry';
 
 // 그리드 그리기
@@ -74,41 +74,17 @@ export const drawRooms = (ctx: CanvasRenderingContext2D, rooms: Room[], scale: n
     ctx.closePath();
     ctx.fill();
 
-    // 다각형 테두리
-    ctx.strokeStyle = '#3b82f6';
-    ctx.lineWidth = 2 / scale; // scale 적용 필요? 원본은 2 고정이었으나 줌 고려하면 scale 나누는게 맞음. 원본 유지하려면 2.
-    // 원본 코드에서는 ctx.lineWidth = 2; 였음. 줌인 시 선이 굵어짐.
-    // 다른 요소들은 / scale 처리했으므로 여기도 통일성 있게 / scale 처리하거나, 
-    // 사용자가 "확대해도 선 두께 유지"를 원한다면 / scale.
-    // 일단 일관성을 위해 / scale 적용하지 않고 원본 유지 (또는 2 / scale로 변경).
-    // 원본 Canvas2D.tsx의 drawRooms에서는 lineWidth = 2 였음 (줌 적용 전).
-    // 줌 적용 후 drawWalls 등은 / scale 했음. drawRooms는 누락되었을 수도 있음.
-    // 여기서는 2 / scale로 개선하여 적용.
-    ctx.lineWidth = 2 / scale;
-    ctx.stroke();
+    // 다각형 테두리 및 길이 표시 제거 (Wall 객체가 대신 그림)
+    // 단, 방의 영역을 명확히 하기 위해 얇은 테두리는 남길 수 있음.
+    // 여기서는 완전히 제거하고 Fill만 남김.
+    // ctx.strokeStyle = '#3b82f6';
+    // ctx.lineWidth = 2 / scale;
+    // ctx.stroke();
 
-    // 꼭짓점 그리기
-    room.points.forEach((point) => {
-      drawPoint(ctx, point, '#3b82f6', scale);
-    });
-
-    // 각 벽의 길이 표시
-    for (let i = 0; i < room.points.length; i++) {
-      const start = room.points[i];
-      const end = room.points[(i + 1) % room.points.length];
-
-      const midX = (start.x + end.x) / 2;
-      const midY = (start.y + end.y) / 2;
-
-      const length = Math.sqrt(
-        Math.pow(end.x - start.x, 2) +
-        Math.pow(end.y - start.y, 2)
-      ) / 50;
-
-      if (length > 0.5) {
-        drawLabel(ctx, `${length.toFixed(1)}m`, midX, midY, scale);
-      }
-    }
+    // 꼭짓점 그리기 (선택적)
+    // room.points.forEach((point) => {
+    //   drawPoint(ctx, point, '#3b82f6', scale);
+    // });
 
     // 방 이름 표시
     if (room.name) {
@@ -195,7 +171,95 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selected
     ) / 50;
 
     drawLabel(ctx, `${length.toFixed(1)}m`, midX, midY, scale);
+    
+    // 문/창문 그리기
+    if (wall.openings) {
+      wall.openings.forEach(opening => {
+        const dx = wall.end.x - wall.start.x;
+        const dy = wall.end.y - wall.start.y;
+        const angle = Math.atan2(dy, dx);
+        
+        const wallLengthPx = Math.sqrt(dx * dx + dy * dy);
+        const openingX = wall.start.x + dx * opening.position;
+        const openingY = wall.start.y + dy * opening.position;
+
+        ctx.save();
+        ctx.translate(openingX, openingY);
+        ctx.rotate(angle);
+
+        // 벽을 "지우는" 효과 (흰색 사각형)
+        const openingWidthPx = opening.width; // cm = px (scale 1:1 가정? 아니, 50px = 1m 이므로 1cm = 0.5px)
+        // 50px = 100cm -> 1cm = 0.5px
+        const widthPx = opening.width * 0.5;
+        
+        ctx.fillStyle = '#f8fafc'; // 배경색과 동일하게
+        ctx.fillRect(-widthPx / 2, -10 / scale, widthPx, 20 / scale);
+
+        // 문/창문 심볼 그리기
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2 / scale;
+
+        if (opening.type === 'door') {
+          // 문: 호 + 선
+          // 힌지 위치: 왼쪽 (-widthPx / 2, 0)
+          // 열림 방향: 위쪽 (-y 방향)
+          
+          // 문짝 (90도 열린 상태)
+          ctx.beginPath();
+          ctx.moveTo(-widthPx / 2, 0);
+          ctx.lineTo(-widthPx / 2, -widthPx);
+          ctx.stroke();
+
+          // 열림 궤적 (호)
+          ctx.beginPath();
+          // 중심점: 힌지(-widthPx / 2, 0)
+          // 반지름: 문 폭(widthPx)
+          // 각도: -90도(위) ~ 0도(오른쪽)
+          ctx.arc(-widthPx / 2, 0, widthPx, -Math.PI / 2, 0);
+          ctx.stroke();
+        } else if (opening.type === 'window') {
+          // 창문: 사각형 + 중간 선
+          ctx.strokeRect(-widthPx / 2, -5 / scale, widthPx, 10 / scale);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(-widthPx / 2, -5 / scale, widthPx, 10 / scale);
+          
+          ctx.beginPath();
+          ctx.moveTo(-widthPx / 2, 0);
+          ctx.lineTo(widthPx / 2, 0);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      });
+    }
   });
+};
+
+// 임시 오프닝(문/창문) 그리기
+export const drawTempOpening = (ctx: CanvasRenderingContext2D, opening: {
+  type: 'door' | 'window';
+  point: Point2D;
+  width: number;
+  wallId: string;
+}, walls: Wall[], scale: number) => {
+  const wall = walls.find(w => w.id === opening.wallId);
+  if (!wall) return;
+
+  const dx = wall.end.x - wall.start.x;
+  const dy = wall.end.y - wall.start.y;
+  const angle = Math.atan2(dy, dx);
+
+  ctx.save();
+  ctx.translate(opening.point.x, opening.point.y);
+  ctx.rotate(angle);
+
+  const widthPx = opening.width * 0.5; // 1cm = 0.5px
+
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = opening.type === 'door' ? '#ef4444' : '#3b82f6';
+  ctx.fillRect(-widthPx / 2, -10 / scale, widthPx, 20 / scale);
+  
+  ctx.restore();
 };
 
 // 임시 사각형 그리기

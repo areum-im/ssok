@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useEditorStore, Point2D, Wall, Room, Furniture } from '@/store/editorStore';
+import { useEditorStore, Point2D, Wall, Room, Furniture, Opening } from '@/store/editorStore';
 import { toWorld } from '../utils/geometry';
 
 export const useCanvas2D = () => {
@@ -17,6 +17,15 @@ export const useCanvas2D = () => {
   const [isPolygonMode, setIsPolygonMode] = useState(false);
   const [polygonPoints, setPolygonPoints] = useState<Point2D[]>([]);
 
+  // 문/창문 미리보기 상태
+  const [tempOpening, setTempOpening] = useState<{
+    wallId: string;
+    type: 'door' | 'window';
+    position: number;
+    width: number;
+    point: Point2D; // 화면 표시용 절대 좌표
+  } | null>(null);
+
   // 가구 이동용 상태
   const [isDraggingFurniture, setIsDraggingFurniture] = useState(false);
   const [dragOffset, setDragOffset] = useState<Point2D>({ x: 0, y: 0 });
@@ -33,7 +42,7 @@ export const useCanvas2D = () => {
     walls, rooms, furniture,
     editMode, selectedId,
     setEditMode, setSelectedId,
-    addWall, addRoom, addFurniture, updateFurniture,
+    addWall, addRoom, addFurniture, updateFurniture, updateWall,
     deleteWall, deleteFurniture
   } = useEditorStore();
 
@@ -128,6 +137,26 @@ export const useCanvas2D = () => {
         if (Math.abs(x - tempWallPoint.x) < SNAP_THRESHOLD) x = tempWallPoint.x;
         if (Math.abs(y - tempWallPoint.y) < SNAP_THRESHOLD) y = tempWallPoint.y;
       }
+    }
+
+    // 문/창문 그리기 모드
+    if (editMode === 'door' || editMode === 'window') {
+      if (tempOpening) {
+        // 해당 벽에 오프닝 추가
+        const targetWall = walls.find(w => w.id === tempOpening.wallId);
+        if (targetWall) {
+          const newOpening: Opening = {
+            id: `opening-${Date.now()}`,
+            type: tempOpening.type,
+            position: tempOpening.position,
+            width: tempOpening.width,
+          };
+
+          const updatedOpenings = targetWall.openings ? [...targetWall.openings, newOpening] : [newOpening];
+          updateWall(targetWall.id, { openings: updatedOpenings });
+        }
+      }
+      return;
     }
 
     const point: Point2D = { x, y };
@@ -269,6 +298,19 @@ export const useCanvas2D = () => {
               color: 'rgba(96, 165, 250, 0.2)',
             };
             addRoom(newRoom);
+
+            // 벽 생성
+            polygonPoints.forEach((point, index) => {
+              const nextPoint = polygonPoints[(index + 1) % polygonPoints.length];
+              const newWall: Wall = {
+                id: `wall-${Date.now()}-${index}`,
+                start: point,
+                end: nextPoint,
+                thickness: 15,
+              };
+              addWall(newWall);
+            });
+
             setPolygonPoints([]);
           } else {
             // 점 추가
@@ -325,10 +367,71 @@ export const useCanvas2D = () => {
         }
       }
 
-      // 2. 직선 보정 (자석 효과) - 꼭짓점 스냅이 안 되었을 때만
-      // 여기서는 미리보기만 하므로 실제 좌표를 바꾸진 않지만, 시각적 피드백을 위해 필요할 수 있음.
-      // 하지만 Canvas2D의 draw 로직에서 처리하는게 나을 수도 있음.
       // 일단 여기서는 좌표만 계산.
+    }
+
+    // 문/창문 그리기 모드 (미리보기)
+    if (editMode === 'door' || editMode === 'window') {
+      let nearestWall: Wall | null = null;
+      let minDistance = Infinity;
+      let projectionPoint: Point2D | null = null;
+      let projectionRatio = 0;
+
+      // 가장 가까운 벽 찾기
+      walls.forEach(wall => {
+        // 점과 선분 사이의 거리 및 투영점 계산
+        const A = x - wall.start.x;
+        const B = y - wall.start.y;
+        const C = wall.end.x - wall.start.x;
+        const D = wall.end.y - wall.start.y;
+
+        const dot = A * C + B * D;
+        const len_sq = C * C + D * D;
+        let param = -1;
+        if (len_sq !== 0) param = dot / len_sq;
+
+        let xx, yy;
+
+        if (param < 0) {
+          xx = wall.start.x;
+          yy = wall.start.y;
+          param = 0;
+        }
+        else if (param > 1) {
+          xx = wall.end.x;
+          yy = wall.end.y;
+          param = 1;
+        }
+        else {
+          xx = wall.start.x + param * C;
+          yy = wall.start.y + param * D;
+        }
+
+        const dx = x - xx;
+        const dy = y - yy;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 20 && distance < minDistance) { // 20px 이내
+          minDistance = distance;
+          nearestWall = wall;
+          projectionPoint = { x: xx, y: yy };
+          projectionRatio = param;
+        }
+      });
+
+      if (nearestWall && projectionPoint) {
+        setTempOpening({
+          wallId: (nearestWall as Wall).id,
+          type: editMode,
+          position: projectionRatio,
+          width: editMode === 'door' ? 90 : 120, // 기본 크기: 문 90cm, 창문 120cm
+          point: projectionPoint
+        });
+      } else {
+        setTempOpening(null);
+      }
+    } else {
+      setTempOpening(null);
     }
 
     // 가구 이동
@@ -416,6 +519,19 @@ export const useCanvas2D = () => {
         };
 
         addRoom(newRoom);
+
+        // 벽 생성 (사각형)
+        const points = newRoom.points;
+        points.forEach((point, index) => {
+          const nextPoint = points[(index + 1) % points.length];
+          const newWall: Wall = {
+            id: `wall-${Date.now()}-${index}`,
+            start: point,
+            end: nextPoint,
+            thickness: 15,
+          };
+          addWall(newWall);
+        });
       }
 
       // 초기화
@@ -430,6 +546,7 @@ export const useCanvas2D = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setTempWallPoint(null);
+        setTempOpening(null);
         setIsDraggingRoom(false);
         setRoomStartPoint(null);
         setRoomEndPoint(null);
@@ -541,6 +658,7 @@ export const useCanvas2D = () => {
     canvasRef,
     // State
     tempWallPoint, setTempWallPoint,
+    tempOpening, setTempOpening,
     isDraggingRoom, setIsDraggingRoom,
     roomStartPoint, setRoomStartPoint,
     roomEndPoint, setRoomEndPoint,
@@ -564,7 +682,7 @@ export const useCanvas2D = () => {
     handleRotateFurniture,
     // Store Actions
     addWall, addRoom, addFurniture,
-    updateFurniture, deleteFurniture, deleteWall,
+    updateFurniture, updateWall, deleteFurniture, deleteWall,
     // handleWheel removed (handled internally)
   };
 };

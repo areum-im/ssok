@@ -30,14 +30,180 @@ function Wall3D({ wall }: { wall: any }) {
   const wallHeight = 2.5; // 2.5m
   const wallThickness = 0.15; // 15cm
 
+  // 오프닝이 없는 경우 통벽 렌더링
+  if (!wall.openings || wall.openings.length === 0) {
+    return (
+      <mesh
+        position={[centerX, wallHeight / 2, centerZ]}
+        rotation={[0, -angle, 0]}
+      >
+        <boxGeometry args={[length, wallHeight, wallThickness]} />
+        <meshStandardMaterial color="#64748b" />
+      </mesh>
+    );
+  }
+
+  // 오프닝이 있는 경우 벽을 분할하여 렌더링
+  const parts: JSX.Element[] = [];
+
+  // 오프닝을 위치 순으로 정렬
+  const sortedOpenings = [...wall.openings].sort((a: any, b: any) => a.position - b.position);
+
+  let currentX = 0; // 벽 시작점 (0 ~ length)
+
+  sortedOpenings.forEach((opening: any, index: number) => {
+    // 오프닝 위치 및 크기 (미터 단위)
+    const openingCenter = opening.position * length;
+    const openingWidth = opening.width / 100; // cm -> m
+    const openingStart = openingCenter - openingWidth / 2;
+    const openingEnd = openingCenter + openingWidth / 2;
+
+    // 1. 이전 오프닝(또는 벽 시작)부터 현재 오프닝 시작까지의 벽 (Solid Wall)
+    if (openingStart > currentX) {
+      const segmentLength = openingStart - currentX;
+      const segmentCenter = currentX + segmentLength / 2;
+
+      // Local X 좌표 (벽의 중심이 0이므로, -length/2를 더해줌)
+      const localX = -length / 2 + segmentCenter;
+
+      parts.push(
+        <mesh
+          key={`wall-seg-${index}`}
+          position={[localX, wallHeight / 2, 0]}
+        >
+          <boxGeometry args={[segmentLength, wallHeight, wallThickness]} />
+          <meshStandardMaterial color="#64748b" />
+        </mesh>
+      );
+    }
+
+    // 2. 오프닝 위/아래 벽 (Lintel / Sill)
+    const doorHeight = 2.1;
+    const windowHeight = 1.2;
+    const windowSill = 0.9;
+    const windowTop = windowSill + windowHeight;
+
+    // Local X for opening part
+    const openingLocalX = -length / 2 + openingCenter;
+
+    if (opening.type === 'door') {
+      // 문: 위쪽 벽 (Lintel)
+      const lintelHeight = wallHeight - doorHeight;
+      if (lintelHeight > 0) {
+        parts.push(
+          <mesh
+            key={`door-lintel-${index}`}
+            position={[openingLocalX, doorHeight + lintelHeight / 2, 0]}
+          >
+            <boxGeometry args={[openingWidth, lintelHeight, wallThickness]} />
+            <meshStandardMaterial color="#64748b" />
+          </mesh>
+        );
+      }
+
+      // 문 프레임 (간단히)
+      parts.push(
+        <group key={`door-frame-${index}`} position={[openingLocalX, 0, 0]}>
+          {/* 좌우 프레임 */}
+          <mesh position={[-openingWidth / 2 + 0.02, doorHeight / 2, 0]}>
+            <boxGeometry args={[0.04, doorHeight, wallThickness + 0.02]} />
+            <meshStandardMaterial color="#334155" />
+          </mesh>
+          <mesh position={[openingWidth / 2 - 0.02, doorHeight / 2, 0]}>
+            <boxGeometry args={[0.04, doorHeight, wallThickness + 0.02]} />
+            <meshStandardMaterial color="#334155" />
+          </mesh>
+          {/* 상단 프레임 */}
+          <mesh position={[0, doorHeight - 0.02, 0]}>
+            <boxGeometry args={[openingWidth, 0.04, wallThickness + 0.02]} />
+            <meshStandardMaterial color="#334155" />
+          </mesh>
+          {/* 문짝 (열린 상태 - 45도) */}
+          <group position={[-openingWidth / 2, 0, 0]} rotation={[0, Math.PI / 4, 0]}>
+            <mesh position={[openingWidth / 2, doorHeight / 2, 0]}>
+              <boxGeometry args={[openingWidth, doorHeight, 0.04]} />
+              <meshStandardMaterial color="#94a3b8" transparent opacity={0.5} />
+            </mesh>
+          </group>
+        </group>
+      );
+
+    } else if (opening.type === 'window') {
+      // 창문: 위쪽 벽 (Lintel)
+      const lintelHeight = wallHeight - windowTop;
+      if (lintelHeight > 0) {
+        parts.push(
+          <mesh
+            key={`window-lintel-${index}`}
+            position={[openingLocalX, windowTop + lintelHeight / 2, 0]}
+          >
+            <boxGeometry args={[openingWidth, lintelHeight, wallThickness]} />
+            <meshStandardMaterial color="#64748b" />
+          </mesh>
+        );
+      }
+
+      // 창문: 아래쪽 벽 (Sill)
+      if (windowSill > 0) {
+        parts.push(
+          <mesh
+            key={`window-sill-${index}`}
+            position={[openingLocalX, windowSill / 2, 0]}
+          >
+            <boxGeometry args={[openingWidth, windowSill, wallThickness]} />
+            <meshStandardMaterial color="#64748b" />
+          </mesh>
+        );
+      }
+
+      // 창문 프레임 및 유리
+      parts.push(
+        <group key={`window-frame-${index}`} position={[openingLocalX, windowSill + windowHeight / 2, 0]}>
+          {/* 프레임 */}
+          <mesh>
+            <boxGeometry args={[openingWidth, windowHeight, wallThickness]} />
+            <meshStandardMaterial color="#bae6fd" transparent opacity={0.3} />
+          </mesh>
+          {/* 십자 창살 */}
+          <mesh>
+            <boxGeometry args={[openingWidth, 0.04, wallThickness + 0.02]} />
+            <meshStandardMaterial color="#fff" />
+          </mesh>
+          <mesh>
+            <boxGeometry args={[0.04, windowHeight, wallThickness + 0.02]} />
+            <meshStandardMaterial color="#fff" />
+          </mesh>
+        </group>
+      );
+    }
+
+    currentX = openingEnd;
+  });
+
+  // 마지막 오프닝부터 벽 끝까지
+  if (currentX < length) {
+    const segmentLength = length - currentX;
+    const segmentCenter = currentX + segmentLength / 2;
+    const localX = -length / 2 + segmentCenter;
+
+    parts.push(
+      <mesh
+        key={`wall-seg-end`}
+        position={[localX, wallHeight / 2, 0]}
+      >
+        <boxGeometry args={[segmentLength, wallHeight, wallThickness]} />
+        <meshStandardMaterial color="#64748b" />
+      </mesh>
+    );
+  }
+
   return (
-    <mesh
-      position={[centerX, wallHeight / 2, centerZ]}
+    <group
+      position={[centerX, 0, centerZ]}
       rotation={[0, -angle, 0]}
     >
-      <boxGeometry args={[length, wallHeight, wallThickness]} />
-      <meshStandardMaterial color="#64748b" />
-    </mesh>
+      {parts}
+    </group>
   );
 }
 
@@ -90,39 +256,7 @@ function Room3D({ room }: { room: any }) {
         <lineBasicMaterial color="#3b82f6" linewidth={2} />
       </lineSegments>
 
-      {/* 방 벽들 */}
-      {points3D.map((point: any, i: number) => {
-        const nextPoint = points3D[(i + 1) % points3D.length];
-
-        const wallCenterX = (point.x + nextPoint.x) / 2 - centerX;
-        const wallCenterZ = (point.z + nextPoint.z) / 2 - centerZ;
-
-        const wallLength = Math.sqrt(
-          Math.pow(nextPoint.x - point.x, 2) +
-          Math.pow(nextPoint.z - point.z, 2)
-        );
-
-        const wallAngle = Math.atan2(
-          nextPoint.z - point.z,
-          nextPoint.x - point.x
-        );
-
-        return (
-          <mesh
-            key={i}
-            position={[wallCenterX, wallHeight / 2, wallCenterZ]}
-            rotation={[0, -wallAngle, 0]}
-          >
-            <boxGeometry args={[wallLength, wallHeight, 0.1]} />
-            <meshStandardMaterial
-              color="#bae6fd"
-              transparent
-              opacity={0.6}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        );
-      })}
+      {/* 방 벽들 - 제거됨 (Wall 객체로 별도 렌더링) */}
 
       {/* 방 이름 (3D 텍스트 대신 간단한 표시) */}
       {room.name && (

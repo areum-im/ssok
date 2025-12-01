@@ -6,12 +6,21 @@ export interface Point2D {
   y: number;
 }
 
+// 문/창문 데이터 (벽에 종속됨)
+export interface Opening {
+  id: string;
+  type: 'door' | 'window';
+  position: number; // 0 ~ 1 (벽 시작점으로부터의 상대 위치)
+  width: number; // 폭 (cm)
+}
+
 // 벽 데이터 (선)
 export interface Wall {
   id: string;
   start: Point2D;
   end: Point2D;
   thickness: number; // 벽 두께 (cm)
+  openings?: Opening[]; // 문/창문 목록
 }
 
 // 방 데이터 (면)
@@ -45,7 +54,7 @@ interface EditorState {
   viewMode: '2d' | '3d';
 
   // 편집 모드
-  editMode: 'select' | 'wall' | 'room' | 'furniture' | null;
+  editMode: 'select' | 'wall' | 'room' | 'furniture' | 'door' | 'window' | null;
 
   // 선택된 객체
   selectedId: string | null;
@@ -64,7 +73,7 @@ interface EditorState {
   deleteFurniture: (id: string) => void;
 
   setViewMode: (mode: '2d' | '3d') => void;
-  setEditMode: (mode: 'select' | 'wall' | 'room' | 'furniture' | null) => void;
+  setEditMode: (mode: 'select' | 'wall' | 'room' | 'furniture' | 'door' | 'window' | null) => void;
   setSelectedId: (id: string | null) => void;
 
   // 전체 데이터 로드 (MongoDB에서 불러올 때)

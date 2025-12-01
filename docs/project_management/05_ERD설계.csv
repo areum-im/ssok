@@ -1,0 +1,28 @@
+구분,내용
+제목,ERD (Entity Relationship Diagram) & Use Case
+
+테이블명,주요 필드,설명
+users,"id, email, password, role(일반/파트너), name, phone, createdAt, updatedAt",사용자 정보
+layouts,"id, userId, name, layoutData(JSON), description, thumbnailImage, pdfUrl, imageUrl, createdAt, updatedAt",도면 데이터 (벽/방/가구)
+furniture_items,"id, layoutId, name, type, position(x,y), rotation, width, depth, height, memo",가구 개별 정보
+estimates,"id, layoutId, partnerId, amount, comment, status(대기/수락/거절), createdAt",견적서
+reviews,"id, partnerId, userId, rating(1-5), content, images, createdAt",리뷰
+notifications,"id, userId, type(견적도착/계약성사), message, isRead, createdAt",알림
+
+Use Case ID,시나리오명,설명,액터
+UC-01,사용자 회원가입 및 로그인,이메일 회원가입 → 일반/파트너 선택,일반 사용자 + 파트너
+UC-02,사진 촬영 및 AI 도면 생성,앱 카메라로 방 촬영 → AI가 도면 자동 생성,일반 사용자
+UC-03,3D 에디터로 가구 배치,도면에 가구 드래그 → 회전/삭제 → 메모 추가,일반 사용자
+UC-04,도면 저장 및 견적 요청,도면 저장 → 주소/날짜 입력 → 견적 요청,일반 사용자
+UC-05,파트너 견적 확인 및 계약,견적 목록 확인 → 가장 저렴한 업체 선택 → 계약,일반 사용자
+UC-06,이사 완료 후 리뷰 작성,이사 완료 → 별점/내용 작성 → 사진 업로드,일반 사용자
+UC-07,파트너 견적 제출,견적 요청 리스트 확인 → 3D 도면 확인 → 금액 입력 → 제출,파트너
+UC-08,파트너 계약 관리,내 견적 상태 확인 → 계약 성사 → 완료 처리,파트너
+
+관계,설명
+users 1:N layouts,한 사용자는 여러 도면 생성 가능
+layouts 1:N furniture_items,한 도면에 여러 가구 배치 가능
+layouts 1:N estimates,한 도면에 여러 견적 제출 가능
+users(파트너) 1:N estimates,한 파트너는 여러 견적 제출 가능
+users(파트너) 1:N reviews,한 파트너는 여러 리뷰 받음
+users 1:N notifications,한 사용자는 여러 알림 받음

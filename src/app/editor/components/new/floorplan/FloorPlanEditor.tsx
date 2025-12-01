@@ -9,7 +9,7 @@ import { saveLayout } from '@/app/api/layoutService';
 import type { LayoutSaveRequest } from '@/types';
 import {
   drawGrid, drawWalls, drawRooms, drawFurniture,
-  drawTempRectangle, drawTempPolygon, drawPoint, drawLabel
+  drawTempRectangle, drawTempPolygon, drawPoint, drawLabel, drawTempOpening
 } from '../../../utils/canvasDrawing';
 import {
   ArrowLeft,
@@ -139,7 +139,8 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
     polygonPoints,
     isDraggingFurniture,
     isPanning,
-    isSpacePressed
+    isSpacePressed,
+    tempOpening
   } = useCanvas2D();
 
   const { viewMode, setViewMode } = useEditorStore();
@@ -196,8 +197,13 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
       drawTempPolygon(ctx, polygonPoints, tempWallPoint, scale);
     }
 
+    // 임시 문/창문 그리기 (미리보기)
+    if (tempOpening && (editMode === 'door' || editMode === 'window')) {
+      drawTempOpening(ctx, tempOpening, walls, scale);
+    }
+
     ctx.restore();
-  }, [walls, rooms, canvasFurniture, selectedId, scale, offset, canvasRef, tempWallPoint, isDraggingRoom, roomStartPoint, roomEndPoint, isPolygonMode, polygonPoints, editMode]);
+  }, [walls, rooms, canvasFurniture, selectedId, scale, offset, canvasRef, tempWallPoint, isDraggingRoom, roomStartPoint, roomEndPoint, isPolygonMode, polygonPoints, editMode, tempOpening]);
 
 
   // 모드에 따라 초기 탭 설정
@@ -483,11 +489,10 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                 whileTap={{ scale: isSaving ? 1 : 0.95 }}
                 onClick={handleSave}
                 disabled={isSaving}
-                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${
-                  isSaving
-                    ? 'bg-[#94A3B8] cursor-not-allowed'
-                    : 'bg-[#6366F1] hover:bg-[#5558E3]'
-                } text-white`}
+                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${isSaving
+                  ? 'bg-[#94A3B8] cursor-not-allowed'
+                  : 'bg-[#6366F1] hover:bg-[#5558E3]'
+                  } text-white`}
                 style={{ fontFamily: 'GmarketSans, sans-serif' }}
               >
                 <Save className={`w-4 h-4 ${isSaving ? 'animate-pulse' : ''}`} />
@@ -555,10 +560,6 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => {
-                          if (tool.id === 'door' || tool.id === 'window') {
-                            alert('준비 중입니다');
-                            return;
-                          }
                           setEditMode(tool.id as any);
                           setSelectedTool(tool.id as DrawingTool);
                         }}
@@ -598,11 +599,10 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setIsPolygonMode(false)}
-                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
-                          !isPolygonMode
-                            ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                            : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50'
-                        }`}
+                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${!isPolygonMode
+                          ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                          : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50'
+                          }`}
                       >
                         <Square className="w-5 h-5" />
                         <span className="text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
@@ -613,11 +613,10 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setIsPolygonMode(true)}
-                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
-                          isPolygonMode
-                            ? 'bg-[#6366F1] text-white border-[#6366F1]'
-                            : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50'
-                        }`}
+                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${isPolygonMode
+                          ? 'bg-[#6366F1] text-white border-[#6366F1]'
+                          : 'bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50'
+                          }`}
                       >
                         <Pentagon className="w-5 h-5" />
                         <span className="text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
