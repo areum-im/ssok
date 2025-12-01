@@ -1,0 +1,225 @@
+'use client';
+
+import React from 'react';
+import { Canvas } from '@react-three/fiber';
+import { OrbitControls, Grid } from '@react-three/drei';
+import { useEditorStore } from '@/store/editorStore';
+import * as THREE from 'three';
+
+// 2D 픽셀을 3D 미터로 변환하는 스케일 (20px = 1m)
+const PIXEL_TO_METER = 1 / 20;
+
+// 벽을 3D 박스로 렌더링
+function Wall3D({ wall }: { wall: any }) {
+  const start = wall.start;
+  const end = wall.end;
+
+  // 벽의 중심점 (3D 좌표로 변환)
+  const centerX = (start.x + end.x) / 2 * PIXEL_TO_METER;
+  const centerZ = (start.y + end.y) / 2 * PIXEL_TO_METER;
+
+  // 벽의 길이 계산
+  const length = Math.sqrt(
+    Math.pow(end.x - start.x, 2) + Math.pow(end.y - start.y, 2)
+  ) * PIXEL_TO_METER;
+
+  // 벽의 회전 각도
+  const angle = Math.atan2(end.y - start.y, end.x - start.x);
+
+  // 벽 높이와 두께
+  const wallHeight = 2.5; // 2.5m
+  const wallThickness = 0.15; // 15cm
+
+  return (
+    <mesh
+      position={[centerX, wallHeight / 2, centerZ]}
+      rotation={[0, -angle, 0]}
+    >
+      <boxGeometry args={[length, wallHeight, wallThickness]} />
+      <meshStandardMaterial color="#64748b" />
+    </mesh>
+  );
+}
+
+// 방을 3D로 렌더링 (바닥 + 벽)
+function Room3D({ room }: { room: any }) {
+  if (room.points.length < 3) return null;
+
+  // 3D 좌표로 변환
+  const points3D = room.points.map((p: any) => ({
+    x: p.x * PIXEL_TO_METER,
+    z: p.y * PIXEL_TO_METER,
+  }));
+
+  // 중심점 계산
+  const centerX = points3D.reduce((sum: number, p: any) => sum + p.x, 0) / points3D.length;
+  const centerZ = points3D.reduce((sum: number, p: any) => sum + p.z, 0) / points3D.length;
+
+  // 중심점 기준 상대 좌표
+  const relativePoints = points3D.map((p: any) => ({
+    x: p.x - centerX,
+    z: p.z - centerZ,
+  }));
+
+  // Shape 생성 (바닥용)
+  const floorShape = new THREE.Shape();
+  floorShape.moveTo(relativePoints[0].x, relativePoints[0].z);
+  for (let i = 1; i < relativePoints.length; i++) {
+    floorShape.lineTo(relativePoints[i].x, relativePoints[i].z);
+  }
+  floorShape.closePath();
+
+  // 벽 높이
+  const wallHeight = 2.5;
+
+  return (
+    <group position={[centerX, 0, centerZ]}>
+      {/* 바닥 */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+        <shapeGeometry args={[floorShape]} />
+        <meshStandardMaterial
+          color="#e0f2fe"
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* 바닥 테두리 */}
+      <lineSegments rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+        <edgesGeometry args={[new THREE.ShapeGeometry(floorShape)]} />
+        <lineBasicMaterial color="#3b82f6" linewidth={2} />
+      </lineSegments>
+
+      {/* 방 벽들 */}
+      {points3D.map((point: any, i: number) => {
+        const nextPoint = points3D[(i + 1) % points3D.length];
+
+        const wallCenterX = (point.x + nextPoint.x) / 2 - centerX;
+        const wallCenterZ = (point.z + nextPoint.z) / 2 - centerZ;
+
+        const wallLength = Math.sqrt(
+          Math.pow(nextPoint.x - point.x, 2) +
+          Math.pow(nextPoint.z - point.z, 2)
+        );
+
+        const wallAngle = Math.atan2(
+          nextPoint.z - point.z,
+          nextPoint.x - point.x
+        );
+
+        return (
+          <mesh
+            key={i}
+            position={[wallCenterX, wallHeight / 2, wallCenterZ]}
+            rotation={[0, -wallAngle, 0]}
+          >
+            <boxGeometry args={[wallLength, wallHeight, 0.1]} />
+            <meshStandardMaterial
+              color="#bae6fd"
+              transparent
+              opacity={0.6}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        );
+      })}
+
+      {/* 방 이름 (3D 텍스트 대신 간단한 표시) */}
+      {room.name && (
+        <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.3, 32]} />
+          <meshBasicMaterial color="#3b82f6" opacity={0.5} transparent />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+// 3D 씬
+function Scene() {
+  const { walls, rooms } = useEditorStore();
+
+  return (
+    <>
+      {/* 조명 */}
+      <ambientLight intensity={0.7} />
+      <directionalLight position={[10, 10, 5]} intensity={1} castShadow />
+      <directionalLight position={[-10, 10, -5]} intensity={0.5} />
+      <hemisphereLight intensity={0.3} />
+
+      {/* 그리드 */}
+      <Grid
+        args={[30, 30]}
+        cellSize={1}
+        cellThickness={0.5}
+        cellColor="#94a3b8"
+        sectionSize={5}
+        sectionThickness={1}
+        sectionColor="#64748b"
+        fadeDistance={50}
+        fadeStrength={1}
+        followCamera={false}
+        infiniteGrid={false}
+      />
+
+      {/* 방 렌더링 (먼저) */}
+      {rooms.map((room) => (
+        <Room3D key={room.id} room={room} />
+      ))}
+
+      {/* 벽 렌더링 */}
+      {walls.map((wall) => (
+        <Wall3D key={wall.id} wall={wall} />
+      ))}
+
+      {/* 카메라 컨트롤 */}
+      <OrbitControls
+        enableDamping
+        dampingFactor={0.05}
+        minDistance={5}
+        maxDistance={100}
+        maxPolarAngle={Math.PI / 2.1}
+        target={[0, 0, 0]}
+      />
+    </>
+  );
+}
+
+export default function Canvas3D() {
+  const { walls, rooms } = useEditorStore();
+
+  return (
+    <div className="w-full h-full relative bg-slate-100">
+      <Canvas
+        camera={{
+          position: [15, 15, 15],
+          fov: 60,
+        }}
+        shadows
+      >
+        <Scene />
+      </Canvas>
+
+      {/* 안내 메시지 */}
+      <div className="absolute top-4 left-4 bg-card/95 backdrop-blur-sm p-4 rounded-xl border border-border shadow-lg">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
+          <p className="text-sm font-medium">3D 뷰어</p>
+        </div>
+        <div className="space-y-1 text-xs text-muted">
+          <p>벽: {walls.length}개 | 방: {rooms.length}개</p>
+          <div className="pt-2 border-t border-border mt-2">
+            <p className="font-medium text-foreground mb-1">조작법:</p>
+            <p>• 마우스 좌클릭 드래그: 회전</p>
+            <p>• 마우스 휠: 줌 인/아웃</p>
+            <p>• 마우스 우클릭 드래그: 이동</p>
+          </div>
+        </div>
+      </div>
+
+      {/* 스케일 안내 */}
+      <div className="absolute bottom-4 left-4 bg-card/95 backdrop-blur-sm px-3 py-2 rounded-lg border border-border text-xs text-muted">
+        스케일: 그리드 1칸 = 1m
+      </div>
+    </div>
+  );
+}
