@@ -45,7 +45,5 @@ public class MapApiClientImpl implements MapApiClient {
     } catch (Exception e) {
       log.error("지도 API 통신 실패 (거리/시간 분석): {}", e.getMessage());
       // 실패 시 기본값 반환
-      return new MapAnalysisResult(0.0, "정보 없음");
+      // return new MapAnalysisResult(0.0, "정보 없음");
     }
-  }
-}

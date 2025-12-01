@@ -1,6 +1,7 @@
 # modules/ai_service.py
 import os
 import json
+import math
 from typing import Dict, Any, List
 
 # 💡 Gemini SDK 임포트
@@ -17,33 +18,100 @@ MODEL = 'gemini-2.5-flash'
 
 
 # --------------------------------------------------------------------------
-# 1. 트럭 적재량 분석 (FastApiClient.analyzeLayout에 대응)
+# 트럭 용량 상수 정의 (참고: 실제 용량은 적재 효율에 따라 다름)
+# --------------------------------------------------------------------------
+TRUCK_CAPACITIES = {
+    "5톤 트럭": 25.0,  # 25 m³ (가장 큼)
+    "2.5톤 트럭": 12.0, # 12 m³
+    "1톤 트럭": 5.0    # 5 m³ (가장 작음)
+}
+# 트럭 종류를 큰 순서대로 정렬 (휴리스틱: 가장 큰 트럭부터 할당)
+TRUCK_TYPES_SORTED = sorted(TRUCK_CAPACITIES.items(), key=lambda item: item[1], reverse=True)
+
+
+# --------------------------------------------------------------------------
+# 1. 트럭 적재량 분석 (FastApiClient.analyzeLayout에 대응) - [실제 로직 구현]
 # --------------------------------------------------------------------------
 def calculate_truck_volume(layout_data: Dict[str, Any]) -> LayoutAnalysisResult:
     """
     3D 레이아웃 데이터를 기반으로 이사 짐의 총 부피와 최적 트럭 조합을 계산합니다.
-    (현재는 더미 로직으로 구현되어 있으며, 실제 로직은 여기에 구현되어야 합니다.)
+    (휴리스틱 알고리즘 적용)
     """
     
-    # --- 더미 구현 (로직 미구현 시 충돌 방지용) ---
-    print("Executing complex volume calculation based on layout data (Dummy Logic)...")
+    # 1. 짐의 총 부피 계산
+    total_volume = calculate_total_volume(layout_data)
     
-    # JSON 데이터 크기를 기반으로 더미 부피 계산
-    data_size_factor = len(json.dumps(layout_data)) / 1000.0
-    dummy_volume = 15.5 + (data_size_factor % 5)
+    # 2. 최적 트럭 할당 (휴리스틱 로직)
+    estimated_trucks_str = assign_trucks_by_volume(total_volume)
     
-    if dummy_volume < 12:
-        trucks = "1톤 트럭 2대"
-    elif dummy_volume < 18:
-        trucks = "5톤 트럭 1대"
-    else:
-        trucks = "5톤 트럭 1대, 1톤 트럭 1대"
+    # 3. 결과 반환
+    return LayoutAnalysisResult(
+        totalVolume=round(total_volume, 2), # 소수점 둘째 자리까지 반올림
+        estimatedTrucks=estimated_trucks_str
+    )
+
+
+def calculate_total_volume(layout_data: Dict[str, Any]) -> float:
+    """
+    가정된 3D 씬 JSON 구조에서 아이템의 부피를 계산합니다.
+    (가정: 'objects' 키 아래에 [W, H, D] 치수를 가진 아이템 리스트를 포함)
+    """
+    items = layout_data.get('objects', [])
+    total_volume = 0.0
+    
+    for item in items:
+        # 💡 [W, H, D] 형태의 치수 배열을 가정 (미터 단위)
+        dims = item.get('dims') or item.get('dimensions') 
+        count = item.get('count', 1) 
         
-    return LayoutAnalysisResult(totalVolume=round(dummy_volume, 2), estimatedTrucks=trucks)
+        if dims and isinstance(dims, list) and len(dims) == 3:
+            # 부피 = 너비 * 높이 * 깊이
+            item_volume = dims[0] * dims[1] * dims[2] * count
+            total_volume += item_volume
+            
+    return total_volume
+
+
+def assign_trucks_by_volume(total_volume: float) -> str:
+    """
+    총 부피를 기준으로 가장 효율적인 트럭 조합을 계산하는 탐욕 알고리즘 (Greedy Heuristic).
+    """
+    if total_volume <= 0.01:
+        return "짐 없음"
+        
+    remaining_volume = total_volume
+    truck_counts = {}
+    
+    # 큰 트럭부터 채우는 그리디 방식으로 할당
+    for truck_name, capacity in TRUCK_TYPES_SORTED:
+        if remaining_volume >= capacity:
+            # 트럭을 채울 수 있는 만큼의 대수를 구함 (내림)
+            num_trucks = math.floor(remaining_volume / capacity)
+            truck_counts[truck_name] = num_trucks
+            remaining_volume -= num_trucks * capacity
+            
+    # 남아있는 부피를 가장 작은 트럭(1톤)에 할당
+    if remaining_volume > 0:
+        # 1톤 트럭 (TRUCK_TYPES_SORTED의 마지막 요소)
+        smallest_truck_name, smallest_capacity = TRUCK_TYPES_SORTED[-1]
+        
+        # 남은 부피를 수용하기 위해 필요한 트럭 대수 (올림)
+        num_needed = math.ceil(remaining_volume / smallest_capacity)
+        
+        truck_counts[smallest_truck_name] = truck_counts.get(smallest_truck_name, 0) + num_needed
+        # remaining_volume은 모두 할당 완료된 것으로 간주
+
+    # 결과 문자열 포맷팅 (5톤 -> 2.5톤 -> 1톤 순서)
+    final_result_parts = []
+    for truck_name, _ in TRUCK_TYPES_SORTED:
+        if truck_name in truck_counts and truck_counts[truck_name] > 0:
+            final_result_parts.append(f"{truck_name} {truck_counts[truck_name]}대")
+            
+    return ", ".join(final_result_parts) if final_result_parts else "짐이 매우 적음 (컨테이너/차량 불필요)"
 
 
 # --------------------------------------------------------------------------
-# 2. Gemini AI: 난이도 분석 (GeminiClient.analyzeRequest에 대응)
+# 2. Gemini AI: 난이도 분석 (GeminiClient.analyzeRequest에 대응) - [기존 로직 유지]
 # --------------------------------------------------------------------------
 def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> GeminiRequestAnalysisResult:
     """
@@ -91,7 +159,7 @@ def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> Gemin
 
 
 # --------------------------------------------------------------------------
-# 3. Gemini AI: 가격 적정성 분석 (GeminiClient.analyzePriceAdequacy에 대응)
+# 3. Gemini AI: 가격 적정성 분석 (GeminiClient.analyzePriceAdequacy에 대응) - [기존 로직 유지]
 # --------------------------------------------------------------------------
 def analyze_price_adequacy(request_data: PriceAnalysisRequest) -> str:
     """
@@ -120,7 +188,7 @@ def analyze_price_adequacy(request_data: PriceAnalysisRequest) -> str:
 
 
 # --------------------------------------------------------------------------
-# 4. Gemini AI: 슬로건 최적화 (GeminiClient.optimizeSlogan에 대응)
+# 4. Gemini AI: 슬로건 최적화 (GeminiClient.optimizeSlogan에 대응) - [기존 로직 유지]
 # --------------------------------------------------------------------------
 def optimize_slogan(request_data: SloganOptimizationRequest) -> str:
     """
