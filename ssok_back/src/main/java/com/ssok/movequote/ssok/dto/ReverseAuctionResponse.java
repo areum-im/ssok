@@ -19,6 +19,8 @@ public class ReverseAuctionResponse {
     private String createdAt; // 견적 요청 생성일 (ISO Date String)
     private int quotesReceived; // 받은 견적 수
     private EstimateRequest.Status status; // 역경매 상태
+    private String fromAddress; // 출발지 주소 추가
+    private String toAddress;   // 도착지 주소 추가
 
     private List<QuoteDetail> quotes; // 상세 견적 목록
 
@@ -31,6 +33,7 @@ public class ReverseAuctionResponse {
         private String companyName; // 업체명
         private long amount; // 견적 금액
         private String createdAt; // 견적 생성일 (ISO Date String)
+        private String moveDate;    // 이사 날짜 (ISO Date String) - 추가
         private QuoteStatus status; // 견적 상태
         private double rating; // 업체 평점
         private long reviewCount; // 업체 리뷰 수

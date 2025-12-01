@@ -19,9 +19,10 @@ import RoomSelectionModal from "./components/RoomSelectionModal";
 import CustomFurnitureModal from "./components/CustomFurnitureModal";
 import PlacementGuide from "./components/PlacementGuide";
 import { CityView } from "./components/CityView";
+import BlueprintEditor from "./components/blueprintEditor/BlueprintEditor"; // New import
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { PanoramaUploader } from "./components/PanoramaUploader";
-import { MoreVertical, Download, FileImage, FileText, Trash2, FolderOpen, Sparkles, FileInput, TestTube2, Upload } from "lucide-react";
+import { MoreVertical, Download, FileImage, FileText, Trash2, FolderOpen, Sparkles, FileInput, TestTube2, Upload, LayoutGrid, Box } from "lucide-react"; // Added LayoutGrid and Box icons
 
 // Hooks & Utils
 import { useEditorState } from "./hooks/useEditorState";
@@ -112,6 +113,7 @@ function EditorPageContent({ layoutIdFromUrl }: EditorPageContentProps) {
   const [showPlacementHint, setShowPlacementHint] = React.useState(false);
   const dxfFileInputRef = React.useRef<HTMLInputElement>(null);
   const [isMoveMode, setIsMoveMode] = React.useState(false);
+  const [is2DMode, setIs2DMode] = useState(false);
 
   const {
     objects, setObjects, selectedObjectId, hoveredObjectId, placementInfo,
@@ -361,6 +363,7 @@ function EditorPageContent({ layoutIdFromUrl }: EditorPageContentProps) {
                   <span className="font-medium">도시로 돌아가기</span>
                 </button>
     
+
                 {/* Panorama Upload & Test Buttons */}
                 {!layoutIdFromUrl && (
                   <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3">
@@ -435,54 +438,58 @@ function EditorPageContent({ layoutIdFromUrl }: EditorPageContentProps) {
                   </div>
                 </BottomSheet>
     
-                <div className="flex flex-1 overflow-hidden relative">
-                  <div className="lg:hidden fixed bottom-6 left-4 right-4 z-50 flex gap-3">
-                    <button onClick={() => setLibrarySheetOpen(true)} className="flex-1 bg-white border-2 border-purple-500 text-purple-600 py-3 px-4 rounded-xl shadow-lg font-semibold text-sm flex items-center justify-center gap-2">📦 가구</button>
-                    {selectedObject && <button onClick={() => setPropertiesSheetOpen(true)} className="flex-1 bg-purple-600 text-white py-3 px-4 rounded-xl shadow-lg font-semibold text-sm flex items-center justify-center gap-2">⚙️ 속성</button>}
-                  </div>
-    
-                  <div className="hidden lg:block lg:p-6 w-96 h-full">
-                    <div className="h-full rounded-xl shadow-lg">
-                      <ObjectLibrary myFurniture={myFurniture} onAddItem={handleAutoPlaceObject} onOpenCustomModal={openCustomModal} />
+                {is2DMode ? (
+                  <BlueprintEditor onBlueprintChange={() => {}} />
+                ) : (
+                  <div className="flex flex-1 overflow-hidden relative">
+                    <div className="lg:hidden fixed bottom-6 left-4 right-4 z-50 flex gap-3">
+                      <button onClick={() => setLibrarySheetOpen(true)} className="flex-1 bg-white border-2 border-purple-500 text-purple-600 py-3 px-4 rounded-xl shadow-lg font-semibold text-sm flex items-center justify-center gap-2">📦 가구</button>
+                      {selectedObject && <button onClick={() => setPropertiesSheetOpen(true)} className="flex-1 bg-purple-600 text-white py-3 px-4 rounded-xl shadow-lg font-semibold text-sm flex items-center justify-center gap-2">⚙️ 속성</button>}
                     </div>
-                  </div>
-    
-                  <BottomSheet open={librarySheetOpen} onOpenChange={setLibrarySheetOpen} title="가구 라이브러리" snapPoints={[0.6, 0.85]} defaultSnap={0.6}>
-                    <ObjectLibrary myFurniture={myFurniture} onAddItem={(item) => { handleAutoPlaceObject(item); setLibrarySheetOpen(false); }} onOpenCustomModal={openCustomModal} />
-                  </BottomSheet>
-    
-                  <ThreeDCanvas
-                    captureApiRef={captureApiRef}
-                    layoutId={displayLayoutId}
-                    layouts={displayLayouts}
-                    objects={objects}
-                    selectedObjectId={selectedObjectId}
-                    hoveredObjectId={hoveredObjectId}
-                    isDragging={isDragging}
-                    isMoveMode={isMoveMode}
-                    onSelectObject={setSelectedObjectId}
-                    setHoveredObjectId={setHoveredObjectId}
-                    onObjectUpdate={updateObjectProperties}
-                    onDragStart={onDragStart}
-                    onDragEnd={onDragEnd}
-                    placementInfo={placementInfo}
-                    onPlaceObject={handlePlaceObject}
-                    onCancelPlacement={() => setPlacementInfo(null)}
-                    onMoveModeChange={setIsMoveMode}
-                  />
-    
-                  {showPlacementHint && <div className="lg:hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-black/80 text-white px-6 py-3 rounded-full text-sm font-medium shadow-lg animate-pulse">👆 드래그해서 이동하세요</div>}
-    
-                  <div className="hidden lg:block lg:p-6 w-112 h-full">
-                    <div className="h-full rounded-xl shadow-lg">
+        
+                    <div className="hidden lg:block lg:p-6 w-96 h-full">
+                      <div className="h-full rounded-xl shadow-lg">
+                        <ObjectLibrary myFurniture={myFurniture} onAddItem={handleAutoPlaceObject} onOpenCustomModal={openCustomModal} />
+                      </div>
+                    </div>
+        
+                    <BottomSheet open={librarySheetOpen} onOpenChange={setLibrarySheetOpen} title="가구 라이브러리" snapPoints={[0.6, 0.85]} defaultSnap={0.6}>
+                      <ObjectLibrary myFurniture={myFurniture} onAddItem={(item) => { handleAutoPlaceObject(item); setLibrarySheetOpen(false); }} onOpenCustomModal={openCustomModal} />
+                    </BottomSheet>
+        
+                    <ThreeDCanvas
+                      captureApiRef={captureApiRef}
+                      layoutId={displayLayoutId}
+                      layouts={displayLayouts}
+                      objects={objects}
+                      selectedObjectId={selectedObjectId}
+                      hoveredObjectId={hoveredObjectId}
+                      isDragging={isDragging}
+                      isMoveMode={isMoveMode}
+                      onSelectObject={setSelectedObjectId}
+                      setHoveredObjectId={setHoveredObjectId}
+                      onObjectUpdate={updateObjectProperties}
+                      onDragStart={onDragStart}
+                      onDragEnd={onDragEnd}
+                      placementInfo={placementInfo}
+                      onPlaceObject={handlePlaceObject}
+                      onCancelPlacement={() => setPlacementInfo(null)}
+                      onMoveModeChange={setIsMoveMode}
+                    />
+        
+                    {showPlacementHint && <div className="lg:hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 bg-black/80 text-white px-6 py-3 rounded-full text-sm font-medium shadow-lg animate-pulse">👆 드래그해서 이동하세요</div>}
+        
+                    <div className="hidden lg:block lg:p-6 w-112 h-full">
+                      <div className="h-full rounded-xl shadow-lg">
+                        <PropertiesPanel objects={objects} selectedObject={selectedObject} onUpdateObject={updateObjectProperties} onDeleteObject={deleteObject} onSelectObject={setSelectedObjectId} />
+                      </div>
+                    </div>
+        
+                    <BottomSheet open={propertiesSheetOpen} onOpenChange={setPropertiesSheetOpen} title="속성" snapPoints={[0.45, 0.75]} defaultSnap={0.45}>
                       <PropertiesPanel objects={objects} selectedObject={selectedObject} onUpdateObject={updateObjectProperties} onDeleteObject={deleteObject} onSelectObject={setSelectedObjectId} />
-                    </div>
+                    </BottomSheet>
                   </div>
-    
-                  <BottomSheet open={propertiesSheetOpen} onOpenChange={setPropertiesSheetOpen} title="속성" snapPoints={[0.45, 0.75]} defaultSnap={0.45}>
-                    <PropertiesPanel objects={objects} selectedObject={selectedObject} onUpdateObject={updateObjectProperties} onDeleteObject={deleteObject} onSelectObject={setSelectedObjectId} />
-                  </BottomSheet>
-                </div>
+                )}
               </div>
             </>
           )}

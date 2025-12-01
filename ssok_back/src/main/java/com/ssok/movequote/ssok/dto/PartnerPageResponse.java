@@ -15,4 +15,5 @@ import java.util.List;
 public class PartnerPageResponse {
     private List<PartnerResponse> partners; // 현재 페이지의 파트너 목록
     private long totalElements;             // 필터링된 전체 파트너 수
+    private String geminiSummary;      //(목록 카드에 표시하는 경우)
 }

@@ -23,6 +23,9 @@ public class PartnerDetailResponse {
   private String description;
   private String profileImageUrl;
   private List<String> services;
+  private String geminiSummary; //Gemini가 개선한 파트너 영업 문구 추가
+
+
 
   // 2. 통계 정보 (Partner 도메인에서 가져옴)
   private double averageRating;
@@ -59,6 +62,7 @@ public class PartnerDetailResponse {
         .averageRating(partner.getRating())
         .reviewCount(partner.getReviewCount())
         .ratingDistribution(ratingDistribution) // 💡 필드 매핑
+        .geminiSummary(partner.getGeminiSummary()) // 💡 AI 문구 매핑 추가
         // 도메인 객체를 내부 DTO로 변환
         .portfolios(portfolios.stream().map(PortfolioSummaryResponse::of).collect(Collectors.toList()))
         .recentReviews(recentReviews.stream().map(ReviewSummaryResponse::of).collect(Collectors.toList()))

@@ -1,7 +1,9 @@
 package com.ssok.movequote.ssok.repository;
 
 import com.ssok.movequote.ssok.domain.Portfolio;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
+
 import java.util.List;
 
 public interface PortfolioRepository extends MongoRepository<Portfolio, String> {
@@ -16,4 +18,6 @@ public interface PortfolioRepository extends MongoRepository<Portfolio, String> 
    * (VendorService의 getDashboardSummary 및 getMyPortfolios 메서드에서 사용을 가정)
    */
   List<Portfolio> findAllByVendorIdOrderByCreatedAtDesc(String vendorId);
+
+  List<Portfolio> findAllByVendorId(String vendorId, Pageable pageable);
 }

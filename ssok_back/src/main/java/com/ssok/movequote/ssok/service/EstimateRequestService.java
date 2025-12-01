@@ -1,5 +1,8 @@
 package com.ssok.movequote.ssok.service;
 
+import com.ssok.movequote.ssok.client.FastApiClient;
+import com.ssok.movequote.ssok.client.MapApiClient;
+import com.ssok.movequote.ssok.client.dto.GeminiRequestAnalysisResult;
 import com.ssok.movequote.ssok.domain.EstimateRequest;
 import com.ssok.movequote.ssok.domain.Notification;
 import com.ssok.movequote.ssok.domain.Partner;
@@ -13,9 +16,15 @@ import com.ssok.movequote.ssok.repository.LayoutRepository;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.QuoteRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+ import com.ssok.movequote.ssok.client.dto.LayoutAnalysisResult;
+ import com.ssok.movequote.ssok.client.dto.MapAnalysisResult;
+import java.util.concurrent.ExecutionException; // 💡 import 추가
+import java.util.concurrent.CompletableFuture; // 💡 import 추가
+import java.util.concurrent.Executor; // 💡 import 추가
 
 import java.time.LocalDateTime;
 import java.util.Collections; // 💡 Collections import 추가
@@ -32,33 +41,80 @@ public class EstimateRequestService {
   private final LayoutRepository layoutRepository;
   private final QuoteRepository quoteRepository;
   private final NotificationService notificationService; // 💡 알림 서비스 주입
+  private final FastApiClient fastApiClient;
+  private final MapApiClient mapApiClient;
   private final PartnerRepository partnerRepository; // 💡 파트너 리포지토리 주입
   private final com.ssok.movequote.ssok.repository.UserRepository userRepository; // 💡 사용자 리포지토리 주입
 
-  // --------------------------------------------------------------------------
-  // 1. 견적 요청 생성 및 조회
-  // --------------------------------------------------------------------------
+  // 💡 [추가] I/O 전용 스레드 풀 주입
+  @Qualifier("apiThreadPoolExecutor")
+  private final Executor apiThreadPoolExecutor;
 
-  /**
-   * 새로운 견적 요청을 생성하고 저장합니다. (리팩토링 완료)
-   * 💡 요청 방식(AUCTION/DIRECT)에 따른 designatedVendorIds 유효성 검증 로직을 개선합니다.
-   *
-   * @param request 요청 데이터 DTO
-   * @param userId 요청한 사용자 ID
-   * @return 생성된 요청 응답 DTO
-   */
+  private void performAnalysis(EstimateRequest request) {
+
+    // 1. 비동기 API 호출 정의 (I/O 전용 스레드 풀 사용)
+
+    // 1.1. FastAPI 호출 (물류 분석)
+    CompletableFuture<LayoutAnalysisResult> layoutFuture = CompletableFuture.supplyAsync(() ->
+        fastApiClient.analyzeLayout(request.getLayoutId()), apiThreadPoolExecutor
+    );
+
+    // 1.2. Map API 호출 (거리 분석)
+    CompletableFuture<MapAnalysisResult> mapFuture = CompletableFuture.supplyAsync(() ->
+        mapApiClient.calculateDistance(request.getFromAddress(), request.getToAddress()), apiThreadPoolExecutor
+    );
+
+    // 1.3. 💡 [수정] FastAPI 호출 (난이도 분석 - AI 대리 역할)
+    // GeminiClient 대신 FastApiClient에 새로 정의된 메서드를 사용합니다.
+    CompletableFuture<GeminiRequestAnalysisResult> analysisFuture = CompletableFuture.supplyAsync(() ->
+        fastApiClient.analyzeRequestComplexity( // 이 메서드는 FastApiClient에 새로 추가되어야 합니다.
+            request.getAdditionalRequests(),
+            request.getVolumeInfo(),
+            request.getFromBuildingInfo(),
+            request.getToBuildingInfo()
+        ), apiThreadPoolExecutor
+    );
+
+    try {
+      // 2. 모든 Future가 완료될 때까지 대기
+      CompletableFuture.allOf(layoutFuture, mapFuture, analysisFuture).join(); // geminiFuture -> analysisFuture로 이름 변경
+
+      // 3. 결과 추출 및 EstimateRequest 객체 업데이트
+
+      // 3.1. FastAPI 결과 반영
+      LayoutAnalysisResult volumeResult = layoutFuture.get();
+      request.setTotalVolume(volumeResult.getTotalVolume());
+      request.setEstimatedTrucks(volumeResult.getEstimatedTrucks());
+
+      // 3.2. Map API 결과 반영
+      MapAnalysisResult mapResult = mapFuture.get();
+      request.setDistanceKm(mapResult.getDistanceKm());
+      request.setEstimatedTravelTime(mapResult.getEstimatedTravelTime());
+
+      // 3.3. 💡 [수정] AI 분석 결과 반영 (Gemini DTO 이름은 유지)
+      GeminiRequestAnalysisResult analysisResult = analysisFuture.get();
+      request.setClassifiedTags(analysisResult.getClassifiedTags());
+      request.setSummarizedRequests(analysisResult.getSummarizedRequests());
+
+    } catch (InterruptedException | ExecutionException e) {
+      // ... (기존 예외 처리 로직 유지)
+      throw new RuntimeException("병렬 API 분석 결과 추출 중 오류가 발생했습니다.", e);
+    }
+  }
+
+  // EstimateRequestService.java
+
   @Transactional
   public EstimateRequestResponse createEstimateRequest(EstimateRequestSaveRequest request, String userId) {
-
     // 1. DTO에서 필요한 값 추출
     EstimateRequest.RequestMethod method = request.getRequestMethod();
     List<String> designatedVendors = request.getDesignatedVendorIds();
 
-    // 2. 요청 방식에 따른 designatedVendorIds 처리 및 유효성 검증
+    // 2. 요청 방식에 따른 designatedVendorIds 처리 및 유효성 검증 (로직 생략)
     List<String> finalVendorIds = processDesignatedVendors(method, designatedVendors);
 
     // 3. EstimateRequest 도메인 객체 생성 및 초기 상태 설정
-    EstimateRequest estimateRequest = EstimateRequest.builder()
+    EstimateRequest newRequest = EstimateRequest.builder()
         .userId(userId)
         .layoutId(request.getLayoutId())
         .moveDate(request.getMoveDate())
@@ -69,19 +125,30 @@ public class EstimateRequestService {
         .fromBuildingInfo(request.getFromBuildingInfo())
         .toBuildingInfo(request.getToBuildingInfo())
         .requestMethod(method)
-        .designatedVendorIds(finalVendorIds) // 정제된 파트너 ID 목록 사용
+        .designatedVendorIds(finalVendorIds)
         .status(EstimateRequest.Status.REQUESTED)
-        .requestedAt(LocalDateTime.now()) // 💡 생성 시간 누락되어 있어 추가
+        .requestedAt(LocalDateTime.now())
         .build();
 
-    // 4. (TODO: Layout ID 유효성 검증 등 추가 검증 로직)
+    // 4. 초기 저장: ID를 확보하고 DB에 기본 요청 정보를 저장합니다.
+    EstimateRequest savedRequest = estimateRequestRepository.save(newRequest);
 
-    // 5. 저장
-    EstimateRequest savedRequest = estimateRequestRepository.save(estimateRequest);
+    // 5. AI/API 오케스트레이션 수행 및 DB 업데이트
+    try {
+      // 5.1. 오케스트레이션 실행 (병렬 API 호출 및 request 객체에 결과 반영)
+      performAnalysis(savedRequest);
 
-    // 6. 💡 [알림 생성] 요청 방식에 따라 파트너에게 알림 전송
+      // 5.2. 분석 결과가 반영된 최종 데이터 저장 (업데이트)
+      savedRequest = estimateRequestRepository.save(savedRequest);
+
+    } catch (Exception e) {
+      throw new RuntimeException("견적 요청 데이터 분석 중 오류가 발생했습니다. (롤백)", e);
+    }
+
+    final String requestId = savedRequest.getId();
+
+    // 6. 알림 생성 로직 (기존 로직 유지)
     if (method == EstimateRequest.RequestMethod.DIRECT) {
-      // 지정된 파트너에게만 알림
       String message = "회원님을 지목한 새로운 견적 요청이 도착했습니다.";
       finalVendorIds.forEach(vendorId ->
           notificationService.createNotification(
@@ -89,11 +156,10 @@ public class EstimateRequestService {
               Notification.RecipientRole.VENDOR,
               Notification.NotificationType.DESIGNATED_REQUEST,
               message,
-              savedRequest.getId()
+              requestId
           )
       );
     } else if (method == EstimateRequest.RequestMethod.AUCTION) {
-      // 모든 파트너에게 알림 (운영 시에는 지역/카테고리 기반 필터링 추천)
       String message = "새로운 공개 견적 요청이 등록되었습니다.";
       List<Partner> allPartners = partnerRepository.findAll();
       allPartners.forEach(partner ->
@@ -102,7 +168,7 @@ public class EstimateRequestService {
               Notification.RecipientRole.VENDOR,
               Notification.NotificationType.NEW_ESTIMATE_REQUEST,
               message,
-              savedRequest.getId()
+              requestId
           )
       );
     }
@@ -110,6 +176,10 @@ public class EstimateRequestService {
     // 7. 응답 DTO 반환
     return EstimateRequestResponse.of(savedRequest);
   }
+
+
+
+
 
   /**
    * 💡 [추가된 내부 로직] 요청 방식에 따라 designatedVendorIds를 검증하고 정리합니다.

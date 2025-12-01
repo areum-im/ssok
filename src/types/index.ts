@@ -139,6 +139,8 @@ export interface ReverseAuctionResponse {
   designName: string; // 요청한 도면 이름
   createdAt: string; // 견적 요청 생성일 (ISO Date String)
   quotesReceived: number; // 받은 견적 수
+  fromAddress?: string; // 출발지 주소 추가 (optional)
+  toAddress?: string; // 도착지 주소 추가 (optional)
 
   status: 'COMPLETED' | 'IN_PROGRESS' | 'WAITING' | 'ACTIVE'; // 역경매 상태 (ENUM과 일치)
 
@@ -148,6 +150,7 @@ export interface ReverseAuctionResponse {
     companyName: string; // 업체명
     amount: number; // 견적 금액
     createdAt: string; // 견적 생성일 (ISO Date String)
+    moveDate?: string; // 이사 날짜 (ISO Date String) - 추가
     status: 'PENDING' | 'ACCEPTED' | 'REJECTED'; // 견적 상태
     rating: number; // 업체 평점
     reviewCount: number; // 업체 리뷰 수
@@ -168,20 +171,22 @@ export interface ReverseAuctionResponse {
 // 직접 선택 견적 응답 타입 (DirectQuoteResponse)
 export interface DirectQuoteResponse {
   id: string; // 견적 ID
+  estimateRequestId?: string; // 연결된 견적 요청 ID (백엔드에서 추가 필요) - HW가 추가
   designName: string; // 도면 이름
   companyName: string; // 업체명
   createdAt: string; // 요청일 (ISO Date String)
+  quotedAt?: string; // 견적 제출일 (ISO Date String) - 추가
   amount: number | null; // 견적 금액 (아직 받지 않았으면 null)
   status: 'PENDING' | 'ACCEPTED' | 'REJECTED'; // 견적 상태
-  rating: number; // 업체 평점
-  reviewCount: number; // 업체 리뷰 수
-  estimatedDuration: string | null; // 예상 소요 시간
-  availableTime: string | null; // 가능 시간
+  rating?: number; // 업체 평점 - 추가
+  reviewCount?: number; // 업체 리뷰 수 - 추가
+  estimatedDuration?: string | null; // 예상 소요 시간
+  availableTime?: string | null; // 가능 시간
   moveDate: string | null; // 이사 날짜 (ISO Date String)
-  includedServices: string[] | null; // 포함된 서비스
-  additionalServices: string[] | null; // 추가 서비스
+  includedServices?: string[] | null; // 포함된 서비스
+  additionalServices?: string[] | null; // 추가 서비스
   comment: string | null; // 업체 메시지
-  certifications: string[] | null; // 인증 목록
+  certifications?: string[] | null; // 인증 목록 - 추가
   companyInfo: { // 업체 정보
     phone: string;
     address: string;
