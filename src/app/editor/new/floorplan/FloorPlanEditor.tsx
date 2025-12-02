@@ -2,15 +2,15 @@
 
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useCanvas2D } from '../../../hooks/useCanvas2D';
+import { useCanvas2D } from '../../hooks/useCanvas2D';
 import { useEditorStore } from '@/store/editorStore';
-import Canvas3D from '../../Canvas3D';
+import Canvas3D from '../../components/Canvas3D';
 import { saveLayout } from '@/app/api/layoutService';
 import type { LayoutSaveRequest } from '@/types';
 import {
   drawGrid, drawWalls, drawRooms, drawFurniture,
   drawTempRectangle, drawTempPolygon, drawPoint, drawLabel, drawTempOpening, drawTempWall
-} from '../../../utils/canvasDrawing';
+} from '../../utils/canvasDrawing';
 import {
   ArrowLeft,
   Save,

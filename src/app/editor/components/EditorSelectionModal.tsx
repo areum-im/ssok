@@ -1,50 +1,55 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { motion } from 'framer-motion';
-import { Search, Upload, PenTool, Camera, Sparkles, X } from 'lucide-react';
+import React from "react";
+import { motion } from "framer-motion";
+import { Search, Upload, PenTool, Camera, Sparkles, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 interface EditorSelectionModalProps {
-  onSelect: (mode: 'search' | 'upload' | 'draw' | 'ai-scan') => void;
+  onSelect: (mode: "search" | "upload" | "draw" | "ai-scan") => void;
 }
 
-export default function EditorSelectionModal({ onSelect }: EditorSelectionModalProps) {
+export default function EditorSelectionModal({
+  onSelect,
+}: EditorSelectionModalProps) {
+  const router = useRouter();
+
   const options = [
     {
-      id: 'search',
-      title: '도면 검색',
-      description: '주소나 건물명을 검색하여 완성된 도면을 불러오세요',
+      id: "search",
+      title: "주소 검색",
+      description: "주소나 건물명을 검색하여 완성된 도면을 불러오세요",
       icon: Search,
-      gradient: 'from-blue-500 to-indigo-600',
-      badge: 'Demo',
-      example: '예: 반포자이',
+      gradient: "from-blue-500 to-indigo-600",
+      badge: "Demo",
+      example: "예: 반포자이",
     },
     {
-      id: 'ai-scan',
-      title: 'AI 파노라마 스캔',
-      description: '사진을 업로드하면 AI가 자동으로 도면을 생성합니다',
+      id: "ai-scan",
+      title: "AI 파노라마 스캔",
+      description: "사진을 업로드하면 AI가 자동으로 도면을 생성합니다",
       icon: Camera,
-      gradient: 'from-purple-500 to-pink-600',
-      badge: 'AI 추천',
-      example: '사진 → AI 변환',
+      gradient: "from-purple-500 to-pink-600",
+      badge: "AI 추천",
+      example: "사진 → AI 변환",
     },
     {
-      id: 'upload',
-      title: '이미지 업로드',
-      description: '보유하신 도면 이미지를 업로드하여 시작하세요',
+      id: "upload",
+      title: "이미지 업로드",
+      description: "보유하신 도면 이미지를 업로드하여 시작하세요",
       icon: Upload,
-      gradient: 'from-green-500 to-teal-600',
+      gradient: "from-green-500 to-teal-600",
       badge: null,
-      example: 'PDF, JPG, PNG',
+      example: "PDF, JPG, PNG",
     },
     {
-      id: 'draw',
-      title: '빈 화면 그리기',
-      description: '처음부터 직접 도면을 그려보세요',
+      id: "draw",
+      title: "빈 화면 그리기",
+      description: "처음부터 직접 도면을 그려보세요",
       icon: PenTool,
-      gradient: 'from-orange-500 to-red-600',
+      gradient: "from-orange-500 to-red-600",
       badge: null,
-      example: '수동 작업',
+      example: "수동 작업",
     },
   ];
 
@@ -72,13 +77,13 @@ export default function EditorSelectionModal({ onSelect }: EditorSelectionModalP
             <Sparkles className="w-12 h-12 mx-auto mb-4" />
             <h2
               className="text-3xl mb-3"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
             >
               이사 갈 집의 도면을 찾아볼까요?
             </h2>
             <p
               className="text-white/90"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
             >
               원하시는 방법으로 시작하세요
             </p>
@@ -95,31 +100,40 @@ export default function EditorSelectionModal({ onSelect }: EditorSelectionModalP
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1 * index }}
                 whileHover={{ y: -4, scale: 1.02 }}
-                onClick={() => onSelect(option.id as any)}
+                onClick={() => {
+                  if (option.id === "search") {
+                    router.push("/editor/new/floorplan");
+                  } else {
+                    onSelect(option.id as any);
+                  }
+                }}
                 className="relative bg-gradient-to-br from-[#F8FAFC] to-white border-2 border-[#E2E8F0] rounded-xl p-6 cursor-pointer hover:border-[#6366F1] hover:shadow-lg transition-all group"
               >
                 {/* Badge */}
                 {option.badge && (
-                  <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs text-white ${
-                    option.badge === 'AI 추천'
-                      ? 'bg-gradient-to-r from-purple-500 to-pink-500'
-                      : 'bg-gradient-to-r from-blue-500 to-indigo-500'
-                  }`}
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  <div
+                    className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs text-white ${
+                      option.badge === "AI 추천"
+                        ? "bg-gradient-to-r from-purple-500 to-pink-500"
+                        : "bg-gradient-to-r from-blue-500 to-indigo-500"
+                    }`}
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
                   >
                     {option.badge}
                   </div>
                 )}
 
                 {/* Icon */}
-                <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${option.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                <div
+                  className={`w-14 h-14 rounded-xl bg-gradient-to-br ${option.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}
+                >
                   <option.icon className="w-7 h-7 text-white" />
                 </div>
 
                 {/* Title */}
                 <h3
                   className="text-[#1E293B] mb-2 group-hover:text-[#6366F1] transition-colors"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   {option.title}
                 </h3>
@@ -127,14 +141,14 @@ export default function EditorSelectionModal({ onSelect }: EditorSelectionModalP
                 {/* Description */}
                 <p
                   className="text-[#64748B] text-sm mb-3"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   {option.description}
                 </p>
 
                 {/* Example */}
                 <div className="flex items-center gap-2 text-xs text-[#6366F1] bg-[#6366F1]/10 px-3 py-1.5 rounded-lg w-fit">
-                  <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  <span style={{ fontFamily: "GmarketSans, sans-serif" }}>
                     {option.example}
                   </span>
                 </div>
@@ -151,9 +165,10 @@ export default function EditorSelectionModal({ onSelect }: EditorSelectionModalP
           >
             <p
               className="text-[#64748B] text-sm text-center"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
             >
-              💡 <strong>AI 파노라마 스캔</strong>을 추천합니다! 사진만 찍으면 자동으로 도면이 생성됩니다.
+              💡 <strong>AI 파노라마 스캔</strong>을 추천합니다! 사진만 찍으면
+              자동으로 도면이 생성됩니다.
             </p>
           </motion.div>
         </div>
