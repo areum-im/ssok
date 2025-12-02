@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import EditorSelectionModal from "./components/EditorSelectionModal";
-import FloorPlanEditor from "./components/new/floorplan/FloorPlanEditor";
+import FloorPlanEditor from "./new/floorplan/FloorPlanEditor";
+
 
 export default function EditorPage() {
   const [showSelectionModal, setShowSelectionModal] = useState(true);
