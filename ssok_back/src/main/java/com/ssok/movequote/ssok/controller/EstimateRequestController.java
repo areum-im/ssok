@@ -12,132 +12,148 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map; // Map import 추가
 
 /**
- * 견적 요청(EstimateRequest) 관련 API를 처리합니다.
- * 주로 일반 사용자(ROLE_USER)가 견적 요청을 생성하고 관리하는 데 사용됩니다.
+ * 견적 요청(EstimateRequest) 관련 API를 처리합니다. 주로 일반 사용자(ROLE_USER)가 견적 요청을 생성하고 관리하는
+ * 데 사용됩니다.
  */
 @RestController
 @RequestMapping("/api/v1/estimates")
 @RequiredArgsConstructor
 public class EstimateRequestController {
 
-  private final EstimateRequestService estimateRequestService;
+    private final EstimateRequestService estimateRequestService;
 
-  // --------------------------------------------------------------------------
-  // 1. 견적 요청 생성 및 조회
-  // --------------------------------------------------------------------------
+    // --------------------------------------------------------------------------
+    // 1. 견적 요청 생성 및 조회
+    // --------------------------------------------------------------------------
+    /**
+     * POST /api/v1/estimates : 새로운 견적 요청을 생성합니다.
+     */
+    @PostMapping
+    public ResponseEntity<EstimateRequestResponse> createRequest(
+            @Valid @RequestBody EstimateRequestSaveRequest request,
+            @AuthenticationPrincipal User user) {
 
-  /**
-   * POST /api/v1/estimates : 새로운 견적 요청을 생성합니다.
-   */
-  @PostMapping
-  public ResponseEntity<EstimateRequestResponse> createRequest(
-      @Valid @RequestBody EstimateRequestSaveRequest request,
-      @AuthenticationPrincipal User user) {
+        EstimateRequestResponse response = estimateRequestService.createEstimateRequest(request, user.getId());
 
-    EstimateRequestResponse response = estimateRequestService.createEstimateRequest(request, user.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 
-    return ResponseEntity.status(HttpStatus.CREATED).body(response);
-  }
+    /**
+     * GET /api/v1/estimates/my : 현재 사용자의 모든 견적 요청 목록을 조회합니다. (UserController의
+     * /my/estimates 엔드포인트와 기능적으로 동일하며, 여기서도 제공합니다.)
+     */
+    @GetMapping("/my")
+    public ResponseEntity<List<EstimateRequestResponse>> getMyRequests(@AuthenticationPrincipal User user) {
 
-  /**
-   * GET /api/v1/estimates/my : 현재 사용자의 모든 견적 요청 목록을 조회합니다.
-   * (UserController의 /my/estimates 엔드포인트와 기능적으로 동일하며, 여기서도 제공합니다.)
-   */
-  @GetMapping("/my")
-  public ResponseEntity<List<EstimateRequestResponse>> getMyRequests(@AuthenticationPrincipal User user) {
+        List<EstimateRequestResponse> responses = estimateRequestService.getMyRequests(user.getId());
 
-    List<EstimateRequestResponse> responses = estimateRequestService.getMyRequests(user.getId());
+        return ResponseEntity.ok(responses);
+    }
 
-    return ResponseEntity.ok(responses);
-  }
+    /**
+     * GET /api/v1/estimates/my/reverse-auctions : 현재 사용자의 모든 역경매 견적 목록을 조회합니다.
+     */
+    @GetMapping("/my/reverse-auctions")
+    public ResponseEntity<List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse>> getMyReverseAuctions(@AuthenticationPrincipal User user) {
+        List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse> responses = estimateRequestService.getReverseAuctionsForUser(user.getId());
+        return ResponseEntity.ok(responses);
+    }
 
-  /**
-   * GET /api/v1/estimates/my/reverse-auctions : 현재 사용자의 모든 역경매 견적 목록을 조회합니다.
-   */
-  @GetMapping("/my/reverse-auctions")
-  public ResponseEntity<List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse>> getMyReverseAuctions(@AuthenticationPrincipal User user) {
-    List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse> responses = estimateRequestService.getReverseAuctionsForUser(user.getId());
-    return ResponseEntity.ok(responses);
-  }
+    /**
+     * GET /api/v1/estimates/my/direct-quotes : 현재 사용자의 모든 직접 선택 견적 목록을 조회합니다.
+     */
+    @GetMapping("/my/direct-quotes")
+    public ResponseEntity<List<com.ssok.movequote.ssok.dto.DirectQuoteResponse>> getMyDirectQuotes(@AuthenticationPrincipal User user) {
+        List<com.ssok.movequote.ssok.dto.DirectQuoteResponse> responses = estimateRequestService.getDirectQuotesForUser(user.getId());
+        return ResponseEntity.ok(responses);
+    }
 
-  /**
-   * GET /api/v1/estimates/my/direct-quotes : 현재 사용자의 모든 직접 선택 견적 목록을 조회합니다.
-   */
-  @GetMapping("/my/direct-quotes")
-  public ResponseEntity<List<com.ssok.movequote.ssok.dto.DirectQuoteResponse>> getMyDirectQuotes(@AuthenticationPrincipal User user) {
-    List<com.ssok.movequote.ssok.dto.DirectQuoteResponse> responses = estimateRequestService.getDirectQuotesForUser(user.getId());
-    return ResponseEntity.ok(responses);
-  }
+    /**
+     * GET /api/v1/estimates/{id} : 특정 견적 요청의 상세 정보를 조회합니다. 접근 권한(소유자 여부)을
+     * 검증합니다.
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<EstimateRequestResponse> getRequestDetail(
+            @PathVariable String id,
+            @AuthenticationPrincipal User user) {
 
-  /**
-   * GET /api/v1/estimates/{id} : 특정 견적 요청의 상세 정보를 조회합니다.
-   * 접근 권한(소유자 여부)을 검증합니다.
-   */
-  @GetMapping("/{id}")
-  public ResponseEntity<EstimateRequestResponse> getRequestDetail(
-      @PathVariable String id,
-      @AuthenticationPrincipal User user) {
+        // Service에서 요청 ID의 존재 여부 및 사용자 ID의 소유 권한을 모두 검증합니다.
+        EstimateRequestResponse response = estimateRequestService.getRequestDetail(id, user.getId());
 
-    // Service에서 요청 ID의 존재 여부 및 사용자 ID의 소유 권한을 모두 검증합니다.
-    EstimateRequestResponse response = estimateRequestService.getRequestDetail(id, user.getId());
+        return ResponseEntity.ok(response);
+    }
 
-    return ResponseEntity.ok(response);
-  }
+    // --------------------------------------------------------------------------
+    // 2. 견적 요청 액션 (취소 및 선택)
+    // --------------------------------------------------------------------------
+    /**
+     * POST /api/v1/estimates/{id}/cancel : 견적 요청을 취소합니다. Status가 SELECTED나
+     * CANCELED가 아닌 경우에만 취소가 가능합니다.
+     */
+    /**
+     * PATCH /api/v1/estimates/{id}/cancel : 견적 요청을 취소합니다. (HTTP Method 변경: POST
+     * -> PATCH)
+     */
+    @PatchMapping("/{id}/cancel") // 💡 PATCH로 변경
+    public ResponseEntity<Void> cancelRequest(
+            @PathVariable String id, // 💡 PathVariable 이름 통일을 위해 id 사용
+            @AuthenticationPrincipal User user) {
 
-  // --------------------------------------------------------------------------
-  // 2. 견적 요청 액션 (취소 및 선택)
-  // --------------------------------------------------------------------------
+        estimateRequestService.cancelRequest(id, user.getId());
 
-  /**
-   * POST /api/v1/estimates/{id}/cancel : 견적 요청을 취소합니다.
-   * Status가 SELECTED나 CANCELED가 아닌 경우에만 취소가 가능합니다.
-   */
-  /**
-   * PATCH /api/v1/estimates/{id}/cancel : 견적 요청을 취소합니다. (HTTP Method 변경: POST -> PATCH)
-   */
-  @PatchMapping("/{id}/cancel") // 💡 PATCH로 변경
-  public ResponseEntity<Void> cancelRequest(
-      @PathVariable String id, // 💡 PathVariable 이름 통일을 위해 id 사용
-      @AuthenticationPrincipal User user) {
+        // 성공적인 처리를 알리며 응답 본문이 없음을 나타냅니다.
+        return ResponseEntity.noContent().build(); // 204 No Content
+    }
 
-    estimateRequestService.cancelRequest(id, user.getId());
+    /**
+     * PATCH /api/v1/estimates/{id}/select/{quoteId} : 특정 견적을 선택(낙찰)합니다. (HTTP
+     * Method 변경: POST -> PATCH)
+     */
+    @PatchMapping("/{id}/select/{quoteId}") // 💡 PATCH로 변경 및 PathVariable 이름 통일
+    public ResponseEntity<Void> selectQuote(
+            @PathVariable String id, // 💡 PathVariable 이름 통일을 위해 id 사용
+            @PathVariable String quoteId,
+            @AuthenticationPrincipal User user) {
 
-    // 성공적인 처리를 알리며 응답 본문이 없음을 나타냅니다.
-    return ResponseEntity.noContent().build(); // 204 No Content
-  }
+        // Service 메서드에는 'requestId'가 아닌 'id'를 전달하도록 수정
+        estimateRequestService.selectQuote(id, quoteId, user.getId());
 
-  /**
-   * PATCH /api/v1/estimates/{id}/select/{quoteId} : 특정 견적을 선택(낙찰)합니다. (HTTP Method 변경: POST -> PATCH)
-   */
-  @PatchMapping("/{id}/select/{quoteId}") // 💡 PATCH로 변경 및 PathVariable 이름 통일
-  public ResponseEntity<Void> selectQuote(
-      @PathVariable String id, // 💡 PathVariable 이름 통일을 위해 id 사용
-      @PathVariable String quoteId,
-      @AuthenticationPrincipal User user) {
+        return ResponseEntity.noContent().build(); // 💡 204 No Content로 변경
+    }
 
-    // Service 메서드에는 'requestId'가 아닌 'id'를 전달하도록 수정
-    estimateRequestService.selectQuote(id, quoteId, user.getId());
+    // --------------------------------------------------------------------------
+    // 3. 💡 [NEW] 견적 목록 조회
+    // --------------------------------------------------------------------------
+    /**
+     * GET /api/v1/estimates/{id}/quotes : 특정 견적 요청에 대한 모든 견적 목록을 조회합니다. 접근
+     * 권한(소유자 여부)을 검증합니다.
+     */
+    @GetMapping("/{id}/quotes")
+    public ResponseEntity<List<com.ssok.movequote.ssok.dto.QuoteResponse>> getQuotesForRequest(
+            @PathVariable String id,
+            @AuthenticationPrincipal User user) {
 
-    return ResponseEntity.noContent().build(); // 💡 204 No Content로 변경
-  }
+        List<com.ssok.movequote.ssok.dto.QuoteResponse> quotes = estimateRequestService.getQuotesForRequest(id, user.getId());
 
-  // --------------------------------------------------------------------------
-  // 3. 💡 [NEW] 견적 목록 조회
-  // --------------------------------------------------------------------------
+        return ResponseEntity.ok(quotes);
+    }
 
-  /**
-   * GET /api/v1/estimates/{id}/quotes : 특정 견적 요청에 대한 모든 견적 목록을 조회합니다.
-   * 접근 권한(소유자 여부)을 검증합니다.
-   */
-  @GetMapping("/{id}/quotes")
-  public ResponseEntity<List<com.ssok.movequote.ssok.dto.QuoteResponse>> getQuotesForRequest(
-      @PathVariable String id,
-      @AuthenticationPrincipal User user) {
+    /**
+     * GET /api/v1/estimates/{requestId}/quotes/{quoteId}/analyze-price : 특정 견적의
+     * 금액 적정성을 분석합니다. 접근 권한(견적 요청 소유자)을 검증합니다.
+     */
+    @GetMapping("/{requestId}/quotes/{quoteId}/analyze-price")
+    public ResponseEntity<Map<String, String>> analyzeQuotePriceAdequacy(
+            @PathVariable String requestId, // requestId는 경로 일치를 위해 받지만 서비스에는 quoteId만 전달
+            @PathVariable String quoteId,
+            @AuthenticationPrincipal User user) {
 
-    List<com.ssok.movequote.ssok.dto.QuoteResponse> quotes = estimateRequestService.getQuotesForRequest(id, user.getId());
+        String analysisResult = estimateRequestService.analyzeQuotePriceAdequacy(quoteId, user.getId());
 
-    return ResponseEntity.ok(quotes);
-  }
+        // 분석 결과를 JSON 형태로 반환 (e.g., {"result": "가격이 합리적입니다."})
+        return ResponseEntity.ok(Map.of("result", analysisResult));
+    }
 }

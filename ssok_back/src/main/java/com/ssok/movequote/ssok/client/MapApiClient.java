@@ -1,6 +1,7 @@
 package com.ssok.movequote.ssok.client;
 
 import com.ssok.movequote.ssok.client.dto.MapAnalysisResult;
+import com.ssok.movequote.ssok.client.dto.MapValidatedAddress; // MapValidatedAddress import 추가
 
 public interface MapApiClient {
   /**
@@ -10,4 +11,11 @@ public interface MapApiClient {
    * @return 거리 및 시간 정보
    */
   MapAnalysisResult calculateDistance(String fromAddress, String toAddress);
+
+  /**
+   * 외부 지도 API를 호출하여 원시 주소 문자열을 지오코딩하고 검증된 주소 정보를 반환합니다.
+   * @param rawAddress 원시 주소 문자열
+   * @return 지오코딩된 주소 정보
+   */
+  MapValidatedAddress geocodeAddress(String rawAddress);
 }

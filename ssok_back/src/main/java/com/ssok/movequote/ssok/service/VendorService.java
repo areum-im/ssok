@@ -4,6 +4,8 @@ import com.ssok.movequote.ssok.domain.*;
 import com.ssok.movequote.ssok.dto.*;
 import com.ssok.movequote.ssok.dto.PartnerResponse;
 import com.ssok.movequote.ssok.dto.PartnerDetailResponse;
+import com.ssok.movequote.ssok.client.FastApiClient; // FastApiClient import 추가
+import com.ssok.movequote.ssok.client.dto.SloganOptimizationRequest; // SloganOptimizationRequest import 추가
 import com.ssok.movequote.ssok.repository.EstimateRequestRepository;
 import com.ssok.movequote.ssok.repository.PortfolioRepository;
 import com.ssok.movequote.ssok.repository.QuoteRepository;
@@ -22,7 +24,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Set; // 💡 Set 임포트 추가
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -40,6 +42,7 @@ public class VendorService {
   private final ReviewRepository reviewRepository;
   private final NotificationService notificationService;
   private final com.ssok.movequote.ssok.repository.LayoutRepository layoutRepository;
+  private final FastApiClient fastApiClient; // FastApiClient 주입
 
   // --------------------------------------------------------------------------
   // 1. 견적 요청 및 제출
@@ -515,4 +518,36 @@ public class VendorService {
         .collect(Collectors.toList());
   }
 
+  // --------------------------------------------------------------------------
+  // 4. 💡 [NEW] 파트너 슬로건 최적화
+  // --------------------------------------------------------------------------
+  /**
+   * 파트너의 슬로건과 설명을 Gemini AI를 통해 최적화합니다.
+   *
+   * @param vendorId     파트너 ID
+   * @param originalSlogan 현재 슬로건
+   * @param description  파트너 상세 설명
+   * @return Gemini AI가 생성한 최적화된 슬로건 (String)
+   */
+  @Transactional
+  public String optimizeVendorSlogan(String vendorId, String originalSlogan, String description) {
+    // 1. 파트너 조회 (존재하지 않으면 예외 발생)
+    Partner partner = partnerRepository.findById(vendorId)
+        .orElseThrow(() -> new NoSuchElementException("파트너를 찾을 수 없습니다: " + vendorId));
+
+    // 2. FastAPI에 전달할 요청 DTO 구성
+    SloganOptimizationRequest request = SloganOptimizationRequest.builder()
+        .originalSlogan(originalSlogan)
+        .description(description)
+        .build();
+
+    // 3. FastApiClient를 통해 FastAPI 서버 호출 및 결과 반환
+    String optimizedSlogan = fastApiClient.optimizeSlogan(request);
+
+    // 4. 파트너 정보 업데이트
+    partner.setGeminiSummary(optimizedSlogan); // setSlogan -> setGeminiSummary
+    partnerRepository.save(partner); // 변경된 슬로건 저장
+
+    return optimizedSlogan;
+  }
 }
