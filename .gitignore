@@ -44,7 +44,7 @@ next-env.d.ts
 .env.local
 
 # 학습된 모델 파일 및 기타 대용량 바이너리 무시
-ssok_ai/horizonnet/pretrained/resnet50_rnn__st3d.pth
+fastapi-server/horizonnet/pretrained/
 
 # 개인용 문서
 docs/GEMINI.md

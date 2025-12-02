@@ -107,3 +107,6 @@ venv.bak/
 
 # mypy
 .mypy_cache/
+
+# HorizonNet Model Files
+fastapi-server/horizonnet/pretrained/
