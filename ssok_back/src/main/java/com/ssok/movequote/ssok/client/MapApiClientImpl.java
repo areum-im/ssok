@@ -22,6 +22,7 @@ public class MapApiClientImpl implements MapApiClient {
     this.webClient = webClient;
     this.apiKey = apiKey; // 'this.apiKey'와 파라미터 이름이 같아도 무방합니다.
   }
+
   @Override
   public MapAnalysisResult calculateDistance(String fromAddress, String toAddress) {
     // 실제 지도 API의 경로 계산 엔드포인트와 파라미터에 맞게 구성해야 합니다.
@@ -45,5 +46,7 @@ public class MapApiClientImpl implements MapApiClient {
     } catch (Exception e) {
       log.error("지도 API 통신 실패 (거리/시간 분석): {}", e.getMessage());
       // 실패 시 기본값 반환
-      // return new MapAnalysisResult(0.0, "정보 없음");
+       return new MapAnalysisResult(0.0, "지도 API 호출 실패로 예상 시간 정보 없음");
     }
+  }
+}

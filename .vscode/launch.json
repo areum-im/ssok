@@ -4,7 +4,13 @@
   // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
   "version": "0.2.0",
   "configurations": [
-    
+    {
+      "type": "java",
+      "name": "SsokApplication",
+      "request": "launch",
+      "mainClass": "com.ssok.movequote.ssok.SsokApplication",
+      "projectName": "ssok_back"
+    },
     {
       "type": "chrome",
       "request": "launch",
