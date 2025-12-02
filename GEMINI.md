@@ -1,71 +1,123 @@
-# 프로젝트 컨텍스트 및 AI 작업 지침 (SSOK - 이사견적 3D 배치 서비스)
+# 🧠 Gemini AI 분석 기능 연동 가이드 (gemini.md)
 
-## 1. 프로젝트 환경 및 기술 스택
-
-* **프로젝트명:** SSOK (이사견적 3D 배치 서비스)
-* **프론트엔드 스택:** Next.js (TypeScript), React
-* **백엔드 스택:** Spring Boot (Java)
-* **데이터베이스:** MongoDB
-* **백엔드 코드 경로 (수정 시):** `ssok/ssok_back/src/main/java/com/ssok/movequote/ssok/`
-* **API 명세:** OpenAPI 3.0.1 스펙을 기반으로 하며, 아래 요약된 엔드포인트와 스키마를 준수해야 합니다.
-* **인증:** 모든 API 호출 (로그인/회원가입 제외)은 **JWT Bearer Token**을 `Authorization` 헤더에 포함해야 합니다.
+본 문서는 **Spring Boot 백엔드와 FastAPI AI 서버**를 연동하여  
+프론트엔드에 **Gemini AI 기반 지능형 분석 기능**을 제공하기 위한 개발자 가이드입니다.
 
 ---
 
-## 2. 작업 우선순위 및 목표 (핵심 원칙)
+## 1. 🔗 시스템 아키텍처 및 데이터 흐름
 
-1.  **최우선:** **프론트엔드 (Next.js/TypeScript/React) UI 기능 구현 및 개선**을 가장 먼저 다룹니다.
-2.  **작업 흐름:**
-    * 새 기능 구현 시, **프론트엔드 컴포넌트, 로직, TypeScript 인터페이스**를 먼저 제안합니다.
-    * 백엔드 (Spring Boot) 수정이 필요한 경우에만, 지정된 경로를 참고하여 **완전한 API 연결을 위한 백엔드 코드 수정**을 제안합니다.
-3.  **언어 및 스타일:** 프론트엔드 코드는 항상 **TypeScript**와 React Hooks 스타일을 사용해야 합니다.
+Gemini AI 분석 기능은 **Three-Tier Architecture (3계층 구조)** 기반으로 구성됩니다.
 
----
+### ✅ 전체 구조
 
-## 3. 주요 API 엔드포인트 요약 및 스키마
+```text
+[ Frontend (Next.js) ]
+        ↓
+[ Backend (Spring Boot) ]
+        ↓
+[ AI Server (FastAPI + Gemini AI) ]
 
-Gemini는 이 정보를 바탕으로 TypeScript 인터페이스를 정의하고, API 호출 로직을 작성해야 합니다.
+✅ 역할 분담
+계층	설명
+Frontend	사용자 요청 전송 및 결과 출력
+Backend	API 중계, 데이터 가공, 보안
+AI Server	Gemini AI 실행 및 분석 처리
+✅ 서버별 주요 컴포넌트
+서버	책임	주요 파일
+FastAPI	AI 로직 처리	ai_service.py, router.py, schemas.py
+Spring Boot	프론트엔드 중개	GeminiClient.java, WebClientConfig.java
+2. 🧩 DTO / Pydantic 데이터 모델 계약
 
-### 3.1. 사용자 및 인증 (`user-controller`)
+FastAPI 와 Spring Boot 간의 데이터 구조를 통일해야 합니다.
 
-| 기능 | 경로 | HTTP 메서드 | 요청/응답 스키마 |
-| :--- | :--- | :--- | :--- |
-| **로그인** | `/api/v1/users/login` | POST | `UserLoginRequest` / `UserLoginResponse` |
-| **회원가입** | `/api/v1/users/signup` | POST | `UserSignUpRequest` / `User` |
-| **내 프로필** | `/api/v1/users/my` | GET/PUT/DELETE | `User` / `UserUpdateRequest` |
-| **프로필 이미지** | `/api/v1/users/my/profile-image` | POST | N/A (Binary) |
+✅ 주요 모델
+모델명	설명	핵심 필드
+BuildingInfo	건물 정보	floor, elevatorAvailable, buildingType
+LayoutAnalysisResult	물량 분석 결과	totalVolume, estimatedTrucks
+GeminiRequestAnalysisResult	난이도 분석	classifiedTags, summarizedRequests
+3. 📌 Gemini AI 엔드포인트 연동
 
-### 3.2. 견적 및 레이아웃 (`estimate-request-controller`, `layout-controller`)
+모든 AI 기능은 Spring Boot 의 GeminiClient 인터페이스를 통해 호출됩니다.
 
-| 기능 | 경로 | HTTP 메서드 | 요청/응답 스키마 |
-| :--- | :--- | :--- | :--- |
-| **견적 요청 생성** | `/api/v1/estimates` | POST | `EstimateRequestSaveRequest` / `EstimateRequestResponse` |
-| **내 견적 요청 목록** | `/api/v1/estimates/my` | GET | `Array<EstimateRequestResponse>` |
-| **견적 요청 상세** | `/api/v1/estimates/{id}` | GET | `EstimateRequestResponse` |
-| **레이아웃 목록** | `/api/v1/layouts` | GET/POST | `Array<LayoutResponse>` / `LayoutSaveRequest` |
-| **레이아웃 상세** | `/api/v1/layouts/{id}` | GET/PUT/DELETE | `LayoutResponse` / `LayoutSaveRequest` |
+3.1 📊 견적 요청 난이도 분석
+🎯 목적
 
-### 3.3. 협력업체 및 포트폴리오 (`vendor-controller`, `partner-controller`)
+고객의 요청 내용과 건물 조건을 분석하여
+작업 난이도 태그 및 요약 정보를 생성합니다.
 
-| 기능 | 경로 | HTTP 메서드 | 요청/응답 스키마 |
-| :--- | :--- | :--- | :--- |
-| **견적 제출** | `/api/v1/vendors/quotes` | POST | `VendorQuoteSubmitRequest` |
-| **포트폴리오 저장** | `/api/v1/vendors/portfolios` | POST | `PortfolioSaveRequest` / `PortfolioResponse` |
-| **파트너 목록** | `/api/v1/partners` | GET | `PartnerPageResponse` (쿼리 파라미터 다수) |
-| **파트너 상세** | `/api/v1/partners/{vendorId}` | GET | `PartnerDetailResponse` |
+✅ API 명세
+항목	내용
+Path	/api/analyze-request-complexity
+Method	POST
+Spring Boot	GeminiClient.analyzeRequest()
+📥 요청 모델
+class ComplexityAnalysisRequest(BaseModel):
+    additionalRequests: str
+    volumeInfo: str
+    fromBuildingInfo: BuildingInfo
+    toBuildingInfo: BuildingInfo
 
-### 3.4. 리뷰 관리 (`review-controller`)
+📤 응답 모델
+class GeminiRequestAnalysisResult(BaseModel):
+    classifiedTags: List[str]
+    summarizedRequests: str
 
-| 기능 | 경로 | HTTP 메서드 | 요청/응답 스키마 |
-| :--- | :--- | :--- | :--- |
-| **리뷰 작성** | `/api/v1/reviews` | POST | `ReviewSaveRequest` / `ReviewResponse` |
-| **리뷰 답글** | `/api/v1/reviews/{reviewId}/reply` | POST | `ReviewReplyRequest` / `ReviewResponse` |
-| **내 리뷰 목록** | `/api/v1/reviews/my` | GET | `Array<ReviewResponse>` |
+3.2 💰 견적 금액 적정성 분석
+🎯 목적
 
----
+파트너가 제시한 견적 금액이 합리적인지 분석 코멘트를 생성합니다.
 
-## 4. 응답 스타일 및 기타 규칙
+✅ API 명세
+항목	내용
+Path	/api/analyze-price-adequacy
+Method	POST
+Spring Boot	GeminiClient.analyzePriceAdequacy()
+📥 요청 모델
+class PriceAnalysisRequest(BaseModel):
+    quotePrice: int
+    totalVolume: float
+    distanceKm: float
+    classifiedTags: List[str]
 
-* **요약 보고:** 모든 코드 생성/수정 작업이 완료되면, **3~5개의 불릿 포인트**로 최종 결과와 변경 사항의 핵심 목적을 요약하여 보고해야 합니다.
-* **코드 블록:** 코드를 제안할 때는 반드시 언어 유형(예: `typescript`, `java`)을 명시한 마크다운 코드 블록을 사용합니다.
-* **TypeScript 타입 정의:** 새로운 API 호출 기능을 구현할 경우, 요청 및 응답에 필요한 **TypeScript 인터페이스(`interface` 또는 `type`) 정의**를 함께 제공해야 합니다.
+📤 응답 형식
+{ "result": "가격이 합리적입니다." }
+
+3.3 ✍️ 파트너 슬로건 최적화
+🎯 목적
+
+슬로건과 설명을 마케팅 문구로 변환합니다.
+
+✅ API 명세
+항목	내용
+Path	/api/optimize-slogan
+Method	POST
+Spring Boot	GeminiClient.optimizeSlogan()
+📥 요청 모델
+class SloganOptimizationRequest(BaseModel):
+    originalSlogan: str
+    description: str
+
+📤 응답 형식
+{ "result": "음직임도 책임감도 최고" }
+
+4. 🏢 공통 데이터 구조
+✅ BuildingInfo
+class BuildingInfo(BaseModel):
+    buildingType: str
+    floor: int
+    elevatorAvailable: bool
+    parkingAccess: bool
+
+✅ 개발 원칙
+
+Gemini AI는 FastAPI 서버에서만 호출
+
+Spring Boot는 통신 허브 역할
+
+프론트엔드에서 AI 직접 호출 금지
+
+DTO 계약은 항상 통일 유지
+
+AI 서버는 Stateless 구조 유지
+```

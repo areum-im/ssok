@@ -62,7 +62,23 @@ export const updateEstimateRequestMethod = async (
   }
 };
 
-
+/**
+ * [PATCH /api/v1/estimates/{estimateId}/select-quote] 특정 견적 요청에 대한 특정 견적을 선택합니다.
+ * @param estimateId - 견적 요청 ID
+ * @param quoteId - 선택할 견적 ID
+ * @returns 성공 여부 또는 업데이트된 견적 요청 정보
+ */
+export const selectEstimateQuote = async (estimateId: string, quoteId: string) => {
+  try {
+    console.log(`[API CALL] 견적 요청 ${estimateId}에 대한 견적 ${quoteId} 선택`);
+    const response = await api.patch(`/estimates/${estimateId}/select-quote`, { quoteId });
+    console.log('견적 선택 API 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('견적 선택 중 에러 발생:', error);
+    throw error;
+  }
+};
 
 /**
  * 특정 견적 요청에 대한 견적 목록을 조회합니다.

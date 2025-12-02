@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   FileText,
   Receipt,
@@ -25,50 +25,118 @@ import {
   Phone,
   MessageCircle,
   X,
-  CheckCircle2
-} from 'lucide-react';
-import { SSoKCard } from '@/components/SSoKCard';
-import { SSoKButton } from '@/components/design-system/SSoKButton';
-import { SSoKBadge } from '@/components/design-system/SSoKBadge';
-import { ReverseAuctionResponse, DirectQuoteResponse } from '@/types'; // 타입 정의 필요
+  CheckCircle2,
+} from "lucide-react";
+import { SSoKCard } from "@/components/SSoKCard";
+import { SSoKButton } from "@/components/design-system/SSoKButton";
+import { SSoKBadge } from "@/components/design-system/SSoKBadge";
+import { ReverseAuctionResponse, DirectQuoteResponse } from "@/types"; // 타입 정의 필요
+import { selectEstimateQuote } from "@/app/api/requestService"; // selectEstimateQuote 임포트
 
 interface QuotesTabProps {
   reverseAuctions: ReverseAuctionResponse[];
   directQuotes: DirectQuoteResponse[];
   isLoading: boolean;
   onRefresh: () => void; // 견적 목록 새로고침 함수
+  onSelectQuote: (quoteId: string, auctionId: string) => Promise<void>;
 }
 
-const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, isLoading, onRefresh }) => {
-  const [quoteType, setQuoteType] = useState<'reverse' | 'direct'>('reverse');
+const QuotesTab: React.FC<QuotesTabProps> = ({
+  reverseAuctions,
+  directQuotes,
+  isLoading,
+  onRefresh,
+  onSelectQuote,
+}) => {
+  const [quoteType, setQuoteType] = useState<"reverse" | "direct">("reverse");
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null); // string으로 변경
-  const [selectedAuctionId, setSelectedAuctionId] = useState<string | null>(null); // string으로 변경
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null); // string으로 변경
+  const [selectedAuctionId, setSelectedAuctionId] = useState<string | null>(
+    null
+  ); // string으로 변경
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(
+    null
+  ); // string으로 변경
   const [isAuctionDetailView, setIsAuctionDetailView] = useState(false);
+  const [toastMessage, setToastMessage] = useState<{
+    message: string;
+    type: "success" | "error" | "";
+  } | null>(null);
+
+  const handleSelectQuote = async (quoteId: string, auctionId: string) => {
+    try {
+      await onSelectQuote(quoteId, auctionId);
+      setToastMessage({
+        message: "업체가 성공적으로 선택되었습니다!",
+        type: "success",
+      });
+      onRefresh(); // 목록 새로고침
+      setIsAuctionDetailView(false); // 상세 화면 닫기
+      setSelectedAuctionId(null);
+      setSelectedCompanyId(null);
+    } catch (error) {
+      console.error("Failed to select quote:", error);
+      setToastMessage({
+        message: "업체 선택에 실패했습니다. 다시 시도해주세요.",
+        type: "error",
+      });
+    } finally {
+      // 메시지 띄운 후 3초 뒤 사라지게 처리
+      setTimeout(() => setToastMessage(null), 3000);
+    }
+  };
 
   const getStatusBadge = (status: string) => {
-    const statusConfig: Record<string, { label: string; variant: 'default' | 'primary' | 'success' | 'warning' | 'error' }> = {
-      completed: { label: '완료', variant: 'success' },
-      draft: { label: '임시저장', variant: 'default' },
-      pending: { label: '검토중', variant: 'warning' },
-      accepted: { label: '수락', variant: 'success' },
-      rejected: { label: '거절', variant: 'error' }
+    const statusConfig: Record<
+      string,
+      {
+        label: string;
+        variant:
+          | "default"
+          | "primary"
+          | "success"
+          | "warning"
+          | "error"
+          | "info";
+      }
+    > = {
+      WAITING: { label: "견적 확인중", variant: "info" }, // ReverseAuction 초기 상태
+      PENDING: { label: "대기중", variant: "info" }, // DirectQuote 초기 상태, 역경매 내부 견적 대기
+      ACTIVE: { label: "대기중", variant: "warning" }, // ReverseAuction 진행 중, 파트너 견적 제출 대기
+      IN_PROGRESS: { label: "진행중", variant: "primary" }, // ReverseAuction 진행 중
+      ACCEPTED: { label: "수락됨", variant: "primary" }, // 직접/역경매 견적 수락됨
+      COMPLETED: { label: "완료", variant: "success" }, // ReverseAuction 완료
+      REJECTED: { label: "거절", variant: "error" }, // 견적 거절됨
+      default: { label: status, variant: "default" }, // 매핑되지 않은 기타 상태
     };
-    const config = statusConfig[status] || { label: status, variant: 'default' as const };
+    const config = statusConfig[status] || statusConfig["default"];
     return <SSoKBadge variant={config.variant}>{config.label}</SSoKBadge>;
   };
 
   if (isLoading) {
-    return <div className="text-center py-12 text-muted-foreground">견적 정보를 불러오는 중...</div>;
+    return (
+      <div className="text-center py-12 text-muted-foreground">
+        견적 정보를 불러오는 중...
+      </div>
+    );
   }
 
   // 역경매 상세 화면
   if (isAuctionDetailView && selectedAuctionId) {
-    const auction = reverseAuctions.find(a => a.id === selectedAuctionId);
+    const auction = reverseAuctions.find((a) => a.id === selectedAuctionId);
     if (!auction) return null;
 
     return (
       <div className="space-y-6 animate-fadeIn">
+        {toastMessage && (
+          <div
+            className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white ${
+              toastMessage.type === "success" ? "bg-green-500" : "bg-red-500"
+            }`}
+          >
+            {toastMessage.message}
+          </div>
+        )}
+
         {/* 뒤로가기 버튼 */}
         <SSoKButton
           variant="outline"
@@ -86,28 +154,34 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
         <SSoKCard className="p-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
-              <h2 className="text-xl mb-2">{auction.designName}</h2> {/* design -> designName */}
+              <h2 className="text-xl mb-2">{auction.designName}</h2>{" "}
+              {/* design -> designName */}
               <div className="grid md:grid-cols-2 gap-3 text-sm">
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-muted-foreground" />
                   <span className="text-muted-foreground">요청일:</span>
-                  <span>{new Date(auction.createdAt).toLocaleDateString()}</span> {/* date -> createdAt */}
+                  <span>
+                    {new Date(auction.createdAt).toLocaleDateString()}
+                  </span>{" "}
+                  {/* date -> createdAt */}
                 </div>
                 <div className="flex items-center gap-2">
                   <Receipt className="w-4 h-4 text-muted-foreground" />
                   <span className="text-muted-foreground">받은 견적:</span>
-                  <span className="text-primary">{auction.quotesReceived}개</span>
+                  <span className="text-primary">
+                    {auction.quotesReceived}개
+                  </span>
                 </div>
                 {/* TODO: 출발지/도착지 정보 추가 (백엔드 DTO에 필요) */}
                 <div className="flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-muted-foreground" />
                   <span className="text-muted-foreground">출발지:</span>
-                  <span>서울시 강남구</span>
+                  <span>{auction.fromAddress}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Home className="w-4 h-4 text-muted-foreground" />
                   <span className="text-muted-foreground">도착지:</span>
-                  <span>서울시 송파구</span>
+                  <span>{auction.toAddress}</span>
                 </div>
               </div>
             </div>
@@ -129,25 +203,32 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                 .map((quote, index) => (
                   <SSoKCard
                     key={quote.id}
-                    className={`p-3 transition-all cursor-pointer ${selectedCompanyId === quote.id
-                        ? 'shadow-xl border-2 border-primary bg-primary/5'
-                        : 'hover:shadow-lg border-2 border-transparent'
-                    } ${index === 0 ? 'border-success/50' : ''}`}
+                    className={`p-3 transition-all cursor-pointer ${
+                      selectedCompanyId === quote.id
+                        ? "shadow-xl border-2 border-primary bg-primary/5"
+                        : "hover:shadow-lg border-2 border-transparent"
+                    } ${index === 0 ? "border-success/50" : ""}`}
                     onClick={() => setSelectedCompanyId(quote.id)}
                   >
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="text-sm">{quote.companyName}</h4> {/* company -> companyName */}
+                        <h4 className="text-sm">{quote.companyName}</h4>{" "}
+                        {/* company -> companyName */}
                         {index === 0 && (
-                          <SSoKBadge variant="success" className="text-xs">최저가</SSoKBadge>
+                          <SSoKBadge variant="success" className="text-xs">
+                            최저가
+                          </SSoKBadge>
                         )}
-                        {quote.status === 'ACCEPTED' && ( // ACCEPTED로 변경
-                          <SSoKBadge variant="primary" className="text-xs">선택됨</SSoKBadge>
+                        {quote.status === "ACCEPTED" && ( // ACCEPTED로 변경
+                          <SSoKBadge variant="primary" className="text-xs">
+                            선택됨
+                          </SSoKBadge>
                         )}
                       </div>
                       <p className="text-xs text-muted-foreground flex items-center gap-1">
                         <Calendar className="w-3 h-3" />
-                        {new Date(quote.createdAt).toLocaleDateString()} {/* date -> createdAt */}
+                        {new Date(quote.createdAt).toLocaleDateString()}{" "}
+                        {/* date -> createdAt */}
                       </p>
                       <div className="pt-2 border-t border-border/30">
                         <p className="text-xl text-primary">
@@ -164,7 +245,9 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
           <div className="hidden md:block flex-1 relative h-[calc(100vh-240px)]">
             {selectedCompanyId ? (
               (() => {
-                const selectedQuote = auction.quotes.find(q => q.id === selectedCompanyId);
+                const selectedQuote = auction.quotes.find(
+                  (q) => q.id === selectedCompanyId
+                );
                 if (!selectedQuote) return null;
 
                 return (
@@ -177,12 +260,19 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                       <div className="p-6 border-b border-border/30">
                         <div className="flex items-start justify-between mb-4">
                           <div>
-                            <h3 className="text-xl mb-1">{selectedQuote.companyName}</h3> {/* company -> companyName */}
+                            <h3 className="text-xl mb-1">
+                              {selectedQuote.companyName}
+                            </h3>{" "}
+                            {/* company -> companyName */}
                             <div className="flex items-center gap-2">
                               <div className="flex items-center gap-1">
                                 <Star className="w-4 h-4 text-warning fill-yellow-400" />
-                                <span className="text-sm">{selectedQuote.rating}</span>
-                                <span className="text-sm text-muted-foreground">({selectedQuote.reviewCount}개 리뷰)</span>
+                                <span className="text-sm">
+                                  {selectedQuote.rating}
+                                </span>
+                                <span className="text-sm text-muted-foreground">
+                                  ({selectedQuote.reviewCount}개 리뷰)
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -194,16 +284,21 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                           </button>
                         </div>
 
-                        {selectedQuote.certifications && selectedQuote.certifications.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
-                            {selectedQuote.certifications.map((cert) => (
-                              <SSoKBadge key={cert} variant="success" className="text-xs">
-                                <CheckCircle2 className="w-3 h-3 mr-1" />
-                                {cert}
-                              </SSoKBadge>
-                            ))}
-                          </div>
-                        )}
+                        {selectedQuote.certifications &&
+                          selectedQuote.certifications.length > 0 && (
+                            <div className="flex flex-wrap gap-2">
+                              {selectedQuote.certifications.map((cert) => (
+                                <SSoKBadge
+                                  key={cert}
+                                  variant="success"
+                                  className="text-xs"
+                                >
+                                  <CheckCircle2 className="w-3 h-3 mr-1" />
+                                  {cert}
+                                </SSoKBadge>
+                              ))}
+                            </div>
+                          )}
                       </div>
 
                       {/* 컨텐츠 스크롤 영역 */}
@@ -211,12 +306,18 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                         {/* 견적 금액 */}
                         <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl p-8 border-2 border-primary/30">
                           <div className="text-center">
-                            <p className="text-muted-foreground mb-3">총 견적 금액</p>
+                            <p className="text-muted-foreground mb-3">
+                              총 견적 금액
+                            </p>
                             <div className="flex items-baseline justify-center gap-2 mb-2">
-                              <span className="text-5xl text-primary">{selectedQuote.amount.toLocaleString()}</span>
+                              <span className="text-5xl text-primary">
+                                {selectedQuote.amount.toLocaleString()}
+                              </span>
                               <span className="text-2xl">원</span>
                             </div>
-                            <p className="text-muted-foreground text-sm">부가세 포함</p>
+                            <p className="text-muted-foreground text-sm">
+                              부가세 포함
+                            </p>
                           </div>
                         </div>
 
@@ -227,15 +328,22 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                             <div className="space-y-3">
                               <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
                                 <Phone className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                                <span className="text-base">{selectedQuote.companyInfo.phone}</span>
+                                <span className="text-base">
+                                  {selectedQuote.companyInfo.phone}
+                                </span>
                               </div>
                               <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
                                 <MapPin className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
-                                <span className="text-base leading-relaxed">{selectedQuote.companyInfo.address}</span>
+                                <span className="text-base leading-relaxed">
+                                  {selectedQuote.companyInfo.address}
+                                </span>
                               </div>
                               <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
                                 <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                                <span className="text-base">사업자번호: {selectedQuote.companyInfo.businessNumber}</span>
+                                <span className="text-base">
+                                  사업자번호:{" "}
+                                  {selectedQuote.companyInfo.businessNumber}
+                                </span>
                               </div>
                             </div>
                           </div>
@@ -248,52 +356,85 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                             <div className="flex items-center justify-between p-4 rounded-xl bg-accent/20">
                               <div className="flex items-center gap-3">
                                 <Calendar className="w-5 h-5 text-primary" />
-                                <span className="text-muted-foreground">이사 날짜</span>
+                                <span className="text-muted-foreground">
+                                  이사 날짜
+                                </span>
                               </div>
-                              <span className="text-base">{selectedQuote.availableTime}</span>
+                              <span className="text-base">
+                                {selectedQuote.moveDate &&
+                                  new Date(
+                                    selectedQuote.moveDate
+                                  ).toLocaleDateString()}
+                                {selectedQuote.moveDate &&
+                                  selectedQuote.availableTime &&
+                                  " "}
+                                {selectedQuote.availableTime}
+                              </span>
                             </div>
                             <div className="flex items-center justify-between p-4 rounded-xl bg-accent/20">
                               <div className="flex items-center gap-3">
                                 <Clock className="w-5 h-5 text-primary" />
-                                <span className="text-muted-foreground">예상 소요 시간</span>
+                                <span className="text-muted-foreground">
+                                  예상 소요 시간
+                                </span>
                               </div>
-                              <span className="text-base">{selectedQuote.estimatedDuration}</span>
+                              <span className="text-base">
+                                {selectedQuote.estimatedDuration}
+                              </span>
                             </div>
                           </div>
                         </div>
 
                         {/* 포함 서비스 */}
-                        {selectedQuote.includedServices && selectedQuote.includedServices.length > 0 && (
-                          <div>
-                            <h4 className="text-lg mb-4">포함 서비스</h4>
-                            <div className="grid grid-cols-2 gap-3">
-                              {selectedQuote.includedServices.map((service) => (
-                                <div key={service} className="flex items-center gap-3 p-3 rounded-lg bg-accent/30 border border-border/30">
-                                  <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
-                                  <span className="text-base">{service}</span>
-                                </div>
-                              ))}
+                        {selectedQuote.includedServices &&
+                          selectedQuote.includedServices.length > 0 && (
+                            <div>
+                              <h4 className="text-lg mb-4">포함 서비스</h4>
+                              <div className="grid grid-cols-2 gap-3">
+                                {selectedQuote.includedServices.map(
+                                  (service) => (
+                                    <div
+                                      key={service}
+                                      className="flex items-center gap-3 p-3 rounded-lg bg-accent/30 border border-border/30"
+                                    >
+                                      <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
+                                      <span className="text-base">
+                                        {service}
+                                      </span>
+                                    </div>
+                                  )
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
                         {/* 추가 서비스 */}
-                        {selectedQuote.additionalServices && selectedQuote.additionalServices.length > 0 && (
-                          <div>
-                            <h4 className="text-lg mb-4">추가 가능 서비스</h4>
-                            <div className="space-y-2">
-                              {selectedQuote.additionalServices.map((service) => (
-                                <div key={service} className="flex items-center justify-between p-3 rounded-lg bg-input-background border border-input">
-                                  <div className="flex items-center gap-3">
-                                    <Package className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                                    <span className="text-base">{service}</span>
-                                  </div>
-                                  <span className="text-muted-foreground text-sm">(별도 문의)</span>
-                                </div>
-                              ))}
+                        {selectedQuote.additionalServices &&
+                          selectedQuote.additionalServices.length > 0 && (
+                            <div>
+                              <h4 className="text-lg mb-4">추가 가능 서비스</h4>
+                              <div className="space-y-2">
+                                {selectedQuote.additionalServices.map(
+                                  (service) => (
+                                    <div
+                                      key={service}
+                                      className="flex items-center justify-between p-3 rounded-lg bg-input-background border border-input"
+                                    >
+                                      <div className="flex items-center gap-3">
+                                        <Package className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                        <span className="text-base">
+                                          {service}
+                                        </span>
+                                      </div>
+                                      <span className="text-muted-foreground text-sm">
+                                        (별도 문의)
+                                      </span>
+                                    </div>
+                                  )
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
                         {/* 업체 메시지 */}
                         <div>
@@ -301,7 +442,9 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                           <div className="bg-accent/30 rounded-xl p-5 border border-border/30">
                             <div className="flex items-start gap-3">
                               <MessageCircle className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
-                              <p className="text-base leading-relaxed">{selectedQuote.comment}</p>
+                              <p className="text-base leading-relaxed">
+                                {selectedQuote.comment}
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -311,18 +454,36 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                       <div className="px-6 py-4 border-t border-border/30 space-y-2">
                         {/* TODO: auction.status 및 selectedQuote.status에 따라 버튼 로직 변경 */}
                         {/* [백엔드 연동] TODO: 이 업체 선택하기 API 필요 */}
-                        <SSoKButton variant="primary" className="w-full py-3" onClick={() => alert('이 업체 선택하기 기능은 준비중입니다.')}>
-                          <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                          이 업체 선택하기
+                        <SSoKButton
+                          variant="primary"
+                          className="w-full py-3"
+                          onClick={() =>
+                            handleSelectQuote(selectedQuote.id, auction.id)
+                          }
+                        >
+                          <CheckCircle2 className="w-4 h-4 mr-1.5" />이 업체
+                          선택하기
                         </SSoKButton>
                         <div className="grid grid-cols-2 gap-2">
                           {/* [백엔드 연동] TODO: 문의하기 API 필요 */}
-                          <SSoKButton variant="ghost" className="w-full" onClick={() => alert('문의하기 기능은 준비중입니다.')}>
+                          <SSoKButton
+                            variant="ghost"
+                            className="w-full"
+                            onClick={() =>
+                              alert("문의하기 기능은 준비중입니다.")
+                            }
+                          >
                             <MessageCircle className="w-4 h-4 mr-1.5" />
                             문의하기
                           </SSoKButton>
                           {/* [백엔드 연동] TODO: 전화하기 API 필요 */}
-                          <SSoKButton variant="ghost" className="w-full" onClick={() => alert('전화하기 기능은 준비중입니다.')}>
+                          <SSoKButton
+                            variant="ghost"
+                            className="w-full"
+                            onClick={() =>
+                              alert("전화하기 기능은 준비중입니다.")
+                            }
+                          >
                             <Phone className="w-4 h-4 mr-1.5" />
                             전화하기
                           </SSoKButton>
@@ -359,18 +520,19 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
       {/* 왼쪽: 견적 목록 */}
       <div className="w-full md:w-96 flex-shrink-0 flex flex-col">
         <h2 className="text-2xl mb-3">견적 현황</h2>
-        
+
         {/* 견적 방식 탭 */}
         <div className="flex gap-2 p-1 bg-accent/30 rounded-xl mb-4">
           <button
             onClick={() => {
-              setQuoteType('reverse');
+              setQuoteType("reverse");
               setSelectedQuoteId(null);
               setSelectedAuctionId(null);
             }}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${quoteType === 'reverse'
-                ? 'bg-card shadow-md text-primary'
-                : 'hover:bg-card/50 text-muted-foreground'
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${
+              quoteType === "reverse"
+                ? "bg-card shadow-md text-primary"
+                : "hover:bg-card/50 text-muted-foreground"
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -378,13 +540,14 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
           </button>
           <button
             onClick={() => {
-              setQuoteType('direct');
+              setQuoteType("direct");
               setSelectedQuoteId(null);
               setSelectedAuctionId(null);
             }}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${quoteType === 'direct'
-                ? 'bg-card shadow-md text-primary'
-                : 'hover:bg-card/50 text-muted-foreground'
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${
+              quoteType === "direct"
+                ? "bg-card shadow-md text-primary"
+                : "hover:bg-card/50 text-muted-foreground"
             }`}
           >
             <UserCheck className="w-4 h-4" />
@@ -393,7 +556,7 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
         </div>
 
         {/* 역경매 목록 */}
-        {quoteType === 'reverse' && !isAuctionDetailView && (
+        {quoteType === "reverse" && !isAuctionDetailView && (
           <div className="flex-1 space-y-4 overflow-y-auto pr-2">
             {reverseAuctions
               .sort((a, b) => {
@@ -403,76 +566,106 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                 return dateB.getTime() - dateA.getTime();
               })
               .map((auction) => (
-              <SSoKCard 
-                key={auction.id} 
-                className={`p-5 transition-all cursor-pointer ${selectedAuctionId === auction.id 
-                    ? 'shadow-xl border-2 border-primary bg-primary/5'
-                    : 'hover:shadow-lg border-2 border-transparent hover:border-primary/30'
-                }`}
-                onClick={() => {
-                  // 같은 견적을 다시 클릭하면 토글
-                  if (selectedAuctionId === auction.id && isAuctionDetailView) {
-                    setIsAuctionDetailView(false);
-                    setSelectedAuctionId(null);
-                    setSelectedCompanyId(null);
-                  } else {
-                    setSelectedAuctionId(auction.id);
-                    setSelectedQuoteId(null);
-                    setSelectedCompanyId(null);
-                    setIsAuctionDetailView(true);
-                  }
-                }}
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="text-base truncate">{auction.designName}</h3> {/* design -> designName */}
-                        {auction.status === 'COMPLETED' && ( // COMPLETED로 변경
-                          <SSoKBadge variant="success" className="text-xs flex-shrink-0">완료</SSoKBadge>
-                        )}
-                        {auction.status === 'IN_PROGRESS' && ( // IN_PROGRESS로 변경
-                          <SSoKBadge variant="primary" className="text-xs flex-shrink-0">진행중</SSoKBadge>
-                        )}
-                        {auction.status === 'WAITING' && ( // WAITING으로 변경
-                          <span className="text-xs flex-shrink-0 px-2.5 py-1 rounded-lg bg-accent text-muted-foreground border border-border/30">
-                            대기중
-                          </span>
-                        )}
-                        {auction.status === 'ACTIVE' && ( // ACTIVE로 변경
-                          <SSoKBadge variant="warning" className="text-xs flex-shrink-0">견적중</SSoKBadge>
-                        )}
+                <SSoKCard
+                  key={auction.id}
+                  className={`p-5 transition-all cursor-pointer ${
+                    selectedAuctionId === auction.id
+                      ? "shadow-xl border-2 border-primary bg-primary/5"
+                      : "hover:shadow-lg border-2 border-transparent hover:border-primary/30"
+                  }`}
+                  onClick={() => {
+                    // 같은 견적을 다시 클릭하면 토글
+                    if (
+                      selectedAuctionId === auction.id &&
+                      isAuctionDetailView
+                    ) {
+                      setIsAuctionDetailView(false);
+                      setSelectedAuctionId(null);
+                      setSelectedCompanyId(null);
+                    } else {
+                      setSelectedAuctionId(auction.id);
+                      setSelectedQuoteId(null);
+                      setSelectedCompanyId(null);
+                      setIsAuctionDetailView(true);
+                    }
+                  }}
+                >
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="text-base truncate">
+                            {auction.designName}
+                          </h3>{" "}
+                          {/* design -> designName */}
+                          {auction.status === "COMPLETED" && ( // COMPLETED로 변경
+                            <SSoKBadge
+                              variant="success"
+                              className="text-xs flex-shrink-0"
+                            >
+                              완료
+                            </SSoKBadge>
+                          )}
+                          {auction.status === "IN_PROGRESS" && ( // IN_PROGRESS로 변경
+                            <SSoKBadge
+                              variant="primary"
+                              className="text-xs flex-shrink-0"
+                            >
+                              진행중
+                            </SSoKBadge>
+                          )}
+                          {auction.status === "WAITING" && ( // WAITING으로 변경
+                            <span className="text-xs flex-shrink-0 px-2.5 py-1 rounded-lg bg-accent text-muted-foreground border border-border/30">
+                              대기중
+                            </span>
+                          )}
+                          {auction.status === "ACTIVE" && ( // ACTIVE로 변경
+                            <SSoKBadge
+                              variant="warning"
+                              className="text-xs flex-shrink-0"
+                            >
+                              견적중
+                            </SSoKBadge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {new Date(
+                            auction.createdAt
+                          ).toLocaleDateString()}{" "}
+                          {/* date -> createdAt */}
+                        </p>
                       </div>
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        {new Date(auction.createdAt).toLocaleDateString()} {/* date -> createdAt */}
-                      </p>
+                    </div>
+                    <div className="pt-3 border-t border-border/30 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Receipt className="w-4 h-4 text-primary" />
+                        <span className="text-sm">
+                          견적{" "}
+                          <span className="text-primary">
+                            {auction.quotesReceived}개
+                          </span>{" "}
+                          도착
+                        </span>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
                     </div>
                   </div>
-                  <div className="pt-3 border-t border-border/30 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Receipt className="w-4 h-4 text-primary" />
-                      <span className="text-sm">
-                        견적 <span className="text-primary">{auction.quotesReceived}개</span> 도착
-                      </span>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                  </div>
-                </div>
-              </SSoKCard>
-            ))}
+                </SSoKCard>
+              ))}
           </div>
         )}
 
         {/* 직접 선택 목록 */}
-        {quoteType === 'direct' && (
+        {quoteType === "direct" && (
           <div className="flex-1 space-y-4 overflow-y-auto pr-2">
             {directQuotes.map((quote) => (
-              <SSoKCard 
-                key={quote.id} 
-                className={`p-5 transition-all cursor-pointer ${selectedQuoteId === quote.id 
-                    ? 'shadow-xl border-2 border-primary bg-primary/5'
-                    : 'hover:shadow-lg border-2 border-transparent'
+              <SSoKCard
+                key={quote.id}
+                className={`p-5 transition-all cursor-pointer ${
+                  selectedQuoteId === quote.id
+                    ? "shadow-xl border-2 border-primary bg-primary/5"
+                    : "hover:shadow-lg border-2 border-transparent"
                 }`}
                 onClick={() => {
                   // 같은 견적을 다시 클릭하면 토글
@@ -486,26 +679,36 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
               >
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-base">{quote.companyName}</h3> {/* company -> companyName */}
+                    <h3 className="text-base">{quote.companyName}</h3>{" "}
+                    {/* company -> companyName */}
                     {getStatusBadge(quote.status)}
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground mb-2">도면: {quote.designName}</p> {/* design -> designName */}
+                    <p className="text-sm text-muted-foreground mb-2">
+                      도면: {quote.designName}
+                    </p>{" "}
+                    {/* design -> designName */}
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
-                      {new Date(quote.createdAt).toLocaleDateString()} {/* date -> createdAt */}
+                      {new Date(quote.createdAt).toLocaleDateString()}{" "}
+                      {/* date -> createdAt */}
                     </p>
                   </div>
                   {quote.amount && (
                     <div className="pt-3 border-t border-border/30">
-                      <p className="text-xl text-primary">{quote.amount.toLocaleString()}원</p>
+                      <p className="text-xl text-primary">
+                        {quote.amount.toLocaleString()}원
+                      </p>
                     </div>
                   )}
-                  {!quote.amount && quote.status === 'PENDING' && ( // PENDING으로 변경
-                    <div className="pt-3 border-t border-border/30">
-                      <p className="text-sm text-muted-foreground">응답 대기중...</p>
-                    </div>
-                  )}
+                  {!quote.amount &&
+                    quote.status === "PENDING" && ( // PENDING으로 변경
+                      <div className="pt-3 border-t border-border/30">
+                        <p className="text-sm text-muted-foreground">
+                          응답 대기중...
+                        </p>
+                      </div>
+                    )}
                 </div>
               </SSoKCard>
             ))}
@@ -515,8 +718,8 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
 
       {/* 오른쪽: 견적 상세 */}
       <div className="hidden md:block flex-1 relative">
-        {quoteType === 'reverse' && selectedAuctionId ? (
-          <div 
+        {quoteType === "reverse" && selectedAuctionId ? (
+          <div
             className="absolute inset-0 animate-slideIn"
             key={`auction-${selectedAuctionId}`}
           >
@@ -524,10 +727,18 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
               <div className="p-6 border-b border-border/30 flex-shrink-0">
                 <div>
                   <h3 className="text-xl mb-2">
-                    {reverseAuctions.find(a => a.id === selectedAuctionId)?.designName}
+                    {
+                      reverseAuctions.find((a) => a.id === selectedAuctionId)
+                        ?.designName
+                    }
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    총 {reverseAuctions.find(a => a.id === selectedAuctionId)?.quotesReceived}개의 견적이 도착했습니다
+                    총{" "}
+                    {
+                      reverseAuctions.find((a) => a.id === selectedAuctionId)
+                        ?.quotesReceived
+                    }
+                    개의 견적이 도착했습니다
                   </p>
                 </div>
               </div>
@@ -536,74 +747,110 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
               <div className="flex-1 overflow-y-auto p-6">
                 <div className="space-y-4">
                   {(() => {
-                    const selectedAuction = reverseAuctions.find(a => a.id === selectedAuctionId);
-                    if (!selectedAuction?.quotes || selectedAuction.quotes.length === 0) {
+                    const selectedAuction = reverseAuctions.find(
+                      (a) => a.id === selectedAuctionId
+                    );
+                    if (
+                      !selectedAuction?.quotes ||
+                      selectedAuction.quotes.length === 0
+                    ) {
                       return (
                         <div className="h-full flex items-center justify-center">
                           <div className="text-center p-8">
                             <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                               <Receipt className="w-10 h-10 text-primary" />
                             </div>
-                            <h3 className="text-xl mb-2">아직 견적이 도착하지 않았습니다</h3>
+                            <h3 className="text-xl mb-2">
+                              아직 견적이 도착하지 않았습니다
+                            </h3>
                             <p className="text-sm text-muted-foreground mb-6">
-                              업체들이 견적을 검토 중입니다.<br />
-                              곧 견적이 도착할 예정이에요!
+                              업체들이 견적을 검토 중입니다.
+                              <br />곧 견적이 도착할 예정이에요!
                             </p>
-                            <SSoKButton variant="outline" onClick={() => alert('알림 설정 기능은 준비중입니다.')}>
+                            <SSoKButton
+                              variant="outline"
+                              onClick={() =>
+                                alert("알림 설정 기능은 준비중입니다.")
+                              }
+                            >
                               알림 설정하기
                             </SSoKButton>
                           </div>
                         </div>
                       );
                     }
-                    
-                    return selectedAuction.quotes.sort((a, b) => a.amount - b.amount).map((quote, index) => (
-                      <SSoKCard 
-                        key={quote.id} 
-                        className={`p-5 hover:shadow-lg transition-all cursor-pointer ${index === 0 ? 'border-2 border-success bg-success/5' : ''}`}
-                      >
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-3">
-                              {index === 0 && (
-                                <SSoKBadge variant="success">최저가</SSoKBadge>
-                              )}
-                              <h4 className="text-base">{quote.companyName}</h4>
-                            </div>
-                            <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
-                              <Calendar className="w-3 h-3" />
-                              {new Date(quote.createdAt).toLocaleDateString()}
-                            </p>
-                            <p className="text-2xl text-primary mb-4">
-                              {quote.amount.toLocaleString()}원
-                            </p>
-                            <div className="flex gap-2">
-                              {/* [백엔드 연동] TODO: 이 업체 선택 API 필요 */}
-                              <SSoKButton variant="primary" size="sm" className="flex-1" onClick={() => alert('이 업체 선택 기능은 준비중입니다.')}>
-                                이 업체 선택
-                              </SSoKButton>
-                              {/* [백엔드 연동] TODO: 견적 상세 보기 API 필요 (현재는 모달 등으로 처리) */}
-                              <SSoKButton variant="outline" size="sm" onClick={() => alert('견적 상세 보기 기능은 준비중입니다.')}>
-                                상세보기
-                              </SSoKButton>
+
+                    return selectedAuction.quotes
+                      .sort((a, b) => a.amount - b.amount)
+                      .map((quote, index) => (
+                        <SSoKCard
+                          key={quote.id}
+                          className={`p-5 hover:shadow-lg transition-all cursor-pointer ${
+                            index === 0
+                              ? "border-2 border-success bg-success/5"
+                              : ""
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-3">
+                                {index === 0 && (
+                                  <SSoKBadge variant="success">
+                                    최저가
+                                  </SSoKBadge>
+                                )}
+                                <h4 className="text-base">
+                                  {quote.companyName}
+                                </h4>
+                              </div>
+                              <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
+                                <Calendar className="w-3 h-3" />
+                                {new Date(quote.createdAt).toLocaleDateString()}
+                              </p>
+                              <p className="text-2xl text-primary mb-4">
+                                {quote.amount.toLocaleString()}원
+                              </p>
+                              <div className="flex gap-2">
+                                {/* [백엔드 연동] TODO: 이 업체 선택 API 필요 */}
+                                <SSoKButton
+                                  variant="primary"
+                                  size="sm"
+                                  className="flex-1"
+                                  onClick={() =>
+                                    alert("이 업체 선택 기능은 준비중입니다.")
+                                  }
+                                >
+                                  이 업체 선택
+                                </SSoKButton>
+                                {/* [백엔드 연동] TODO: 견적 상세 보기 API 필요 (현재는 모달 등으로 처리) */}
+                                <SSoKButton
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() =>
+                                    alert("견적 상세 보기 기능은 준비중입니다.")
+                                  }
+                                >
+                                  상세보기
+                                </SSoKButton>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </SSoKCard>
-                    ));
-                  })()
-                }
+                        </SSoKCard>
+                      ));
+                  })()}
                 </div>
               </div>
             </SSoKCard>
           </div>
-        ) : quoteType === 'direct' && selectedQuoteId ? (
+        ) : quoteType === "direct" && selectedQuoteId ? (
           (() => {
-            const selectedQuote = directQuotes.find(q => q.id === selectedQuoteId);
+            const selectedQuote = directQuotes.find(
+              (q) => q.id === selectedQuoteId
+            );
             if (!selectedQuote) return null;
 
             return (
-              <div 
+              <div
                 className="absolute inset-0 animate-slideIn"
                 key={`quote-${selectedQuoteId}`}
               >
@@ -612,224 +859,345 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
                   <div className="p-6 border-b border-border/30">
                     <div className="flex items-start justify-between mb-4">
                       <div>
-                        <h3 className="text-xl mb-1">{selectedQuote.companyName}</h3>
+                        <h3 className="text-xl mb-1">
+                          {selectedQuote.companyName}
+                        </h3>
                         <div className="flex items-center gap-2 mb-2">
                           <div className="flex items-center gap-1">
                             <Star className="w-4 h-4 text-warning fill-warning" />
-                            <span className="text-sm">{selectedQuote.rating}</span>
-                            <span className="text-sm text-muted-foreground">({selectedQuote.reviewCount}개 리뷰)</span>
+                            <span className="text-sm">
+                              {selectedQuote.rating}
+                            </span>
+                            <span className="text-sm text-muted-foreground">
+                              ({selectedQuote.reviewCount}개 리뷰)
+                            </span>
                           </div>
                         </div>
-                        <p className="text-sm text-muted-foreground">도면: {selectedQuote.designName}</p>
+                        <p className="text-sm text-muted-foreground">
+                          도면: {selectedQuote.designName}
+                        </p>
                       </div>
                       {getStatusBadge(selectedQuote.status)}
                     </div>
 
-                    {selectedQuote.certifications && selectedQuote.certifications.length > 0 && (
-                      <div className="flex flex-wrap gap-2">
-                        {selectedQuote.certifications.map((cert) => (
-                          <SSoKBadge key={cert} variant="success" className="text-xs">
-                            <CheckCircle2 className="w-3 h-3 mr-1" />
-                            {cert}
-                          </SSoKBadge>
-                        ))}
-                      </div>
-                    )}
+                    {selectedQuote.certifications &&
+                      selectedQuote.certifications.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                          {selectedQuote.certifications.map((cert) => (
+                            <SSoKBadge
+                              key={cert}
+                              variant="success"
+                              className="text-xs"
+                            >
+                              <CheckCircle2 className="w-3 h-3 mr-1" />
+                              {cert}
+                            </SSoKBadge>
+                          ))}
+                        </div>
+                      )}
                   </div>
 
                   {/* 컨텐츠 스크롤 영역 */}
                   <div className="flex-1 overflow-y-auto p-8 space-y-8">
                     {/* 응답 대기중인 경우 */}
-                    {selectedQuote.status === 'PENDING' && !selectedQuote.amount && (
-                      <div className="bg-warning/10 border-2 border-warning/30 rounded-xl p-8 text-center">
-                        <Clock className="w-12 h-12 text-warning mx-auto mb-3" />
-                        <h4 className="text-lg mb-2">업체의 응답을 기다리는 중입니다</h4>
-                        <p className="text-muted-foreground">곧 견적이 도착할 예정입니다</p>
-                      </div>
-                    )}
+                    {selectedQuote.status === "PENDING" &&
+                      !selectedQuote.amount && (
+                        <div className="bg-warning/10 border-2 border-warning/30 rounded-xl p-8 text-center">
+                          <Clock className="w-12 h-12 text-warning mx-auto mb-3" />
+                          <h4 className="text-lg mb-2">
+                            업체의 응답을 기다리는 중입니다
+                          </h4>
+                          <p className="text-muted-foreground">
+                            곧 견적이 도착할 예정입니다
+                          </p>
+                        </div>
+                      )}
 
                     {/* 거절된 경우 */}
-                    {selectedQuote.status === 'REJECTED' && selectedQuote.comment && ( // REJECTED로 변경
-                      <div className="bg-error/10 border-2 border-error/30 rounded-xl p-8">
-                        <div className="flex items-start gap-3">
-                          <XCircle className="w-6 h-6 text-error flex-shrink-0 mt-0.5" />
-                          <div>
-                            <h4 className="text-lg mb-2 text-error">견적 거절</h4>
-                            <p className="text-base leading-relaxed">{selectedQuote.comment}</p>
+                    {selectedQuote.status === "REJECTED" &&
+                      selectedQuote.comment && ( // REJECTED로 변경
+                        <div className="bg-error/10 border-2 border-error/30 rounded-xl p-8">
+                          <div className="flex items-start gap-3">
+                            <XCircle className="w-6 h-6 text-error flex-shrink-0 mt-0.5" />
+                            <div>
+                              <h4 className="text-lg mb-2 text-error">
+                                견적 거절
+                              </h4>
+                              <p className="text-base leading-relaxed">
+                                {selectedQuote.comment}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    )}
+                      )}
 
                     {/* 견적 금액 (수락된 경우) */}
-                    {selectedQuote.amount && selectedQuote.status === 'ACCEPTED' && ( // ACCEPTED로 변경
-                      <>
-                        <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl p-8 border-2 border-primary/30">
-                          <div className="text-center">
-                            <p className="text-muted-foreground mb-3">총 견적 금액</p>
-                            <div className="flex items-baseline justify-center gap-2 mb-2">
-                              <span className="text-5xl text-primary">{selectedQuote.amount.toLocaleString()}</span>
-                              <span className="text-2xl">원</span>
-                            </div>
-                            <p className="text-muted-foreground text-sm">부가세 포함</p>
-                          </div>
-                        </div>
-
-                        {/* 업체 정보 */}
-                        {selectedQuote.companyInfo && (
-                          <div>
-                            <h4 className="text-lg mb-4">업체 정보</h4>
-                            <div className="space-y-3">
-                              <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
-                                <Phone className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                                <span className="text-base">{selectedQuote.companyInfo.phone}</span>
+                    {selectedQuote.amount &&
+                      selectedQuote.status === "ACCEPTED" && ( // ACCEPTED로 변경
+                        <>
+                          <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl p-8 border-2 border-primary/30">
+                            <div className="text-center">
+                              <p className="text-muted-foreground mb-3">
+                                총 견적 금액
+                              </p>
+                              <div className="flex items-baseline justify-center gap-2 mb-2">
+                                <span className="text-5xl text-primary">
+                                  {selectedQuote.amount.toLocaleString()}
+                                </span>
+                                <span className="text-2xl">원</span>
                               </div>
-                              <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
-                                <MapPin className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
-                                <span className="text-base leading-relaxed">{selectedQuote.companyInfo.address}</span>
-                              </div>
-                              <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
-                                <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                                <span className="text-base">사업자번호: {selectedQuote.companyInfo.businessNumber}</span>
-                              </div>
+                              <p className="text-muted-foreground text-sm">
+                                부가세 포함
+                              </p>
                             </div>
                           </div>
-                        )}
 
-                        {/* 작업 일정 */}
-                        {selectedQuote.moveDate && selectedQuote.availableTime && (
-                          <div>
-                            <h4 className="text-lg mb-4">작업 일정</h4>
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between p-4 rounded-xl bg-accent/20">
-                                <div className="flex items-center gap-3">
-                                  <Calendar className="w-5 h-5 text-primary" />
-                                  <span className="text-muted-foreground">이사 날짜</span>
+                          {/* 업체 정보 */}
+                          {selectedQuote.companyInfo && (
+                            <div>
+                              <h4 className="text-lg mb-4">업체 정보</h4>
+                              <div className="space-y-3">
+                                <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
+                                  <Phone className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                                  <span className="text-base">
+                                    {selectedQuote.companyInfo.phone}
+                                  </span>
                                 </div>
-                                <span className="text-base">{selectedQuote.moveDate} {selectedQuote.availableTime}</span>
+                                <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
+                                  <MapPin className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                                  <span className="text-base leading-relaxed">
+                                    {selectedQuote.companyInfo.address}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
+                                  <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                                  <span className="text-base">
+                                    사업자번호:{" "}
+                                    {selectedQuote.companyInfo.businessNumber}
+                                  </span>
+                                </div>
                               </div>
-                              {selectedQuote.estimatedDuration && (
-                                <div className="flex items-center justify-between p-4 rounded-xl bg-accent/20">
-                                  <div className="flex items-center gap-3">
-                                    <Clock className="w-5 h-5 text-primary" />
-                                    <span className="text-muted-foreground">예상 소요 시간</span>
+                            </div>
+                          )}
+
+                          {/* 작업 일정 */}
+                          {selectedQuote.moveDate &&
+                            selectedQuote.availableTime && (
+                              <div>
+                                <h4 className="text-lg mb-4">작업 일정</h4>
+                                <div className="space-y-3">
+                                  <div className="flex items-center justify-between p-4 rounded-xl bg-accent/20">
+                                    <div className="flex items-center gap-3">
+                                      <Calendar className="w-5 h-5 text-primary" />
+                                      <span className="text-muted-foreground">
+                                        이사 날짜
+                                      </span>
+                                    </div>
+                                    <span className="text-base">
+                                      {selectedQuote.moveDate}{" "}
+                                      {selectedQuote.availableTime}
+                                    </span>
                                   </div>
-                                  <span className="text-base">{selectedQuote.estimatedDuration}</span>
+                                  {selectedQuote.estimatedDuration && (
+                                    <div className="flex items-center justify-between p-4 rounded-xl bg-accent/20">
+                                      <div className="flex items-center gap-3">
+                                        <Clock className="w-5 h-5 text-primary" />
+                                        <span className="text-muted-foreground">
+                                          예상 소요 시간
+                                        </span>
+                                      </div>
+                                      <span className="text-base">
+                                        {selectedQuote.estimatedDuration}
+                                      </span>
+                                    </div>
+                                  )}
                                 </div>
-                              )}
-                            </div>
-                          </div>
-                        )}
+                              </div>
+                            )}
 
-                        {/* 포함 서비스 */}
-                        {selectedQuote.includedServices && selectedQuote.includedServices.length > 0 && (
-                          <div>
-                            <h4 className="text-lg mb-4">포함 서비스</h4>
-                            <div className="grid grid-cols-2 gap-3">
-                              {selectedQuote.includedServices.map((service) => (
-                                <div key={service} className="flex items-center gap-3 p-3 rounded-lg bg-accent/30 border border-border/30">
-                                  <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
-                                  <span className="text-base">{service}</span>
+                          {/* 포함 서비스 */}
+                          {selectedQuote.includedServices &&
+                            selectedQuote.includedServices.length > 0 && (
+                              <div>
+                                <h4 className="text-lg mb-4">포함 서비스</h4>
+                                <div className="grid grid-cols-2 gap-3">
+                                  {selectedQuote.includedServices.map(
+                                    (service) => (
+                                      <div
+                                        key={service}
+                                        className="flex items-center gap-3 p-3 rounded-lg bg-accent/30 border border-border/30"
+                                      >
+                                        <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
+                                        <span className="text-base">
+                                          {service}
+                                        </span>
+                                      </div>
+                                    )
+                                  )}
                                 </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                              </div>
+                            )}
 
-                        {/* 추가 서비스 */}
-                        {selectedQuote.additionalServices && selectedQuote.additionalServices.length > 0 && (
-                          <div>
-                            <h4 className="text-lg mb-4">추가 가능 서비스</h4>
-                            <div className="space-y-2">
-                              {selectedQuote.additionalServices.map((service) => (
-                                <div key={service} className="flex items-center justify-between p-3 rounded-lg bg-input-background border border-input">
-                                  <div className="flex items-center gap-3">
-                                    <Package className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                                    <span className="text-base">{service}</span>
-                                  </div>
-                                  <span className="text-muted-foreground text-sm">(별도 문의)</span>
+                          {/* 추가 서비스 */}
+                          {selectedQuote.additionalServices &&
+                            selectedQuote.additionalServices.length > 0 && (
+                              <div>
+                                <h4 className="text-lg mb-4">
+                                  추가 가능 서비스
+                                </h4>
+                                <div className="space-y-2">
+                                  {selectedQuote.additionalServices.map(
+                                    (service) => (
+                                      <div
+                                        key={service}
+                                        className="flex items-center justify-between p-3 rounded-lg bg-input-background border border-input"
+                                      >
+                                        <div className="flex items-center gap-3">
+                                          <Package className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                          <span className="text-base">
+                                            {service}
+                                          </span>
+                                        </div>
+                                        <span className="text-muted-foreground text-sm">
+                                          (별도 문의)
+                                        </span>
+                                      </div>
+                                    )
+                                  )}
                                 </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
+                              </div>
+                            )}
 
-                        {/* 업체 메시지 */}
-                        {selectedQuote.comment && (
-                          <div>
-                            <h4 className="text-lg mb-4">업체 메시지</h4>
-                            <div className="bg-accent/30 rounded-xl p-5 border border-border/30">
-                              <div className="flex items-start gap-3">
-                                <MessageCircle className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
-                                <p className="text-base leading-relaxed">{selectedQuote.comment}</p>
+                          {/* 업체 메시지 */}
+                          {selectedQuote.comment && (
+                            <div>
+                              <h4 className="text-lg mb-4">업체 메시지</h4>
+                              <div className="bg-accent/30 rounded-xl p-5 border border-border/30">
+                                <div className="flex items-start gap-3">
+                                  <MessageCircle className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                                  <p className="text-base leading-relaxed">
+                                    {selectedQuote.comment}
+                                  </p>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        )}
-                      </>
-                    )}
+                          )}
+                        </>
+                      )}
 
                     {/* 업체 정보만 표시 (거절되었지만 정보는 보여주기) */}
-                    {selectedQuote.status === 'REJECTED' && selectedQuote.companyInfo && (
-                      <div>
-                        <h4 className="text-lg mb-4">업체 정보</h4>
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
-                            <Phone className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                            <span className="text-base">{selectedQuote.companyInfo.phone}</span>
-                          </div>
-                          <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
-                            <MapPin className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
-                            <span className="text-base leading-relaxed">{selectedQuote.companyInfo.address}</span>
-                          </div>
-                          <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
-                            <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                            <span className="text-base">사업자번호: {selectedQuote.companyInfo.businessNumber}</span>
+                    {selectedQuote.status === "REJECTED" &&
+                      selectedQuote.companyInfo && (
+                        <div>
+                          <h4 className="text-lg mb-4">업체 정보</h4>
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
+                              <Phone className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                              <span className="text-base">
+                                {selectedQuote.companyInfo.phone}
+                              </span>
+                            </div>
+                            <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
+                              <MapPin className="w-5 h-5 text-muted-foreground mt-0.5 flex-shrink-0" />
+                              <span className="text-base leading-relaxed">
+                                {selectedQuote.companyInfo.address}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
+                              <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                              <span className="text-base">
+                                사업자번호:{" "}
+                                {selectedQuote.companyInfo.businessNumber}
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    )}
+                      )}
                   </div>
 
                   {/* 하단 액션 버튼 */}
                   <div className="px-6 py-4 border-t border-border/30 space-y-2">
-                    {selectedQuote.status === 'ACCEPTED' && (
+                    {selectedQuote.status === "ACCEPTED" && (
                       <>
                         {/* [백엔드 연동] TODO: 이사 확정하기 API 필요 */}
-                        <SSoKButton variant="primary" className="w-full py-3" onClick={() => alert('이사 확정하기 기능은 준비중입니다.')}>
+                        <SSoKButton
+                          variant="primary"
+                          className="w-full py-3"
+                          onClick={() =>
+                            alert("이사 확정하기 기능은 준비중입니다.")
+                          }
+                        >
                           <CheckCircle2 className="w-4 h-4 mr-1.5" />
                           이사 확정하기
                         </SSoKButton>
                         <div className="grid grid-cols-2 gap-2">
                           {/* [백엔드 연동] TODO: 문의하기 API 필요 */}
-                          <SSoKButton variant="ghost" className="w-full" onClick={() => alert('문의하기 기능은 준비중입니다.')}>
+                          <SSoKButton
+                            variant="ghost"
+                            className="w-full"
+                            onClick={() =>
+                              alert("문의하기 기능은 준비중입니다.")
+                            }
+                          >
                             <MessageCircle className="w-4 h-4 mr-1.5" />
                             문의하기
                           </SSoKButton>
                           {/* [백엔드 연동] TODO: 전화하기 API 필요 */}
-                          <SSoKButton variant="ghost" className="w-full" onClick={() => alert('전화하기 기능은 준비중입니다.')}>
+                          <SSoKButton
+                            variant="ghost"
+                            className="w-full"
+                            onClick={() =>
+                              alert("전화하기 기능은 준비중입니다.")
+                            }
+                          >
                             <Phone className="w-4 h-4 mr-1.5" />
                             전화하기
                           </SSoKButton>
                         </div>
                       </>
                     )}
-                    {selectedQuote.status === 'PENDING' && (
-                      <div className="grid grid-cols-2 gap-2">
-                        {/* [백엔드 연동] TODO: 문의하기 API 필요 */}
-                        <SSoKButton variant="ghost" className="w-full" onClick={() => alert('문의하기 기능은 준비중입니다.')}>
-                          <MessageCircle className="w-4 h-4 mr-1.5" />
-                          문의하기
+                    {selectedQuote.status === "PENDING" && (
+                      <>
+                        <SSoKButton
+                          variant="primary"
+                          className="w-full py-3"
+                          onClick={() =>
+                            handleSelectQuote(selectedQuote.id, selectedQuote.estimateRequestId!)
+                          }
+                        >
+                          <CheckCircle2 className="w-4 h-4 mr-1.5" />이 견적
+                          수락하기
                         </SSoKButton>
-                        {/* [백엔드 연동] TODO: 전화하기 API 필요 */}
-                        <SSoKButton variant="ghost" className="w-full" onClick={() => alert('전화하기 기능은 준비중입니다.')}>
-                          <Phone className="w-4 h-4 mr-1.5" />
-                          전화하기
-                        </SSoKButton>
-                      </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          {/* [백엔드 연동] TODO: 문의하기 API 필요 */}
+                          <SSoKButton
+                            variant="ghost"
+                            className="w-full"
+                            onClick={() => alert("문의하기 기능은 준비중입니다.")}
+                          >
+                            <MessageCircle className="w-4 h-4 mr-1.5" />
+                            문의하기
+                          </SSoKButton>
+                          {/* [백엔드 연동] TODO: 전화하기 API 필요 */}
+                          <SSoKButton
+                            variant="ghost"
+                            className="w-full"
+                            onClick={() => alert("전화하기 기능은 준비중입니다.")}
+                          >
+                            <Phone className="w-4 h-4 mr-1.5" />
+                            전화하기
+                          </SSoKButton>
+                        </div>
+                      </>
                     )}
-                    {selectedQuote.status === 'REJECTED' && (
-                      <SSoKButton variant="outline" className="w-full" onClick={() => alert('다른 업체 찾기 기능은 준비중입니다.')}>
+                    {selectedQuote.status === "REJECTED" && (
+                      <SSoKButton
+                        variant="outline"
+                        className="w-full"
+                        onClick={() =>
+                          alert("다른 업체 찾기 기능은 준비중입니다.")
+                        }
+                      >
                         다른 업체 찾기
                       </SSoKButton>
                     )}
@@ -842,20 +1210,21 @@ const QuotesTab: React.FC<QuotesTabProps> = ({ reverseAuctions, directQuotes, is
           <div className="h-full flex items-center justify-center">
             <SSoKCard className="p-12 text-center">
               <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                {quoteType === 'reverse' ? (
+                {quoteType === "reverse" ? (
                   <Layers className="w-10 h-10 text-primary" />
                 ) : (
                   <UserCheck className="w-10 h-10 text-primary" />
                 )}
               </div>
               <h3 className="text-xl mb-2">
-                {quoteType === 'reverse' ? '역경매 견적을 선택해주세요' : '직접 선택 견적을 선택해주세요'}
+                {quoteType === "reverse"
+                  ? "역경매 견적을 선택해주세요"
+                  : "직접 선택 견적을 선택해주세요"}
               </h3>
               <p className="text-muted-foreground text-sm">
-                {quoteType === 'reverse' 
-                  ? '왼쪽 목록서 도면을 클릭하면\n받은 견적들을 비교할 수 있습니다'
-                  : '왼쪽 목록에서 견적을 클릭하면\n상세 내용을 확인할 수 있습니다'
-                }
+                {quoteType === "reverse"
+                  ? "왼쪽 목록서 도면을 클릭하면\n받은 견적들을 비교할 수 있습니다"
+                  : "왼쪽 목록에서 견적을 클릭하면\n상세 내용을 확인할 수 있습니다"}
               </p>
             </SSoKCard>
           </div>

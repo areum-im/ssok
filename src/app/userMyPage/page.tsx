@@ -17,7 +17,7 @@ import QuotesTab from './components/QuotesTab';
 import ReviewsTab from './components/ReviewsTab';
 import SettingsTab from './components/SettingsTab';
 import { getLayouts } from '@/app/api/layoutService';
-import { fetchReverseAuctions, fetchDirectQuotes } from '@/app/api/quoteService';
+import { fetchReverseAuctions, fetchDirectQuotes, selectEstimateQuote } from '@/app/api/quoteService';
 import { LayoutResponse, ReverseAuctionResponse, DirectQuoteResponse } from '@/types';
 
 type TabType = 'overview' | 'designs' | 'quotes' | 'reviews' | 'settings';
@@ -68,20 +68,7 @@ export default function UserMyPage() {
 
       console.log('### 디버깅: fetchReverseAuctions() 결과:', JSON.stringify(reverseAuctionData, null, 2));
 
-      // 백엔드에서 가져온 각 역경매 요청의 quotes 배열이 비어있을 경우 목업 데이터로 대체
-      // [백엔드 연동] TODO: 파트너 업체 쪽에서 견적을 보내는 기능이 구현되면, 이 목업 데이터를 제거하고 실제 데이터를 사용해야 합니다.
-      const processedReverseAuctions = reverseAuctionData.map(auction => {
-        if (!auction.quotes || auction.quotes.length === 0) {
-          console.log(`### 디버깅: 역경매 요청 ID ${auction.id}의 quotes가 비어있어 목업 데이터로 대체합니다.`);
-          return {
-            ...auction,
-            quotes: mockReverseAuctionWithQuotes.quotes, // 목업 견적 목록으로 대체
-            quotesReceived: mockReverseAuctionWithQuotes.quotes.length, // 받은 견적 수 업데이트
-            status: 'ACTIVE' as const, // 상태도 ACTIVE로 변경하여 견적이 도착했음을 표시
-          };
-        }
-        return auction;
-      });
+      const processedReverseAuctions = reverseAuctionData; // 목업 데이터 대체 로직 제거
       
       setReverseAuctions(processedReverseAuctions);
       setDirectQuotes(directQuoteData);
@@ -94,6 +81,20 @@ export default function UserMyPage() {
     }
   }, []);
 
+  // 견적 선택 핸들러
+  const handleSelectQuote = useCallback(async (quoteId: string, auctionId: string) => {
+    try {
+      await selectEstimateQuote(quoteId, auctionId);
+      // 성공 시 견적 목록 새로고침
+      await fetchQuotes();
+      // 여기에 성공 토스트 메시지 등을 추가할 수 있습니다. (QuotesTab에서 처리되므로 여기서는 생략)
+    } catch (error) {
+      console.error('견적 선택 실패:', error);
+      throw error; // QuotesTab에서 에러를 처리할 수 있도록 다시 던집니다.
+      // 여기에 실패 토스트 메시지 등을 추가할 수 있습니다. (QuotesTab에서 처리되므로 여기서는 생략)
+    }
+  }, [fetchQuotes]);
+
   useEffect(() => {
     if (isAuthenticated) {
       fetchDesigns();
@@ -101,76 +102,7 @@ export default function UserMyPage() {
     }
   }, [isAuthenticated, fetchDesigns, fetchQuotes]);
 
-  // 목업 ReverseAuctionResponse (견적 포함)
-  const mockReverseAuctionWithQuotes: ReverseAuctionResponse = {
-    id: 'RA001',
-    designName: '우리집 거실 이사',
-    createdAt: '2025-11-10T10:00:00Z',
-    quotesReceived: 3,
-    status: 'ACTIVE',
-    quotes: [
-      {
-        id: 'QRA001',
-        companyName: '든든 이사',
-        amount: 500000,
-        createdAt: '2025-11-12T11:00:00Z',
-        status: 'PENDING',
-        rating: 4.8,
-        reviewCount: 120,
-        estimatedDuration: '3시간',
-        availableTime: '오전',
-        includedServices: ['포장', '운반', '정리'],
-        additionalServices: ['에어컨 설치', '벽걸이 TV 설치'],
-        comment: '고객님의 소중한 짐, 안전하게 옮겨드리겠습니다.',
-        certifications: ['친환경 포장', '전문 운반'],
-        companyInfo: {
-          phone: '010-1234-5678',
-          address: '서울시 강남구',
-          businessNumber: '123-45-67890',
-        },
-      },
-      {
-        id: 'QRA002',
-        companyName: '스마트 무빙',
-        amount: 520000,
-        createdAt: '2025-11-12T12:00:00Z',
-        status: 'PENDING',
-        rating: 4.7,
-        reviewCount: 90,
-        estimatedDuration: '3.5시간',
-        availableTime: '오후',
-        includedServices: ['포장', '운반'],
-        additionalServices: ['가구 분해/조립'],
-        comment: '합리적인 가격으로 최고의 서비스를 제공합니다.',
-        certifications: ['신속 정확'],
-        companyInfo: {
-          phone: '010-9876-5432',
-          address: '서울시 서초구',
-          businessNumber: '098-76-54321',
-        },
-      },
-      {
-        id: 'QRA003',
-        companyName: '행복 이사',
-        amount: 550000,
-        createdAt: '2025-11-12T13:00:00Z',
-        status: 'PENDING',
-        rating: 4.9,
-        reviewCount: 150,
-        estimatedDuration: '4시간',
-        availableTime: '오전',
-        includedServices: ['포장', '운반', '정리', '청소'],
-        additionalServices: [],
-        comment: '고객 만족 100%를 목표로 합니다.',
-        certifications: ['고객 만족'],
-        companyInfo: {
-          phone: '010-5678-1234',
-          address: '서울시 송파구',
-          businessNumber: '456-78-90123',
-        },
-      },
-    ],
-  };
+
 
   if (!isAuthenticated || !user) {
     return (
@@ -205,6 +137,7 @@ export default function UserMyPage() {
           directQuotes={directQuotes} 
           isLoading={isLoadingQuotes} 
           onRefresh={fetchQuotes} 
+          onSelectQuote={handleSelectQuote}
         />;
       case 'reviews':
         return <ReviewsTab />;

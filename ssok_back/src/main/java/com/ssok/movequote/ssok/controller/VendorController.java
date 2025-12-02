@@ -7,6 +7,7 @@ import com.ssok.movequote.ssok.dto.SentQuoteResponse;
 import com.ssok.movequote.ssok.dto.VendorDashboardResponse;
 import com.ssok.movequote.ssok.dto.VendorEstimateListResponse;
 import com.ssok.movequote.ssok.dto.VendorQuoteSubmitRequest;
+import com.ssok.movequote.ssok.client.dto.SloganOptimizationRequest; // SloganOptimizationRequest import 추가
 import com.ssok.movequote.ssok.service.VendorService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map; // Map import 추가
 
 @RestController
 @RequestMapping("/api/v1/vendors")
@@ -197,5 +199,30 @@ public class VendorController {
     List<SentQuoteResponse> responses = vendorService.getMySentQuotes(vendor.getId());
 
     return ResponseEntity.ok(responses);
+  }
+
+  // --------------------------------------------------------------------------
+  // 5. 💡 [NEW] 파트너 슬로건 최적화
+  // --------------------------------------------------------------------------
+
+  /**
+   * PATCH /api/v1/vendors/slogan/optimize : 파트너 슬로건을 Gemini AI를 통해 최적화하고 업데이트합니다.
+   *
+   * @param request 최적화할 슬로건 및 설명이 포함된 요청 DTO
+   * @param vendor  현재 인증된 파트너 사용자 객체
+   * @return 최적화된 슬로건이 포함된 응답 (JSON 형태)
+   */
+  @PatchMapping("/slogan/optimize")
+  public ResponseEntity<Map<String, String>> optimizeSlogan(
+      @Valid @RequestBody SloganOptimizationRequest request,
+      @AuthenticationPrincipal User vendor) {
+
+    String optimizedSlogan = vendorService.optimizeVendorSlogan(
+        vendor.getId(),
+        request.getOriginalSlogan(),
+        request.getDescription()
+    );
+
+    return ResponseEntity.ok(Map.of("optimizedSlogan", optimizedSlogan));
   }
 }

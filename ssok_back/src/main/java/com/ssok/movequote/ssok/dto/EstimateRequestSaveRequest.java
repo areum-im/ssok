@@ -44,8 +44,8 @@ public class EstimateRequestSaveRequest {
   // 선택: 기타 요청사항
   private String additionalRequests;
 
-  // 선택: 짐량 정보 (추후 상세화 예정 - MVP에서는 단순 텍스트로 시작)
-  private String volumeInfo;
+// 💡 [복구] 사용자 짐량 정보 필드 (예: "박스 30개", "원룸 짐")
+ private String volumeInfo;
 
   // 필수:출발지 건물 정보
   @NotNull(message = "출발지 건물 정보는 필수입니다.")

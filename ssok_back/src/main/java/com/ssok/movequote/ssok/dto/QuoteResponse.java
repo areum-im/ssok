@@ -27,6 +27,9 @@ public class QuoteResponse {
   private String vendorMessage;         // 파트너 메시지
   private LocalDateTime quotedAt;       // 견적 제출 시간
 
+  //제출된 견적 상세 조회/목록
+  private String priceAdequacyComment; //Gemini 산출: 제시 가격의 적정성 분석 코멘트
+
   // ============== Partner/Vendor 정보 ==============
   private String companyName;           // 업체명
   private Double rating;                // 평점 (Partner 정보 또는 계산)
@@ -81,6 +84,8 @@ public class QuoteResponse {
         .reviewCount(reviewCount)
         .profileImageUrl(profileImageUrl)
         .certifications(certifications)
+        //Gemini 가격산출
+        .priceAdequacyComment(quote.getPriceAdequacyComment()) // Quote 도메인에서 가져와 매핑
         // User(Vendor) 정보
         .vendorImageUrl(vendor != null ? vendor.getVendorImageUrl() : null)
         .contact(vendor != null ? vendor.getContact() : null)
@@ -118,6 +123,20 @@ public class QuoteResponse {
    * 주로 테스트나 간단한 조회에 사용됩니다.
    */
   public static QuoteResponse ofQuoteOnly(Quote quote) {
-    return of(quote, null, null);
-  }
-}
+    // 💡 [수정] ofQuoteOnly에서도 priceAdequacyComment가 매핑되도록 수정
+    return QuoteResponse.builder()
+        .id(quote.getId())
+        .estimateRequestId(quote.getEstimateRequestId())
+        .vendorId(quote.getVendorId())
+        .quotePrice(quote.getQuotePrice())
+        .vendorMessage(quote.getVendorMessage())
+        .quotedAt(quote.getQuotedAt())
+        .priceAdequacyComment(quote.getPriceAdequacyComment())
+        // 파트너 정보는 null로 처리되어야 함
+        .companyName("알 수 없는 업체")
+        .rating(0.0)
+        .reviewCount(0L)
+        .isNew(ChronoUnit.HOURS.between(quote.getQuotedAt(), LocalDateTime.now()) <= 24)
+        .responseTime(calculateResponseTime(quote.getQuotedAt()))
+        .build();
+  }}

@@ -1,0 +1,214 @@
+# modules/ai_service.py
+import os
+import json
+import math
+from typing import Dict, Any, List
+
+# 💡 Gemini SDK 임포트
+from google import genai
+from google.genai.errors import APIError
+
+from config import settings
+from schemas import *
+
+# Gemini Client 초기화
+# 💡 settings.GEMINI_API_KEY를 자동으로 읽어옵니다.
+client = genai.Client(api_key=settings.GEMINI_API_KEY)
+MODEL = 'gemini-2.5-flash' 
+
+
+# --------------------------------------------------------------------------
+# 트럭 용량 상수 정의 (참고: 실제 용량은 적재 효율에 따라 다름)
+# --------------------------------------------------------------------------
+TRUCK_CAPACITIES = {
+    "5톤 트럭": 25.0,  # 25 m³ (가장 큼)
+    "2.5톤 트럭": 12.0, # 12 m³
+    "1톤 트럭": 5.0    # 5 m³ (가장 작음)
+}
+# 트럭 종류를 큰 순서대로 정렬 (휴리스틱: 가장 큰 트럭부터 할당)
+TRUCK_TYPES_SORTED = sorted(TRUCK_CAPACITIES.items(), key=lambda item: item[1], reverse=True)
+
+
+# --------------------------------------------------------------------------
+# 1. 트럭 적재량 분석 (FastApiClient.analyzeLayout에 대응) - [실제 로직 구현]
+# --------------------------------------------------------------------------
+def calculate_truck_volume(layout_data: Dict[str, Any]) -> LayoutAnalysisResult:
+    """
+    3D 레이아웃 데이터를 기반으로 이사 짐의 총 부피와 최적 트럭 조합을 계산합니다.
+    (휴리스틱 알고리즘 적용)
+    """
+    
+    # 1. 짐의 총 부피 계산
+    total_volume = calculate_total_volume(layout_data)
+    
+    # 2. 최적 트럭 할당 (휴리스틱 로직)
+    estimated_trucks_str = assign_trucks_by_volume(total_volume)
+    
+    # 3. 결과 반환
+    return LayoutAnalysisResult(
+        totalVolume=round(total_volume, 2), # 소수점 둘째 자리까지 반올림
+        estimatedTrucks=estimated_trucks_str
+    )
+
+
+def calculate_total_volume(layout_data: Dict[str, Any]) -> float:
+    """
+    가정된 3D 씬 JSON 구조에서 아이템의 부피를 계산합니다.
+    (가정: 'objects' 키 아래에 [W, H, D] 치수를 가진 아이템 리스트를 포함)
+    """
+    items = layout_data.get('objects', [])
+    total_volume = 0.0
+    
+    for item in items:
+        # 💡 [W, H, D] 형태의 치수 배열을 가정 (미터 단위)
+        dims = item.get('dims') or item.get('dimensions') 
+        count = item.get('count', 1) 
+        
+        if dims and isinstance(dims, list) and len(dims) == 3:
+            # 부피 = 너비 * 높이 * 깊이
+            item_volume = dims[0] * dims[1] * dims[2] * count
+            total_volume += item_volume
+            
+    return total_volume
+
+
+def assign_trucks_by_volume(total_volume: float) -> str:
+    """
+    총 부피를 기준으로 가장 효율적인 트럭 조합을 계산하는 탐욕 알고리즘 (Greedy Heuristic).
+    """
+    if total_volume <= 0.01:
+        return "짐 없음"
+        
+    remaining_volume = total_volume
+    truck_counts = {}
+    
+    # 큰 트럭부터 채우는 그리디 방식으로 할당
+    for truck_name, capacity in TRUCK_TYPES_SORTED:
+        if remaining_volume >= capacity:
+            # 트럭을 채울 수 있는 만큼의 대수를 구함 (내림)
+            num_trucks = math.floor(remaining_volume / capacity)
+            truck_counts[truck_name] = num_trucks
+            remaining_volume -= num_trucks * capacity
+            
+    # 남아있는 부피를 가장 작은 트럭(1톤)에 할당
+    if remaining_volume > 0:
+        # 1톤 트럭 (TRUCK_TYPES_SORTED의 마지막 요소)
+        smallest_truck_name, smallest_capacity = TRUCK_TYPES_SORTED[-1]
+        
+        # 남은 부피를 수용하기 위해 필요한 트럭 대수 (올림)
+        num_needed = math.ceil(remaining_volume / smallest_capacity)
+        
+        truck_counts[smallest_truck_name] = truck_counts.get(smallest_truck_name, 0) + num_needed
+        # remaining_volume은 모두 할당 완료된 것으로 간주
+
+    # 결과 문자열 포맷팅 (5톤 -> 2.5톤 -> 1톤 순서)
+    final_result_parts = []
+    for truck_name, _ in TRUCK_TYPES_SORTED:
+        if truck_name in truck_counts and truck_counts[truck_name] > 0:
+            final_result_parts.append(f"{truck_name} {truck_counts[truck_name]}대")
+            
+    return ", ".join(final_result_parts) if final_result_parts else "짐이 매우 적음 (컨테이너/차량 불필요)"
+
+
+# --------------------------------------------------------------------------
+# 2. Gemini AI: 난이도 분석 (GeminiClient.analyzeRequest에 대응) - [기존 로직 유지]
+# --------------------------------------------------------------------------
+def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> GeminiRequestAnalysisResult:
+    """
+    이사 요청 정보를 분석하여 난이도 태그와 요약 정보를 생성합니다.
+    """
+    
+    # 프롬프트 구성 (Java 코드의 프롬프트를 Python 포맷으로 재현)
+    prompt = f"""
+    당신은 숙련된 이사 전문가입니다. 고객의 이사 요청 정보를 분석하여 
+    1. 이사 난이도 태그 목록 (classifiedTags, 최대 3개)
+    2. 기타 요청사항 요약 (summarizedRequests, 50자 이내)
+    두 가지 정보를 JSON 형식으로 생성하세요.
+
+    --- 요청 정보 ---
+    1. 짐량 정보: {request_data.volumeInfo}
+    2. 출발지 건물 정보: 층수 {request_data.fromBuildingInfo.floor}, 엘리베이터 {'있음' if request_data.fromBuildingInfo.elevatorAvailable else '없음'}, 유형 {request_data.fromBuildingInfo.buildingType}
+    3. 도착지 건물 정보: 층수 {request_data.toBuildingInfo.floor}, 엘리베이터 {'있음' if request_data.toBuildingInfo.elevatorAvailable else '없음'}, 유형 {request_data.toBuildingInfo.buildingType}
+    4. 기타 요청사항: {request_data.additionalRequests}
+
+    난이도 태그 예시: [계단작업], [장거리이동], [고가품주의], [대형가구], [급한이사], [분해/조립필요]
+    --- 응답 JSON 형식 ---
+    {{
+      "classifiedTags": ["태그1", "태그2", ...],
+      "summarizedRequests": "요청사항 요약 내용"
+    }}
+    """
+    
+    try:
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=prompt,
+            config={"response_mime_type": "application/json"} # JSON Mode 사용
+        )
+        
+        # JSON 응답 파싱 및 Pydantic 모델로 변환
+        response_data = json.loads(response.text)
+        return GeminiRequestAnalysisResult(**response_data)
+        
+    except APIError as e:
+        print(f"Gemini API Error: {e}")
+        return GeminiRequestAnalysisResult(classifiedTags=["API 오류"], summarizedRequests="분석 시스템 오류")
+    except Exception as e:
+        print(f"Error during analysis: {e}")
+        return GeminiRequestAnalysisResult(classifiedTags=["시스템 오류"], summarizedRequests="요청사항 요약 시스템 오류")
+
+
+# --------------------------------------------------------------------------
+# 3. Gemini AI: 가격 적정성 분석 (GeminiClient.analyzePriceAdequacy에 대응) - [기존 로직 유지]
+# --------------------------------------------------------------------------
+def analyze_price_adequacy(request_data: PriceAnalysisRequest) -> str:
+    """
+    파트너가 제시한 견적 금액의 적정성을 판단하는 코멘트를 생성합니다.
+    """
+    prompt = f"""
+    당신은 숙련된 이사 시장 분석가입니다. 아래 견적 요청 정보와 파트너가 제시한 금액을 바탕으로, 
+    고객에게 전달할 '견적 금액 적정성 코멘트'를 50자 이내의 한국어 평문(Plain Text)으로 작성하세요.
+
+    --- 분석 정보 ---
+    1. 제시된 견적 금액: {request_data.quotePrice} 원
+    2. 총 짐 부피: {request_data.totalVolume} m³
+    3. 이동 거리: {request_data.distanceKm} km
+    4. 난이도 태그: {', '.join(request_data.classifiedTags)}
+    """
+    
+    try:
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=prompt
+        )
+        return response.text.strip()
+    except APIError as e:
+        print(f"Gemini API Error: {e}")
+        return "견적 금액 적정성 분석에 실패했습니다."
+
+
+# --------------------------------------------------------------------------
+# 4. Gemini AI: 슬로건 최적화 (GeminiClient.optimizeSlogan에 대응) - [기존 로직 유지]
+# --------------------------------------------------------------------------
+def optimize_slogan(request_data: SloganOptimizationRequest) -> str:
+    """
+    파트너의 슬로건을 개선합니다.
+    """
+    prompt = f"""
+    당신은 숙련된 마케팅 문구 전문가입니다. 아래 파트너의 현재 슬로건과 상세 설명을 바탕으로, 
+    새롭고 매력적인 슬로건(20자 이내)을 한국어 평문(Plain Text)으로 하나만 추천해 주세요.
+    
+    --- 정보 ---
+    1. 현재 슬로건: {request_data.originalSlogan}
+    2. 파트너 설명: {request_data.description}
+    """
+    
+    try:
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=prompt
+        )
+        return response.text.strip()
+    except APIError as e:
+        print(f"Gemini API Error: {e}")
+        return "슬로건 최적화에 실패했습니다."

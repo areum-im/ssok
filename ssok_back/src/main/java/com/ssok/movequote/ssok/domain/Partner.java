@@ -52,6 +52,8 @@ public class Partner {
 
   private boolean isVerified; // 검증 여부
   private boolean isActive; // 서비스 활성화 여부
+  private String geminiSummary;
+  //파트너가 Gemini를 통해 개선한 영업 문구를 저장하여 파트너 목록/상세 페이지에서 활용.
 
   @CreatedDate // 생성일시 자동 주입
   private LocalDateTime createdAt; // 생성일시
