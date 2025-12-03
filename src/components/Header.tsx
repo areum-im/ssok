@@ -6,6 +6,7 @@ import Logo from "./Logo";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 
+
 import { useAuth } from "@/context/AuthContext";
 
 export default function Header() {

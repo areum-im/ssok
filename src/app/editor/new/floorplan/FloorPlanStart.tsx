@@ -2,19 +2,21 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Upload, PenTool, Camera, Sparkles, X } from 'lucide-react';
+import { Search, PenTool, Camera, Sparkles, X } from 'lucide-react';
+import { useRouter } from "next/navigation";
 
 interface FloorPlanStartProps {
-  onSelectOption: (option: 'search' | 'upload' | 'draw' | 'ai-scan') => void;
+  onSelectOption: (option: 'search' | 'draw' | 'ai-scan') => void;
 }
 
 export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) {
+  const router = useRouter();
   const [showModal, setShowModal] = useState(true);
 
   const options = [
     {
       id: 'search',
-      title: '도면 검색',
+      title: '주소 검색',
       description: '주소나 건물명을 검색하여 완성된 도면을 불러오세요',
       icon: Search,
       gradient: 'from-blue-500 to-indigo-600',
@@ -29,15 +31,6 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
       gradient: 'from-purple-500 to-pink-600',
       badge: 'AI 추천',
       example: '사진 → AI 변환',
-    },
-    {
-      id: 'upload',
-      title: '이미지 업로드',
-      description: '보유하신 도면 이미지를 업로드하여 시작하세요',
-      icon: Upload,
-      gradient: 'from-green-500 to-teal-600',
-      badge: null,
-      example: 'PDF, JPG, PNG',
     },
     {
       id: 'draw',
@@ -59,12 +52,12 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
           <svg className="absolute inset-0 w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#6366F1" strokeWidth="0.5" />
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#6366F1" strokeWidth="0.5"/>
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#grid)" />
           </svg>
-
+          
           {/* Blur Overlay */}
           <div className="absolute inset-0 backdrop-blur-[2px] bg-white/30" />
         </div>
@@ -83,7 +76,7 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
               initial={{ scale: 0.9, y: 30 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 30 }}
-              className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden"
+              className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden"
             >
               {/* Modal Header */}
               <div className="relative bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] p-8 text-white">
@@ -103,13 +96,13 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                   className="text-center"
                 >
                   <Sparkles className="w-12 h-12 mx-auto mb-4" />
-                  <h2
+                  <h2 
                     className="text-3xl mb-3"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
                     이사 갈 집의 도면을 찾아볼까요?
                   </h2>
-                  <p
+                  <p 
                     className="text-white/90"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
@@ -119,8 +112,8 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
               </div>
 
               {/* Modal Content */}
-              <div className="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
-                <div className="grid md:grid-cols-2 gap-4">
+              <div className="p-8 overflow-y-auto max-h-[calc(90vh-200px)]">
+                <div className="grid md:grid-cols-3 gap-5">
                   {options.map((option, index) => (
                     <motion.div
                       key={option.id}
@@ -132,14 +125,15 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                         setShowModal(false);
                         onSelectOption(option.id as any);
                       }}
-                      className="relative bg-gradient-to-br from-[#F8FAFC] to-white border-2 border-[#E2E8F0] rounded-xl p-6 cursor-pointer hover:border-[#6366F1] hover:shadow-lg transition-all group"
+                      className="relative bg-gradient-to-br from-[#F8FAFC] to-white border-2 border-[#E2E8F0] rounded-xl p-6 cursor-pointer hover:border-[#6366F1] hover:shadow-xl transition-all group"
                     >
                       {/* Badge */}
                       {option.badge && (
-                        <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs text-white ${option.badge === 'AI 추천'
-                            ? 'bg-gradient-to-r from-purple-500 to-pink-500'
+                        <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs text-white ${
+                          option.badge === 'AI 추천' 
+                            ? 'bg-gradient-to-r from-purple-500 to-pink-500' 
                             : 'bg-gradient-to-r from-blue-500 to-indigo-500'
-                          }`}
+                        }`}
                           style={{ fontFamily: 'GmarketSans, sans-serif' }}
                         >
                           {option.badge}
@@ -147,12 +141,12 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                       )}
 
                       {/* Icon */}
-                      <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${option.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                        <option.icon className="w-7 h-7 text-white" />
+                      <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${option.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                        <option.icon className="w-8 h-8 text-white" />
                       </div>
 
                       {/* Title */}
-                      <h3
+                      <h3 
                         className="text-[#1E293B] mb-2 group-hover:text-[#6366F1] transition-colors"
                         style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       >
@@ -160,7 +154,7 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                       </h3>
 
                       {/* Description */}
-                      <p
+                      <p 
                         className="text-[#64748B] text-sm mb-3"
                         style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       >
@@ -184,7 +178,7 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                   transition={{ delay: 0.5 }}
                   className="mt-6 p-4 bg-[#6366F1]/5 border border-[#6366F1]/20 rounded-xl"
                 >
-                  <p
+                  <p 
                     className="text-[#64748B] text-sm text-center"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
