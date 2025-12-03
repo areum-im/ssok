@@ -5,16 +5,15 @@ import math
 from typing import Dict, Any, List
 
 # 💡 Gemini SDK 임포트
-from google import genai
-from google.genai.errors import APIError
+import google.generativeai as genai
 
 from config import settings
 from schemas import *
 
 # Gemini Client 초기화
 # 💡 settings.GEMINI_API_KEY를 자동으로 읽어옵니다.
-client = genai.Client(api_key=settings.GEMINI_API_KEY)
-MODEL = 'gemini-2.5-flash' 
+genai.configure(api_key=settings.GEMINI_API_KEY)
+MODEL = 'gemini-2.0-flash-exp' 
 
 
 # --------------------------------------------------------------------------
@@ -140,22 +139,19 @@ def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> Gemin
     """
     
     try:
-        response = client.models.generate_content(
-            model=MODEL,
-            contents=prompt,
-            config={"response_mime_type": "application/json"} # JSON Mode 사용
+        model = genai.GenerativeModel(MODEL)
+        response = model.generate_content(
+            prompt,
+            generation_config={"response_mime_type": "application/json"} # JSON Mode 사용
         )
-        
+
         # JSON 응답 파싱 및 Pydantic 모델로 변환
         response_data = json.loads(response.text)
         return GeminiRequestAnalysisResult(**response_data)
-        
-    except APIError as e:
+
+    except Exception as e:
         print(f"Gemini API Error: {e}")
         return GeminiRequestAnalysisResult(classifiedTags=["API 오류"], summarizedRequests="분석 시스템 오류")
-    except Exception as e:
-        print(f"Error during analysis: {e}")
-        return GeminiRequestAnalysisResult(classifiedTags=["시스템 오류"], summarizedRequests="요청사항 요약 시스템 오류")
 
 
 # --------------------------------------------------------------------------
@@ -177,12 +173,10 @@ def analyze_price_adequacy(request_data: PriceAnalysisRequest) -> str:
     """
     
     try:
-        response = client.models.generate_content(
-            model=MODEL,
-            contents=prompt
-        )
+        model = genai.GenerativeModel(MODEL)
+        response = model.generate_content(prompt)
         return response.text.strip()
-    except APIError as e:
+    except Exception as e:
         print(f"Gemini API Error: {e}")
         return "견적 금액 적정성 분석에 실패했습니다."
 
@@ -204,11 +198,9 @@ def optimize_slogan(request_data: SloganOptimizationRequest) -> str:
     """
     
     try:
-        response = client.models.generate_content(
-            model=MODEL,
-            contents=prompt
-        )
+        model = genai.GenerativeModel(MODEL)
+        response = model.generate_content(prompt)
         return response.text.strip()
-    except APIError as e:
+    except Exception as e:
         print(f"Gemini API Error: {e}")
         return "슬로건 최적화에 실패했습니다."
