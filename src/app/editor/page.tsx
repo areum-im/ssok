@@ -14,7 +14,11 @@ import { useEditorStore } from "@/store/editorStore"; // Import useEditorStore
 export default function EditorPage() {
   const router = useRouter();
   const [currentFlowStep, setCurrentFlowStep] = useState<
-    "start" | "panoramaUpload" | "furnitureSelection" | "floorplanEditor" | "floorplanSearch"
+    | "start"
+    | "panoramaUpload"
+    | "furnitureSelection"
+    | "floorplanEditor"
+    | "floorplanSearch"
   >("start");
   const [initialEditorMode, setInitialEditorMode] = useState<
     "search" | "draw" | "ai-scan" | null
@@ -23,7 +27,9 @@ export default function EditorPage() {
   const [selectedFurnitureFromModal, setSelectedFurnitureFromModal] = useState<
     FurnitureOption[]
   >([]);
-  const [uploadedPanoramaFile, setUploadedPanoramaFile] = useState<File | null>(null);
+  const [uploadedPanoramaFile, setUploadedPanoramaFile] = useState<File | null>(
+    null
+  );
   const [aiGeneratedLayout, setAiGeneratedLayout] = useState<any>(null);
 
   // Function to reset the editor store
@@ -86,7 +92,7 @@ export default function EditorPage() {
   const handleFloorPlanSelect = (floorPlan: any) => {
     setSelectedFloorPlan(floorPlan);
     setCurrentFlowStep("furnitureSelection"); // floorplanEditor로 바로 이동하는 대신 furnitureSelection으로 이동
-    setInitialEditorMode('search'); // Set mode explicitly for editor
+    setInitialEditorMode("search"); // Set mode explicitly for editor
   };
 
   return (
@@ -111,8 +117,8 @@ export default function EditorPage() {
             <FloorPlanEditor
               floorPlan={
                 initialEditorMode === "ai-scan"
-                  ? aiGeneratedLayout  // AI 생성 레이아웃
-                  : selectedFloorPlan  // 검색으로 선택한 레이아웃
+                  ? aiGeneratedLayout // AI 생성 레이아웃
+                  : selectedFloorPlan // 검색으로 선택한 레이아웃
               }
               mode={initialEditorMode}
               onBack={handleBack}
@@ -121,6 +127,16 @@ export default function EditorPage() {
           )}
         </div>
       </div>
+
+      {/* FloorPlanEditor (Main Content) - 배경 밖으로 이동 */}
+      {currentFlowStep === "floorplanEditor" && initialEditorMode && (
+        <FloorPlanEditor
+          floorPlan={selectedFloorPlan} // Will be null for draw/ai-scan, populated for search
+          mode={initialEditorMode}
+          onBack={handleBack}
+          initialInventory={selectedFurnitureFromModal} // Pass selected furniture
+        />
+      )}
 
       {/* Modals */}
       {currentFlowStep === "start" && (
@@ -140,7 +156,13 @@ export default function EditorPage() {
           onComplete={handleFurnitureSelectionComplete}
           onClose={handleBack}
           show={true} // Always show when this step is active
-          context={initialEditorMode === "draw" ? "draw" : initialEditorMode === "ai-scan" ? "ai-scan" : "search"}
+          context={
+            initialEditorMode === "draw"
+              ? "draw"
+              : initialEditorMode === "ai-scan"
+              ? "ai-scan"
+              : "search"
+          }
           panoramaFile={uploadedPanoramaFile} // Pass panorama file for ai-scan mode
           onAiError={handleAiError} // Handle AI processing error
         />

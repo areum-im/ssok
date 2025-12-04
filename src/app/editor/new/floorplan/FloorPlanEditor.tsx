@@ -729,7 +729,7 @@ export default function FloorPlanEditor({
   };
 
   return (
-    <div className="min-h-screen pt-20 bg-[#F8FAFC]">
+    <div className="fixed inset-0 pt-20 bg-[#F8FAFC] overflow-hidden flex flex-col z-10">
       {/* Header */}
       <div className="bg-white shadow-sm border-b border-[#E2E8F0]">
         <div className="max-w-full px-6 md:px-12 py-4">
@@ -857,7 +857,7 @@ export default function FloorPlanEditor({
       </div>
 
       {/* Main Content */}
-      <div className="flex h-[calc(100vh-180px)]">
+      <div className="flex flex-1 overflow-hidden">
         {/* Left Panel - Tools and Furniture Tabs */}
         <div className="w-80 bg-white border-r border-[#E2E8F0] flex flex-col">
           {/* Tab Switcher */}
