@@ -5,80 +5,58 @@ import { motion } from "framer-motion";
 import {
   Search,
   ArrowLeft,
-  Home,
   X,
   Building2,
+  MapPin,
+  Camera, // AI 파노라마 아이콘
+  PenTool, // 직접 그리기 아이콘
+  ImageIcon, // 도면 아이콘
+  Upload,
+  Check, // 체크 아이콘 추가
+  FileImage // 파일 아이콘 추가
 } from "lucide-react";
 import Script from "next/script";
 
 declare global {
   interface Window {
     kakao: any;
-    daum: any;
-
   }
 }
 
+// 부모에게 전달할 데이터 타입 확장 (어떤 방식으로 시작할지도 전달)
 interface FloorPlanSearchProps {
-  onSelectFloorPlan: (floorPlan: any) => void;
+  onSelectFloorPlan: (data: {
+    place: any;
+    type: "floorplan" | "ai" | "draw";
+  }) => void;
   onBack: () => void;
 }
+
+// 1. [가짜 데이터] 도면이 있는 아파트 리스트 (테스트용)
+// 실제로는 백엔드 API에서 받아오겠지만, 지금은 하드코딩합니다.
+const MOCK_FLOOR_PLANS: Record<string, string> = {
+  그린빌:
+    "https://i.pinimg.com/736x/89/65/d6/8965d642345634d2874a1cb27ba8415c.jpg", // 테스트용 도면 이미지 URL
+  자이: "https://i.pinimg.com/736x/89/65/d6/8965d642345634d2874a1cb27ba8415c.jpg",
+};
 
 export default function FloorPlanSearch({
   onSelectFloorPlan,
   onBack,
 }: FloorPlanSearchProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedAddress, setSelectedAddress] = useState<any>(null);
-  const [foundAddress, setFoundAddress] = useState<any>(null); // New state for found address
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
 
-  // [추가] 지도, 변환기, 마커 객체를 담아둘 저장소 생성
+  // [변경] 검색 결과 리스트를 담을 배열 상태
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [selectedPlace, setSelectedPlace] = useState<any>(null); // 선택된 장소
+
+  // 선택된 건물의 도면 이미지 URL 상태
+  const [floorPlanImage, setFloorPlanImage] = useState<string | null>(null);
+
+  // 지도, 변환기, 마커 객체를 담아둘 저장소 생성
   const mapRef = useRef<any>(null);
-  const geocoderRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
-  //
-
-  // [추가] 주소(문자열)를 받아서 -> 좌표(숫자)로 변환하고 -> 지도를 이동시키는 핵심 함수
-  const searchAddrToCoord = (address: string) => {
-    const geocoder = geocoderRef.current;
-    const map = mapRef.current;
-
-    // 1. 방어 코드
-    if (!geocoder || !map) {
-      console.error("❌ 지도가 아직 준비되지 않았습니다. (Geocoder or Map is null)");
-      alert("지도가 로딩 중입니다. 잠시 후 다시 시도해주세요.");
-      return;
-    }
-
-    // 2. 주소 검색 실행
-    console.log(`🔍 주소 검색 시작: ${address}`); // 확인용 로그
-
-    geocoder.addressSearch(address, (result: any, status: any) => {
-      console.log(`📡 검색 결과 상태: ${status}`, result); // 확인용 로그
-
-      // 검색 성공
-      if (status === window.kakao.maps.services.Status.OK) {
-        // 검색 결과에서 첫 번째 위치의 좌표를 가져옵니다.
-        const coords = new window.kakao.maps.LatLng(result[0].y, result[0].x);
-
-        // 3. 지도 중심 이동
-        map.setCenter(coords);
-
-        // 4. 기존 마커 삭제 후 새 마커 추가 (마커가 계속 쌓이는 것 방지)
-        if (markerRef.current) markerRef.current.setMap(null);
-
-        const marker = new window.kakao.maps.Marker({ map, position: coords });
-        markerRef.current = marker;
-        map.setLevel(3);
-
-       console.log(`✅ 지도 이동 완료!`);
-      } else {
-        console.error("❌ 주소 변환 실패:", status);
-        alert(`주소를 찾을 수 없습니다. (에러 코드: ${status})`);
-      }
-    });
-  };
+  const psRef = useRef<any>(null); // [추가] 장소 검색 객체(Places) 저장소
 
   // 카카오 지도 API 초기화 함수
   const initKakaoMap = () => {
@@ -98,99 +76,113 @@ export default function FloorPlanSearch({
 
         // 3. 지도를 생성합니다.
         const map = new window.kakao.maps.Map(mapContainer, mapOption);
-        console.log("✅ 카카오 지도 객체가 성공적으로 생성되었습니다!", map);
-
-        // 생성된 지도를 'mapRef'에 저장
-        // 이유: 나중에 주소 검색 함수(searchAddrToCoord)에서 지도를 움직이려면 이 변수가 필요
         mapRef.current = map;
 
         // 📌 services 객체가 존재하는지 한 번 더 확인하는 안전장치
         // window.kakao.maps.services가 로드되었는지 확인 후 Geocoder 생성
         if (window.kakao.maps.services) {
-          // 이 영역 안에서는 services 라이브러리가 사용 가능함을 보장합니다.
-          const geocoder = new window.kakao.maps.services.Geocoder();
-          geocoderRef.current = geocoder; // 👈 Geocoder 객체 저장
-          console.log("✅ 카카오 Geocoder 객체가 성공적으로 생성되었습니다!");
-        } else {
-          console.error("⚠️ services 라이브러리가 로드되지 않았습니다.");
+          psRef.current = new window.kakao.maps.services.Places(); // psRef에 저장해두고 나중에 검색할 때 씁니다.
         }
       });
     }
   };
 
-
-  // Kakao Postcode API Handler
-  const handleAddressSearch = () => {
-    // Geocoder 객체가 없으면 경고 후 중단 (initKakaoMap이 아직 완료 안 된 경우)
-    if (!geocoderRef.current) {
-      alert("지도를 불러오는 중입니다. 잠시만 기다려주세요.");
+  // 2. 실제 검색을 수행하는 함수 (Enter 치거나 검색 버튼 누를 때)
+  const handleSearch = () => {
+    if (!searchQuery.trim()) {
+      alert("검색어를 입력해주세요.");
       return;
     }
+    // psRef가 준비 안 됐으면 중단 (지도가 아직 로딩 중일 때)
+    if (!psRef.current) return;
 
-    if (typeof window !== "undefined" && window.daum && window.daum.Postcode) {
-      new window.daum.Postcode({
-        oncomplete: function (data: any) {
-          console.log("📦 선택된 주소 데이터:", data); // 데이터가 잘 오는지 확인
+    // 카카오 장소 검색 API 호출
+    psRef.current.keywordSearch(searchQuery, (data: any, status: any) => {
+      if (status === window.kakao.maps.services.Status.OK) {
+        // 검색 성공! 결과를 상태에 저장
+        setSearchResults(data);
+        setSelectedPlace(null); // 새 검색 하면 기존 선택은 초기화
+      } else if (status === window.kakao.maps.services.Status.ZERO_RESULT) {
+        setSearchResults([]); // 결과 없음
+        alert("검색 결과가 없습니다.");
+      }
+    });
+  };
 
-          // 팝업에서 검색 결과 항목을 클릭했을때 실행할 코드를 작성하는 부분입니다.
-          // 예제를 참고하여 원하는 로직을 구현합니다.
-          const fullAddress = data.roadAddress || data.jibunAddress; // 도로명 주소 또는 지번 주소
-          const extraAddress =
-            data.bname + (data.apartment ? " " + data.apartment : ""); // 법정동명 + 아파트/건물명
+  // 3. 목록에서 항목 클릭 시 지도 이동 함수
+  const handleItemClick = (place: any) => {
+    const map = mapRef.current;
 
-          setFoundAddress({
-            zonecode: data.zonecode,
-            address: fullAddress,
-            extraAddress: extraAddress,
-            buildingName: data.buildingName,
-            roadAddress: data.roadAddress,
-            jibunAddress: data.jibunAddress,
-            sido: data.sido,
-            sigungu: data.sigungu,
-            bname: data.bname,
-            apartment: data.apartment,
-            // 기타 필요한 정보도 저장 가능
-          });
-          setSearchQuery(fullAddress); // 검색창에 주소 반영
+    // 좌표 생성 (place.y: 위도, place.x: 경도)
+    const coords = new window.kakao.maps.LatLng(place.y, place.x);
 
-          // 📌 핵심 로직: Geocoding (주소를 좌표로 변환) 시작!
-          // 주소 정보를 기반으로 좌표를 검색하는 함수를 호출합니다.
-          searchAddrToCoord(fullAddress);
-        },
+    // 지도 이동
+    map.setCenter(coords);
+    map.setLevel(3);
 
-      }).open();
+    // 마커 표시
+    if (markerRef.current) markerRef.current.setMap(null); // 기존 마커 삭제
+    const marker = new window.kakao.maps.Marker({ map, position: coords });
+    markerRef.current = marker; // 새 마커 저장
+
+    // 선택된 장소 상태 업데이트 (상세 정보 보여주기 위해)
+    setSelectedPlace(place);
+
+    // 2. 가짜 데이터 확인: 건물 이름에 '그린빌'이나 '자이'가 포함되어 있는지 체크
+    const hasMockPlan = Object.keys(MOCK_FLOOR_PLANS).find((key) =>
+      place.place_name.includes(key)
+    );
+
+    if (hasMockPlan) {
+      setFloorPlanImage(MOCK_FLOOR_PLANS[hasMockPlan]); // 도면 있음
     } else {
-      alert(
-        "주소 검색 스크립트를 불러오지 못했습니다."
-      );
+      setFloorPlanImage(null); // 도면 없음
     }
+  };
+
+  // 3. 버튼 클릭 시 부모에게 타입과 데이터 전달
+  const handleFinalSelect = (type: "floorplan" | "ai" | "draw") => {
+    // 도면이 있는 경우 해당 이미지 URL도 같이 넘겨줄 수 있도록 데이터를 확장하면 좋습니다.
+    const placeData = { ...selectedPlace, floorPlanUrl: floorPlanImage };
+    onSelectFloorPlan({ place: placeData, type });
   };
 
   return (
     <div className="min-h-screen pt-0 bg-[#F8FAFC] flex">
       {/* PC 사이드바 */}
       <div className="hidden md:flex w-[400px] bg-white border-r border-[#E2E8F0] flex-col h-[calc(100vh-80px)] overflow-hidden">
+        {/* 상단 검색바 영역 */}
         <div className="p-4 border-b border-[#E2E8F0]">
           <div className="flex items-center gap-3 mb-4">
-            <motion.button onClick={onBack} className="p-2 hover:bg-[#F8FAFC] rounded-xl">
+            <motion.button
+              onClick={onBack}
+              className="p-2 hover:bg-[#F8FAFC] rounded-xl"
+            >
               <ArrowLeft className="w-5 h-5 text-[#64748B]" />
             </motion.button>
-            <h2 className="text-[#1E293B]" style={{ fontFamily: "GmarketSans, sans-serif" }}>SSoK</h2>
+            <h2
+              className="text-[#1E293B]"
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
+            >
+              SSoK
+            </h2>
           </div>
 
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#64748B]" />
             <input
               type="text"
-              placeholder="아파트, 주소 또는 건물명"
+              placeholder="아파트, 건물명 검색 (예: 그린빌, 자이)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleAddressSearch()}
+              // [변경] 엔터키 이벤트 연결
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
               className="w-full pl-12 pr-24 py-3 border-2 border-[#E2E8F0] rounded-xl focus:border-[#6366F1] focus:outline-none"
               style={{ fontFamily: "GmarketSans, sans-serif" }}
             />
             <button
-              onClick={handleAddressSearch}
+              // [변경] 클릭 시 handleSearch 실행
+              onClick={handleSearch}
               className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-1.5 bg-[#6366F1] text-white rounded-lg hover:bg-[#5558E3] text-sm"
             >
               검색
@@ -199,56 +191,171 @@ export default function FloorPlanSearch({
         </div>
 
         {/* 결과 표시 영역 */}
-        <div className="flex-1 overflow-y-auto">
-          {foundAddress ? (
+        <div className="flex-1 overflow-y-auto bg-gray-50">
+          {/* Case 1: 장소를 선택했을 때 -> "이곳으로 결정" 화면 */}
+          {selectedPlace ? (
             <div className="flex flex-col h-full">
               <div className="flex-1 p-6">
                 <div className="flex justify-between mb-6">
-                  <h3 className="text-[#1E293B]">선택된 주소 정보</h3>
-                  <button onClick={() => setFoundAddress(null)}>
+                  <h3 className="text-[#1E293B] font-bold">선택된 장소</h3>
+                  <button onClick={() => setSelectedPlace(null)}>
                     <X className="w-5 h-5 text-[#64748B]" />
                   </button>
                 </div>
-                <div className="bg-indigo-50 rounded-xl p-5 mb-5 border border-indigo-100">
-                  <h4 className="text-xl mb-3">{foundAddress.buildingName || foundAddress.address}</h4>
+
+                {/* 건물 정보 카드 */}
+                <div className="bg-white rounded-xl p-5 mb-6 border border-indigo-100 shadow-sm">
+                  <h4 className="text-xl mb-3 font-bold text-[#1E293B]">
+                    {selectedPlace.place_name}
+                  </h4>
                   <div className="text-sm text-gray-600 space-y-2">
-                    <p>도로명: {foundAddress.roadAddress}</p>
-                    <p>지번: {foundAddress.jibunAddress}</p>
+                    <p className="flex items-center gap-2">
+                      <MapPin className="w-4 h-4" />{" "}
+                      {selectedPlace.road_address_name || "-"}
+                    </p>
+                    <p className="pl-6 text-gray-400">
+                      {selectedPlace.address_name || "-"}
+                    </p>
                   </div>
                 </div>
-              </div>
-              <div className="p-4 border-t bg-white">
-                <button
-                  onClick={() => onSelectFloorPlan(foundAddress)}
-                  className="w-full py-4 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3]"
-                >
-                  이삿짐 배치하기
-                </button>
+
+                {/* 👇 [핵심] 도면 유무에 따른 조건부 렌더링 UI */}
+                <div>
+                  <h3 className="text-[#1E293B] font-bold mb-3">도면 정보</h3>
+
+                  {floorPlanImage ? (
+                    // CASE A: 도면이 있는 경우
+                    <div className="space-y-4">
+                      <div className="border-2 border-indigo-100 rounded-xl overflow-hidden bg-white h-48 flex items-center justify-center relative">
+                        <img
+                          src={floorPlanImage}
+                          alt="도면 미리보기"
+                          className="object-contain w-full h-full"
+                        />
+                        <span className="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
+                          Sample Plan
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => handleFinalSelect("floorplan")}
+                        className="w-full py-4 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] font-bold flex items-center justify-center gap-2"
+                      >
+                        <ImageIcon className="w-5 h-5" />이 도면으로 시작하기
+                      </button>
+                    </div>
+                  ) : (
+                    // CASE B: 도면이 없는 경우
+                    <div className="space-y-4">
+                      <div className="bg-gray-100 rounded-xl h-32 flex flex-col items-center justify-center text-gray-500 border-2 border-dashed border-gray-300">
+                        <Building2 className="w-8 h-8 mb-2 opacity-50" />
+                        <p className="text-sm font-medium">
+                          해당 건물의 도면 데이터가 없습니다.
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3">
+                        {/* 옵션 1: AI 파노라마 */}
+                        <button
+                          onClick={() => handleFinalSelect("ai")}
+                          className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-xl hover:border-indigo-400 hover:bg-indigo-50 transition-all group"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 group-hover:bg-purple-200">
+                              <Camera className="w-5 h-5" />
+                            </div>
+                            <div className="text-left">
+                              <p className="font-bold text-gray-800">
+                                AI 파노라마 스캔
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                방 사진을 찍어 3D로 변환합니다
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-gray-400 group-hover:text-indigo-500">
+                            →
+                          </span>
+                        </button>
+
+                        {/* 옵션 2: 빈 화면 그리기 */}
+                        <button
+                          onClick={() => handleFinalSelect("draw")}
+                          className="flex items-center justify-between p-4 bg-white border border-gray-200 rounded-xl hover:border-indigo-400 hover:bg-indigo-50 transition-all group"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 group-hover:bg-blue-200">
+                              <PenTool className="w-5 h-5" />
+                            </div>
+                            <div className="text-left">
+                              <p className="font-bold text-gray-800">
+                                빈 화면에 그리기
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                직접 방 구조를 그립니다
+                              </p>
+                            </div>
+                          </div>
+                          <span className="text-gray-400 group-hover:text-indigo-500">
+                            →
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center h-full text-gray-400">
-              <Building2 className="w-12 h-12 mb-3 opacity-50" />
-              <p>주소를 검색하여 건물을 선택하세요</p>
+            // 검색 리스트 (이전과 동일)
+            <div className="divide-y divide-gray-100">
+              {searchResults.length > 0 ? (
+                searchResults.map((place, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handleItemClick(place)}
+                    className="w-full text-left p-4 hover:bg-indigo-50 transition-colors bg-white flex items-start gap-3"
+                  >
+                    <div className="mt-1 min-w-[20px]">
+                      <MapPin className="w-5 h-5 text-indigo-400" />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-[#1E293B] mb-1">
+                        {place.place_name}
+                      </h4>
+                      <p className="text-sm text-gray-600">
+                        {place.road_address_name}
+                      </p>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <div className="flex flex-col items-center justify-center h-64 text-gray-400">
+                  <Building2 className="w-12 h-12 mb-3 opacity-30" />
+                  <p className="text-sm">검색 결과가 여기에 표시됩니다</p>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
 
-      {/* 모바일 헤더 */}
+      {/* 모바일 헤더 (간략히 수정) */}
       <div className="md:hidden fixed top-0 left-0 right-0 bg-white border-b border-[#E2E8F0] z-30 p-4">
         <div className="flex items-center gap-3 mb-3">
-          <button onClick={onBack}><ArrowLeft className="w-5 h-5" /></button>
+          <button onClick={onBack}>
+            <ArrowLeft className="w-5 h-5" />
+          </button>
           <h2>SSoK</h2>
         </div>
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
-            readOnly
-            onClick={handleAddressSearch}
-            placeholder="터치하여 주소 검색"
+            // [변경] 모바일에서도 입력 가능하게 readOnly 제거
+            placeholder="주소 검색"
             value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             className="w-full pl-12 py-3 border-2 rounded-xl focus:border-[#6366F1] outline-none"
           />
         </div>
@@ -259,12 +366,9 @@ export default function FloorPlanSearch({
         <div className="md:hidden h-[140px]"></div>
         <div id="kakao-map" className="absolute inset-0"></div>
 
-        {/* 👇 [추가] 이것이 없어서 "스크립트 오류" 알림창이 떴던 겁니다! */}
-        <Script
-          src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"
-          strategy="afterInteractive"
-        />
-
+        {/* [중요] Postcode 스크립트는 삭제했습니다. 
+           지도 SDK만 있으면 됩니다. 
+        */}
         <Script
           src={`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${process.env.NEXT_PUBLIC_KAKAO_APP_JS_KEY}&libraries=services&autoload=false`}
           strategy="afterInteractive"
