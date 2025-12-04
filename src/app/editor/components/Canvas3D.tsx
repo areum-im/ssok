@@ -287,7 +287,7 @@ function Room3D({ room }: { room: any }) {
 }
 
 // 가구를 3D 모델로 렌더링
-function Furniture3D({ item }: { item: Furniture }) {
+function Furniture3D({ item, readOnly }: { item: Furniture; readOnly: boolean }) {
   const { updateFurniture, setSelectedId } = useEditorStore();
   const { camera, gl, controls } = useThree(); // Access controls
   const [isDragging, setIsDragging] = React.useState(false);
@@ -309,6 +309,7 @@ function Furniture3D({ item }: { item: Furniture }) {
   const modelPath = MODEL_MAP[item.type];
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
+    if (readOnly) return; // ReadOnly 모드면 무시
     e.stopPropagation(); // Prevent orbit controls from taking over
     setIsDragging(true);
     setSelectedId(item.id);
@@ -320,6 +321,7 @@ function Furniture3D({ item }: { item: Furniture }) {
   };
 
   const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
+    if (readOnly) return; // ReadOnly 모드면 무시
     e.stopPropagation();
     setIsDragging(false);
     (e.target as Element).releasePointerCapture(e.pointerId);
@@ -330,7 +332,7 @@ function Furniture3D({ item }: { item: Furniture }) {
   };
 
   const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
-    if (!isDragging) return;
+    if (readOnly || !isDragging) return; // ReadOnly 모드면 무시
     e.stopPropagation();
 
     // Calculate intersection with floor plane
@@ -396,8 +398,8 @@ function Furniture3D({ item }: { item: Furniture }) {
           </mesh>
         </group>
 
-        {/* Transform Controls (Selection) */}
-        {useEditorStore.getState().selectedId === item.id && (
+        {/* Transform Controls (Selection) - ReadOnly가 아닐 때만 표시 */}
+        {!readOnly && useEditorStore.getState().selectedId === item.id && (
           <TransformControls
             position={[x, 0, z]}
             rotation={[0, rotationY, 0]}
@@ -411,12 +413,6 @@ function Furniture3D({ item }: { item: Furniture }) {
 
                 // Update rotation (Y-axis)
                 const newRotation = -(obj.rotation.y * 180) / Math.PI;
-
-                // Update scale (approximate, better to use separate scale handles or UI)
-                // Note: TransformControls scales the object itself. 
-                // We need to map this back to width/height/depth.
-                // For now, let's stick to Translation and Rotation via Gizmo.
-                // Scaling is safer via UI inputs to maintain aspect ratios or specific dimensions.
 
                 updateFurniture(item.id, {
                   position: { x: newX, y: newY },
@@ -467,8 +463,8 @@ function Furniture3D({ item }: { item: Furniture }) {
         </mesh>
       </group>
 
-      {/* Transform Controls (Selection) */}
-      {useEditorStore.getState().selectedId === item.id && (
+      {/* Transform Controls (Selection) - ReadOnly가 아닐 때만 표시 */}
+      {!readOnly && useEditorStore.getState().selectedId === item.id && (
         <TransformControls
           position={[x, 0, z]}
           rotation={[0, rotationY, 0]}
@@ -494,7 +490,7 @@ function Furniture3D({ item }: { item: Furniture }) {
 }
 
 // 3D 씬
-function Scene() {
+function Scene({ readOnly }: { readOnly: boolean }) {
   const { walls, rooms, furniture } = useEditorStore();
 
   // 전체 요소의 중심점 계산
@@ -616,14 +612,18 @@ function Scene() {
       {/* 가구 렌더링 */}
       {
         furniture.map((item) => (
-          <Furniture3D key={item.id} item={item} />
+          <Furniture3D key={item.id} item={item} readOnly={readOnly} />
         ))
       }
     </>
   );
 }
 
-export default function Canvas3D() {
+interface Canvas3DProps {
+  readOnly?: boolean;
+}
+
+export default function Canvas3D({ readOnly = false }: Canvas3DProps) {
   const { walls, rooms, furniture } = useEditorStore();
 
   return (
@@ -635,14 +635,14 @@ export default function Canvas3D() {
         }}
         shadows
       >
-        <Scene />
+        <Scene readOnly={readOnly} />
       </Canvas>
 
       {/* 안내 메시지 */}
       <div className="absolute top-4 left-4 bg-card/95 backdrop-blur-sm p-4 rounded-xl border border-border shadow-lg">
         <div className="flex items-center gap-2 mb-2">
-          <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
-          <p className="text-sm font-medium">3D 뷰어</p>
+          <div className={`w-2 h-2 rounded-full ${readOnly ? 'bg-warning' : 'bg-success'} animate-pulse`} />
+          <p className="text-sm font-medium">{readOnly ? '3D 뷰어 (읽기 전용)' : '3D 에디터'}</p>
         </div>
         <div className="space-y-1 text-xs text-muted">
           <p>벽: {walls.length}개 | 방: {rooms.length}개 | 가구: {furniture.length}개</p>
@@ -651,6 +651,7 @@ export default function Canvas3D() {
             <p>• 마우스 좌클릭 드래그: 회전</p>
             <p>• 마우스 휠: 줌 인/아웃</p>
             <p>• 마우스 우클릭 드래그: 이동</p>
+            {!readOnly && <p className="text-primary mt-1">• 가구 클릭: 선택 및 이동</p>}
           </div>
         </div>
       </div>

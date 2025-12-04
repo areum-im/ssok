@@ -16,6 +16,7 @@ export interface FurnitureItem {
   width?: number; // 가로 (cm)
   depth?: number; // 세로/깊이 (cm)
   height?: number; // 높이 (cm)
+  rotation?: number; // 회전 각도
 }
 
 // 도면 그리기 도구 타입
