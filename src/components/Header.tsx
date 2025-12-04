@@ -17,7 +17,7 @@ export default function Header() {
   const { isAuthenticated, user, logout } = useAuth();
 
   // (참고) 기본 이미지 (user?.profileImageUrl이 없을 때 대비)
-  const defaultProfileImage = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop&crop=faces";
+  const defaultProfileImage = "/images/journey/go.png";
 
   // ✅ [NEW] user role에 따른 마이페이지 경로 설정 함수
   const getMyPageLink = () => {

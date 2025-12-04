@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { updateMyProfile, UserUpdateRequest } from '@/app/api/userService';
-import { UserResponse } from '@/types';
+import { updateMyProfile } from '@/app/api/userService';
+import { UserResponse, UserUpdateRequest } from '@/types';
 
 // 회원정보 수정 모달 컴포넌트입니다.
 
