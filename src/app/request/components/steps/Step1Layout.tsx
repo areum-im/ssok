@@ -1,18 +1,23 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { Home, Box } from 'lucide-react';
-import { SSoKCard } from '@/components/design-system/SSoKCard';
-import { SSoKButton } from '@/components/design-system/SSoKButton';
-import { SSoKAlert } from '@/components/design-system/SSoKAlert';
-import { Label } from '@/components/ui/label';
+import { motion } from 'framer-motion';
+import { Layout, Info, Clock, Weight, Package, Check } from 'lucide-react';
 import { useRequestForm } from '../../context/RequestFormContext';
 import { useAuth } from '@/context/AuthContext';
 import { LayoutResponse } from '@/types';
 
 interface Step1LayoutProps {
   onOpenLayoutModal: () => void;
+}
+
+// Enhanced Layout type with calculated fields
+interface EnhancedLayout extends LayoutResponse {
+  layoutName: string;
+  layoutId: string;
+  totalWeight: number;
+  itemCount: number;
 }
 
 const MOCK_3D_LAYOUTS = [
@@ -34,81 +39,201 @@ const MOCK_3D_LAYOUTS = [
     },
   ];
 
+// Calculate weight and item count from layoutData
+const calculateLayoutStats = (layoutData: string): { totalWeight: number; itemCount: number } => {
+  try {
+    const data = JSON.parse(layoutData);
+    const items = data.items || data.objects || [];
+
+    let totalWeight = 0;
+    items.forEach((item: any) => {
+      if (item.dimensions) {
+        const { width = 0, height = 0, depth = 0 } = item.dimensions;
+        // Calculate volume in CBM (cubic meters)
+        const volume = (width * height * depth) / 1000000; // Convert from mm³ to m³
+        totalWeight += volume;
+      }
+    });
+
+    return {
+      totalWeight: parseFloat(totalWeight.toFixed(2)),
+      itemCount: items.length
+    };
+  } catch (error) {
+    console.error('Failed to parse layoutData:', error);
+    return { totalWeight: 0, itemCount: 0 };
+  }
+};
+
 export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
   const { formData, userLayouts } = useRequestForm();
   const { isAuthenticated } = useAuth();
 
-  const layouts: LayoutResponse[] = isAuthenticated ? userLayouts : MOCK_3D_LAYOUTS;
-  const selectedLayout = layouts.find(layout => String(layout.layoutId) === formData.layoutId);
+  // Transform LayoutResponse to EnhancedLayout
+  const enhancedLayouts: EnhancedLayout[] = useMemo(() => {
+    return userLayouts.map(layout => {
+      const stats = calculateLayoutStats(layout.layoutData);
+      return {
+        ...layout,
+        layoutName: layout.name,
+        layoutId: layout.id,
+        totalWeight: stats.totalWeight,
+        itemCount: stats.itemCount
+      };
+    });
+  }, [userLayouts]);
+
+  const layouts = isAuthenticated ? enhancedLayouts : MOCK_3D_LAYOUTS;
+  const selectedLayout = layouts.find(layout => String(layout.layoutId || layout.id) === formData.layoutId);
 
   return (
-    <SSoKCard>
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-          <Home className="w-5 h-5 text-primary" />
-        </div>
-        <div>
-          <h2 className="text-foreground">3D 배치 선택</h2>
-          <p className="text-muted">{isAuthenticated ? '필수: 마이페이지에 저장된 3D 배치를 선택해주세요' : '선택사항: 더 정확한 견적을 위해 3D 배치를 선택하세요'}</p>
-        </div>
+    <div className="space-y-8">
+      {/* 헤더 */}
+      <div className="mb-8">
+        <h1 className="text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          3D 배치 선택
+        </h1>
+        <p className="text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          저장된 3D 배치를 선택하면 정확한 짐의 양을 파악하여 더 정확한 견적을 받을 수 있습니다
+        </p>
       </div>
 
-      <div className="space-y-6">
-        <div>
+      {/* 선택 안 됨: 선택하기 버튼 */}
+      {!formData.layoutId && (
+        <div className="bg-white rounded-xl px-6 py-8 border-2 border-[#E2E8F0]">
+          {/* 라벨 + 버튼 */}
           <div className="flex items-center justify-between mb-3">
-            <Label>내가 만든 3D 배치 선택 {isAuthenticated ? '(필수)' : '(선택사항)'}</Label>
+            <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+              내가 만든 배치도 선택 <span className="text-[#64748B]">(선택사항)</span>
+            </p>
             {isAuthenticated && (
-              <SSoKButton
-                type="button"
-                variant="ghost"
+              <button
                 onClick={onOpenLayoutModal}
-                className="!py-2 !px-4"
+                className="px-6 py-2.5 bg-white text-[#6366F1] rounded-xl border-2 border-[#6366F1] hover:bg-[#6366F1] hover:text-white transition-all flex items-center gap-2"
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
               >
-                <Box className="w-4 h-4 mr-2" />
-                3D 배치 선택하기
-              </SSoKButton>
+                <Layout className="w-4 h-4" />
+                도면 선택하기
+              </button>
             )}
           </div>
 
+          {/* 경고 박스 */}
           {isAuthenticated ? (
-            formData.layoutId && selectedLayout ? (
-              <div className="p-4 rounded-xl border-2 border-primary bg-primary/5 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Box className="w-6 h-6 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-foreground">{selectedLayout.layoutName}</p>
-                    <p className="text-muted text-xs mt-0.5">
-                      생성일: {new Date(selectedLayout.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-                <SSoKButton
-                  type="button"
-                  variant="ghost"
-                  onClick={onOpenLayoutModal}
-                  className="!py-1 !px-3 text-muted hover:text-foreground"
-                >
-                  변경
-                </SSoKButton>
-              </div>
-            ) : (
-              <SSoKAlert>
-                <p>마이페이지에 저장된 3D 배치를 선택하면 정확한 짐의 양을 파악하여 더 정확한 견적을 받을 수 있습니다.</p>
-                <p className="mt-2 text-sm text-muted">
-                  3D 배치를 아직 만들지 않으셨다면, <Link href="/editor" className="text-primary hover:underline">에디터</Link>에서 먼저 제작해주세요.
+            <div className="bg-[#FEF3C7] border border-[#FDE68A] rounded-xl px-3.5 py-4">
+              <div className="flex items-start gap-3">
+                <Info className="w-5 h-5 text-[#F59E0B] flex-shrink-0 mt-0.5" />
+                <p className="text-[#92400E] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  저장된 배치도를 선택하면 정확한 짐의 양을 파악하여 더 정확한 견적을 받을 수 있습니다.
                 </p>
-              </SSoKAlert>
-            )
+              </div>
+            </div>
           ) : (
-            <SSoKAlert>
-              <p>3D 배치 선택은 로그인 후 이용 가능합니다.</p>
-              <p className="mt-2 text-sm text-muted">이 단계를 건너뛰고 다음 단계로 진행하려면 로그인이 필요합니다.</p>
-            </SSoKAlert>
+            <div className="bg-[#F59E0B]/5 border border-[#F59E0B]/20 rounded-xl px-3.5 py-4">
+              <div className="flex items-start gap-3">
+                <Info className="w-5 h-5 text-[#F59E0B] flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-[#92400E] text-sm mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    ⚠️ 로그인하면 3D 배치를 선택할 수 있습니다
+                  </p>
+                  <p className="text-[#92400E] text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    이 단계는 선택사항이며, 건너뛰고 다음 단계로 진행할 수 있습니다.
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
         </div>
-      </div>
-    </SSoKCard>
+      )}
+
+      {/* 선택됨: 선택된 배치도 카드 */}
+      {formData.layoutId && selectedLayout && (
+        <div className="max-w-2xl mx-auto space-y-4">
+          {/* 선택된 배치도 카드 */}
+          <motion.div
+            className="bg-white rounded-xl border-2 border-[#6366F1] shadow-lg overflow-hidden cursor-pointer"
+            whileHover={{
+              scale: 1.02,
+              boxShadow: '0 20px 40px rgba(99, 102, 241, 0.3)',
+              borderColor: '#8B5CF6'
+            }}
+            transition={{ duration: 0.2 }}
+          >
+            <div className="relative">
+              {/* 선택 뱃지 */}
+              <div className="absolute top-3 right-3 z-10 px-3 py-1.5 bg-[#6366F1] rounded-xl flex items-center gap-1.5 shadow-lg">
+                <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />
+                <span className="text-sm text-white" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  선택됨
+                </span>
+              </div>
+
+              {/* 썸네일 */}
+              <div className="h-48 overflow-hidden bg-[#F8FAFC] relative">
+                <div className="w-full h-full bg-gradient-to-br from-[#6366F1]/20 to-[#818CF8]/10 flex items-center justify-center">
+                  <Layout className="w-20 h-20 text-[#6366F1]/40" />
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+              </div>
+            </div>
+
+            {/* 정보 */}
+            <div className="p-6">
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <h3
+                    className="text-xl text-[#1E293B] mb-1.5"
+                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  >
+                    {selectedLayout.layoutName || selectedLayout.name}
+                  </h3>
+                  <div className="flex items-center gap-2 text-[#64748B] text-sm">
+                    <Clock className="w-3.5 h-3.5" />
+                    <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {new Date(selectedLayout.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 변경하기 버튼 */}
+                <button
+                  onClick={onOpenLayoutModal}
+                  className="px-4 py-2 bg-[#F8FAFC] text-[#6366F1] rounded-xl hover:bg-[#6366F1] hover:text-white transition-all border-2 border-[#6366F1] text-sm"
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                >
+                  변경하기
+                </button>
+              </div>
+
+              {/* 통계 */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="bg-[#F8FAFC] rounded-xl p-3">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <Weight className="w-4 h-4 text-[#6366F1]" />
+                    <span className="text-sm text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      총 부피
+                    </span>
+                  </div>
+                  <p className="text-xl text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    {selectedLayout.totalWeight || 0} CBM
+                  </p>
+                </div>
+                <div className="bg-[#F8FAFC] rounded-xl p-3">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <Package className="w-4 h-4 text-[#6366F1]" />
+                    <span className="text-sm text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      아이템 수
+                    </span>
+                  </div>
+                  <p className="text-xl text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    {selectedLayout.itemCount || 0}개
+                  </p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </div>
   );
 }

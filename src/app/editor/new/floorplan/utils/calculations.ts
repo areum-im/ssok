@@ -1,15 +1,36 @@
+import { Item } from '@radix-ui/react-select';
 import { FurnitureItem } from '../data/types';
 
 /**
  * 총 물량 계산 (CBM)
  * - 폐기/새 가구 제외
  * - 배치된 가구만 포함
+ * - 가구의 실제 크기(가로x세로x높이)를 기반으로 실시간 계산
  */
 export function calculateTotalCBM(inventory: FurnitureItem[]): string {
   return inventory
     .filter(item => item.status === 'take' && item.placed)
-    .reduce((total, item) => total + parseFloat(item.size), 0)
+    .reduce((total, item) => {
+      // 값이 없으면 0으로 처리
+      const w = item.width || 0; 
+      const d = item.depth || 0;
+      const h = item.height || 0;
+
+      // 공식: (가로cm x 깊이cm x 높이cm) * 1,000,000 = cbm
+      const itemCBM = (w * d * h) / 1000000;
+      return total + itemCBM;
+    }, 0)
     .toFixed(1);
+}
+
+/**
+ * 개별 가구 CBM 계산
+ */
+export function calculateItemCBM(item: FurnitureItem): string {
+  const w = item.width || 0;
+  const d = item.depth || 0;
+  const h = item.height || 0;
+  return ((w * d * h) / 1000000).toFixed(1);
 }
 
 /**
