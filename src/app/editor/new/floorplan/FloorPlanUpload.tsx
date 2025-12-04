@@ -1,15 +1,18 @@
-'use client';
+"use client";
 
-import React, { useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Upload, FileImage, X, ArrowLeft, Check } from 'lucide-react';
+import React, { useState, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Upload, FileImage, X, ArrowLeft, Check } from "lucide-react";
 
 interface FloorPlanUploadProps {
   onUploadComplete: (imageUrl: string) => void;
   onBack: () => void;
 }
 
-export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanUploadProps) {
+export default function FloorPlanUpload({
+  onUploadComplete,
+  onBack,
+}: FloorPlanUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(true);
@@ -39,7 +42,7 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
     const files = e.dataTransfer.files;
     if (files && files.length > 0) {
       const file = files[0];
-      if (file.type.startsWith('image/')) {
+      if (file.type.startsWith("image/")) {
         const reader = new FileReader();
         reader.onload = (event) => {
           setUploadedImage(event.target?.result as string);
@@ -49,19 +52,22 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
     }
   }, []);
 
-  const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files && files.length > 0) {
-      const file = files[0];
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          setUploadedImage(event.target?.result as string);
-        };
-        reader.readAsDataURL(file);
+  const handleFileSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = e.target.files;
+      if (files && files.length > 0) {
+        const file = files[0];
+        if (file.type.startsWith("image/")) {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            setUploadedImage(event.target?.result as string);
+          };
+          reader.readAsDataURL(file);
+        }
       }
-    }
-  }, []);
+    },
+    []
+  );
 
   const handleConfirm = () => {
     if (uploadedImage) {
@@ -89,7 +95,7 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
             </motion.button>
             <h2
               className="text-[#1E293B]"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
             >
               도면 이미지 업로드
             </h2>
@@ -116,7 +122,7 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
               <div className="p-6 border-b border-[#E2E8F0] flex items-center justify-between">
                 <h3
                   className="text-[#1E293B]"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   도면 이미지 업로드
                 </h3>
@@ -138,10 +144,11 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
-                    className={`border-2 border-dashed rounded-xl p-12 text-center transition-all ${isDragging
-                        ? 'border-[#6366F1] bg-[#6366F1]/5'
-                        : 'border-[#E2E8F0] hover:border-[#6366F1]/50'
-                      }`}
+                    className={`border-2 border-dashed rounded-xl p-12 text-center transition-all ${
+                      isDragging
+                        ? "border-[#6366F1] bg-[#6366F1]/5"
+                        : "border-[#E2E8F0] hover:border-[#6366F1]/50"
+                    }`}
                   >
                     <motion.div
                       animate={isDragging ? { scale: 1.1 } : { scale: 1 }}
@@ -154,13 +161,13 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
                       <div>
                         <h4
                           className="text-[#1E293B] mb-2"
-                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          style={{ fontFamily: "GmarketSans, sans-serif" }}
                         >
                           파일을 여기에 드래그하거나 클릭하여 선택하세요
                         </h4>
                         <p
                           className="text-[#64748B]"
-                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          style={{ fontFamily: "GmarketSans, sans-serif" }}
                         >
                           JPG, PNG, PDF 파일 지원 (최대 10MB)
                         </p>
@@ -178,7 +185,7 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
                           whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.95 }}
                           className="px-6 py-3 bg-[#6366F1] text-white rounded-xl cursor-pointer shadow-lg hover:bg-[#5558E3] transition-all"
-                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          style={{ fontFamily: "GmarketSans, sans-serif" }}
                         >
                           파일 선택
                         </motion.div>
@@ -217,7 +224,7 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
                       </div>
                       <p
                         className="text-green-700"
-                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
                       >
                         도면 이미지가 업로드되었습니다
                       </p>
@@ -237,7 +244,7 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           className="w-full px-6 py-3 border-2 border-[#E2E8F0] text-[#64748B] rounded-xl cursor-pointer hover:border-[#6366F1] hover:text-[#6366F1] transition-all text-center"
-                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          style={{ fontFamily: "GmarketSans, sans-serif" }}
                         >
                           다른 파일 선택
                         </motion.div>
@@ -248,7 +255,7 @@ export default function FloorPlanUpload({ onUploadComplete, onBack }: FloorPlanU
                         whileTap={{ scale: 0.98 }}
                         onClick={handleConfirm}
                         className="flex-1 px-6 py-3 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
-                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
                       >
                         이 도면으로 시작하기
                       </motion.button>

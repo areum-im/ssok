@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Box, Search } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Box, Search, Clock, Weight, Package, Check } from 'lucide-react';
 import { SSoKModal } from '@/components/design-system/SSoKModal';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKInput } from '@/components/design-system/SSoKInput';
@@ -16,7 +16,41 @@ interface Layout {
   description?: string | null;
   thumbnailImage?: string | null;
   createdDate?: string;
+  layoutData?: string;
 }
+
+interface EnhancedLayout extends Layout {
+  totalWeight: number;
+  itemCount: number;
+}
+
+// Calculate weight and item count from layoutData
+const calculateLayoutStats = (layoutData?: string): { totalWeight: number; itemCount: number } => {
+  if (!layoutData) return { totalWeight: 0, itemCount: 0 };
+
+  try {
+    const data = JSON.parse(layoutData);
+    const items = data.items || data.objects || [];
+
+    let totalWeight = 0;
+    items.forEach((item: any) => {
+      if (item.dimensions) {
+        const { width = 0, height = 0, depth = 0 } = item.dimensions;
+        // Calculate volume in CBM (cubic meters)
+        const volume = (width * height * depth) / 1000000; // Convert from mm³ to m³
+        totalWeight += volume;
+      }
+    });
+
+    return {
+      totalWeight: parseFloat(totalWeight.toFixed(2)),
+      itemCount: items.length
+    };
+  } catch (error) {
+    console.error('Failed to parse layoutData:', error);
+    return { totalWeight: 0, itemCount: 0 };
+  }
+};
 
 interface LayoutSelectModalProps {
   isOpen: boolean;
@@ -39,7 +73,19 @@ export default function LayoutSelectModal({
   onSearchChange,
   onClearSelection
 }: LayoutSelectModalProps) {
-  const filteredLayouts = layouts.filter(layout =>
+  // Transform layouts to include calculated stats
+  const enhancedLayouts: EnhancedLayout[] = useMemo(() => {
+    return layouts.map(layout => {
+      const stats = calculateLayoutStats(layout.layoutData);
+      return {
+        ...layout,
+        totalWeight: stats.totalWeight,
+        itemCount: stats.itemCount
+      };
+    });
+  }, [layouts]);
+
+  const filteredLayouts = enhancedLayouts.filter(layout =>
     layout.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -80,53 +126,83 @@ export default function LayoutSelectModal({
                 <div
                   key={layout.id}
                   onClick={() => onSelectLayout(layout.id)}
-                  className={`relative rounded-xl overflow-hidden cursor-pointer border-2 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl group ${
+                  className={`relative rounded-xl overflow-hidden cursor-pointer border-2 transition-all duration-300 hover:-translate-y-4 hover:shadow-xl group h-[320px] flex flex-col ${
                     selectedLayoutId === layout.id
-                      ? 'border-primary shadow-lg'
-                      : 'border-input hover:border-primary/50'
+                      ? 'border-[#6366F1] ring-2 ring-[#6366F1]/20'
+                      : 'border-[#E2E8F0] hover:border-[#6366F1]/50'
                   }`}
                 >
+                  {/* 선택 표시 */}
+                  {selectedLayoutId === layout.id && (
+                    <div className="absolute top-3 right-3 z-10 w-7 h-7 bg-[#6366F1] rounded-full flex items-center justify-center shadow-lg">
+                      <Check className="w-4 h-4 text-white" strokeWidth={3} />
+                    </div>
+                  )}
+
                   {/* 썸네일 */}
-                  <div className="relative aspect-video overflow-hidden bg-muted">
+                  <div className="relative h-40 overflow-hidden bg-[#F8FAFC]">
                     <img
                       src={layout.thumbnail || layout.thumbnailImage || 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=400&h=300&fit=crop'}
                       alt={layout.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                     />
-                    {selectedLayoutId === layout.id && (
-                      <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-                        <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center animate-in zoom-in-0 duration-200">
-                          <svg
-                            className="w-7 h-7 text-primary-foreground"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={3}
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M5 13l4 4L19 7"
-                            />
-                          </svg>
-                        </div>
-                      </div>
-                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                   </div>
 
                   {/* 정보 */}
-                  <div className="p-4 bg-card">
-                    <div className="flex items-start justify-between mb-2">
-                      <h3 className="text-foreground">{layout.name}</h3>
-                      <Box className="w-5 h-5 text-primary flex-shrink-0" />
-                    </div>
-                    <div className="flex items-center gap-3 text-muted">
-                      <span className="px-2 py-0.5 bg-primary/10 text-primary rounded text-xs">
-                        {layout.type}
+                  <div className="p-4">
+                    {/* 이름 */}
+                    <h3
+                      className="text-lg text-[#1E293B] mb-2"
+                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                    >
+                      {layout.name}
+                    </h3>
+
+                    {/* 생성 날짜 */}
+                    <div className="flex items-center gap-2 text-[#64748B] text-sm mb-3">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        {layout.createdAt || new Date(layout.createdDate || '').toLocaleDateString()}
                       </span>
-                      <span className="text-xs">{layout.area}</span>
-                      <span className="text-xs">•</span>
-                      <span className="text-xs">{layout.createdAt}</span>
+                    </div>
+
+                    {/* 통계 */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="bg-[#F8FAFC] rounded-lg px-2.5 py-1.5">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <Weight className="w-3.5 h-3.5 text-[#6366F1]" />
+                          <span
+                            className="text-[#64748B] text-xs"
+                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          >
+                            무게
+                          </span>
+                        </div>
+                        <p
+                          className="text-sm text-[#1E293B]"
+                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                        >
+                          {layout.totalWeight} CBM
+                        </p>
+                      </div>
+                      <div className="bg-[#F8FAFC] rounded-lg px-2.5 py-1.5">
+                        <div className="flex items-center gap-1.5 mb-0.5">
+                          <Package className="w-3.5 h-3.5 text-[#6366F1]" />
+                          <span
+                            className="text-[#64748B] text-xs"
+                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          >
+                            아이템
+                          </span>
+                        </div>
+                        <p
+                          className="text-sm text-[#1E293B]"
+                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                        >
+                          {layout.itemCount}개
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
-import { create } from 'zustand';
+import { create } from "zustand";
+import { FurnitureOption } from "@/app/editor/new/floorplan/FurnitureSelection";
 
 // 2D 좌표 타입
 export interface Point2D {
@@ -9,7 +10,7 @@ export interface Point2D {
 // 문/창문 데이터 (벽에 종속됨)
 export interface Opening {
   id: string;
-  type: 'door' | 'window';
+  type: "door" | "window";
   position: number; // 0 ~ 1 (벽 시작점으로부터의 상대 위치)
   width: number; // 폭 (cm)
 }
@@ -52,10 +53,10 @@ interface EditorState {
   furniture: Furniture[];
 
   // 뷰 모드
-  viewMode: '2d' | '3d';
+  viewMode: "2d" | "3d";
 
   // 편집 모드
-  editMode: 'select' | 'wall' | 'room' | 'furniture' | 'door' | 'window' | null;
+  editMode: "select" | "wall" | "room" | "furniture" | "door" | "window" | null;
 
   // 선택된 객체
   selectedId: string | null;
@@ -77,8 +78,10 @@ interface EditorState {
   updateFurniture: (id: string, furniture: Partial<Furniture>) => void;
   deleteFurniture: (id: string) => void;
 
-  setViewMode: (mode: '2d' | '3d') => void;
-  setEditMode: (mode: 'select' | 'wall' | 'room' | 'furniture' | 'door' | 'window' | null) => void;
+  setViewMode: (mode: "2d" | "3d") => void;
+  setEditMode: (
+    mode: "select" | "wall" | "room" | "furniture" | "door" | "window" | null
+  ) => void;
   setSelectedId: (id: string | null) => void;
 
   // 전체 데이터 로드 (MongoDB에서 불러올 때)
@@ -97,6 +100,9 @@ interface EditorState {
 
   // 초기화
   reset: () => void;
+
+  // 가구 초기화
+  initializeFurniture: (selectedItems: FurnitureOption[]) => void;
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
@@ -104,7 +110,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   walls: [],
   rooms: [],
   furniture: [],
-  viewMode: '2d',
+  viewMode: "2d",
   editMode: null,
   selectedId: null,
   wallHeight: 240, // 기본 2.4m
@@ -188,13 +194,36 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   // 초기화
-  reset: () =>
-    set({
-      walls: [],
-      rooms: [],
-      furniture: [],
-      viewMode: '2d',
-      editMode: null,
-      selectedId: null,
-    }),
+  reset: () => resetEditorStore(set, get),
+
+  // 가구 초기화
+  initializeFurniture: (selectedItems: FurnitureOption[]) => {
+    const newFurniture: Furniture[] = selectedItems.map((item) => ({
+      id: `furniture-${Date.now()}-${Math.random()
+        .toString(36)
+        .substring(2, 9)}`, // Unique ID
+      type: item.category,
+      name: item.name,
+      position: { x: 0, y: 0 }, // Default position, will be adjusted in editor
+      rotation: 0,
+      width: 100, // Default width in cm
+      depth: 100, // Default depth in cm
+      height: 100, // Default height in cm
+      memo: undefined,
+    }));
+    set({ furniture: newFurniture });
+  },
 }));
+
+// Function to reset the store to its initial state
+const resetEditorStore = (set: any, get: () => EditorState) => {
+  set({
+    walls: [],
+    rooms: [],
+    furniture: [],
+    viewMode: "2d",
+    editMode: null,
+    selectedId: null,
+    wallHeight: 240,
+  });
+};
