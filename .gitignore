@@ -51,3 +51,19 @@ docs/GEMINI.md
 docs/GEMINI2.md
 docs/walkthrough.md
 debug.txt
+
+# Python 가상환경 및 캐시
+fastapi-server/venv/
+fastapi-server/__pycache__/
+fastapi-server/**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# FastAPI 업로드/출력 폴더
+fastapi-server/uploads/
+fastapi-server/outputs/
+
+# FastAPI 환경 변수
+fastapi-server/.env
