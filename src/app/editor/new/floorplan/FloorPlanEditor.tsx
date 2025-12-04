@@ -339,6 +339,16 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
 
     // disposed 상태로 변경 시 캔버스에서도 제거
     if (newStatus === 'disposed') {
+      // placedItems에서 해당 originalId를 가진 아이템 찾기
+      const itemsToRemove = placedItems.filter(item => item.originalId === id);
+
+      // zustand store에서도 삭제
+      itemsToRemove.forEach(item => {
+        if (item.id) {
+          useEditorStore.getState().deleteFurniture(item.id);
+        }
+      });
+
       // placedItems에서 해당 originalId를 가진 아이템 제거
       setPlacedItems(placedItems.filter(item => item.originalId !== id));
 
@@ -536,12 +546,15 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
   };
 
   const handleAddMemo = () => {
-    if (selectedItem && currentMemo) {
+    if (selectedItem) {
+      // 메모가 비어있으면 undefined로 설정 (메모 삭제)
+      const memoValue = currentMemo.trim() || undefined;
+
       setPlacedItems(placedItems.map(item =>
-        item.id === selectedItem.id ? { ...item, memo: currentMemo } : item
+        item.id === selectedItem.id ? { ...item, memo: memoValue } : item
       ));
       setInventory(inventory.map(item =>
-        item.id === selectedItem.id ? { ...item, memo: currentMemo } : item
+        item.id === selectedItem.id ? { ...item, memo: memoValue } : item
       ));
       setShowMemoModal(false);
       setCurrentMemo('');
@@ -551,19 +564,40 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
 
   const handleDeleteItem = () => {
     if (itemToDelete) {
-      // placedItems에서 삭제
-      setPlacedItems(placedItems.filter(item => item.id !== itemToDelete.id));
+      // 삭제할 아이템이 placedItems에 있는 경우
+      const placedItem = placedItems.find(item => item.id === itemToDelete.id);
 
-      // inventory에서 placed 상태 업데이트 (originalId 사용)
-      if (itemToDelete.originalId) {
+      if (placedItem) {
+        // placedItems에서 삭제
+        setPlacedItems(placedItems.filter(item => item.id !== itemToDelete.id));
+
+        // inventory에서 placed 상태 업데이트 (originalId 사용)
+        if (placedItem.originalId) {
+          setInventory(inventory.map(item =>
+            item.id === placedItem.originalId ? { ...item, placed: false } : item
+          ));
+        }
+
+        // zustand store에서 삭제
+        useEditorStore.getState().deleteFurniture(placedItem.id);
+      } else {
+        // inventory에서 직접 삭제 버튼을 누른 경우
+        // originalId로 placedItems 찾기
+        const itemsToRemove = placedItems.filter(item => item.originalId === itemToDelete.id);
+
+        itemsToRemove.forEach(item => {
+          // zustand store에서 삭제
+          useEditorStore.getState().deleteFurniture(item.id);
+        });
+
+        // placedItems에서 삭제
+        setPlacedItems(placedItems.filter(item => item.originalId !== itemToDelete.id));
+
+        // inventory 업데이트
         setInventory(inventory.map(item =>
-          item.id === itemToDelete.originalId ? { ...item, placed: false } : item
+          item.id === itemToDelete.id ? { ...item, placed: false } : item
         ));
       }
-
-      // Canvas Store에서 삭제
-      // Note: itemToDelete.id in local state matches canvas furniture id
-      deleteFurniture(itemToDelete.id);
 
       setShowDeleteModal(false);
       setItemToDelete(null);
@@ -835,18 +869,31 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
 
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2">
-                              <h4 className="text-[#1E293B] text-sm truncate" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                                {item.name}
-                              </h4>
+                              <div className="flex items-center gap-1 flex-1 min-w-0">
+                                <h4 className="text-[#1E293B] text-sm truncate" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                  {item.name}
+                                </h4>
+                                <button
+                                  onClick={() => {
+                                    setSelectedItem(item);
+                                    setCurrentMemo(item.memo || '');
+                                    setShowMemoModal(true);
+                                  }}
+                                  className="flex-shrink-0 p-1 hover:bg-[#6366F1]/10 rounded transition-colors"
+                                  title="메모 추가/수정"
+                                >
+                                  <StickyNote className={`w-3.5 h-3.5 ${item.memo ? 'text-[#6366F1]' : 'text-[#94A3B8]'}`} />
+                                </button>
+                              </div>
                               <span className="text-xs text-[#64748B] whitespace-nowrap" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                                 {item.size} CBM
                               </span>
                             </div>
 
                             {item.memo && (
-                              <div className="mt-1 flex items-center gap-1 text-xs text-[#6366F1]">
-                                <StickyNote className="w-3 h-3" />
-                                <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>{item.memo}</span>
+                              <div className="mt-1 flex items-center gap-1 text-xs text-[#6366F1] bg-[#6366F1]/5 px-2 py-1 rounded">
+                                <StickyNote className="w-3 h-3 flex-shrink-0" />
+                                <span className="truncate" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{item.memo}</span>
                               </div>
                             )}
 
@@ -887,6 +934,19 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                                     >
                                       배치
+                                    </button>
+                                  )}
+                                  {item.placed && item.status === 'take' && (
+                                    <button
+                                      onClick={() => {
+                                        setItemToDelete(item);
+                                        setShowDeleteModal(true);
+                                      }}
+                                      className="px-2 py-1 text-xs rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white ml-auto flex items-center gap-1 transition-colors"
+                                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      삭제
                                     </button>
                                   )}
                                 </>
@@ -1053,7 +1113,22 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                     <div className="pt-4 border-t border-[#E2E8F0]">
                       <button
                         onClick={() => {
+                          // placedItems에서 찾기
+                          const placedItem = placedItems.find(p => p.id === item.id);
+
+                          // zustand store에서 삭제
                           deleteFurniture(item.id);
+
+                          // placedItems에서 삭제
+                          setPlacedItems(placedItems.filter(p => p.id !== item.id));
+
+                          // inventory에서 placed 상태 업데이트
+                          if (placedItem && placedItem.originalId) {
+                            setInventory(inventory.map(inv =>
+                              inv.id === placedItem.originalId ? { ...inv, placed: false } : inv
+                            ));
+                          }
+
                           setSelectedId(null);
                         }}
                         className="w-full py-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
@@ -1138,7 +1213,18 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                       폐기할 가구
                     </span>
                     <span className="text-red-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                      {inventory.filter(i => i.status === 'dispose').length}개
+                      {inventory.filter(i => i.status === 'dispose' || i.status === 'disposed').length}개
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-blue-50 rounded-xl">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-blue-600 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      배치된 가구
+                    </span>
+                    <span className="text-blue-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {inventory.filter(i => i.placed && i.status === 'take').length}개
                     </span>
                   </div>
                 </div>
@@ -1233,12 +1319,27 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
               onClick={(e) => e.stopPropagation()}
               className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6"
             >
-              <h3 className="text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                삭제 확인
-              </h3>
-              <p className="text-[#64748B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                "{itemToDelete.name}"을(를) 삭제하시겠습니까?
-              </p>
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                  <Trash2 className="w-6 h-6 text-red-600" />
+                </div>
+                <div>
+                  <h3 className="text-[#1E293B] text-lg" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    가구 삭제 확인
+                  </h3>
+                  <p className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    배치된 가구를 제거합니다
+                  </p>
+                </div>
+              </div>
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  <strong className="text-red-600">"{itemToDelete.name}"</strong>을(를) 도면에서 제거하시겠습니까?
+                </p>
+                <p className="text-[#64748B] text-sm mt-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  가구는 이삿짐 목록에 남아있으며, 언제든 다시 배치할 수 있습니다.
+                </p>
+              </div>
               <div className="flex gap-2 mt-4">
                 <button
                   onClick={() => setShowDeleteModal(false)}
