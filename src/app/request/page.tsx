@@ -85,21 +85,14 @@ function QuoteRequestForm() {
   };
 
   return (
-    <div className="min-h-screen bg-background pt-0.5">
-      <header className="bg-card border-b border-border/30">
-        <div className="max-w-5xl mx-auto px-4 py-6">
-          <h1 className="text-foreground">견적 요청하기</h1>
-          <p className="mt-2 text-muted">3D 배치를 기반으로 정확한 이사 견적을 받아보세요</p>
-        </div>
-      </header>
-
-      <div className="bg-card border-b border-border/30">
-        <div className="max-w-5xl mx-auto px-4 py-8">
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <div className="max-w-6xl mx-auto px-6 py-12">
+        {/* Progress Bar */}
+        <div className="mb-12">
           <SSoKProgressBar steps={STEPS} currentStep={currentStep} />
         </div>
-      </div>
 
-      <main className="max-w-3xl mx-auto px-4 py-8">
+        <main className="space-y-6">
         {currentStep === 1 && (
           <Step1Layout
             onOpenLayoutModal={() => setShow3DLayoutModal(true)}
@@ -114,13 +107,14 @@ function QuoteRequestForm() {
         )}
         {currentStep === 5 && <Step5Contact />}
 
-        <RequestNavigation
-          currentStep={currentStep}
-          totalSteps={STEPS.length}
-          onPrevious={handlePrevious}
-          onNext={handleNextWithModal}
-        />
-      </main>
+          <RequestNavigation
+            currentStep={currentStep}
+            totalSteps={STEPS.length}
+            onPrevious={handlePrevious}
+            onNext={handleNextWithModal}
+          />
+        </main>
+      </div>
 
       <ConfirmModal
         isOpen={showConfirmModal}

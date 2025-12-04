@@ -1,6 +1,5 @@
 import React from 'react';
 import { Check } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 interface Step {
   label: string;
@@ -27,43 +26,48 @@ export function SSoKProgressBar({ steps, currentStep }: SSoKProgressBarProps) {
               <div className="flex flex-col items-center flex-1">
                 {/* Step Circle */}
                 <div
-                  className={cn(
-                    'w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center transition-all duration-300 border-2',
-                    isCompleted && 'bg-primary border-primary text-primary-foreground',
-                    isCurrent && 'bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/30',
-                    isUpcoming && 'bg-card border-border text-muted'
-                  )}
+                  className={`w-14 h-14 rounded-xl flex items-center justify-center transition-all duration-300 border-2 ${
+                    isCompleted
+                      ? 'bg-[#6366F1] border-[#6366F1] text-white shadow-lg'
+                      : isCurrent
+                      ? 'bg-[#6366F1] border-[#6366F1] text-white shadow-xl shadow-[#6366F1]/30'
+                      : 'bg-white border-[#E2E8F0] text-[#94A3B8]'
+                  }`}
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
                 >
                   {isCompleted ? (
-                    <Check className="w-5 h-5 md:w-6 md:h-6" strokeWidth={3} />
+                    <Check className="w-7 h-7" strokeWidth={3} />
                   ) : (
-                    <span className="text-sm md:text-base">{stepNumber}</span>
+                    <span className="text-xl">{stepNumber}</span>
                   )}
                 </div>
 
                 {/* Step Label */}
-                <div className="mt-2 md:mt-3 text-center">
+                <div className="mt-3 text-center">
                   <p
-                    className={cn(
-                      'transition-colors duration-300 text-xs md:text-base',
-                      (isCompleted || isCurrent) && 'text-foreground',
-                      isUpcoming && 'text-muted'
-                    )}
+                    className={`transition-colors duration-300 ${
+                      (isCompleted || isCurrent) ? 'text-[#1E293B]' : 'text-[#94A3B8]'
+                    }`}
+                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
                     {step.label}
                   </p>
-                  <p className="text-muted mt-0.5 text-[10px] md:text-xs hidden sm:block">{step.description}</p>
+                  <p
+                    className="text-[#64748B] mt-0.5 text-sm"
+                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  >
+                    {step.description}
+                  </p>
                 </div>
               </div>
 
               {/* Connector Line */}
               {index < steps.length - 1 && (
-                <div className="flex-1 h-0.5 mx-1 md:mx-2 mb-8 md:mb-12">
+                <div className="flex-1 h-0.5 mx-4 mb-12">
                   <div
-                    className={cn(
-                      'h-full transition-all duration-300 rounded-full',
-                      stepNumber < currentStep ? 'bg-primary' : 'bg-border'
-                    )}
+                    className={`h-full transition-all duration-300 rounded-full ${
+                      stepNumber < currentStep ? 'bg-[#6366F1]' : 'bg-[#E2E8F0]'
+                    }`}
                   />
                 </div>
               )}

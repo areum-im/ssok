@@ -1,127 +1,216 @@
 'use client';
 
 import React from 'react';
-import { Home } from 'lucide-react';
-import { SSoKCard } from '@/components/design-system/SSoKCard';
-import { SSoKInput } from '@/components/design-system/SSoKInput';
-import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { User, Home, MapPin, Building2, Calendar, Search } from 'lucide-react';
 import { useRequestForm } from '../../context/RequestFormContext';
 
 export default function Step2MoveInfo() {
   const { formData, handleInputChange, setFormData, handleBuildingInfoChange } = useRequestForm();
 
+  // 전화번호 포맷 함수 - 자동 하이픈 추가
+  const formatPhoneNumber = (value: string) => {
+    const numbers = value.replace(/[^\d]/g, '');
+    if (numbers.length <= 3) return numbers;
+    if (numbers.length <= 7) return `${numbers.slice(0, 3)}-${numbers.slice(3)}`;
+    if (numbers.length <= 11) return `${numbers.slice(0, 3)}-${numbers.slice(3, 7)}-${numbers.slice(7)}`;
+    return `${numbers.slice(0, 3)}-${numbers.slice(3, 7)}-${numbers.slice(7, 11)}`;
+  };
+
+  // 전화번호 변경 핸들러
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatPhoneNumber(e.target.value);
+    setFormData(prev => ({ ...prev, phone: formatted }));
+  };
+
   return (
-    <SSoKCard>
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-          <Home className="w-5 h-5 text-primary" />
-        </div>
-        <div>
-          <h2 className="text-foreground">이사 정보</h2>
-          <p className="text-muted">이사할 장소와 날짜를 입력해주세요</p>
-        </div>
+    <div className="space-y-6">
+      {/* 헤더 */}
+      <div className="mb-8">
+        <h1 className="text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          이사 정보를 입력해주세요
+        </h1>
+        <p className="text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          정확한 정보를 입력하면 더 정확한 견적을 받을 수 있습니다
+        </p>
       </div>
 
-      <div className="space-y-6">
-        {/* 이사 종류 */}
-        <div>
-          <Label className="mb-3 block">이사 종류</Label>
-          <RadioGroup
-            value={formData.moveType}
-            onValueChange={(value) => setFormData(prev => ({ ...prev, moveType: value }))}
-            className="grid grid-cols-2 md:grid-cols-4 gap-3"
-          >
-            {[
-              { value: 'studio', label: '원룸' },
-              { value: 'tworoom', label: '투룸' },
-              { value: 'officetel', label: '오피스텔' },
-              { value: 'house', label: '주택' },
-            ].map((type) => (
-              <div key={type.value}>
-                <RadioGroupItem value={type.value} id={type.value} className="peer sr-only" />
-                <Label
-                  htmlFor={type.value}
-                  className="flex items-center justify-center rounded-xl border-2 border-input bg-input-background px-4 py-3 cursor-pointer hover:bg-accent hover:scale-[1.02] peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/5 peer-data-[state=checked]:scale-[1.02] transition-all duration-200"
-                >
-                  {type.label}
-                </Label>
-              </div>
-            ))}
-          </RadioGroup>
-        </div>
-
-        {/* 출발지 */}
-        <div>
-          <Label className="mb-3 block">출발지 정보</Label>
-          <div className="space-y-3">
-            <SSoKInput
-              name="fromAddress"
-              value={formData.fromAddress}
-              onChange={handleInputChange}
-              placeholder="도로명 주소 또는 지번 주소"
-              required
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <SSoKInput
-                name="fromAddressDetail"
-                value={formData.fromAddressDetail}
-                onChange={handleInputChange}
-                placeholder="상세 주소"
-              />
-              <SSoKInput
-                name="floor"
-                type="number"
-                value={formData.fromBuildingInfo.floor === 0 ? '' : formData.fromBuildingInfo.floor}
-                onChange={(e) => handleBuildingInfoChange('fromBuildingInfo', e)}
-                placeholder="층수 (숫자만)"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 도착지 */}
-        <div>
-          <Label className="mb-3 block">도착지 정보</Label>
-          <div className="space-y-3">
-            <SSoKInput
-              name="toAddress"
-              value={formData.toAddress}
-              onChange={handleInputChange}
-              placeholder="도로명 주소 또는 지번 주소"
-              required
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <SSoKInput
-                name="toAddressDetail"
-                value={formData.toAddressDetail}
-                onChange={handleInputChange}
-                placeholder="상세 주소"
-              />
-              <SSoKInput
-                name="floor"
-                type="number"
-                value={formData.toBuildingInfo.floor === 0 ? '' : formData.toBuildingInfo.floor}
-                onChange={(e) => handleBuildingInfoChange('toBuildingInfo', e)}
-                placeholder="층수 (숫자만)"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* 이사 희망 날짜 */}
-        <div>
-          <SSoKInput
-            label="이사 희망 날짜"
-            name="moveDate"
-            type="date"
-            value={formData.moveDate}
+      {/* 연락처 정보 */}
+      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          <User className="w-5 h-5 inline mr-2 text-[#6366F1]" />
+          연락처 정보
+        </label>
+        <div className="grid grid-cols-2 gap-4">
+          <input
+            type="text"
+            placeholder="이름"
+            name="name"
+            value={formData.name}
             onChange={handleInputChange}
-            min={new Date().toISOString().split('T')[0]}
-            required
+            className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+          />
+          <input
+            type="tel"
+            placeholder="연락처 (예: 01012345678)"
+            value={formData.phone}
+            onChange={handlePhoneChange}
+            maxLength={13}
+            className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+            style={{ fontFamily: 'GmarketSans, sans-serif' }}
           />
         </div>
       </div>
-    </SSoKCard>
+
+      {/* 이사 유형 */}
+      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          <Home className="w-5 h-5 inline mr-2 text-[#6366F1]" />
+          이사 유형
+        </label>
+        <div className="grid grid-cols-4 gap-3">
+          {['원룸', '오피스텔', '아파트', '투룸 이상'].map((type) => (
+            <button
+              key={type}
+              onClick={() => setFormData(prev => ({ ...prev, moveType: type }))}
+              className={`py-4 px-6 rounded-xl border-2 transition-all ${
+                formData.moveType === type
+                  ? 'bg-[#6366F1] border-[#6366F1] text-white'
+                  : 'bg-white border-[#E2E8F0] text-[#1E293B] hover:border-[#6366F1]'
+              }`}
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 출발지 */}
+      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          <MapPin className="w-5 h-5 inline mr-2 text-[#6366F1]" />
+          출발지
+        </label>
+        <div className="space-y-4">
+          <div className="flex gap-3">
+            <input
+              type="text"
+              placeholder="주소를 입력하세요"
+              name="fromAddress"
+              value={formData.fromAddress}
+              onChange={handleInputChange}
+              className="flex-1 px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            />
+            <button
+              type="button"
+              className="px-6 py-3 bg-[#6366F1] text-white rounded-xl hover:bg-[#5558E3] transition-all flex items-center gap-2 whitespace-nowrap"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            >
+              <Search className="w-4 h-4" />
+              주소 검색
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <input
+              type="text"
+              placeholder="상세 주소를 입력하세요"
+              name="fromAddressDetail"
+              value={formData.fromAddressDetail}
+              onChange={handleInputChange}
+              className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            />
+            <input
+              type="text"
+              placeholder="층수"
+              name="floor"
+              value={formData.fromBuildingInfo.floor === 0 ? '' : formData.fromBuildingInfo.floor}
+              onChange={(e) => handleBuildingInfoChange('fromBuildingInfo', e)}
+              className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 도착지 */}
+      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          <Building2 className="w-5 h-5 inline mr-2 text-[#6366F1]" />
+          도착지
+        </label>
+        <div className="space-y-4">
+          <div className="flex gap-3">
+            <input
+              type="text"
+              placeholder="주소를 입력하세요"
+              name="toAddress"
+              value={formData.toAddress}
+              onChange={handleInputChange}
+              className="flex-1 px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            />
+            <button
+              type="button"
+              className="px-6 py-3 bg-[#6366F1] text-white rounded-xl hover:bg-[#5558E3] transition-all flex items-center gap-2 whitespace-nowrap"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            >
+              <Search className="w-4 h-4" />
+              주소 검색
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <input
+              type="text"
+              placeholder="상세 주소를 입력하세요"
+              name="toAddressDetail"
+              value={formData.toAddressDetail}
+              onChange={handleInputChange}
+              className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            />
+            <input
+              type="text"
+              placeholder="층수"
+              name="floor"
+              value={formData.toBuildingInfo.floor === 0 ? '' : formData.toBuildingInfo.floor}
+              onChange={(e) => handleBuildingInfoChange('toBuildingInfo', e)}
+              className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 이사 날짜 및 시간 */}
+      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          <Calendar className="w-5 h-5 inline mr-2 text-[#6366F1]" />
+          이사 날짜 및 희망 시간
+        </label>
+        <div className="grid grid-cols-2 gap-4">
+          <input
+            type="date"
+            name="moveDate"
+            value={formData.moveDate}
+            onChange={handleInputChange}
+            min={new Date().toISOString().split('T')[0]}
+            className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+          />
+          <input
+            type="text"
+            placeholder="예: 오전 9시"
+            name="preferredTime"
+            value={formData.preferredTime || ''}
+            onChange={handleInputChange}
+            className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+          />
+        </div>
+      </div>
+    </div>
   );
 }
