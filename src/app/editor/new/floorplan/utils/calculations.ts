@@ -20,7 +20,7 @@ export function calculateTotalCBM(inventory: FurnitureItem[]): string {
       const itemCBM = (w * d * h) / 1000000;
       return total + itemCBM;
     }, 0)
-    .toFixed(1);
+    .toFixed(2);
 }
 
 /**
@@ -30,7 +30,7 @@ export function calculateItemCBM(item: FurnitureItem): string {
   const w = item.width || 0;
   const d = item.depth || 0;
   const h = item.height || 0;
-  return ((w * d * h) / 1000000).toFixed(1);
+  return ((w * d * h) / 1000000).toFixed(2);
 }
 
 /**
