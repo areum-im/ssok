@@ -18,120 +18,39 @@ import {
   Redo,
   ZoomIn,
   ZoomOut,
-  Box,
-  Sofa,
-  Bed,
-  UtensilsCrossed,
-  Monitor,
-  Armchair,
-  Lamp,
   Download,
   Share2,
-  Square,
-  Minus,
-  RectangleVertical,
-  RectangleHorizontal,
-  DoorOpen,
   Trash2,
   StickyNote,
   Tag,
   Truck,
   Package,
   Plus,
-  Move,
   BrickWall,
   Grid3x3,
   Pentagon,
-  RotateCw, Settings
+  RotateCw,
+  Settings,
+  Square
 } from 'lucide-react';
+
+// 분리된 컴포넌트 import
+import MemoModal from './components/MemoModal';
+import DeleteModal from './components/DeleteModal';
+
+// 분리된 데이터 import
+import { myFurnitureInventory, furnitureLibrary } from './data/furnitureData';
+import { drawingTools } from './data/toolsData';
+import type { FurnitureItem, DrawingTool } from './data/types';
+
+// 유틸리티 함수 import
+import { calculateTotalCBM, getTruckSize, getLayoutCenter } from './utils/calculations';
 
 interface FloorPlanEditorProps {
   floorPlan: any;
   mode: 'draw' | 'search' | 'ai-scan';
   onBack: () => void;
 }
-
-interface FurnitureItem {
-  id: string;
-  name: string;
-  category: string;
-  icon: any;
-  color: string;
-  size: string; // CBM
-  status: 'take' | 'dispose' | 'new' | 'disposed'; // disposed 상태 추가
-  memo?: string;
-  placed?: boolean;
-  x?: number;
-  y?: number;
-  originalId?: string; // 원본 inventory ID 추적
-  type?: string; // 3D 모델 매핑용 타입
-  width?: number; // 가로 (cm)
-  depth?: number; // 세로/깊이 (cm)
-  height?: number; // 높이 (cm)
-}
-
-type DrawingTool = 'select' | 'wall' | 'room' | 'door' | 'window' | null;
-
-// 내 이삿짐 리스트 (3D 모델 지원 항목만) - 실제 크기(cm) 및 부피(CBM) 적용
-// 부피 계산: (가로 × 세로 × 높이) ÷ 1,000,000 = CBM
-const myFurnitureInventory: FurnitureItem[] = [
-  // 퀸 침대: 150 × 200 × 80 = 2,400,000 cm³ = 2.40 CBM
-  { id: '1', name: '퀸 침대', category: '침실', icon: Bed, color: '#EC4899', size: '2.40', status: 'take', placed: false, type: 'bed', width: 150, depth: 200, height: 80 },
-
-  // 3인 소파: 200 × 90 × 85 = 1,530,000 cm³ = 1.53 CBM
-  { id: '2', name: '3인 소파', category: '거실', icon: Sofa, color: '#3B82F6', size: '1.53', status: 'take', placed: false, type: 'sofa', width: 200, depth: 90, height: 85 },
-
-  // 식탁 (4인용): 140 × 80 × 75 = 840,000 cm³ = 0.84 CBM
-  { id: '3', name: '식탁 (4인용)', category: '주방', icon: UtensilsCrossed, color: '#14B8A6', size: '0.84', status: 'take', placed: false, type: 'table', width: 140, depth: 80, height: 75 },
-
-  // 의자 4개: (50 × 50 × 90) × 4 = 900,000 cm³ = 0.90 CBM
-  { id: '4', name: '의자 4개', category: '주방', icon: Armchair, color: '#F59E0B', size: '0.90', status: 'take', placed: false, type: 'chair', width: 50, depth: 50, height: 90 },
-
-  // 냉장고 (양문형): 90 × 80 × 180 = 1,296,000 cm³ = 1.30 CBM
-  { id: '5', name: '냉장고 (양문형)', category: '주방', icon: Box, color: '#3B82F6', size: '1.30', status: 'take', placed: false, type: 'wardrobe', width: 90, depth: 80, height: 180 },
-
-  // TV 55인치 (스탠드): 130 × 30 × 90 = 351,000 cm³ = 0.35 CBM
-  { id: '6', name: 'TV 55인치', category: '거실', icon: Monitor, color: '#8B5CF6', size: '0.35', status: 'take', placed: false, type: 'tv', width: 130, depth: 30, height: 90 },
-
-  // 책상: 120 × 60 × 75 = 540,000 cm³ = 0.54 CBM
-  { id: '7', name: '책상', category: '서재', icon: Box, color: '#6366F1', size: '0.54', status: 'take', placed: false, type: 'desk', width: 120, depth: 60, height: 75 },
-
-  // 책장: 80 × 40 × 180 = 576,000 cm³ = 0.58 CBM
-  { id: '8', name: '책장', category: '서재', icon: Box, color: '#64748B', size: '0.58', status: 'take', placed: false, type: 'shelf', width: 80, depth: 40, height: 180 },
-
-  // 옷장 (3도어): 150 × 60 × 200 = 1,800,000 cm³ = 1.80 CBM
-  { id: '9', name: '옷장 (3도어)', category: '침실', icon: Box, color: '#64748B', size: '1.80', status: 'take', placed: false, type: 'wardrobe', width: 150, depth: 60, height: 200 },
-
-  // 세탁기: 60 × 60 × 85 = 306,000 cm³ = 0.31 CBM
-  { id: '10', name: '세탁기', category: '주방', icon: Box, color: '#10B981', size: '0.31', status: 'take', placed: false, type: 'wardrobe', width: 60, depth: 60, height: 85 },
-];
-
-// 가구 라이브러리 (새 가구) - 실제 부피 적용
-const furnitureLibrary = [
-  // 킹 침대: 160 × 210 × 80 = 2,688,000 cm³ = 2.69 CBM
-  { id: 'lib-1', name: '새 침대 (킹)', category: '침실', icon: Bed, color: '#EC4899', size: '2.69', type: 'bed', width: 160, depth: 210, height: 80 },
-
-  // 새 식탁 (6인용): 160 × 85 × 75 = 1,020,000 cm³ = 1.02 CBM
-  { id: 'lib-2', name: '새 식탁 (6인용)', category: '주방', icon: UtensilsCrossed, color: '#14B8A6', size: '1.02', type: 'table', width: 160, depth: 85, height: 75 },
-
-  // 새 소파 (4인): 230 × 95 × 90 = 1,966,500 cm³ = 1.97 CBM
-  { id: 'lib-3', name: '새 소파 (4인)', category: '거실', icon: Sofa, color: '#3B82F6', size: '1.97', type: 'sofa', width: 230, depth: 95, height: 90 },
-
-  // 새 냉장고 (프리미엄): 95 × 85 × 190 = 1,535,250 cm³ = 1.54 CBM
-  { id: 'lib-4', name: '새 냉장고 (프리미엄)', category: '주방', icon: Box, color: '#3B82F6', size: '1.54', type: 'wardrobe', width: 95, depth: 85, height: 190 },
-
-  // TV 스탠드 (65인치): 150 × 35 × 100 = 525,000 cm³ = 0.53 CBM
-  { id: 'lib-5', name: 'TV 스탠드 (65인치)', category: '거실', icon: Monitor, color: '#8B5CF6', size: '0.53', type: 'tv', width: 150, depth: 35, height: 100 },
-];
-
-// 도면 그리기 도구
-const drawingTools = [
-  { id: 'select', name: '선택', icon: Move, color: '#64748B' },
-  { id: 'wall', name: '벽 그리기', icon: Minus, color: '#1E293B' },
-  { id: 'room', name: '방 그리기', icon: Square, color: '#6366F1' },
-  { id: 'door', name: '문', icon: DoorOpen, color: '#10B981' },
-  { id: 'window', name: '창문', icon: RectangleHorizontal, color: '#3B82F6' },
-];
 
 export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEditorProps) {
   const [inventory, setInventory] = useState<FurnitureItem[]>(myFurnitureInventory);
@@ -318,27 +237,23 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
     }
   };
 
-  // 총 물량 계산 (폐기/새 가구 제외)
-  const calculateTotalCBM = () => {
-    return inventory
-      .filter(item => item.status === 'take' && item.placed)
-      .reduce((total, item) => total + parseFloat(item.size), 0)
-      .toFixed(1);
-  };
-
-  const getTruckSize = () => {
-    const cbm = parseFloat(calculateTotalCBM());
-    if (cbm < 3) return '1톤 트럭';
-    if (cbm < 5) return '2.5톤 트럭';
-    if (cbm < 8) return '5톤 트럭';
-    return '5톤 이상';
-  };
+  // 계산 함수들은 utils/calculations.ts로 이동됨
 
   const handleStatusChange = (id: string, newStatus: 'take' | 'dispose' | 'new' | 'disposed') => {
     saveHistory();
 
     // disposed 상태로 변경 시 캔버스에서도 제거
     if (newStatus === 'disposed') {
+      // placedItems에서 해당 originalId를 가진 아이템 찾기
+      const itemsToRemove = placedItems.filter(item => item.originalId === id);
+
+      // zustand store에서도 삭제
+      itemsToRemove.forEach(item => {
+        if (item.id) {
+          useEditorStore.getState().deleteFurniture(item.id);
+        }
+      });
+
       // placedItems에서 해당 originalId를 가진 아이템 제거
       setPlacedItems(placedItems.filter(item => item.originalId !== id));
 
@@ -362,51 +277,11 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
   };
 
   // 3D 모드에서 사용할 레이아웃 중심점 계산
-  const getLayoutCenter = () => {
+  // getLayoutCenter는 utils/calculations.ts로 이동됨
+  // 로컬에서 사용하는 버전 (zustand store에서 데이터 가져오기)
+  const getLayoutCenterLocal = () => {
     const { walls, rooms, furniture } = useEditorStore.getState();
-
-    if (walls.length === 0 && rooms.length === 0 && furniture.length === 0) {
-      return { x: 400, y: 300 }; // Default center if empty
-    }
-
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-
-    // 벽 좌표 포함
-    walls.forEach(wall => {
-      minX = Math.min(minX, wall.start.x, wall.end.x);
-      maxX = Math.max(maxX, wall.start.x, wall.end.x);
-      minY = Math.min(minY, wall.start.y, wall.end.y);
-      maxY = Math.max(maxY, wall.start.y, wall.end.y);
-    });
-
-    // 방 좌표 포함
-    rooms.forEach(room => {
-      room.points.forEach(p => {
-        minX = Math.min(minX, p.x);
-        maxX = Math.max(maxX, p.x);
-        minY = Math.min(minY, p.y);
-        maxY = Math.max(maxY, p.y);
-      });
-    });
-
-    // 가구 좌표 포함
-    furniture.forEach(item => {
-      minX = Math.min(minX, item.position.x);
-      maxX = Math.max(maxX, item.position.x);
-      minY = Math.min(minY, item.position.y);
-      maxY = Math.max(maxY, item.position.y);
-    });
-
-    // 값이 없는 경우 처리
-    if (minX === Infinity) return { x: 400, y: 300 };
-
-    return {
-      x: (minX + maxX) / 2,
-      y: (minY + maxY) / 2
-    };
+    return getLayoutCenter(walls, rooms, furniture);
   };
 
   const handleAddToCanvas = (item: FurnitureItem) => {
@@ -417,7 +292,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
       id: `furniture-${Date.now()}`,
       type: item.type || item.category, // Use type if available, else category
       name: item.name,
-      position: viewMode === '3d' ? getLayoutCenter() : getViewCenter(), // Use layout center in 3D, view center in 2D
+      position: viewMode === '3d' ? getLayoutCenter(walls, rooms, canvasFurniture) : getViewCenter(), // Use layout center in 3D, view center in 2D
       rotation: 0,
       width: item.width || 100, // Use item width or default
       depth: item.depth || 60,  // Use item depth or default
@@ -536,12 +411,15 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
   };
 
   const handleAddMemo = () => {
-    if (selectedItem && currentMemo) {
+    if (selectedItem) {
+      // 메모가 비어있으면 undefined로 설정 (메모 삭제)
+      const memoValue = currentMemo.trim() || undefined;
+
       setPlacedItems(placedItems.map(item =>
-        item.id === selectedItem.id ? { ...item, memo: currentMemo } : item
+        item.id === selectedItem.id ? { ...item, memo: memoValue } : item
       ));
       setInventory(inventory.map(item =>
-        item.id === selectedItem.id ? { ...item, memo: currentMemo } : item
+        item.id === selectedItem.id ? { ...item, memo: memoValue } : item
       ));
       setShowMemoModal(false);
       setCurrentMemo('');
@@ -551,19 +429,40 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
 
   const handleDeleteItem = () => {
     if (itemToDelete) {
-      // placedItems에서 삭제
-      setPlacedItems(placedItems.filter(item => item.id !== itemToDelete.id));
+      // 삭제할 아이템이 placedItems에 있는 경우
+      const placedItem = placedItems.find(item => item.id === itemToDelete.id);
 
-      // inventory에서 placed 상태 업데이트 (originalId 사용)
-      if (itemToDelete.originalId) {
+      if (placedItem) {
+        // placedItems에서 삭제
+        setPlacedItems(placedItems.filter(item => item.id !== itemToDelete.id));
+
+        // inventory에서 placed 상태 업데이트 (originalId 사용)
+        if (placedItem.originalId) {
+          setInventory(inventory.map(item =>
+            item.id === placedItem.originalId ? { ...item, placed: false } : item
+          ));
+        }
+
+        // zustand store에서 삭제
+        useEditorStore.getState().deleteFurniture(placedItem.id);
+      } else {
+        // inventory에서 직접 삭제 버튼을 누른 경우
+        // originalId로 placedItems 찾기
+        const itemsToRemove = placedItems.filter(item => item.originalId === itemToDelete.id);
+
+        itemsToRemove.forEach(item => {
+          // zustand store에서 삭제
+          useEditorStore.getState().deleteFurniture(item.id);
+        });
+
+        // placedItems에서 삭제
+        setPlacedItems(placedItems.filter(item => item.originalId !== itemToDelete.id));
+
+        // inventory 업데이트
         setInventory(inventory.map(item =>
-          item.id === itemToDelete.originalId ? { ...item, placed: false } : item
+          item.id === itemToDelete.id ? { ...item, placed: false } : item
         ));
       }
-
-      // Canvas Store에서 삭제
-      // Note: itemToDelete.id in local state matches canvas furniture id
-      deleteFurniture(itemToDelete.id);
 
       setShowDeleteModal(false);
       setItemToDelete(null);
@@ -835,18 +734,31 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
 
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2">
-                              <h4 className="text-[#1E293B] text-sm truncate" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                                {item.name}
-                              </h4>
+                              <div className="flex items-center gap-1 flex-1 min-w-0">
+                                <h4 className="text-[#1E293B] text-sm truncate" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                  {item.name}
+                                </h4>
+                                <button
+                                  onClick={() => {
+                                    setSelectedItem(item);
+                                    setCurrentMemo(item.memo || '');
+                                    setShowMemoModal(true);
+                                  }}
+                                  className="flex-shrink-0 p-1 hover:bg-[#6366F1]/10 rounded transition-colors"
+                                  title="메모 추가/수정"
+                                >
+                                  <StickyNote className={`w-3.5 h-3.5 ${item.memo ? 'text-[#6366F1]' : 'text-[#94A3B8]'}`} />
+                                </button>
+                              </div>
                               <span className="text-xs text-[#64748B] whitespace-nowrap" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                                 {item.size} CBM
                               </span>
                             </div>
 
                             {item.memo && (
-                              <div className="mt-1 flex items-center gap-1 text-xs text-[#6366F1]">
-                                <StickyNote className="w-3 h-3" />
-                                <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>{item.memo}</span>
+                              <div className="mt-1 flex items-center gap-1 text-xs text-[#6366F1] bg-[#6366F1]/5 px-2 py-1 rounded">
+                                <StickyNote className="w-3 h-3 flex-shrink-0" />
+                                <span className="truncate" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{item.memo}</span>
                               </div>
                             )}
 
@@ -887,6 +799,19 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                                     >
                                       배치
+                                    </button>
+                                  )}
+                                  {item.placed && item.status === 'take' && (
+                                    <button
+                                      onClick={() => {
+                                        setItemToDelete(item);
+                                        setShowDeleteModal(true);
+                                      }}
+                                      className="px-2 py-1 text-xs rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500 hover:text-white ml-auto flex items-center gap-1 transition-colors"
+                                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      삭제
                                     </button>
                                   )}
                                 </>
@@ -1053,7 +978,22 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                     <div className="pt-4 border-t border-[#E2E8F0]">
                       <button
                         onClick={() => {
+                          // placedItems에서 찾기
+                          const placedItem = placedItems.find(p => p.id === item.id);
+
+                          // zustand store에서 삭제
                           deleteFurniture(item.id);
+
+                          // placedItems에서 삭제
+                          setPlacedItems(placedItems.filter(p => p.id !== item.id));
+
+                          // inventory에서 placed 상태 업데이트
+                          if (placedItem && placedItem.originalId) {
+                            setInventory(inventory.map(inv =>
+                              inv.id === placedItem.originalId ? { ...inv, placed: false } : inv
+                            ));
+                          }
+
                           setSelectedId(null);
                         }}
                         className="w-full py-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
@@ -1106,10 +1046,10 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                   총 물량
                 </p>
                 <h2 className="text-3xl mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                  {volumeAnalysis ? `${volumeAnalysis.totalVolume} m³` : `${calculateTotalCBM()} CBM`}
+                  {volumeAnalysis ? `${volumeAnalysis.totalVolume} m³` : `${calculateTotalCBM(inventory)} CBM`}
                 </h2>
                 <p className="text-sm opacity-90" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                  {volumeAnalysis ? volumeAnalysis.estimatedTrucks : getTruckSize()}
+                  {volumeAnalysis ? volumeAnalysis.estimatedTrucks : getTruckSize(parseFloat(calculateTotalCBM(inventory)))}
                 </p>
                 {volumeAnalysis && (
                   <div className="mt-3 pt-3 border-t border-white/20">
@@ -1138,7 +1078,18 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                       폐기할 가구
                     </span>
                     <span className="text-red-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                      {inventory.filter(i => i.status === 'dispose').length}개
+                      {inventory.filter(i => i.status === 'dispose' || i.status === 'disposed').length}개
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-blue-50 rounded-xl">
+                  <div className="flex justify-between mb-1">
+                    <span className="text-blue-600 text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      배치된 가구
+                    </span>
+                    <span className="text-blue-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {inventory.filter(i => i.placed && i.status === 'take').length}개
                     </span>
                   </div>
                 </div>
@@ -1169,96 +1120,22 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
       </div>
 
       {/* Memo Modal */}
-      <AnimatePresence>
-        {showMemoModal && selectedItem && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setShowMemoModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6"
-            >
-              <h3 className="text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                메모 추가: {selectedItem.name}
-              </h3>
-              <textarea
-                value={currentMemo}
-                onChange={(e) => setCurrentMemo(e.target.value)}
-                placeholder='예: "머리 방향 창문 쪽", "파손 주의"'
-                className="w-full h-32 p-3 border-2 border-[#E2E8F0] rounded-xl focus:border-[#6366F1] focus:outline-none resize-none"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
-              />
-              <div className="flex gap-2 mt-4">
-                <button
-                  onClick={() => setShowMemoModal(false)}
-                  className="flex-1 py-2 border-2 border-[#E2E8F0] rounded-xl hover:bg-[#F8FAFC] transition-colors"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                >
-                  취소
-                </button>
-                <button
-                  onClick={handleAddMemo}
-                  className="flex-1 py-2 bg-[#6366F1] text-white rounded-xl hover:bg-[#5558E3] transition-colors"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                >
-                  저장
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <MemoModal
+        show={showMemoModal}
+        selectedItem={selectedItem}
+        currentMemo={currentMemo}
+        onClose={() => setShowMemoModal(false)}
+        onMemoChange={setCurrentMemo}
+        onSave={handleAddMemo}
+      />
 
       {/* Delete Modal */}
-      <AnimatePresence>
-        {showDeleteModal && itemToDelete && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setShowDeleteModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0.9 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6"
-            >
-              <h3 className="text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                삭제 확인
-              </h3>
-              <p className="text-[#64748B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                "{itemToDelete.name}"을(를) 삭제하시겠습니까?
-              </p>
-              <div className="flex gap-2 mt-4">
-                <button
-                  onClick={() => setShowDeleteModal(false)}
-                  className="flex-1 py-2 border-2 border-[#E2E8F0] rounded-xl hover:bg-[#F8FAFC] transition-colors"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                >
-                  취소
-                </button>
-                <button
-                  onClick={handleDeleteItem}
-                  className="flex-1 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600 transition-colors"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                >
-                  삭제
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <DeleteModal
+        show={showDeleteModal}
+        itemToDelete={itemToDelete}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleDeleteItem}
+      />
     </div >
   );
 }
