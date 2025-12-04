@@ -1,19 +1,38 @@
 "use client";
 
 import React, { useState } from "react";
-import EditorSelectionModal from "./components/EditorSelectionModal";
+import FloorPlanStart from "./new/floorplan/FloorPlanStart";
+import FloorPlanSearch from "./new/floorplan/FloorPlanSearch";
 import FloorPlanEditor from "./new/floorplan/FloorPlanEditor";
 
 
 export default function EditorPage() {
   const [showSelectionModal, setShowSelectionModal] = useState(true);
-  const [editorMode, setEditorMode] = useState<
-    "search" | "upload" | "draw" | "ai-scan" | null
-  >(null);
+  const [editorMode, setEditorMode] = useState<"search" | "draw" | "ai-scan" | "editor" | null>(null);
+  const [initialMode, setInitialMode] = useState<"search" | "draw" | "ai-scan" | null>(null);
+  const [selectedFloorPlan, setSelectedFloorPlan] = useState<any>(null);
 
-  const handleModeSelect = (mode: "search" | "upload" | "draw" | "ai-scan") => {
-    setEditorMode(mode);
+  const handleModeSelect = (mode: "search" | "draw" | "ai-scan") => {
+    if (mode === 'search') {
+      setEditorMode('search');
+    } else {
+      setEditorMode('editor');
+      setInitialMode(mode);
+    }
     setShowSelectionModal(false);
+  };
+
+  // 뒤로가기 버튼 핸들러 (공통 사용)
+  const handleBack = () => {
+    setShowSelectionModal(true); // 다시 모달 열기
+    setEditorMode(null); // 모드 초기화
+    setSelectedFloorPlan(null);
+  };
+
+  const handleFloorPlanSelect = (floorPlan: any) => {
+    setSelectedFloorPlan(floorPlan);
+    setEditorMode('editor');
+    setInitialMode('search');
   };
 
   return (
@@ -35,18 +54,28 @@ export default function EditorPage() {
           }}
         >
           {!showSelectionModal && editorMode && (
-            <FloorPlanEditor
-              floorPlan={null}
-              mode={editorMode === "upload" ? "ai-scan" : editorMode}
-              onBack={() => setShowSelectionModal(true)}
-            />
+            <>
+            
+              {editorMode === "search" ? (
+                <FloorPlanSearch 
+                  onBack={handleBack} 
+                  onSelectFloorPlan={handleFloorPlanSelect}
+                />
+              ) : editorMode === 'editor' && initialMode && (
+                <FloorPlanEditor
+                  floorPlan={selectedFloorPlan}
+                  mode={initialMode}
+                  onBack={handleBack}
+                />
+              )}
+            </>
           )}
         </div>
       </div>
 
       {/* 첫 화면 선택 모달 */}
       {showSelectionModal && (
-        <EditorSelectionModal onSelect={handleModeSelect} />
+        <FloorPlanStart onSelectOption={handleModeSelect} />
       )}
     </div>
   );
