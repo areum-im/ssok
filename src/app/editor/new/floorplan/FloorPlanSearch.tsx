@@ -112,6 +112,10 @@ export default function FloorPlanSearch({
   // 3. 목록에서 항목 클릭 시 지도 이동 함수
   const handleItemClick = (place: any) => {
     const map = mapRef.current;
+    if (!map) {
+      alert("지도가 아직 로딩 중입니다. 잠시 후 다시 시도해주세요.");
+      return;
+    }
 
     // 좌표 생성 (place.y: 위도, place.x: 경도)
     const coords = new window.kakao.maps.LatLng(place.y, place.x);
@@ -150,7 +154,7 @@ export default function FloorPlanSearch({
   return (
     <div className="min-h-screen pt-0 bg-[#F8FAFC] flex">
       {/* PC 사이드바 */}
-      <div className="hidden md:flex w-[400px] bg-white border-r border-[#E2E8F0] flex-col h-[calc(100vh-80px)] overflow-hidden">
+      <div className="hidden md:flex w-[400px] bg-white border-r border-[#E2E8F0] flex-col h-[calc(100vh-80px)] overflow-hidden relative z-20">
         {/* 상단 검색바 영역 */}
         <div className="p-4 border-b border-[#E2E8F0]">
           <div className="flex items-center gap-3 mb-4">
@@ -362,7 +366,7 @@ export default function FloorPlanSearch({
       </div>
 
       {/* 지도 영역 */}
-      <div className="flex-1 relative h-[calc(100vh-80px)] md:h-[calc(100vh-80px)]">
+      <div className="flex-1 relative h-[calc(100vh-80px)] md:h-[calc(100vh-80px)] z-0">
         <div className="md:hidden h-[140px]"></div>
         <div id="kakao-map" className="absolute inset-0"></div>
 

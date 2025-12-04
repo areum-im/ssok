@@ -68,9 +68,8 @@ export default function EditorPage() {
     <div className="relative w-full h-screen overflow-hidden bg-background">
       {/* 배경 그리드 (블러 처리) */}
       <div
-        className={`absolute inset-0 ${
-          currentFlowStep !== "floorplanEditor" ? "blur-sm" : ""
-        } transition-all duration-300`}
+        className={`absolute inset-0 ${currentFlowStep !== "floorplanEditor" ? "blur-sm" : ""
+          } transition-all duration-300`}
       >
         <div
           className="w-full h-full"
@@ -81,17 +80,18 @@ export default function EditorPage() {
           `,
             backgroundSize: "40px 40px",
           }}
-        >
-          {currentFlowStep === "floorplanEditor" && initialEditorMode && (
-            <FloorPlanEditor
-              floorPlan={selectedFloorPlan} // Will be null for draw/ai-scan, populated for search
-              mode={initialEditorMode}
-              onBack={handleBack}
-              initialInventory={selectedFurnitureFromModal} // Pass selected furniture
-            />
-          )}
-        </div>
+        />
       </div>
+
+      {/* FloorPlanEditor (Main Content) - 배경 밖으로 이동 */}
+      {currentFlowStep === "floorplanEditor" && initialEditorMode && (
+        <FloorPlanEditor
+          floorPlan={selectedFloorPlan} // Will be null for draw/ai-scan, populated for search
+          mode={initialEditorMode}
+          onBack={handleBack}
+          initialInventory={selectedFurnitureFromModal} // Pass selected furniture
+        />
+      )}
 
       {/* Modals */}
       {currentFlowStep === "start" && (

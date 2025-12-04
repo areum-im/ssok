@@ -19,6 +19,9 @@ import {
 import { myFurnitureInventory } from "./data/furnitureData";
 import type { FurnitureItem } from "./data/types";
 
+// FloorPlanEditor에서 사용하기 위해 export가 필요한 타입
+export type FurnitureOption = Omit<FurnitureItem, "status" | "placed">;
+
 interface FurnitureSelectionProps {
   onComplete: (selectedItems: FurnitureItem[]) => void;
   onClose: () => void;

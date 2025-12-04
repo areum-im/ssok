@@ -632,7 +632,7 @@ export default function FloorPlanEditor({
   };
 
   return (
-    <div className="min-h-screen pt-20 bg-[#F8FAFC]">
+    <div className="fixed inset-0 pt-20 bg-[#F8FAFC] overflow-hidden flex flex-col z-10">
       {/* Header */}
       <div className="bg-white shadow-sm border-b border-[#E2E8F0]">
         <div className="max-w-full px-6 md:px-12 py-4">
@@ -660,8 +660,8 @@ export default function FloorPlanEditor({
                   {isSaving
                     ? "저장 중..."
                     : lastSavedId
-                    ? `마지막 저장: ${lastSavedId.substring(0, 8)}...`
-                    : "수동 저장 모드"}
+                      ? `마지막 저장: ${lastSavedId.substring(0, 8)}...`
+                      : "수동 저장 모드"}
                 </p>
               </div>
             </div>
@@ -672,9 +672,8 @@ export default function FloorPlanEditor({
                 whileTap={{ scale: 0.95 }}
                 onClick={handleUndo}
                 disabled={history.length === 0}
-                className={`p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors ${
-                  history.length === 0 ? "opacity-50 cursor-not-allowed" : ""
-                }`}
+                className={`p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors ${history.length === 0 ? "opacity-50 cursor-not-allowed" : ""
+                  }`}
               >
                 <Undo className="w-5 h-5 text-[#64748B]" />
               </motion.button>
@@ -712,11 +711,10 @@ export default function FloorPlanEditor({
               <div className="w-px h-6 bg-[#E2E8F0] mx-2" />
               <button
                 onClick={() => setViewMode(viewMode === "2d" ? "3d" : "2d")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  viewMode === "3d"
-                    ? "bg-[#6366F1] text-white"
-                    : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${viewMode === "3d"
+                  ? "bg-[#6366F1] text-white"
+                  : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
+                  }`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 {viewMode === "2d" ? "3D 뷰" : "2D 뷰"}
@@ -743,11 +741,10 @@ export default function FloorPlanEditor({
                 whileTap={{ scale: isSaving ? 1 : 0.95 }}
                 onClick={handleSave}
                 disabled={isSaving}
-                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${
-                  isSaving
-                    ? "bg-[#94A3B8] cursor-not-allowed"
-                    : "bg-[#6366F1] hover:bg-[#5558E3]"
-                } text-white`}
+                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${isSaving
+                  ? "bg-[#94A3B8] cursor-not-allowed"
+                  : "bg-[#6366F1] hover:bg-[#5558E3]"
+                  } text-white`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 <Save
@@ -763,7 +760,7 @@ export default function FloorPlanEditor({
       </div>
 
       {/* Main Content */}
-      <div className="flex h-[calc(100vh-180px)]">
+      <div className="flex flex-1 overflow-hidden">
         {/* Left Panel - Tools and Furniture Tabs */}
         <div className="w-80 bg-white border-r border-[#E2E8F0] flex flex-col">
           {/* Tab Switcher */}
@@ -773,11 +770,10 @@ export default function FloorPlanEditor({
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setLeftPanelTab("tools")}
-                className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${
-                  leftPanelTab === "tools"
-                    ? "bg-[#6366F1] text-white shadow-md"
-                    : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
-                }`}
+                className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${leftPanelTab === "tools"
+                  ? "bg-[#6366F1] text-white shadow-md"
+                  : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
+                  }`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 <Grid3x3 className="w-4 h-4" />
@@ -788,11 +784,10 @@ export default function FloorPlanEditor({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setLeftPanelTab("furniture")}
-              className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${
-                leftPanelTab === "furniture"
-                  ? "bg-[#6366F1] text-white shadow-md"
-                  : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
-              }`}
+              className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${leftPanelTab === "furniture"
+                ? "bg-[#6366F1] text-white shadow-md"
+                : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
+                }`}
               style={{ fontFamily: "GmarketSans, sans-serif" }}
             >
               <Package className="w-4 h-4" />
@@ -827,11 +822,10 @@ export default function FloorPlanEditor({
                           setEditMode(tool.id as any);
                           setSelectedTool(tool.id as DrawingTool);
                         }}
-                        className={`w-full p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${
-                          selectedTool === tool.id
-                            ? "bg-[#6366F1]/10 border-[#6366F1]"
-                            : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]/50"
-                        }`}
+                        className={`w-full p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${selectedTool === tool.id
+                          ? "bg-[#6366F1]/10 border-[#6366F1]"
+                          : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]/50"
+                          }`}
                       >
                         <div
                           className="w-12 h-12 rounded-xl flex items-center justify-center"
@@ -848,11 +842,10 @@ export default function FloorPlanEditor({
                           />
                         </div>
                         <span
-                          className={`${
-                            selectedTool === tool.id
-                              ? "text-[#6366F1]"
-                              : "text-[#1E293B]"
-                          } `}
+                          className={`${selectedTool === tool.id
+                            ? "text-[#6366F1]"
+                            : "text-[#1E293B]"
+                            } `}
                           style={{ fontFamily: "GmarketSans, sans-serif" }}
                         >
                           {tool.name}
@@ -876,11 +869,10 @@ export default function FloorPlanEditor({
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setIsPolygonMode(false)}
-                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
-                          !isPolygonMode
-                            ? "bg-[#6366F1] text-white border-[#6366F1]"
-                            : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
-                        }`}
+                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${!isPolygonMode
+                          ? "bg-[#6366F1] text-white border-[#6366F1]"
+                          : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
+                          }`}
                       >
                         <Square className="w-5 h-5" />
                         <span
@@ -894,11 +886,10 @@ export default function FloorPlanEditor({
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setIsPolygonMode(true)}
-                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
-                          isPolygonMode
-                            ? "bg-[#6366F1] text-white border-[#6366F1]"
-                            : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
-                        }`}
+                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${isPolygonMode
+                          ? "bg-[#6366F1] text-white border-[#6366F1]"
+                          : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
+                          }`}
                       >
                         <Pentagon className="w-5 h-5" />
                         <span
@@ -953,15 +944,14 @@ export default function FloorPlanEditor({
                     return (
                       <div
                         key={item.id}
-                        className={`p-3 rounded-xl border-2 transition-all ${
-                          item.status === "disposed"
-                            ? "bg-gray-100 border-gray-300 opacity-50"
-                            : item.status === "dispose"
+                        className={`p-3 rounded-xl border-2 transition-all ${item.status === "disposed"
+                          ? "bg-gray-100 border-gray-300 opacity-50"
+                          : item.status === "dispose"
                             ? "bg-red-50 border-red-200 opacity-60"
                             : item.placed
-                            ? "bg-green-50 border-green-200"
-                            : "bg-[#F8FAFC] border-[#E2E8F0]"
-                        }`}
+                              ? "bg-green-50 border-green-200"
+                              : "bg-[#F8FAFC] border-[#E2E8F0]"
+                          }`}
                       >
                         <div className="flex items-start gap-3">
                           <div
@@ -995,11 +985,10 @@ export default function FloorPlanEditor({
                                   title="메모 추가/수정"
                                 >
                                   <StickyNote
-                                    className={`w-3.5 h-3.5 ${
-                                      item.memo
-                                        ? "text-[#6366F1]"
-                                        : "text-[#94A3B8]"
-                                    }`}
+                                    className={`w-3.5 h-3.5 ${item.memo
+                                      ? "text-[#6366F1]"
+                                      : "text-[#94A3B8]"
+                                      }`}
                                   />
                                 </button>
                               </div>
@@ -1048,11 +1037,10 @@ export default function FloorPlanEditor({
                                     onClick={() =>
                                       handleStatusChange(item.id, "take")
                                     }
-                                    className={`px-2 py-1 text-xs rounded-lg ${
-                                      item.status === "take"
-                                        ? "bg-[#6366F1] text-white"
-                                        : "bg-[#E2E8F0] text-[#64748B]"
-                                    }`}
+                                    className={`px-2 py-1 text-xs rounded-lg ${item.status === "take"
+                                      ? "bg-[#6366F1] text-white"
+                                      : "bg-[#E2E8F0] text-[#64748B]"
+                                      }`}
                                     style={{
                                       fontFamily: "GmarketSans, sans-serif",
                                     }}
@@ -1181,10 +1169,10 @@ export default function FloorPlanEditor({
                     isPanning || isSpacePressed
                       ? "grab"
                       : editMode === "select"
-                      ? isDraggingFurniture
-                        ? "grabbing"
-                        : "grab"
-                      : "crosshair",
+                        ? isDraggingFurniture
+                          ? "grabbing"
+                          : "grab"
+                        : "crosshair",
                 }}
               />
             </>
