@@ -1,38 +1,67 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import FloorPlanStart from "./new/floorplan/FloorPlanStart";
 import FloorPlanSearch from "./new/floorplan/FloorPlanSearch";
 import FloorPlanEditor from "./new/floorplan/FloorPlanEditor";
-
+import FurnitureSelection, {
+  FurnitureOption,
+} from "./new/floorplan/FurnitureSelection"; // Import FurnitureSelection
+import { useEditorStore } from "@/store/editorStore"; // Import useEditorStore
 
 export default function EditorPage() {
-  const [showSelectionModal, setShowSelectionModal] = useState(true);
-  const [editorMode, setEditorMode] = useState<"search" | "draw" | "ai-scan" | "editor" | null>(null);
-  const [initialMode, setInitialMode] = useState<"search" | "draw" | "ai-scan" | null>(null);
+  const router = useRouter();
+  const [currentFlowStep, setCurrentFlowStep] = useState<
+    "start" | "furnitureSelection" | "floorplanEditor" | "floorplanSearch"
+  >("start");
+  const [initialEditorMode, setInitialEditorMode] = useState<
+    "search" | "draw" | "ai-scan" | null
+  >(null);
   const [selectedFloorPlan, setSelectedFloorPlan] = useState<any>(null);
+  const [selectedFurnitureFromModal, setSelectedFurnitureFromModal] = useState<
+    FurnitureOption[]
+  >([]);
+
+  // Function to reset the editor store
+  const resetEditorData = useEditorStore((state) => state.reset);
+  const initializeFurnitureInStore = useEditorStore(
+    (state) => state.initializeFurniture
+  );
 
   const handleModeSelect = (mode: "search" | "draw" | "ai-scan") => {
-    if (mode === 'search') {
-      setEditorMode('search');
+    resetEditorData(); // Reset editor store whenever a new flow starts
+    setInitialEditorMode(mode);
+
+    if (mode === "search") {
+      setCurrentFlowStep("floorplanSearch");
     } else {
-      setEditorMode('editor');
-      setInitialMode(mode);
+      // 'draw' or 'ai-scan' modes go to furniture selection first
+      setCurrentFlowStep("furnitureSelection");
     }
-    setShowSelectionModal(false);
   };
 
-  // 뒤로가기 버튼 핸들러 (공통 사용)
+  const handleFurnitureSelectionComplete = (
+    selectedItems: FurnitureOption[]
+  ) => {
+    setSelectedFurnitureFromModal(selectedItems);
+    setCurrentFlowStep("floorplanEditor");
+  };
+
+  // Common back handler
   const handleBack = () => {
-    setShowSelectionModal(true); // 다시 모달 열기
-    setEditorMode(null); // 모드 초기화
+    resetEditorData();
     setSelectedFloorPlan(null);
+    setSelectedFurnitureFromModal([]);
+    setInitialEditorMode(null);
+    setCurrentFlowStep("start"); // Go back to the initial selection modal
   };
 
+  // When a floor plan is selected from FloorPlanSearch
   const handleFloorPlanSelect = (floorPlan: any) => {
     setSelectedFloorPlan(floorPlan);
-    setEditorMode('editor');
-    setInitialMode('search');
+    setCurrentFlowStep("furnitureSelection"); // floorplanEditor로 바로 이동하는 대신 furnitureSelection으로 이동
+    setInitialEditorMode('search'); // Set mode explicitly for editor
   };
 
   return (
@@ -40,7 +69,7 @@ export default function EditorPage() {
       {/* 배경 그리드 (블러 처리) */}
       <div
         className={`absolute inset-0 ${
-          showSelectionModal ? "blur-sm" : ""
+          currentFlowStep !== "floorplanEditor" ? "blur-sm" : ""
         } transition-all duration-300`}
       >
         <div
@@ -53,29 +82,36 @@ export default function EditorPage() {
             backgroundSize: "40px 40px",
           }}
         >
-          {!showSelectionModal && editorMode && (
-            <>
-            
-              {editorMode === "search" ? (
-                <FloorPlanSearch 
-                  onBack={handleBack} 
-                  onSelectFloorPlan={handleFloorPlanSelect}
-                />
-              ) : editorMode === 'editor' && initialMode && (
-                <FloorPlanEditor
-                  floorPlan={selectedFloorPlan}
-                  mode={initialMode}
-                  onBack={handleBack}
-                />
-              )}
-            </>
+          {currentFlowStep === "floorplanEditor" && initialEditorMode && (
+            <FloorPlanEditor
+              floorPlan={selectedFloorPlan} // Will be null for draw/ai-scan, populated for search
+              mode={initialEditorMode}
+              onBack={handleBack}
+              initialInventory={selectedFurnitureFromModal} // Pass selected furniture
+            />
           )}
         </div>
       </div>
 
-      {/* 첫 화면 선택 모달 */}
-      {showSelectionModal && (
+      {/* Modals */}
+      {currentFlowStep === "start" && (
         <FloorPlanStart onSelectOption={handleModeSelect} />
+      )}
+
+      {currentFlowStep === "furnitureSelection" && (
+        <FurnitureSelection
+          onComplete={handleFurnitureSelectionComplete}
+          onClose={handleBack}
+          show={true} // Always show when this step is active
+          context={initialEditorMode === "draw" ? "draw" : "ai-scan"}
+        />
+      )}
+
+      {currentFlowStep === "floorplanSearch" && (
+        <FloorPlanSearch
+          onBack={handleBack}
+          onSelectFloorPlan={handleFloorPlanSelect}
+        />
       )}
     </div>
   );

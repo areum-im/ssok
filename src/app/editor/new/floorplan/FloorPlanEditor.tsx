@@ -45,15 +45,26 @@ import type { FurnitureItem, DrawingTool } from './data/types';
 
 // 유틸리티 함수 import
 import { calculateTotalCBM, getTruckSize, getLayoutCenter } from './utils/calculations';
+import type { FurnitureOption } from './FurnitureSelection';
 
 interface FloorPlanEditorProps {
   floorPlan: any;
   mode: 'draw' | 'search' | 'ai-scan';
   onBack: () => void;
+  initialInventory?: FurnitureOption[];
 }
 
-export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEditorProps) {
-  const [inventory, setInventory] = useState<FurnitureItem[]>(myFurnitureInventory);
+export default function FloorPlanEditor({ floorPlan, mode, onBack, initialInventory }: FloorPlanEditorProps) {
+  const [inventory, setInventory] = useState<FurnitureItem[]>(() => {
+    if (initialInventory && initialInventory.length > 0) {
+      return initialInventory.map(item => ({
+        ...item,
+        status: 'take',
+        placed: false,
+      }));
+    }
+    return myFurnitureInventory;
+  });
   const [placedItems, setPlacedItems] = useState<FurnitureItem[]>([]);
   const [selectedItem, setSelectedItem] = useState<FurnitureItem | null>(null);
   const [zoom, setZoom] = useState(100);
@@ -287,12 +298,22 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
   const handleAddToCanvas = (item: FurnitureItem) => {
     saveHistory();
 
+    const viewCenter = viewMode === '3d' ? getLayoutCenter(walls, rooms, canvasFurniture) : getViewCenter();
+    // Offset each new item to avoid stacking them.
+    // We'll create a simple horizontal row. A 150cm (1.5m) gap should be enough for most items.
+    const offsetX = canvasFurniture.length * 150;
+
+    const newPosition = {
+      x: viewCenter.x + offsetX,
+      y: viewCenter.y
+    };
+
     // 1. Add to Canvas Store
     const newFurniture = {
       id: `furniture-${Date.now()}`,
       type: item.type || item.category, // Use type if available, else category
       name: item.name,
-      position: viewMode === '3d' ? getLayoutCenter(walls, rooms, canvasFurniture) : getViewCenter(), // Use layout center in 3D, view center in 2D
+      position: newPosition,
       rotation: 0,
       width: item.width || 100, // Use item width or default
       depth: item.depth || 60,  // Use item depth or default
