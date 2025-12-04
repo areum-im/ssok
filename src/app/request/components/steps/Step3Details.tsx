@@ -71,7 +71,7 @@ export default function Step3Details() {
   return (
     <div className="space-y-6">
       {/* 헤더 */}
-      <div className="mb-8">
+      <div className="mb-8 text-center">
         <h1 className="text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           짐 목록을 확인해주세요
         </h1>

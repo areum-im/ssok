@@ -89,7 +89,7 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
   return (
     <div className="space-y-8">
       {/* 헤더 */}
-      <div className="mb-8">
+      <div className="mb-8 text-center">
         <h1 className="text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           3D 배치 선택
         </h1>
