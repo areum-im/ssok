@@ -74,19 +74,15 @@ export default function FloorPlanEditor({
 }: FloorPlanEditorProps) {
   const [inventory, setInventory] = useState<FurnitureItem[]>(() => {
     if (initialInventory && initialInventory.length > 0) {
-      return initialInventory.map((item) => ({
-        ...item,
-        status: "take" as const,
-        placed: false,
-        category: "living", // Default category
-        width: 100, // Default width
-        depth: 60, // Default depth
-        height: 80, // Default height
-        rotation: 0,
-        position: { x: 0, y: 0 },
-        size: String(item.size), // Convert number to string
-      }));
-    }
+              return initialInventory.map((item) => ({
+                ...item,
+                status: "take" as const,
+                placed: false,
+                category: item.category || "living", // Use item's category or default to "living"
+                rotation: item.rotation || 0,
+                position: item.position || { x: 0, y: 0 },
+                size: String(item.size), // Convert number to string
+              }));    }
     return myFurnitureInventory;
   });
   const [placedItems, setPlacedItems] = useState<FurnitureItem[]>([]);

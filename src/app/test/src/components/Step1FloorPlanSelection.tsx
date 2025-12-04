@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'motion/react';
+import { motion } from 'framer-motion';
 import { Layout, Info, ChevronRight, ArrowLeft, Clock, Weight, Package, Check } from 'lucide-react';
 
 interface FloorPlan {
