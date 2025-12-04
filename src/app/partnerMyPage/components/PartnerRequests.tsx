@@ -140,10 +140,12 @@ export default function PartnerRequests({
       return;
     }
 
+    let quoteRequest: VendorQuoteSubmitRequest | null = null;
+
     try {
       setIsSubmitting(true);
 
-      const quoteRequest: VendorQuoteSubmitRequest = {
+      quoteRequest = {
         requestId: selectedRequest.id.toString(),
         quotePrice: parsedPrice,
         vendorMessage: vendorMessage || '안전하고 신속하게 이사 작업을 진행하겠습니다.',
@@ -207,11 +209,10 @@ export default function PartnerRequests({
               setRequestType('reverse');
               setSelectedRequestId(null);
             }}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${
-              requestType === 'reverse'
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${requestType === 'reverse'
                 ? 'bg-card shadow-md text-primary'
                 : 'hover:bg-card/50 text-muted'
-            }`}
+              }`}
           >
             <Layers className="w-4 h-4" />
             <span className="text-sm">역경매</span>
@@ -221,11 +222,10 @@ export default function PartnerRequests({
               setRequestType('direct');
               setSelectedRequestId(null);
             }}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${
-              requestType === 'direct'
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${requestType === 'direct'
                 ? 'bg-card shadow-md text-primary'
                 : 'hover:bg-card/50 text-muted'
-            }`}
+              }`}
           >
             <UserCheck className="w-4 h-4" />
             <span className="text-sm">직접 선택</span>
@@ -304,11 +304,10 @@ export default function PartnerRequests({
           {allRequests.map((request) => (
             <SSoKCard
               key={request.id}
-              className={`p-4 transition-all cursor-pointer ${
-                selectedRequestId === request.id
+              className={`p-4 transition-all cursor-pointer ${selectedRequestId === request.id
                   ? 'shadow-xl border-2 border-primary bg-primary/5'
                   : 'hover:shadow-lg border-2 border-transparent'
-              }`}
+                }`}
               onClick={() => setSelectedRequestId(request.id)}
             >
               <div className="flex flex-col gap-2">
@@ -429,39 +428,33 @@ export default function PartnerRequests({
                 <div>
                   <h4 className="text-lg mb-4">상세 정보</h4>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${
-                      selectedRequest.details.fromElevator
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.fromElevator
                         ? 'bg-success/10 border-success/30'
                         : 'bg-error/10 border-error/30'
-                    }`}>
-                      <CheckCircle2 className={`w-4 h-4 ${
-                        selectedRequest.details.fromElevator ? 'text-success' : 'text-error'
-                      }`} />
+                      }`}>
+                      <CheckCircle2 className={`w-4 h-4 ${selectedRequest.details.fromElevator ? 'text-success' : 'text-error'
+                        }`} />
                       <span className="text-sm">출발지 엘리베이터</span>
                     </div>
-                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${
-                      selectedRequest.details.toElevator
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.toElevator
                         ? 'bg-success/10 border-success/30'
                         : 'bg-error/10 border-error/30'
-                    }`}>
-                      <CheckCircle2 className={`w-4 h-4 ${
-                        selectedRequest.details.toElevator ? 'text-success' : 'text-error'
-                      }`} />
+                      }`}>
+                      <CheckCircle2 className={`w-4 h-4 ${selectedRequest.details.toElevator ? 'text-success' : 'text-error'
+                        }`} />
                       <span className="text-sm">도착지 엘리베이터</span>
                     </div>
-                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${
-                      selectedRequest.details.hasLargeFurniture
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.hasLargeFurniture
                         ? 'bg-warning/10 border-warning/30'
                         : 'bg-accent/30 border-border/30'
-                    }`}>
+                      }`}>
                       <Package className="w-4 h-4 text-warning" />
                       <span className="text-sm">대형 가구</span>
                     </div>
-                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${
-                      selectedRequest.details.needsPacking
+                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.needsPacking
                         ? 'bg-warning/10 border-warning/30'
                         : 'bg-accent/30 border-border/30'
-                    }`}>
+                      }`}>
                       <Package className="w-4 h-4 text-warning" />
                       <span className="text-sm">포장 필요</span>
                     </div>
