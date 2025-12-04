@@ -15,32 +15,85 @@ import {
   X,
   UtensilsCrossed,
   Monitor,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 import { myFurnitureInventory } from "./data/furnitureData";
 import type { FurnitureItem } from "./data/types";
+import { uploadPanorama, type HorizonNetResult } from "@/app/api/panoramaService";
+
+export interface FurnitureOption {
+  id: string;
+  name: string;
+  icon: any;
+  color: string;
+  size: string | number;
+}
 
 // FloorPlanEditor에서 사용하기 위해 export가 필요한 타입
 export type FurnitureOption = Omit<FurnitureItem, "status" | "placed">;
 
 interface FurnitureSelectionProps {
-  onComplete: (selectedItems: FurnitureItem[]) => void;
+  onComplete: (selectedItems: FurnitureItem[], aiLayoutData?: any) => void;
   onClose: () => void;
   show: boolean;
   context?: "draw" | "search" | "ai-scan"; // 어떤 상황에서 보여주는지
+  panoramaFile?: File | null; // AI 파노라마 업로드 파일
+  onAiError?: () => void; // AI 처리 실패 시 콜백
 }
 export default function FurnitureSelection({
   onComplete,
   onClose,
   show,
   context,
+  panoramaFile,
+  onAiError,
 }: FurnitureSelectionProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [aiStatus, setAiStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [aiErrorMessage, setAiErrorMessage] = useState<string>("");
+  const [generatedLayoutData, setGeneratedLayoutData] = useState<any>(null);
+
   // 모달이 열릴 때마다 선택 상태 리셋
   useEffect(() => {
     if (show) {
       setSelectedIds(new Set());
+      setAiStatus("idle");
+      setAiErrorMessage("");
+      setGeneratedLayoutData(null);
     }
   }, [show]);
+
+  // AI 파노라마 처리
+  useEffect(() => {
+    if (panoramaFile && context === "ai-scan" && aiStatus === "idle") {
+      handleAiInference();
+    }
+  }, [panoramaFile, context, aiStatus]);
+
+  const handleAiInference = async () => {
+    if (!panoramaFile) return;
+
+    setAiStatus("loading");
+
+    try {
+      // uploadPanorama 서비스 사용 (panoramaService.ts)
+      const data: HorizonNetResult = await uploadPanorama(panoramaFile);
+
+      setGeneratedLayoutData(data);
+      setAiStatus("success");
+    } catch (error) {
+      console.error("AI 처리 실패:", error);
+      setAiStatus("error");
+      setAiErrorMessage(error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다");
+      // 에러 발생 시 3초 후 파노라마 업로드 모달로 돌아가기
+      setTimeout(() => {
+        if (onAiError) {
+          onAiError();
+        }
+      }, 3000);
+    }
+  };
   const toggleItem = (id: string) => {
     setSelectedIds((prev) => {
       const newSet = new Set(prev);
@@ -56,7 +109,8 @@ export default function FurnitureSelection({
     const selected = myFurnitureInventory.filter((item) =>
       selectedIds.has(item.id),
     );
-    onComplete(selected);
+    // AI 모드일 경우 생성된 레이아웃 데이터도 함께 전달
+    onComplete(selected, generatedLayoutData);
   };
   if (!show) return null;
   return (
@@ -81,25 +135,73 @@ export default function FurnitureSelection({
         </button>
         {/* Header */}
         <div className="text-center mb-8">
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-            className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl flex items-center justify-center"
-          >
-            <Loader2 className="w-8 h-8 text-white" />
-          </motion.div>
-          <h2
-            className="text-2xl text-[#1E293B] mb-2"
-            style={{ fontFamily: 'GmarketSans, sans-serif' }}
-          >
-            도면 생성 중...
-          </h2>
-          <p
-            className="text-[#64748B] mb-6"
-            style={{ fontFamily: 'GmarketSans, sans-serif' }}
-          >
-            가져가시는 큰 짐을 선택해주세요! (다중선택)
-          </p>
+          {/* AI 상태 표시 (ai-scan 모드일 때만) */}
+          {context === "ai-scan" && (
+            <div className="mb-6">
+              {aiStatus === "loading" && (
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+                  className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl flex items-center justify-center"
+                >
+                  <Loader2 className="w-8 h-8 text-white" />
+                </motion.div>
+              )}
+              {aiStatus === "success" && (
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-[#10B981] to-[#059669] rounded-xl flex items-center justify-center"
+                >
+                  <CheckCircle2 className="w-8 h-8 text-white" />
+                </motion.div>
+              )}
+              {aiStatus === "error" && (
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-[#EF4444] to-[#DC2626] rounded-xl flex items-center justify-center"
+                >
+                  <AlertCircle className="w-8 h-8 text-white" />
+                </motion.div>
+              )}
+
+              <h2
+                className="text-2xl text-[#1E293B] mb-2"
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                {aiStatus === "loading" && "도면 생성 중..."}
+                {aiStatus === "success" && "도면 생성 완료!"}
+                {aiStatus === "error" && "도면 생성 실패"}
+              </h2>
+              <p
+                className="text-[#64748B]"
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                {aiStatus === "loading" && "잠시만 기다려주세요. 기다리는 동안 가구를 미리 선택할 수 있어요!"}
+                {aiStatus === "success" && "생성된 도면을 확인하세요!"}
+                {aiStatus === "error" && aiErrorMessage}
+              </p>
+            </div>
+          )}
+
+          {/* 일반 모드 헤더 */}
+          {context !== "ai-scan" && (
+            <>
+              <h2
+                className="text-2xl text-[#1E293B] mb-2"
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                가구 선택
+              </h2>
+              <p
+                className="text-[#64748B]"
+                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              >
+                가져가시는 큰 짐을 선택해주세요! (다중선택)
+              </p>
+            </>
+          )}
         </div>
         {/* Furniture Grid */}
         <div className="grid grid-cols-3 gap-4 mb-6">
@@ -112,11 +214,10 @@ export default function FurnitureSelection({
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => toggleItem(item.id)}
-                className={`relative p-5 rounded-xl border-2 transition-all ${
-                  isSelected
-                    ? 'bg-[#6366F1] border-[#6366F1] shadow-lg'
-                    : 'bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]'
-                }`}
+                className={`relative p-5 rounded-xl border-2 transition-all ${isSelected
+                  ? 'bg-[#6366F1] border-[#6366F1] shadow-lg'
+                  : 'bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]'
+                  }`}
               >
                 {/* Checkmark */}
                 {isSelected && (
@@ -130,9 +231,8 @@ export default function FurnitureSelection({
                 )}
                 {/* Icon */}
                 <div
-                  className={`w-12 h-12 mx-auto rounded-xl flex items-center justify-center mb-2 ${
-                    isSelected ? 'bg-white/20' : ''
-                  }`}
+                  className={`w-12 h-12 mx-auto rounded-xl flex items-center justify-center mb-2 ${isSelected ? 'bg-white/20' : ''
+                    }`}
                   style={{
                     backgroundColor: isSelected
                       ? 'transparent'
@@ -146,17 +246,15 @@ export default function FurnitureSelection({
                 </div>
                 {/* Name */}
                 <p
-                  className={`text-sm font-semibold ${
-                    isSelected ? 'text-white' : 'text-[#1E293B]'
-                  }`}
+                  className={`text-sm font-semibold ${isSelected ? 'text-white' : 'text-[#1E293B]'
+                    }`}
                   style={{ fontFamily: 'GmarketSans, sans-serif' }}
                 >
                   {item.name}
                 </p>
                 <p
-                  className={`text-xs ${
-                    isSelected ? 'text-white/70' : 'text-slate-500'
-                  }`}
+                  className={`text-xs ${isSelected ? 'text-white/70' : 'text-slate-500'
+                    }`}
                   style={{ fontFamily: 'GmarketSans, sans-serif' }}
                 >
                   {item.size} CBM

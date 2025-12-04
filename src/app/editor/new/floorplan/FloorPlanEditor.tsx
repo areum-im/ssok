@@ -76,8 +76,15 @@ export default function FloorPlanEditor({
     if (initialInventory && initialInventory.length > 0) {
       return initialInventory.map((item) => ({
         ...item,
-        status: "take",
+        status: "take" as const,
         placed: false,
+        category: "living", // Default category
+        width: 100, // Default width
+        depth: 60, // Default depth
+        height: 80, // Default height
+        rotation: 0,
+        position: { x: 0, y: 0 },
+        size: String(item.size), // Convert number to string
       }));
     }
     return myFurnitureInventory;
@@ -166,6 +173,96 @@ export default function FloorPlanEditor({
   });
 
   const { viewMode, setViewMode, wallHeight, setWallHeight } = useEditorStore();
+
+  // AI 도면 데이터 초기화
+  React.useEffect(() => {
+    if (floorPlan && floorPlan.uv) {
+      console.log("AI Floor Plan Data Loaded:", floorPlan);
+
+      // 1. 기존 데이터 초기화
+      useEditorStore.getState().reset();
+
+      // 2. 좌표 변환 (UV -> XY)
+      const CAMERA_HEIGHT = 160; // cm (가정)
+      const points: { x: number; y: number }[] = [];
+
+      // uv[1], uv[3], ... 홀수 인덱스가 바닥 코너
+      for (let i = 1; i < floorPlan.uv.length; i += 2) {
+        const [u, v] = floorPlan.uv[i];
+
+        // u: 0~1 -> -PI ~ PI (Theta)
+        const theta = (u - 0.5) * 2 * Math.PI;
+
+        // v: 0~1 -> -PI/2 ~ PI/2 (Phi, Horizon is 0)
+        // v > 0.5 is floor
+        const phi = (v - 0.5) * Math.PI;
+
+        // Distance on floor
+        // tan(phi) = height / dist -> dist = height / tan(phi)
+        // phi is positive for floor (v > 0.5)
+        const dist = CAMERA_HEIGHT / Math.tan(phi);
+
+        // Polar to Cartesian
+        const x = dist * Math.sin(theta);
+        const y = -dist * Math.cos(theta);
+
+        points.push({ x, y });
+      }
+
+      // 3. 중심점 보정 (화면 중앙 정렬)
+      if (points.length > 0) {
+        const minX = Math.min(...points.map(p => p.x));
+        const maxX = Math.max(...points.map(p => p.x));
+        const minY = Math.min(...points.map(p => p.y));
+        const maxY = Math.max(...points.map(p => p.y));
+
+        const centerX = (minX + maxX) / 2;
+        const centerY = (minY + maxY) / 2;
+
+        const centeredPoints = points.map(p => ({
+          x: p.x - centerX,
+          y: p.y - centerY
+        }));
+
+        // 4. 방 생성
+        const newRoom = {
+          id: `room-${Date.now()}`,
+          name: "AI 분석 룸",
+          points: centeredPoints,
+          color: "rgba(96, 165, 250, 0.2)",
+        };
+        useEditorStore.getState().addRoom(newRoom);
+
+        // 5. 벽 생성
+        centeredPoints.forEach((point, index) => {
+          const nextPoint = centeredPoints[(index + 1) % centeredPoints.length];
+          const newWall = {
+            id: `wall-${Date.now()}-${index}`,
+            start: point,
+            end: nextPoint,
+            thickness: 15,
+          };
+          useEditorStore.getState().addWall(newWall);
+        });
+
+        // 6. 뷰포트 오프셋 초기화 (중앙)
+        setOffset({ x: 0, y: 0 });
+
+        // 7. 스케일 조정 (방 크기에 맞춰서)
+        // 방의 너비/높이가 화면의 80%를 차지하도록
+        const roomWidth = maxX - minX;
+        const roomHeight = maxY - minY;
+        if (canvasRef.current) {
+          const canvasWidth = canvasRef.current.width;
+          const canvasHeight = canvasRef.current.height;
+          const scaleX = (canvasWidth * 0.6) / roomWidth;
+          const scaleY = (canvasHeight * 0.6) / roomHeight;
+          const newScale = Math.min(scaleX, scaleY, 1.5); // 최대 1.5배
+          setScale(Math.max(newScale, 0.2)); // 최소 0.2배
+        }
+      }
+    }
+  }, [floorPlan]);
 
   // Canvas Drawing Effect
   React.useEffect(() => {
