@@ -1,348 +1,338 @@
-✅ 필요한 것
-PowerShell (Windows 터미널)
-fastapi-server 폴더 위치 확인
-파노라라마 이미지 (이미 test_imgs에 6개 있음)
-
----
-
-🚀 Step 1: PowerShell 열기
-
-1-1. VS Code에서 PowerShell 터미널 열기
-
-powershell
-
-# VS Code에서
-
-Ctrl + ` (백틱 키)
-
-또는
-
-plaintext
-
-상단 메뉴 → Terminal → New Terminal
-
-1-2. 터미널이 PowerShell인지 확인
-
-터미널 우측 상단에 "powershell" 또는 "pwsh"라고 표시되어야 합니다.
-
-만약 Git Bash라면:
-
-plaintext
-
-터미널 우측 + 버튼 옆 ▼ 클릭 → PowerShell 선택
-
----
-
-📁 Step 2: 폴더 이동
-
-2-1. fastapi-server 폴더로 이동
-
-powershell
-
-cd C:\workspace\ssok\fastapi-server
-
-2-2. 현재 위치 확인
-
-powershell
-
-pwd
-
-출력 예시:
-
-plaintext
-
-## Path
-
-C:\workspace\ssok\fastapi-server
-
----
-
-🐍 Step 3: 가상환경 활성화
-
-3-1. 가상환경 활성화
-
-powershell
-
-venv\Scripts\activate
-
-3-2. 활성화 확인
-
-프롬프트가 다음처럼 바뀌어야 합니다:
-
-powershell
-
-(venv) PS C:\workspace\ssok\fastapi-server>
-
-⚠️ 주의:
-
-(venv) 표시가 반드시 있어야 함!
-없으면 가상환경이 활성화 안 된 것
-
----
-
-🤖 Step 4: HorizonNet 폴더로 이동
-
-powershell
-
-cd horizonnet
-
-현재 위치 확인:
-
-powershell
-
-pwd
-
-출력:
-
-plaintext
-
-C:\workspace\ssok\fastapi-server\horizonnet
-
----
-
-🖼️ Step 5: 테스트 이미지 확인
-
-5-1. 테스트 이미지 목록 보기
-
-powershell
-
-ls test_imgs
-
-출력:
-
-plaintext
-
-Mode LastWriteTime Length Name
-
----
-
--a---- 12/3/2024 9:23 AM 126976 test_1.raw.png
--a---- 12/3/2024 9:23 AM 128000 test_2.raw.png
--a---- 12/3/2024 9:23 AM 110592 test_3.raw.png
--a---- 12/3/2024 9:23 AM 130048 test_4.raw.png
--a---- 12/3/2024 9:23 AM 144384 test_5.raw.png
--a---- 12/3/2024 9:23 AM 110592 test_6.raw.png
-
-✅ 6개의 파노라마 이미지가 있습니다!
-
----
-
-🧪 Step 6: AI 추론 실행
-
-6-1. 한 장 테스트 (빠름 - 약 2초)
-
-powershell
-
-python inference.py --pth pretrained/resnet50_rnn\_\_st3d.pth --img_glob "test_imgs/test_1.raw.png" --output_dir output/my_test --visualize --no_cuda
-
-6-2. 실행되면 이런 메시지가 나옵니다:
-
-plaintext
-
-Output directory output/my_test not existed. Create one.
-Inferencing: 100%|██████████| 1/1 [00:02<00:00, 2.14s/it]
-
-✅ 성공! 약 2초 후 완료됩니다.
-
----
-
-📊 Step 7: 결과 확인
-
-7-1. 생성된 파일 목록 보기
-
-powershell
-
-ls output/my_test
-
-출력:
-
-plaintext
-
-Mode LastWriteTime Length Name
-
----
-
--a---- 12/4/2024 5:11 PM 670 test_1.raw.json
--a---- 12/4/2024 5:11 PM 97280 test_1.raw.raw.png
-
-2개 파일 생성:
-
-✅ test_1.raw.json - 방 레이아웃 좌표 (텍스트)
-✅ test_1.raw.raw.png - 시각화 이미지 (벽 경계선)
-
-7-2. JSON 내용 보기
-
-powershell
-
-cat output/my_test/test_1.raw.json
-
-출력:
-
-json
-
-{
-"z0": 50.0,
-"z1": -52.058,
-"uv": [[0.377, 0.334], [0.377, 0.669], ...]
-}
-
-의미:
-
-z0: 천장 높이
-z1: 바닥 높이
-uv: 벽 모서리 좌표 (16개)
-
----
-
-🎨 Step 8: 시각화 이미지 보기
-
-8-1. VS Code에서 이미지 열기
-
-powershell
-
-code output/my_test/test_1.raw.raw.png
-
-또는
-
-plaintext
-
-VS Code 왼쪽 탐색기 →
-fastapi-server → horizonnet → output → my_test →
-test_1.raw.raw.png 클릭
-
-보이는 것:
-
-파노라마 이미지 위에 빨간색 선으로 벽 경계가 표시됨
-방의 구조를 AI가 자동으로 인식한 결과
-
----
-
-🔥 Step 9: 여러 이미지 한 번에 테스트 (선택)
-
-9-1. 6개 이미지 모두 처리
-
-powershell
-
-python inference.py --pth pretrained/resnet50_rnn\_\_st3d.pth --img_glob "test_imgs/\*.png" --output_dir output/batch_test --visualize --no_cuda
-
-9-2. 진행 상황 확인
-
-plaintext
-
-Inferencing: 0%| | 0/6 [00:00<?, ?it/s]
-Inferencing: 17%|█▋ | 1/6 [00:02<00:10, 2.14s/it]
-Inferencing: 33%|███▎ | 2/6 [00:04<00:08, 2.12s/it]
+오류를 분석해보니 /api/infer-single 엔드포인트에 연결할 수 없어요. FastAPI 서버가 실행되지 않았거나, API 라우트가 존재하지 않는 것 같아요.
+
+먼저 /api/infer-single 엔드포인트가 있는지 확인해볼게요:
+
+📊 Tokens: 173 • 43,452 cache created • 16,771 cache read
+🔧
+Glob
+pattern: **/api/infer-single/**
+✅
+Result
+No files found
+📊 Tokens: 64 • 183 cache created • 60,223 cache read
+🔧
+Glob
+pattern: **/api/**/route.ts
+✅
+Result
+No files found
+📊 Tokens: 116 • 178 cache created • 60,406 cache read
+🔧
+Bash
+command: find /c/workspace/ssok/src/app -name "_infer_" -o -name "_api_" -type d | head -20
+description: API 관련 파일 찾기
+✅
+Result
+/c/workspace/ssok/src/app/api
+📊 Tokens: 99 • 136 cache created • 60,584 cache read
+🔧
+Bash
+command: ls -la /c/workspace/ssok/src/app/api/
+description: API 폴더 내용 확인
+✅
+Result
+total 64
+drwxr-xr-x 1 it 197121 0 12월 4 12:40 .
+drwxr-xr-x 1 it 197121 0 12월 4 18:20 ..
+-rw-r--r-- 1 it 197121 1800 10월 23 09:15 authConfig.ts
+-rw-r--r-- 1 it 197121 2037 11월 12 17:24 authS...
+Show more
+📊 Tokens: 120 • 604 cache created • 60,720 cache read
+🤖
+Claude
+
+panoramaService.ts가 있네요! 이게 파노라마 관련 API일 수 있어요. 확인해볼게요:
+
+📊 Tokens: 120 • 604 cache created • 60,720 cache read
+🔧
+Read
+📄
+C:\workspace\ssok\src\app\api\panoramaService.ts
+📊 Tokens: 690 • 1,358 cache created • 61,324 cache read
+🤖
+Claude
+
+아하! panoramaService.ts가 있고, 이미 uploadPanorama 함수가 구현되어 있어요!
+
+문제점:
+
+서비스는 ${API_BASE_URL}/api/process-panorama를 호출해요 (FastAPI 백엔드)
+하지만 우리는 /api/infer-single을 호출했어요 (존재하지 않음)
+
+해결 방법:
+
+기존의 uploadPanorama 함수를 사용하도록 수정
+FastAPI 백엔드 서버가 실행 중인지 확인 필요
+
+FurnitureSelection을 수정해서 panoramaService를 사용하도록 변경할게요:
+
+📊 Tokens: 690 • 1,358 cache created • 61,324 cache read
+🔧
+Edit
+📄
+C:\workspace\ssok\src\app\editor\new\floorplan\FurnitureSelection.tsx
+
+Changes:
+
+- "use client";
+- import React, { useState, useEffect } from "react";
+- import { motion } from "framer-motion";
+- import {
+- Box,
+- Sofa,
+  Show 39 more lines
+  ❌
+  Error
+  <tool_use_error>File has not been read yet. Read it first before writing to it.</tool_use_error>
+  📊 Tokens: 99 • 732 cache created • 62,682 cache read
+  🔧
+  Read
+  📄
+  C:\workspace\ssok\src\app\editor\new\floorplan\FurnitureSelection.tsx
+
+limit: 100
+📊 Tokens: 213 • 1,528 cache created • 63,414 cache read
+🔧
+Edit
+📄
+C:\workspace\ssok\src\app\editor\new\floorplan\FurnitureSelection.tsx
+
+Changes:
+
+- import { myFurnitureInventory } from "./data/furnitureData";
+- import type { FurnitureItem } from "./data/types";
+
+* import { myFurnitureInventory } from "./data/furnitureData";
+* import type { FurnitureItem } from "./data/types";
+* import { uploadPanorama, type HorizonNetResult } from "@/app/api/panoramaService";
+  📊 Tokens: 652 • 418 cache created • 64,942 cache read
+  🔧
+  Edit
+  📄
+  C:\workspace\ssok\src\app\editor\new\floorplan\FurnitureSelection.tsx
+
+Changes:
+
+- const handleAiInference = async () => {
+-     if (!panoramaFile) return;
+-
+-     setAiStatus("loading");
+-
+-     try {
+  Show 50 more lines
+  📊 Tokens: 171 • 1,123 cache created • 65,360 cache read
+  🤖
+  Claude
+
+좋아요! 이제 panoramaService를 사용하도록 수정했어요.
+
+하지만 여전히 FastAPI 백엔드 서버가 실행되어야 해요. 확인해볼게요:
+
+📊 Tokens: 171 • 1,123 cache created • 65,360 cache read
+🔧
+Bash
+command: netstat -ano | findstr :8000
+description: 포트 8000에서 실행 중인 프로세스 확인
+🔐
+Permission Required
+⋮
+Allow Bash to execute the tool call above?
+
+✅ You allowed this
+✅
+Result
+TCP 0.0.0.0:8000 0.0.0.0:0 LISTENING 20436
+TCP 127.0.0.1:8000 127.0.0.1:52764 ESTABLISHED 20436
+TCP 127.0.0.1:8000 127.0.0.1...
+Show more
+📊 Tokens: 153 • 500 cache created • 66,483 cache read
+🤖
+Claude
+
+좋아요! FastAPI 서버가 포트 8000에서 실행 중이에요. 이제 API 엔드포인트가 제대로 있는지 확인해볼게요:
+
+📊 Tokens: 153 • 500 cache created • 66,483 cache read
+🔧
+Bash
+command: curl -X GET http://localhost:8000/docs 2>&1 | head -20
+description: FastAPI docs 확인
+🔐
+Permission Required
+⋮
+Allow Bash to execute the tool call above?
+
+✅ You allowed this
+✅
+Result
+% Total % Received % Xferd Average Speed Time Time Time Current
+Dload Upload Total Spent Left Speed
+
+0 0 0 0 0 0 ...
+Show more
+📊 Tokens: 60 • 280 cache created • 66,983 cache read
+🔧
+Glob
+pattern: **/fastapi-server/**/\*.py
+✅
+Result
+C:\workspace\ssok\fastapi-server\config.py
+C:\workspace\ssok\fastapi-server\horizonnet\eval_cuboid.py
+C:\workspace\ssok\fastapi-server\horizonnet\dataset.py
+C:\workspace\ssok\fastapi-server\horizon...
+Show more
+📊 Tokens: 67 • 3,283 cache created • 67,263 cache read
+🔧
+Read
+📄
+C:\workspace\ssok\fastapi-server\main.py
+📊 Tokens: 131 • 900 cache created • 70,546 cache read
+🤖
+Claude
+
+Swagger UI가 /api/docs에 있네요! 라우터를 확인해볼게요:
+
+📊 Tokens: 131 • 900 cache created • 70,546 cache read
+🔧
+Bash
+command: find /c/workspace/ssok/fastapi-server -name "router.py" -type f
+description: router.py 파일 찾기
+✅
+Result
+/c/workspace/ssok/fastapi-server/modules/router.py
+📊 Tokens: 69 • 263 cache created • 71,446 cache read
+🔧
+Read
+📄
+C:\workspace\ssok\fastapi-server\modules\router.py
+📊 Tokens: 370 • 2,114 cache created • 71,709 cache read
+🤖
+Claude
+
+아하! /api/infer-single 엔드포인트가 있긴 한데, 필수 Form 파라미터가 필요해요:
+
+file: UploadFile (파일)
+user_id: str (필수)
+room_layout_id: Optional[str]
+description: Optional[str]
+
+하지만 panoramaService.ts는 다른 엔드포인트(/api/process-panorama)를 호출하고 있어요.
+
+두 가지 선택지가 있어요:
+
+FurnitureSelection에서 직접 /api/infer-single 호출 (user_id 필요)
+Next.js API 라우트 생성 (/api/process-panorama) → FastAPI /api/infer-single 프록시
+
+2번이 더 깔끔해요. Next.js API 라우트를 만들어서 FastAPI를 프록시해줄게요:
+
+📊 Tokens: 370 • 2,114 cache created • 71,709 cache read
+🔧
+Bash
+command: mkdir -p /c/workspace/ssok/src/app/api/process-panorama
+description: API 라우트 폴더 생성
+🔐
+Permission Required
+⋮
+Allow Bash to execute the tool call above?
+
+✅ You allowed this
+✅
+Result
+Tool executed successfully
+📊 Tokens: 675 • 483 cache created • 73,823 cache read
+🔧
+Write
+📄
+C:\workspace\ssok\src\app\api\process-panorama\route.ts
+
+New file content:
+
+- import { NextRequest, NextResponse } from "next/server";
+-
+- const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+-
+- export async function POST(request: NextRequest) {
+- try {
+  Show 50 more lines
+  ✅
+  Result
+  File created successfully at: C:\workspace\ssok\src\app\api\process-panorama\route.ts
+  📊 Tokens: 134 • 713 cache created • 74,306 cache read
+  🤖
+  Claude
+
+완료! 이제 빌드해서 확인해볼게요:
+
+📊 Tokens: 134 • 713 cache created • 74,306 cache read
+🔧
+Bash
+command: cd /c/workspace/ssok && npm run build 2>&1 | head -60
+description: 빌드 확인
+timeout: 60000
+🔐
+Permission Required
+⋮
+Allow Bash to execute the tool call above?
+
+✅ You allowed this
+✅
+Result
+
+> ssok@0.1.0 build
+> next build --turbopack
+
+▲ Next.js 15.5.6 (Turbopack)
+
+- Environments: .env.local, .env
+
+Creating an optimized production build ...
+✓ Finished writing to disk in 102ms
 ...
-Inferencing: 100%|██████████| 6/6 [00:12<00:00, 2.13s/it]
+Show more
+📊 Tokens: 545 • 1,311 cache created • 75,019 cache read
+🤖
+Claude
 
-⏱️ 소요 시간: 약 12~15초 (6장)
+완벽해요! /api/process-panorama 엔드포인트가 생성됐어요!
 
-9-3. 결과 확인
+완료! 🎉
 
-powershell
+이제 전체 플로우가 정상 작동할 거예요:
 
-ls output/batch_test
+수정 사항:
 
-12개 파일 생성:
+/api/process-panorama/route.ts 생성 ✅
+Next.js API 라우트
+FastAPI /api/infer-single로 프록시
+user_id 자동 추가 (현재는 temp_user_001, 나중에 실제 세션에서 가져오기)
 
-6개 JSON 파일 (좌표 데이터)
-6개 PNG 파일 (시각화 이미지)
+FurnitureSelection.tsx ✅
+panoramaService.uploadPanorama() 사용
+이제 올바른 엔드포인트 호출
 
----
+작동 플로우:
 
-🖼️ Step 10: 자신의 파노라마 이미지로 테스트 (선택)
+plaintext
 
-10-1. 이미지 준비
+1. 사용자가 파노라마 업로드
+   ↓
+2. PanoramaUploadModal → FurnitureSelection (panoramaFile 전달)
+   ↓
+3. FurnitureSelection.handleAiInference()
+   ↓
+4. uploadPanorama(file)
+   ↓
+5. Next.js /api/process-panorama (프록시)
+   ↓
+6. FastAPI /api/infer-single
+   ↓
+7. HorizonNet 처리 (z0, z1, uv 좌표 생성)
+   ↓
+8. MongoDB 저장
+   ↓
+9. layoutData 반환 (z0, z1, uv)
+   ↓
+10. FurnitureSelection: 성공 표시
+    ↓
+11. FloorPlanEditor: AI 레이아웃으로 초기화
 
-360도 파노라마 사진 필요
-스마트폰 360 카메라 앱 사용
-또는 구글에서 "360 panorama image sample" 검색
-
-이미지를 test_imgs/ 폴더에 복사
-파일명: my_room.png
-
-10-2. 실행
-
-powershell
-
-python inference.py --pth pretrained/resnet50_rnn\_\_st3d.pth --img_glob "test_imgs/my_room.png" --output_dir output/my_room --visualize --no_cuda
-
-10-3. 결과 확인
-
-powershell
-
-code output/my_room/my_room.raw.png
-
----
-
-📝 명령어 옵션 설명
-
-| 옵션 | 의미 | 예시 |
-
-|------|------|------|
-
-| --pth | 학습된 모델 파일 경로 | pretrained/resnet50_rnn\_\_st3d.pth |
-
-| --img_glob | 입력 이미지 경로 (와일드카드 가능) | "test_imgs/\*.png" |
-
-| --output_dir | 결과 저장 폴더 | output/my_test |
-
-| --visualize | 시각화 이미지 생성 | (옵션) |
-
-| --no_cuda | CPU 모드 사용 (GPU 없을 때) | (필수) |
-
----
-
-❌ 문제 해결
-
-1. "가상환경이 활성화되지 않았습니다"
-   powershell
-
-venv\Scripts\activate
-
-2. "python 명령을 찾을 수 없습니다"
-   powershell
-
-# Python 3.11 경로 확인
-
-C:\Users\<사용자명>\AppData\Local\Programs\Python\Python311\python.exe --version
-
-3. "output 폴더를 만들 수 없습니다"
-   powershell
-
-# 수동으로 폴더 생성
-
-mkdir output/my_test
-
-4. "이미지를 찾을 수 없습니다"
-   powershell
-
-# 경로 확인
-
-ls test_imgs/
-
----
-
-🎉 성공 체크리스트
-
-완료했으면 체크! ✅
-
-[ ] PowerShell 열기
-[ ] fastapi-server 폴더 이동
-[ ] 가상환경 활성화 (venv) 표시 확인
-[ ] horizonnet 폴더 이동
-[ ] 테스트 이미지 확인 (6개)
-[ ] AI 추론 실행 (2초)
-[ ] JSON 결과 확인
-[ ] 시각화 이미지 열기
-[ ] 벽 경계선 확인
-
----
-
-💡 다음 단계
-
-테스트가 성공했다면:
-
-여러 이미지 동시 처리 (Step 9)
-자신의 파노라마 이미지 테스트 (Step 10)
-FastAPI에 통합 (프론트엔드에서 호출 가능)
+이제 다시 테스트해보세요! 파노라마를 업로드하면 FastAPI 서버로 전송되고, HorizonNet이 처리한 결과를 받아올 거예요! 🚀

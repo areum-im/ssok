@@ -33,6 +33,8 @@ async def infer_single_endpoint(
     """
     파노라마 이미지를 받아 HorizonNet을 실행하고, 분석 결과를 MongoDB에 저장합니다.
     """
+    print(f"👉 [FastAPI] /infer-single 요청 수신! 파일명: {file.filename}")
+    
     if not layout_service.allowed_file(file.filename):
         raise HTTPException(status_code=400, detail="Invalid file type. Only JPG, JPEG, and PNG are allowed.")
 
