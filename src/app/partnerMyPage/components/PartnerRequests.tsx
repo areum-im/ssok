@@ -15,7 +15,8 @@ import {
   MessageCircle,
   X,
   CheckCircle,
-  Clock
+  Clock,
+  Box
 } from 'lucide-react';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
@@ -23,6 +24,13 @@ import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 import { SSoKSelect } from '@/components/design-system/SSoKSelect';
 import { submitQuote } from '@/app/api/vendorService';
 import { VendorQuoteSubmitRequest } from '@/types';
+import dynamic from 'next/dynamic';
+
+// 3D 캔버스 동적 임포트 (SSR 방지)
+const Canvas3D = dynamic(() => import('@/app/editor/components/Canvas3D'), {
+  ssr: false,
+  loading: () => <div className="w-full h-full flex items-center justify-center bg-slate-100 text-muted">3D 뷰어 로딩중...</div>
+});
 
 // 필터 옵션 상수
 const REGION_OPTIONS = [
@@ -96,6 +104,7 @@ export default function PartnerRequests({
   // 필터 상태
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
   const [selectedMoveType, setSelectedMoveType] = useState<string>('all');
+  const [is3DModalOpen, setIs3DModalOpen] = useState(false);
 
   // 기본 요청 목록
   const baseRequests = requestType === 'reverse' ? reverseRequests : directRequests;
@@ -210,8 +219,8 @@ export default function PartnerRequests({
               setSelectedRequestId(null);
             }}
             className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${requestType === 'reverse'
-                ? 'bg-card shadow-md text-primary'
-                : 'hover:bg-card/50 text-muted'
+              ? 'bg-card shadow-md text-primary'
+              : 'hover:bg-card/50 text-muted'
               }`}
           >
             <Layers className="w-4 h-4" />
@@ -223,8 +232,8 @@ export default function PartnerRequests({
               setSelectedRequestId(null);
             }}
             className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${requestType === 'direct'
-                ? 'bg-card shadow-md text-primary'
-                : 'hover:bg-card/50 text-muted'
+              ? 'bg-card shadow-md text-primary'
+              : 'hover:bg-card/50 text-muted'
               }`}
           >
             <UserCheck className="w-4 h-4" />
@@ -305,8 +314,8 @@ export default function PartnerRequests({
             <SSoKCard
               key={request.id}
               className={`p-4 transition-all cursor-pointer ${selectedRequestId === request.id
-                  ? 'shadow-xl border-2 border-primary bg-primary/5'
-                  : 'hover:shadow-lg border-2 border-transparent'
+                ? 'shadow-xl border-2 border-primary bg-primary/5'
+                : 'hover:shadow-lg border-2 border-transparent'
                 }`}
               onClick={() => setSelectedRequestId(request.id)}
             >
@@ -429,31 +438,31 @@ export default function PartnerRequests({
                   <h4 className="text-lg mb-4">상세 정보</h4>
                   <div className="grid grid-cols-2 gap-3">
                     <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.fromElevator
-                        ? 'bg-success/10 border-success/30'
-                        : 'bg-error/10 border-error/30'
+                      ? 'bg-success/10 border-success/30'
+                      : 'bg-error/10 border-error/30'
                       }`}>
                       <CheckCircle2 className={`w-4 h-4 ${selectedRequest.details.fromElevator ? 'text-success' : 'text-error'
                         }`} />
                       <span className="text-sm">출발지 엘리베이터</span>
                     </div>
                     <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.toElevator
-                        ? 'bg-success/10 border-success/30'
-                        : 'bg-error/10 border-error/30'
+                      ? 'bg-success/10 border-success/30'
+                      : 'bg-error/10 border-error/30'
                       }`}>
                       <CheckCircle2 className={`w-4 h-4 ${selectedRequest.details.toElevator ? 'text-success' : 'text-error'
                         }`} />
                       <span className="text-sm">도착지 엘리베이터</span>
                     </div>
                     <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.hasLargeFurniture
-                        ? 'bg-warning/10 border-warning/30'
-                        : 'bg-accent/30 border-border/30'
+                      ? 'bg-warning/10 border-warning/30'
+                      : 'bg-accent/30 border-border/30'
                       }`}>
                       <Package className="w-4 h-4 text-warning" />
                       <span className="text-sm">대형 가구</span>
                     </div>
                     <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.needsPacking
-                        ? 'bg-warning/10 border-warning/30'
-                        : 'bg-accent/30 border-border/30'
+                      ? 'bg-warning/10 border-warning/30'
+                      : 'bg-accent/30 border-border/30'
                       }`}>
                       <Package className="w-4 h-4 text-warning" />
                       <span className="text-sm">포장 필요</span>
@@ -466,21 +475,32 @@ export default function PartnerRequests({
                 </div>
 
                 {/* 도면 */}
-                {(selectedRequest.pdfUrl || selectedRequest.imageUrl) && (
+                {(selectedRequest.pdfUrl || selectedRequest.imageUrl || selectedRequest.layoutId) && (
                   <div>
                     <h4 className="text-lg mb-4">도면</h4>
                     <div className="p-4 rounded-xl bg-accent/20 space-y-3">
-                      {selectedRequest.pdfUrl && (
-                        <a
-                          href={selectedRequest.pdfUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-                        >
-                          <Receipt className="w-4 h-4" />
-                          PDF 도면 보기
-                        </a>
-                      )}
+                      <div className="flex gap-2">
+                        {selectedRequest.layoutId && (
+                          <button
+                            onClick={() => setIs3DModalOpen(true)}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                          >
+                            <Box className="w-4 h-4" />
+                            3D 도면 보기
+                          </button>
+                        )}
+                        {selectedRequest.pdfUrl && (
+                          <a
+                            href={selectedRequest.pdfUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors"
+                          >
+                            <Receipt className="w-4 h-4" />
+                            PDF 도면 보기
+                          </a>
+                        )}
+                      </div>
                       {selectedRequest.imageUrl && (
                         <div className="border border-border rounded-lg overflow-hidden">
                           <img
@@ -490,6 +510,29 @@ export default function PartnerRequests({
                           />
                         </div>
                       )}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3D 도면 모달 */}
+                {is3DModalOpen && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+                    <div className="bg-background w-full max-w-6xl h-[80vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+                      <div className="p-4 border-b border-border flex items-center justify-between">
+                        <h3 className="text-lg font-semibold flex items-center gap-2">
+                          <Box className="w-5 h-5 text-primary" />
+                          3D 도면 뷰어
+                        </h3>
+                        <button
+                          onClick={() => setIs3DModalOpen(false)}
+                          className="p-2 hover:bg-accent rounded-lg transition-colors"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+                      <div className="flex-1 relative">
+                        <Canvas3D readOnly={true} />
+                      </div>
                     </div>
                   </div>
                 )}

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useEditorStore, Point2D, Wall, Room, Furniture, Opening } from '@/store/editorStore';
 import { toWorld } from '../utils/geometry';
 
-export const useCanvas2D = () => {
+export const useCanvas2D = (onDelete?: (id: string) => void) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   // 벽 그리기용 임시 상태
@@ -624,6 +624,7 @@ export const useCanvas2D = () => {
         const furnitureItem = furniture.find(f => f.id === selectedId);
         if (furnitureItem) {
           deleteFurniture(selectedId);
+          if (onDelete) onDelete(selectedId);
           setSelectedId(null);
           return;
         }

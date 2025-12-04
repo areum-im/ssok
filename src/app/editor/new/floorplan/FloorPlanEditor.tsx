@@ -44,7 +44,7 @@ import { drawingTools } from './data/toolsData';
 import type { FurnitureItem, DrawingTool } from './data/types';
 
 // 유틸리티 함수 import
-import { calculateTotalCBM, getTruckSize, getLayoutCenter } from './utils/calculations';
+import { calculateTotalCBM, getTruckSize, getLayoutCenter, calculateItemCBM } from './utils/calculations';
 
 interface FloorPlanEditorProps {
   floorPlan: any;
@@ -100,7 +100,23 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
     isSpacePressed,
     tempOpening,
     getViewCenter
-  } = useCanvas2D();
+  } = useCanvas2D((id) => {
+    // Canvas에서 삭제 키로 삭제 시 호출되는 콜백
+    setPlacedItems(prev => {
+      const itemToRemove = prev.find(item => item.id === id);
+
+      if (itemToRemove) {
+        // inventory 업데이트 (placed: false, memo: undefined)
+        if (itemToRemove.originalId) {
+          setInventory(inv => inv.map(item =>
+            item.id === itemToRemove.originalId ? { ...item, placed: false, memo: undefined } : item
+          ));
+        }
+        return prev.filter(item => item.id !== id);
+      }
+      return prev;
+    });
+  });
 
   const {
     viewMode, setViewMode,
@@ -259,7 +275,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
 
       // inventory 업데이트
       setInventory(inventory.map(item =>
-        item.id === id ? { ...item, status: newStatus, placed: false } : item
+        item.id === id ? { ...item, status: newStatus, placed: false, memo: undefined } : item
       ));
     }
     // disposed에서 dispose로 복원 시
@@ -324,6 +340,27 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
       ...libItem,
       status: 'new'
     });
+  };
+
+  const handleUpdateFurniture = (id: string, updates: Partial<FurnitureItem>) => {
+    // 1. Update Canvas State (Visuals)
+    updateFurniture(id, updates);
+
+    // 2. Update Local State to trigger CBM recalculation
+    // Find the placed item to get the originalId
+    const placedItem = placedItems.find(p => p.id === id);
+
+    if (placedItem) {
+      // Update placedItems
+      setPlacedItems(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
+
+      // Update Inventory if it exists there
+      if (placedItem.originalId) {
+        setInventory(prev => prev.map(i =>
+          i.id === placedItem.originalId ? { ...i, ...updates } : i
+        ));
+      }
+    }
   };
 
   const handleSave = async () => {
@@ -439,7 +476,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
         // inventory에서 placed 상태 업데이트 (originalId 사용)
         if (placedItem.originalId) {
           setInventory(inventory.map(item =>
-            item.id === placedItem.originalId ? { ...item, placed: false } : item
+            item.id === placedItem.originalId ? { ...item, placed: false, memo: undefined } : item
           ));
         }
 
@@ -460,7 +497,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
 
         // inventory 업데이트
         setInventory(inventory.map(item =>
-          item.id === itemToDelete.id ? { ...item, placed: false } : item
+          item.id === itemToDelete.id ? { ...item, placed: false, memo: undefined } : item
         ));
       }
 
@@ -751,7 +788,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                                 </button>
                               </div>
                               <span className="text-xs text-[#64748B] whitespace-nowrap" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                                {item.size} CBM
+                                {calculateItemCBM(item)} CBM
                               </span>
                             </div>
 
@@ -926,7 +963,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                           <input
                             type="number"
                             value={item.width}
-                            onChange={(e) => updateFurniture(item.id, { width: Number(e.target.value) })}
+                            onChange={(e) => handleUpdateFurniture(item.id, { width: Number(e.target.value) })}
                             className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
                           />
                         </div>
@@ -935,7 +972,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                           <input
                             type="number"
                             value={item.height}
-                            onChange={(e) => updateFurniture(item.id, { height: Number(e.target.value) })}
+                            onChange={(e) => handleUpdateFurniture(item.id, { height: Number(e.target.value) })}
                             className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
                           />
                         </div>
@@ -944,7 +981,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                           <input
                             type="number"
                             value={item.depth}
-                            onChange={(e) => updateFurniture(item.id, { depth: Number(e.target.value) })}
+                            onChange={(e) => handleUpdateFurniture(item.id, { depth: Number(e.target.value) })}
                             className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
                           />
                         </div>
@@ -960,7 +997,7 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
                           min="0"
                           max="360"
                           value={item.rotation}
-                          onChange={(e) => updateFurniture(item.id, { rotation: Number(e.target.value) })}
+                          onChange={(e) => handleUpdateFurniture(item.id, { rotation: Number(e.target.value) })}
                           className="flex-1 accent-[#6366F1]"
                         />
                         <span className="text-xs w-8 text-right">{Math.round(item.rotation)}°</span>
@@ -1136,6 +1173,6 @@ export default function FloorPlanEditor({ floorPlan, mode, onBack }: FloorPlanEd
         onClose={() => setShowDeleteModal(false)}
         onConfirm={handleDeleteItem}
       />
-    </div >
+    </div>
   );
 }
