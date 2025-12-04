@@ -74,5 +74,42 @@ export async function getLayoutById(id: string): Promise<LayoutResponse> {
   }
 }
 
+/**
+ * [POST /api/v1/layouts/analyze-logistics] 부피 분석 및 트럭 조합 계산
+ * @param layoutId 레이아웃 ID
+ * @param rawLayoutData 3D 씬 JSON 데이터
+ * @returns 총 부피 및 추천 트럭 조합
+ */
+export async function analyzeLayout(request: {
+  layoutId: string;
+  rawLayoutData: {
+    objects: Array<{
+      dims: [number, number, number]; // [width, height, depth] in meters
+      count?: number;
+      name?: string;
+      type?: string;
+    }>;
+  };
+}): Promise<{
+  totalVolume: number;
+  estimatedTrucks: string;
+}> {
+  try {
+    // 임시: FastAPI 직접 호출 (나중에 Spring Boot 거쳐서 호출하도록 수정 필요)
+    const response = await fetch("http://localhost:8000/api/optimize-logistics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request)
+    });
+    if (!response.ok) throw new Error("FastAPI 호출 실패");
+    return await response.json();
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "부피 분석 중 오류가 발생했습니다.";
+    console.error("Analyze Layout Error:", error);
+    throw new Error(message);
+  }
+}
+
 // layout 관련은 여기서 처리하세요
 // 필요하다면 다른 함수를 추가할 수 있습니다.
