@@ -15,7 +15,7 @@ export function SSoKInput({
   return (
     <div className="w-full">
       {label && (
-        <label className="block mb-2 text-foreground">
+        <label className="block mb-2 text-foreground" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           {label}
         </label>
       )}
