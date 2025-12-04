@@ -1,150 +1,232 @@
 'use client';
 
-import React from 'react';
-import { Package, Info, FileText } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Truck, Package, Info, Weight, ChevronDown, ChevronUp } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useRequestForm } from '../../context/RequestFormContext';
+import { useAuth } from '@/context/AuthContext';
+
+// Mock data for items (will be replaced with actual data from 3D layout)
+const MOCK_ITEMS = [
+  { id: '1', name: '퀸 침대', category: '침실', size: '1.2', status: 'take' },
+  { id: '2', name: '3인 소파', category: '거실', size: '0.8', status: 'take' },
+  { id: '3', name: 'TV 55인치', category: '거실', size: '0.3', status: 'take' },
+  { id: '4', name: '식탁 (4인용)', category: '주방', size: '0.6', status: 'take' },
+  { id: '5', name: '낡은 장롱', category: '침실', size: '1.5', status: 'disposed' },
+  { id: '6', name: '책상', category: '서재', size: '0.4', status: 'take' },
+  { id: '7', name: '의자 2개', category: '서재', size: '0.2', status: 'take' },
+  { id: '8', name: '스탠드', category: '침실', size: '0.1', status: 'take' },
+];
+
+// Calculate weight and items from layoutData
+const parseLayoutItems = (layoutData: string) => {
+  try {
+    const data = JSON.parse(layoutData);
+    const items = data.items || data.objects || [];
+
+    return items.map((item: any, index: number) => {
+      const volume = item.dimensions
+        ? (item.dimensions.width * item.dimensions.height * item.dimensions.depth) / 1000000
+        : 0;
+
+      return {
+        id: item.id || `item-${index}`,
+        name: item.name || item.type || '가구',
+        category: item.category || item.room || '기타',
+        size: volume.toFixed(2),
+        status: item.status || 'take'
+      };
+    });
+  } catch (error) {
+    console.error('Failed to parse layoutData:', error);
+    return [];
+  }
+};
 
 export default function Step3Details() {
-  const {
-    formData,
-    handleBuildingCheckboxChange,
-    handleCheckboxChange,
-    handleInputChange,
-    setFormData,
-  } = useRequestForm();
+  const { formData, userLayouts } = useRequestForm();
+  const { isAuthenticated } = useAuth();
+  const [showTakingItems, setShowTakingItems] = useState(true);
+  const [showDisposedItems, setShowDisposedItems] = useState(false);
 
-  const handleParkingChange = (checked: boolean) => {
-    const isAvailable = !checked;
-    setFormData(prev => ({
-      ...prev,
-      fromBuildingInfo: { ...prev.fromBuildingInfo, isParkingAvailable: isAvailable },
-      toBuildingInfo: { ...prev.toBuildingInfo, isParkingAvailable: isAvailable },
-    }));
-  };
+  // Get items from selected layout
+  const items = useMemo(() => {
+    if (!formData.layoutId || !isAuthenticated) {
+      return MOCK_ITEMS;
+    }
+
+    const selectedLayout = userLayouts.find(l => l.id === formData.layoutId);
+    if (selectedLayout && selectedLayout.layoutData) {
+      return parseLayoutItems(selectedLayout.layoutData);
+    }
+
+    return MOCK_ITEMS;
+  }, [formData.layoutId, userLayouts, isAuthenticated]);
+
+  const takingItems = items.filter(item => item.status === 'take');
+  const disposedItems = items.filter(item => item.status === 'disposed');
+
+  const totalWeight = takingItems.reduce((sum, item) => sum + parseFloat(item.size), 0);
 
   return (
     <div className="space-y-6">
       {/* 헤더 */}
       <div className="mb-8">
         <h1 className="text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-          상세 정보를 입력해주세요
+          짐 목록을 확인해주세요
         </h1>
         <p className="text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-          건물 정보와 짐 정보를 정확히 입력하면 더 정확한 견적을 받을 수 있습니다
+          {formData.layoutId ? '선택한 3D 배치도의 짐 목록입니다' : '예시 짐 목록입니다 (3D 배치를 선택하면 실제 목록이 표시됩니다)'}
         </p>
       </div>
 
-      {/* 건물 정보 */}
-      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-          <Package className="w-5 h-5 inline mr-2 text-[#6366F1]" />
-          건물 정보
-        </label>
-        <div className="grid md:grid-cols-2 gap-3">
-          <label className="flex items-center gap-3 p-4 rounded-xl border-2 border-[#E2E8F0] bg-white hover:border-[#6366F1] cursor-pointer transition-all">
-            <input
-              type="checkbox"
-              checked={!formData.fromBuildingInfo.isElevatorAvailable}
-              onChange={(e) => handleBuildingCheckboxChange('fromBuildingInfo', 'isElevatorAvailable', !e.target.checked)}
-              className="w-5 h-5 rounded border-[#E2E8F0] text-[#6366F1] focus:ring-[#6366F1]"
-            />
-            <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-              출발지 엘리베이터 없음
-            </span>
-          </label>
-
-          <label className="flex items-center gap-3 p-4 rounded-xl border-2 border-[#E2E8F0] bg-white hover:border-[#6366F1] cursor-pointer transition-all">
-            <input
-              type="checkbox"
-              checked={!formData.toBuildingInfo.isElevatorAvailable}
-              onChange={(e) => handleBuildingCheckboxChange('toBuildingInfo', 'isElevatorAvailable', !e.target.checked)}
-              className="w-5 h-5 rounded border-[#E2E8F0] text-[#6366F1] focus:ring-[#6366F1]"
-            />
-            <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-              도착지 엘리베이터 없음
-            </span>
-          </label>
-
-          <label className="flex items-center gap-3 p-4 rounded-xl border-2 border-[#E2E8F0] bg-white hover:border-[#6366F1] cursor-pointer transition-all">
-            <input
-              type="checkbox"
-              checked={!formData.fromBuildingInfo.isParkingAvailable}
-              onChange={(e) => handleParkingChange(e.target.checked)}
-              className="w-5 h-5 rounded border-[#E2E8F0] text-[#6366F1] focus:ring-[#6366F1]"
-            />
-            <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-              주차 공간 협소
-            </span>
-          </label>
-        </div>
-      </div>
-
-      {/* 짐 정보 */}
-      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-          <Package className="w-5 h-5 inline mr-2 text-[#6366F1]" />
-          짐 정보
-        </label>
-        <div className="space-y-3">
-          <div className="grid md:grid-cols-2 gap-3">
-            <label className="flex items-center gap-3 p-4 rounded-xl border-2 border-[#E2E8F0] bg-white hover:border-[#6366F1] cursor-pointer transition-all">
-              <input
-                type="checkbox"
-                checked={formData.hasLargeFurniture}
-                onChange={(e) => handleCheckboxChange('hasLargeFurniture', e.target.checked)}
-                className="w-5 h-5 rounded border-[#E2E8F0] text-[#6366F1] focus:ring-[#6366F1]"
-              />
-              <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                대형 가구 있음
-              </span>
-            </label>
-
-            <label className="flex items-center gap-3 p-4 rounded-xl border-2 border-[#E2E8F0] bg-white hover:border-[#6366F1] cursor-pointer transition-all">
-              <input
-                type="checkbox"
-                checked={formData.needsPacking}
-                onChange={(e) => handleCheckboxChange('needsPacking', e.target.checked)}
-                className="w-5 h-5 rounded border-[#E2E8F0] text-[#6366F1] focus:ring-[#6366F1]"
-              />
-              <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                포장 서비스 필요
-              </span>
-            </label>
-          </div>
-
+      {/* 총 무게 요약 */}
+      <div className="bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl p-6 text-white">
+        <div className="flex items-center justify-between">
           <div>
-            <label className="block text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-              예상 박스 개수
-            </label>
-            <input
-              type="number"
-              name="boxCount"
-              value={formData.boxCount}
-              onChange={handleInputChange}
-              placeholder="예상되는 박스 개수를 입력하세요 (예: 20)"
-              className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            />
+            <p className="text-white/80 mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+              총 이삿짐 무게
+            </p>
+            <div className="flex items-baseline gap-2">
+              <span className="text-4xl" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                {totalWeight.toFixed(1)}
+              </span>
+              <span className="text-xl" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                CBM
+              </span>
+            </div>
+          </div>
+          <div className="w-20 h-20 rounded-xl bg-white/20 flex items-center justify-center">
+            <Weight className="w-10 h-10" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-white/20">
+          <div>
+            <p className="text-white/80 text-sm mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+              가져갈 짐
+            </p>
+            <p className="text-2xl" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+              {takingItems.length}개
+            </p>
+          </div>
+          <div>
+            <p className="text-white/80 text-sm mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+              폐기할 짐
+            </p>
+            <p className="text-2xl" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+              {disposedItems.length}개
+            </p>
           </div>
         </div>
       </div>
 
-      {/* 추가 요청사항 */}
+      {/* 가져갈 짐 목록 */}
       <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-          <FileText className="w-5 h-5 inline mr-2 text-[#6366F1]" />
-          추가 요청사항 (선택)
-        </label>
-        <textarea
-          placeholder="특별히 요청하실 사항이 있으면 입력해주세요"
-          name="additionalRequests"
-          value={formData.additionalRequests}
-          onChange={handleInputChange}
-          rows={4}
-          className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors resize-none"
-          style={{ fontFamily: 'GmarketSans, sans-serif' }}
-        />
+        <button
+          onClick={() => setShowTakingItems(!showTakingItems)}
+          className="w-full flex items-center justify-between mb-4"
+        >
+          <h2 className="text-[#1E293B] flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+            <Truck className="w-6 h-6 text-[#6366F1]" />
+            가져갈 짐 ({takingItems.length}개)
+          </h2>
+          {showTakingItems ? (
+            <ChevronUp className="w-5 h-5 text-[#64748B]" />
+          ) : (
+            <ChevronDown className="w-5 h-5 text-[#64748B]" />
+          )}
+        </button>
+
+        {showTakingItems && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="space-y-3"
+          >
+            {takingItems.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0]"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-[#6366F1]/10 border-2 border-[#6366F1] flex items-center justify-center">
+                    <Package className="w-6 h-6 text-[#6366F1]" />
+                  </div>
+                  <div>
+                    <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {item.name}
+                    </p>
+                    <p className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {item.category}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-[#6366F1]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    {item.size} CBM
+                  </p>
+                </div>
+              </div>
+            ))}
+          </motion.div>
+        )}
       </div>
+
+      {/* 폐기할 짐 목록 */}
+      {disposedItems.length > 0 && (
+        <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+          <button
+            onClick={() => setShowDisposedItems(!showDisposedItems)}
+            className="w-full flex items-center justify-between mb-4"
+          >
+            <h2 className="text-[#1E293B] flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+              <Package className="w-6 h-6 text-[#64748B]" />
+              폐기할 짐 ({disposedItems.length}개)
+            </h2>
+            {showDisposedItems ? (
+              <ChevronUp className="w-5 h-5 text-[#64748B]" />
+            ) : (
+              <ChevronDown className="w-5 h-5 text-[#64748B]" />
+            )}
+          </button>
+
+          {showDisposedItems && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-3"
+            >
+              {disposedItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] opacity-60"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-[#64748B]/20 border-2 border-[#64748B] flex items-center justify-center">
+                      <Package className="w-6 h-6 text-[#64748B]" />
+                    </div>
+                    <div>
+                      <p className="text-[#64748B] line-through" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        {item.name}
+                      </p>
+                      <p className="text-[#94A3B8] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        {item.category}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-3 py-1 bg-[#64748B]/10 rounded-lg">
+                    <p className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      폐기
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </div>
+      )}
 
       {/* 안내 */}
       <div className="bg-[#6366F1]/5 border border-[#6366F1]/20 rounded-xl p-4">
@@ -152,13 +234,12 @@ export default function Step3Details() {
           <Info className="w-5 h-5 text-[#6366F1] flex-shrink-0 mt-0.5" />
           <div>
             <p className="text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-              💡 도움말
+              💡 확인해주세요
             </p>
             <ul className="text-[#64748B] text-sm space-y-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-              <li>• 대형 가구: 피아노, 대형 냉장고, 김치냉장고, 대형 소파 등</li>
-              <li>• 포장 서비스: 식기류, 의류, 소형 물품 등의 포장을 업체에서 대행</li>
-              <li>• 박스 개수는 대략적인 수량으로 입력해주세요</li>
-              <li>• 엘리베이터가 없으면 추가 비용이 발생할 수 있습니다</li>
+              <li>• 무게는 CBM(입방미터) 단위로 계산됩니다</li>
+              <li>• 폐기할 짐은 견적에 포함되지 않습니다</li>
+              <li>• 정확한 무게는 업체 방문 시 최종 확정됩니다</li>
             </ul>
           </div>
         </div>

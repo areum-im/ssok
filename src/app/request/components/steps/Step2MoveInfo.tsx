@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { User, Home, MapPin, Building2, Calendar, Search } from 'lucide-react';
+import { User, Home, MapPin, Building2, Calendar, Search, FileText } from 'lucide-react';
 import { useRequestForm } from '../../context/RequestFormContext';
 
 export default function Step2MoveInfo() {
@@ -210,6 +210,26 @@ export default function Step2MoveInfo() {
             style={{ fontFamily: 'GmarketSans, sans-serif' }}
           />
         </div>
+      </div>
+
+      {/* 추가 요청사항 */}
+      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          <FileText className="w-5 h-5 inline mr-2 text-[#6366F1]" />
+          추가 요청사항
+        </label>
+        <textarea
+          name="additionalRequests"
+          value={formData.additionalRequests}
+          onChange={handleInputChange}
+          placeholder="예시:&#10;- 에어컨 분리/설치 필요&#10;- 입주 청소 필요&#10;- 사다리차 사용 시간: 오전 9시~12시&#10;- 주차 공간 협소&#10;- 반려동물 동반 이사&#10;- 정리 서비스 필요&#10;- 냉장고/세탁기 설치 필요&#10;- 기타 특이사항"
+          rows={6}
+          className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors resize-none text-[#1E293B]"
+          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+        />
+        <p className="text-[#94A3B8] text-xs mt-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          이사 업체에게 전달할 특별한 요청사항을 자유롭게 작성해주세요
+        </p>
       </div>
     </div>
   );

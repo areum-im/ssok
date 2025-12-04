@@ -16,7 +16,6 @@ import Step2MoveInfo from './components/steps/Step2MoveInfo';
 import Step3Details from './components/steps/Step3Details';
 import Step4Method from './components/steps/Step4Method';
 import Step5Contact from './components/steps/Step5Contact';
-import ConfirmModal from './components/modals/ConfirmModal';
 import LayoutSelectModal from './components/modals/LayoutSelectModal';
 import CompanySelectModal from './components/modals/CompanySelectModal';
 import RequestNavigation from './components/RequestNavigation';
@@ -24,9 +23,9 @@ import RequestNavigation from './components/RequestNavigation';
 const STEPS = [
   { label: '3D 배치 선택', description: '(선택사항)' },
   { label: '이사 정보', description: '주소 및 날짜' },
-  { label: '상세 정보', description: '건물 및 짐 정보' },
+  { label: '짐 목록 확인', description: '3D 배치 기반' },
   { label: '견적 방식', description: '업체 선택 방법' },
-  { label: '연락처 정보', description: '요청사항 및 연락처' },
+  { label: '최종 확인', description: '정보 확인 및 제출' },
 ];
 
 // 임시 3D 배치 데이터 (실제로는 API에서 가져올 데이터)
@@ -70,15 +69,16 @@ function QuoteRequestForm() {
     setShowLoginAlert,
   } = useRequestForm();
 
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [show3DLayoutModal, setShow3DLayoutModal] = useState(false);
   const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [companySearchQuery, setCompanySearchQuery] = useState('');
   const [layoutSearchQuery, setLayoutSearchQuery] = useState('');
 
-  const handleNextWithModal = () => {
+  const handleNextWithModal = async (e?: React.FormEvent) => {
     if (currentStep === STEPS.length) {
-      setShowConfirmModal(true);
+      if (e) {
+        await handleSubmit(e);
+      }
     } else {
       handleNext();
     }
@@ -115,12 +115,6 @@ function QuoteRequestForm() {
           />
         </main>
       </div>
-
-      <ConfirmModal
-        isOpen={showConfirmModal}
-        onClose={() => setShowConfirmModal(false)}
-        onConfirm={handleSubmit}
-      />
 
       <LayoutSelectModal
         isOpen={show3DLayoutModal}
