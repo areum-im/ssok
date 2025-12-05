@@ -69,15 +69,14 @@ export default function Step2MoveInfo() {
           이사 유형
         </label>
         <div className="grid grid-cols-4 gap-3">
-          {['원룸', '오피스텔', '아파트', '투룸 이상'].map((type) => (
+          {['원룸', '오피스텔', '아파트', '주택'].map((type) => (
             <button
               key={type}
               onClick={() => setFormData(prev => ({ ...prev, moveType: type }))}
-              className={`py-4 px-6 rounded-xl border-2 transition-all ${
-                formData.moveType === type
+              className={`py-4 px-6 rounded-xl border-2 transition-all ${formData.moveType === type
                   ? 'bg-[#6366F1] border-[#6366F1] text-white'
                   : 'bg-white border-[#E2E8F0] text-[#1E293B] hover:border-[#6366F1]'
-              }`}
+                }`}
               style={{ fontFamily: 'GmarketSans, sans-serif' }}
             >
               {type}

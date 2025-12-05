@@ -39,7 +39,7 @@ public class FastApiClientImpl implements FastApiClient {
     public LayoutAnalysisResult analyzeLayout(LogisticsAnalysisRequest request) {
         try {
             return webClient.post()
-                    .uri("/optimize-logistics")
+                    .uri("/api/optimize-logistics")
                     .bodyValue(request)
                     .retrieve()
                     .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), response -> {
@@ -62,7 +62,7 @@ public class FastApiClientImpl implements FastApiClient {
     public GeminiRequestAnalysisResult analyzeRequestComplexity(ComplexityAnalysisRequest request) {
         try {
             return webClient.post()
-                    .uri("/analyze-request-complexity")
+                    .uri("/api/analyze-request-complexity")
                     .bodyValue(request)
                     .retrieve()
                     .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), response -> {
@@ -85,7 +85,7 @@ public class FastApiClientImpl implements FastApiClient {
     public String analyzePriceAdequacy(PriceAnalysisRequest request) {
         try {
             Mono<GeminiStringResult> resultMono = webClient.post()
-                    .uri("/analyze-price-adequacy")
+                    .uri("/api/analyze-price-adequacy")
                     .bodyValue(request)
                     .retrieve()
                     .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), response -> {
@@ -111,7 +111,7 @@ public class FastApiClientImpl implements FastApiClient {
     public String optimizeSlogan(SloganOptimizationRequest request) {
         try {
             Mono<GeminiStringResult> resultMono = webClient.post()
-                    .uri("/optimize-slogan")
+                    .uri("/api/optimize-slogan")
                     .bodyValue(request)
                     .retrieve()
                     .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), response -> {
@@ -144,7 +144,7 @@ public class FastApiClientImpl implements FastApiClient {
             builder.part("roomLayoutId", request.getRoomLayoutId() != null ? request.getRoomLayoutId() : "");
 
             return webClient.post()
-                    .uri("/infer-single")
+                    .uri("/api/infer-single")
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .body(BodyInserters.fromMultipartData(builder.build()))
                     .retrieve()
