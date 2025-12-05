@@ -232,15 +232,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
           alert("과거 날짜는 선택할 수 없습니다.");
           return false;
         }
-        if (
-          !formData.fromBuildingInfo.floor ||
-          formData.fromBuildingInfo.floor <= 0 ||
-          !formData.toBuildingInfo.floor ||
-          formData.toBuildingInfo.floor <= 0
-        ) {
-          alert("출발지 및 도착지 층수를 올바르게 입력해주세요.");
-          return false;
-        }
+        // 상세 주소와 층수는 선택사항으로 변경 (검증 제거)
         return true;
       case 4:
         if (

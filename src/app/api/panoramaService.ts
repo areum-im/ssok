@@ -21,7 +21,8 @@ export async function uploadPanorama(file: File): Promise<HorizonNetResult> {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${API_BASE_URL}/api/process-panorama`, {
+  // Next.js 내부 API 라우트 호출 (상대 경로 사용)
+  const response = await fetch(`/api/process-panorama`, {
     method: "POST",
     body: formData,
   });
