@@ -25,7 +25,7 @@ export default function Step2MoveInfo() {
   return (
     <div className="space-y-6">
       {/* 헤더 */}
-      <div className="mb-8">
+      <div className="mb-8 text-center">
         <h1 className="text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           이사 정보를 입력해주세요
         </h1>
@@ -36,7 +36,7 @@ export default function Step2MoveInfo() {
 
       {/* 연락처 정보 */}
       <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+        <label className="block text-[#1E293B] mb-4 font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           <User className="w-5 h-5 inline mr-2 text-[#6366F1]" />
           연락처 정보
         </label>
@@ -64,7 +64,7 @@ export default function Step2MoveInfo() {
 
       {/* 이사 유형 */}
       <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+        <label className="block text-[#1E293B] mb-4 font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           <Home className="w-5 h-5 inline mr-2 text-[#6366F1]" />
           이사 유형
         </label>
@@ -88,7 +88,7 @@ export default function Step2MoveInfo() {
 
       {/* 출발지 */}
       <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+        <label className="block text-[#1E293B] mb-4 font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           <MapPin className="w-5 h-5 inline mr-2 text-[#6366F1]" />
           출발지
         </label>
@@ -137,7 +137,7 @@ export default function Step2MoveInfo() {
 
       {/* 도착지 */}
       <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+        <label className="block text-[#1E293B] mb-4 font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           <Building2 className="w-5 h-5 inline mr-2 text-[#6366F1]" />
           도착지
         </label>
@@ -186,7 +186,7 @@ export default function Step2MoveInfo() {
 
       {/* 이사 날짜 및 시간 */}
       <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+        <label className="block text-[#1E293B] mb-4 font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           <Calendar className="w-5 h-5 inline mr-2 text-[#6366F1]" />
           이사 날짜 및 희망 시간
         </label>
@@ -214,7 +214,7 @@ export default function Step2MoveInfo() {
 
       {/* 추가 요청사항 */}
       <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-        <label className="block text-[#1E293B] mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+        <label className="block text-[#1E293B] mb-4 font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           <FileText className="w-5 h-5 inline mr-2 text-[#6366F1]" />
           추가 요청사항
         </label>

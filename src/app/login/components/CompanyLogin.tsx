@@ -93,7 +93,7 @@ export default function CompanyLogin({ onBack }: CompanyLoginProps) {
       </div>
 
       {/* 메인 컨텐츠 */}
-      <div className="max-w-md mx-auto px-4 py-4">
+      <div className="max-w-md mx-auto px-4 py-4 mt-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -124,11 +124,10 @@ export default function CompanyLogin({ onBack }: CompanyLoginProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     onKeyPress={handleKeyPress}
-                    className={`w-full pl-11 pr-4 py-3 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                      errors.email
-                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                        : 'border-border focus:ring-primary/50 focus:border-primary'
-                    }`}
+                    className={`w-full pl-11 pr-4 py-3 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${errors.email
+                      ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                      : 'border-border focus:ring-primary/50 focus:border-primary'
+                      }`}
                   />
                 </div>
                 {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
@@ -145,11 +144,10 @@ export default function CompanyLogin({ onBack }: CompanyLoginProps) {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     onKeyPress={handleKeyPress}
-                    className={`w-full pl-11 pr-4 py-3 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                      errors.password
-                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                        : 'border-border focus:ring-primary/50 focus:border-primary'
-                    }`}
+                    className={`w-full pl-11 pr-4 py-3 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${errors.password
+                      ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                      : 'border-border focus:ring-primary/50 focus:border-primary'
+                      }`}
                   />
                 </div>
                 {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
@@ -169,13 +167,6 @@ export default function CompanyLogin({ onBack }: CompanyLoginProps) {
               >
                 {isSubmitting ? '로그인 중...' : '로그인'}
               </SSoKButton>
-
-              {/* 구분선 */}
-              <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-border"></div>
-                </div>
-              </div>
 
               {/* 입점 신청 영역 */}
               <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl p-5 border border-primary/20">

@@ -21,7 +21,7 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
       icon: Search,
       gradient: 'from-blue-500 to-indigo-600',
       badge: 'Demo',
-      example: '예: 반포자이',
+      example: '예: 도로명 주소, 건물명',
     },
     {
       id: 'ai-scan',
@@ -52,12 +52,12 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
           <svg className="absolute inset-0 w-full h-full opacity-20" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#6366F1" strokeWidth="0.5"/>
+                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#6366F1" strokeWidth="0.5" />
               </pattern>
             </defs>
             <rect width="100%" height="100%" fill="url(#grid)" />
           </svg>
-          
+
           {/* Blur Overlay */}
           <div className="absolute inset-0 backdrop-blur-[2px] bg-white/30" />
         </div>
@@ -96,13 +96,13 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                   className="text-center"
                 >
                   <Sparkles className="w-12 h-12 mx-auto mb-4" />
-                  <h2 
+                  <h2
                     className="text-3xl mb-3"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
                     이사 갈 집의 도면을 찾아볼까요?
                   </h2>
-                  <p 
+                  <p
                     className="text-white/90"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
@@ -129,11 +129,10 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                     >
                       {/* Badge */}
                       {option.badge && (
-                        <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs text-white ${
-                          option.badge === 'AI 추천' 
-                            ? 'bg-gradient-to-r from-purple-500 to-pink-500' 
+                        <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs text-white ${option.badge === 'AI 추천'
+                            ? 'bg-gradient-to-r from-purple-500 to-pink-500'
                             : 'bg-gradient-to-r from-blue-500 to-indigo-500'
-                        }`}
+                          }`}
                           style={{ fontFamily: 'GmarketSans, sans-serif' }}
                         >
                           {option.badge}
@@ -146,7 +145,7 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                       </div>
 
                       {/* Title */}
-                      <h3 
+                      <h3
                         className="text-[#1E293B] mb-2 group-hover:text-[#6366F1] transition-colors"
                         style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       >
@@ -154,7 +153,7 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                       </h3>
 
                       {/* Description */}
-                      <p 
+                      <p
                         className="text-[#64748B] text-sm mb-3"
                         style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       >
@@ -178,7 +177,7 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
                   transition={{ delay: 0.5 }}
                   className="mt-6 p-4 bg-[#6366F1]/5 border border-[#6366F1]/20 rounded-xl"
                 >
-                  <p 
+                  <p
                     className="text-[#64748B] text-sm text-center"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >

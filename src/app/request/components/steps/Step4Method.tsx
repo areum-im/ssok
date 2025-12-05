@@ -25,7 +25,7 @@ export default function Step4Method({ onOpenCompanyModal }: Step4MethodProps) {
   return (
     <div className="space-y-6">
       {/* 헤더 */}
-      <div className="mb-8">
+      <div className="mb-8 text-center">
         <h1 className="text-[#1E293B] mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
           견적 방식을 선택해주세요
         </h1>
