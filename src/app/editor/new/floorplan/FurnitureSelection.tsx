@@ -18,9 +18,12 @@ import {
   AlertCircle,
   CheckCircle2,
 } from "lucide-react";
+
 import { myFurnitureInventory } from "./data/furnitureData";
 import type { FurnitureItem } from "./data/types";
 import { uploadPanorama, type HorizonNetResult } from "@/app/api/panoramaService";
+
+
 
 export interface FurnitureOption {
   id: string;
