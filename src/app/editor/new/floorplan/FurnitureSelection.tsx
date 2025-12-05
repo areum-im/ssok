@@ -28,6 +28,14 @@ export interface FurnitureOption {
   icon: any;
   color: string;
   size: string | number;
+  width?: number;
+  depth?: number;
+  height?: number;
+  category?: string;
+  type?: string;
+  status?: 'take' | 'disposed' | 'new';
+  placed?: boolean;
+  memo?: string;
 }
 
 interface FurnitureSelectionProps {

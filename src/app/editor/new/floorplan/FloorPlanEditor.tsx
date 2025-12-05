@@ -78,10 +78,11 @@ export default function FloorPlanEditor({
         ...item,
         status: "take" as const,
         placed: false,
-        category: "living", // Default category
-        width: 100, // Default width
-        depth: 60, // Default depth
-        height: 80, // Default height
+        // item에서 온 크기 정보 유지, 없으면 기본값 사용
+        category: item.category || "living",
+        width: item.width || 100,
+        depth: item.depth || 60,
+        height: item.height || 80,
         rotation: 0,
         position: { x: 0, y: 0 },
         size: String(item.size), // Convert number to string

@@ -6,8 +6,17 @@ import { motion } from 'framer-motion';
 import { useRequestForm } from '../../context/RequestFormContext';
 import { useAuth } from '@/context/AuthContext';
 
+// Item 타입 정의
+interface LayoutItem {
+  id: string;
+  name: string;
+  category: string;
+  size: string;
+  status: string;
+}
+
 // Mock data for items (will be replaced with actual data from 3D layout)
-const MOCK_ITEMS = [
+const MOCK_ITEMS: LayoutItem[] = [
   { id: '1', name: '퀸 침대', category: '침실', size: '1.2', status: 'take' },
   { id: '2', name: '3인 소파', category: '거실', size: '0.8', status: 'take' },
   { id: '3', name: 'TV 55인치', category: '거실', size: '0.3', status: 'take' },
@@ -19,12 +28,12 @@ const MOCK_ITEMS = [
 ];
 
 // Calculate weight and items from layoutData
-const parseLayoutItems = (layoutData: string) => {
+const parseLayoutItems = (layoutData: string): LayoutItem[] => {
   try {
     const data = JSON.parse(layoutData);
     const items = data.items || data.objects || [];
 
-    return items.map((item: any, index: number) => {
+    return items.map((item: any, index: number): LayoutItem => {
       const volume = item.dimensions
         ? (item.dimensions.width * item.dimensions.height * item.dimensions.depth) / 1000000
         : 0;
