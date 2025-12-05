@@ -37,11 +37,24 @@ const calculateLayoutStats = (layoutData?: string): { totalWeight: number; itemC
 
   try {
     const data = JSON.parse(layoutData);
-    const items = data.items || data.objects || [];
+    // layoutData can be: array, object with items/objects, or object with furniture
+    const items = Array.isArray(data)
+      ? data
+      : (data.furniture || data.items || data.objects || []);
 
     let totalWeight = 0;
     items.forEach((item: any) => {
-      if (item.dimensions) {
+      // New format: direct width, depth, height (cm units)
+      if (item.width && item.depth && item.height) {
+        // Convert cm to mm, then to CBM
+        const width = item.width * 10; // cm to mm
+        const height = item.height * 10;
+        const depth = item.depth * 10;
+        const volume = (width * height * depth) / 1000000000; // mm³ to m³
+        totalWeight += volume;
+      }
+      // Old format with dimensions object
+      else if (item.dimensions) {
         const { width = 0, height = 0, depth = 0 } = item.dimensions;
         const volume = (width * height * depth) / 1000000;
         totalWeight += volume;
