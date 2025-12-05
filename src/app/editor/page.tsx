@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import FloorPlanStart from "./new/floorplan/FloorPlanStart";
 import FloorPlanSearch from "./new/floorplan/FloorPlanSearch";
 import FloorPlanEditor from "./new/floorplan/FloorPlanEditor";
-import FurnitureSelection, {
-  FurnitureOption,
-} from "./new/floorplan/FurnitureSelection"; // Import FurnitureSelection
+import FurnitureSelection from "./new/floorplan/FurnitureSelection"; // Import FurnitureSelection
+import { FurnitureItem } from "./new/floorplan/data/types"; // Import FurnitureItem
 import PanoramaUploadModal from "./new/floorplan/PanoramaUploadModal";
 import { useEditorStore } from "@/store/editorStore"; // Import useEditorStore
 
@@ -25,7 +24,7 @@ export default function EditorPage() {
   >(null);
   const [selectedFloorPlan, setSelectedFloorPlan] = useState<any>(null);
   const [selectedFurnitureFromModal, setSelectedFurnitureFromModal] = useState<
-    FurnitureOption[]
+    FurnitureItem[]
   >([]);
   const [uploadedPanoramaFile, setUploadedPanoramaFile] = useState<File | null>(
     null
@@ -54,7 +53,7 @@ export default function EditorPage() {
   };
 
   const handleFurnitureSelectionComplete = (
-    selectedItems: FurnitureOption[],
+    selectedItems: FurnitureItem[],
     aiLayoutData?: any
   ) => {
     setSelectedFurnitureFromModal(selectedItems);
@@ -99,9 +98,8 @@ export default function EditorPage() {
     <div className="relative w-full h-screen overflow-hidden bg-background">
       {/* 배경 그리드 (블러 처리) */}
       <div
-        className={`absolute inset-0 ${
-          currentFlowStep !== "floorplanEditor" ? "blur-sm" : ""
-        } transition-all duration-300`}
+        className={`absolute inset-0 ${currentFlowStep !== "floorplanEditor" ? "blur-sm" : ""
+          } transition-all duration-300`}
       >
         <div
           className="w-full h-full"
@@ -160,8 +158,8 @@ export default function EditorPage() {
             initialEditorMode === "draw"
               ? "draw"
               : initialEditorMode === "ai-scan"
-              ? "ai-scan"
-              : "search"
+                ? "ai-scan"
+                : "search"
           }
           panoramaFile={uploadedPanoramaFile} // Pass panorama file for ai-scan mode
           onAiError={handleAiError} // Handle AI processing error

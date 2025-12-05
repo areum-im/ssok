@@ -25,7 +25,30 @@ const initialBuildingState: BuildingInfo = {
   requiredStairsWork: false,
 };
 
-const initialFormData = {
+// 폼 데이터 타입 정의 (EstimateRequest + 추가 UI 필드)
+export interface RequestFormData extends Omit<EstimateRequest, 'additionalRequests'> {
+  // EstimateRequest에서 상속받되, additionalRequests는 UI용으로 override
+  additionalRequests: string; // UI에서는 항상 string (빈 문자열 또는 입력값)
+
+  // 추가 UI 전용 필드들
+  fromAddressDetail: string;
+  toAddressDetail: string;
+  moveType: string;
+  boxCount: string;
+  name: string;
+  phone: string;
+  emailLocal: string;
+  emailDomain: string;
+  customEmailDomain: string;
+  fromElevator: boolean;
+  toElevator: boolean;
+  hasParking: boolean;
+  hasLargeFurniture: boolean;
+  needsPacking: boolean;
+  preferredTime?: string; // 희망 시간 (선택사항)
+}
+
+const initialFormData: RequestFormData = {
   requestMethod: "AUCTION" as "AUCTION" | "DIRECT",
   designatedVendorIds: [] as string[],
   layoutId: "",
@@ -50,18 +73,19 @@ const initialFormData = {
   hasParking: true,
   hasLargeFurniture: false,
   needsPacking: false,
+  preferredTime: "",
 };
 
-interface RequestFormContextType {
+export interface RequestFormContextType {
   currentStep: number;
-  formData: typeof initialFormData;
+  formData: RequestFormData;
   partners: Partner[];
   userLayouts: LayoutResponse[];
   isLoadingPartners: boolean;
   isLoadingLayouts: boolean;
   showLoginAlert: boolean;
   setCurrentStep: (step: number) => void;
-  setFormData: React.Dispatch<React.SetStateAction<typeof initialFormData>>;
+  setFormData: React.Dispatch<React.SetStateAction<RequestFormData>>;
   handleInputChange: (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -72,7 +96,7 @@ interface RequestFormContextType {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => void;
   handleCheckboxChange: (
-    name: keyof typeof initialFormData,
+    name: keyof RequestFormData,
     checked: boolean
   ) => void;
   handleBuildingCheckboxChange: (
@@ -132,7 +156,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const handleCheckboxChange = (
-    name: keyof typeof initialFormData,
+    name: keyof RequestFormData,
     checked: boolean
   ) => {
     setFormData((prev) => ({ ...prev, [name]: checked }));
@@ -237,7 +261,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       case 4:
         if (
           formData.requestMethod === "DIRECT" &&
-          formData.designatedVendorIds.length === 0
+          (!formData.designatedVendorIds || formData.designatedVendorIds.length === 0)
         ) {
           alert("직접 선택 방식은 최소 1개 이상의 업체를 선택해야 합니다.");
           return false;
