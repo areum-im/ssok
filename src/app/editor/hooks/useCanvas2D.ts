@@ -5,6 +5,11 @@ import { toWorld } from '../utils/geometry';
 export const useCanvas2D = (onDelete?: (id: string) => void) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  const onDeleteRef = useRef(onDelete);
+  useEffect(() => {
+    onDeleteRef.current = onDelete;
+  }, [onDelete]);
+
   // 벽 그리기용 임시 상태
   const [tempWallPoint, setTempWallPoint] = useState<Point2D | null>(null);
   const [tempWallEnd, setTempWallEnd] = useState<Point2D | null>(null);
@@ -62,7 +67,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
     editMode, selectedId,
     setEditMode, setSelectedId,
     addWall, addRoom, addFurniture, updateFurniture, updateWall,
-    deleteWall, deleteFurniture
+    deleteWall, deleteFurniture, deleteRoom
   } = useEditorStore();
 
   // 드롭 핸들러 (가구 배치)
@@ -351,6 +356,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
                 start: point,
                 end: nextPoint,
                 thickness: 15,
+                roomId: newRoom.id, // 벽에 방 ID 연결
               };
               addWall(newWall);
             });
@@ -584,6 +590,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
             start: point,
             end: nextPoint,
             thickness: 15,
+            roomId: newRoom.id, // 벽에 방 ID 연결
           };
           addWall(newWall);
         });
@@ -624,7 +631,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
         const furnitureItem = furniture.find(f => f.id === selectedId);
         if (furnitureItem) {
           deleteFurniture(selectedId);
-          if (onDelete) onDelete(selectedId);
+          if (onDeleteRef.current) onDeleteRef.current(selectedId);
           setSelectedId(null);
           return;
         }
@@ -632,6 +639,17 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
         // 벽 삭제
         const wallItem = walls.find(w => w.id === selectedId);
         if (wallItem) {
+          // 이 벽이 방에 속해있는지 확인
+          if (wallItem.roomId) {
+            const { roomId} = wallItem;
+            // 이 방에 속한 다른 벽이 있는지 확인
+            const otherWallsInRoom = walls.filter(w => w.roomId === roomId && w.id !== wallItem.id);
+
+            // 이 벽이 마지막 벽이라면, 방도 함께 삭제
+            if (otherWallsInRoom.length === 0) {
+              deleteRoom(roomId);
+            }
+          }
           deleteWall(selectedId);
           setSelectedId(null);
           return;
@@ -641,7 +659,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedId, furniture, walls, updateFurniture, deleteFurniture, deleteWall]);
+  }, [selectedId, furniture, walls, updateFurniture, deleteFurniture, deleteWall, deleteRoom]);
 
   // 가구 회전 핸들러 (외부 노출용)
   const handleRotateFurniture = () => {
