@@ -273,7 +273,7 @@ export default function PartnerMyPage() {
     phone: user.contact || "",
     address: user.address || "",
     businessNumber: user.businessRegistrationNumber || "",
-    profileImageUrl: user.profileImageUrl,
+    profileImageUrl: user.profileImageUrl || undefined,
     longDescription: user.longDescription,
     workingHours: user.workingHours,
     serviceArea: user.serviceArea,
@@ -350,11 +350,10 @@ export default function PartnerMyPage() {
                         <button
                           key={tab.id}
                           onClick={() => setActiveTab(tab.id)}
-                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-                            activeTab === tab.id
+                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === tab.id
                               ? "bg-primary text-white shadow-lg"
                               : "hover:bg-accent/50 text-foreground"
-                          }`}
+                            }`}
                         >
                           <Icon className="w-5 h-5" />
                           <span>{tab.label}</span>
@@ -379,11 +378,10 @@ export default function PartnerMyPage() {
                       <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${
-                          activeTab === tab.id
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${activeTab === tab.id
                             ? "bg-primary text-white shadow-lg"
                             : "bg-card hover:bg-accent/50"
-                        }`}
+                          }`}
                       >
                         <Icon className="w-4 h-4" />
                         <span className="text-sm">{tab.label}</span>

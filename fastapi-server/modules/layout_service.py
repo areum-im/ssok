@@ -1,5 +1,6 @@
 # modules/layout_service.py
 import os
+import sys
 import json
 import base64
 import subprocess
@@ -48,7 +49,7 @@ def run_horizonnet(image_path: str, output_dir: str) -> Optional[str]:
     os.makedirs(output_dir, exist_ok=True)
 
     cmd = [
-        "python", settings.HORIZONNET_INFERENCE_SCRIPT,
+        sys.executable, settings.HORIZONNET_INFERENCE_SCRIPT,
         "--pth", settings.HORIZONNET_MODEL_PATH,
         "--img_glob", image_path,
         "--output_dir", output_dir,
@@ -58,23 +59,22 @@ def run_horizonnet(image_path: str, output_dir: str) -> Optional[str]:
     print(f"Running HorizonNet command: {' '.join(cmd)}")
     
     # 실행 및 에러 처리
+    # capture_output=True를 제거하고 stdout/stderr를 None으로 설정하여 
+    # 터미널에 실시간 로그가 출력되도록 변경
     process = subprocess.run(
         cmd, 
-        check=False, # CalledProcessError를 직접 발생시키지 않음
-        capture_output=True, 
+        check=False, 
+        capture_output=False,  # 변경: 출력을 캡처하지 않음
         text=True,
-        timeout=settings.INFERENCE_TIMEOUT # 설정된 타임아웃 적용
+        timeout=settings.INFERENCE_TIMEOUT
     )
     
     if process.returncode != 0:
         # 실행 실패 시 예외 발생
-        print(f"HorizonNet STDOUT:\n{process.stdout}")
-        print(f"HorizonNet STDERR:\n{process.stderr}")
+        # capture_output=False이므로 stdout/stderr는 이미 터미널에 출력됨
         raise CalledProcessError(
             returncode=process.returncode, 
-            cmd=cmd, 
-            output=process.stdout, 
-            stderr=process.stderr
+            cmd=cmd
         )
 
     # JSON 결과 파일 찾기

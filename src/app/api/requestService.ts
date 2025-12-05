@@ -11,7 +11,7 @@ export const submitEstimateRequest = async (requestData: EstimateRequest) => {
     console.log('견적 요청 API 호출 데이터:', requestData);
     const dataToSend = { ...requestData };
     if (dataToSend.requestMethod === 'AUCTION') {
-      dataToSend.designatedVendorIds = null;
+      dataToSend.designatedVendorIds = undefined;
     }
     const response = await api.post('/estimates', dataToSend);
     console.log('견적 요청 API 응답:', response.data);

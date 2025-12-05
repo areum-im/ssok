@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { Canvas, useThree, ThreeEvent } from '@react-three/fiber';
-import { OrbitControls, Grid, useGLTF, TransformControls } from '@react-three/drei';
+import { OrbitControls, Grid, useGLTF } from '@react-three/drei';
 import { useEditorStore, Furniture } from '@/store/editorStore';
+import { isPointInPolygon } from '@/app/editor/new/floorplan/utils/calculations';
 import * as THREE from 'three';
 
 // 2D 픽셀을 3D 미터로 변환하는 스케일 (50px = 1m)
@@ -287,15 +288,28 @@ function Room3D({ room }: { room: any }) {
 }
 
 // 가구를 3D 모델로 렌더링
-function Furniture3D({ item }: { item: Furniture }) {
+interface Furniture3DProps {
+  item: Furniture;
+  readOnly: boolean;
+  rooms: any[];
+}
+
+function Furniture3D({ item, readOnly, rooms }: Furniture3DProps) {
   const { updateFurniture, setSelectedId } = useEditorStore();
-  const { camera, gl, controls } = useThree(); // Access controls
-  const [isDragging, setIsDragging] = React.useState(false);
-  const floorPlane = React.useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
+  const { gl, camera, controls } = useThree(); // Access gl for pointer capture
+  const groupRef = useRef<THREE.Group>(null);
+  const isDragging = useRef(false);
+  const floorPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), []);
+  const dragOffset = useRef(new THREE.Vector3());
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const [isValidPosition, setIsValidPosition] = useState(true);
 
   // 3D 좌표 변환
   const x = item.position.x * PIXEL_TO_METER;
   const z = item.position.y * PIXEL_TO_METER;
+
+  // Local state for optimistic updates
+  const [currentPos, setCurrentPos] = useState({ x, z });
 
   // 크기 변환 (cm -> m)
   const width = item.width / 100;
@@ -308,50 +322,148 @@ function Furniture3D({ item }: { item: Furniture }) {
   // 모델 로드
   const modelPath = MODEL_MAP[item.type];
 
+  // Sync state with props when props change
+  useEffect(() => {
+    setCurrentPos({ x, z });
+  }, [x, z]);
+
+  // Sync ref with state (unless dragging)
+  useEffect(() => {
+    if (groupRef.current && !isDragging.current) {
+      groupRef.current.position.set(currentPos.x, 0, currentPos.z);
+      groupRef.current.rotation.y = rotationY;
+    }
+  }, [currentPos, rotationY]);
+
+  // Helper to check if position is valid (inside any room)
+  const checkValidity = useCallback((pos: THREE.Vector3) => {
+    if (rooms.length === 0) return true; // No rooms defined, allow anywhere? Or deny? User said "방이 없는 그리드 공간"
+    // If no rooms, maybe we should allow? But user implies "outside rooms".
+    // Let's assume if rooms exist, must be inside. If no rooms, maybe allow for testing?
+    // User context: "만든 방 안에선 잘 되는데 방이 없는 그리드 공간에 배치하면..." implies rooms exist.
+
+    // Convert 3D position (m) back to 2D pixels for check
+    const point2D = {
+      x: pos.x / PIXEL_TO_METER,
+      y: pos.z / PIXEL_TO_METER
+    };
+
+    return rooms.some(room => isPointInPolygon(point2D, room.points));
+  }, [rooms]);
+
+  // Global pointer move handler
+  const handleGlobalMove = useCallback((e: PointerEvent) => {
+    if (!isDragging.current || !groupRef.current) return;
+
+    // Calculate mouse position in normalized device coordinates (-1 to +1)
+    const rect = gl.domElement.getBoundingClientRect();
+    const mouse = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+
+    // Update raycaster
+    raycaster.setFromCamera(mouse, camera);
+
+    // Intersect with floor plane
+    const planeIntersectPoint = new THREE.Vector3();
+    raycaster.ray.intersectPlane(floorPlane, planeIntersectPoint);
+
+    if (planeIntersectPoint) {
+      // Transient update
+      const targetPos = new THREE.Vector3().addVectors(planeIntersectPoint, dragOffset.current);
+      groupRef.current.position.set(targetPos.x, 0, targetPos.z);
+
+      // Check validity
+      const valid = checkValidity(targetPos);
+      setIsValidPosition(valid);
+    }
+  }, [camera, checkValidity, floorPlane, gl.domElement, raycaster]);
+
+  // Global pointer up handler
+  const handleGlobalUp = useCallback((e: PointerEvent) => {
+    if (!isDragging.current) return;
+
+    isDragging.current = false;
+
+    // Cleanup listeners
+    window.removeEventListener('pointermove', handleGlobalMove);
+    window.removeEventListener('pointerup', handleGlobalUp);
+
+    // Enable controls
+    if (controls) (controls as any).enabled = true;
+
+    document.body.style.cursor = 'auto';
+
+    // Sync final position to store
+    if (groupRef.current) {
+      // Check final validity
+      const valid = checkValidity(groupRef.current.position);
+
+      if (valid) {
+        const finalX = groupRef.current.position.x / PIXEL_TO_METER;
+        const finalY = groupRef.current.position.z / PIXEL_TO_METER;
+
+        // Optimistic update
+        setCurrentPos({ x: groupRef.current.position.x, z: groupRef.current.position.z });
+        updateFurniture(item.id, { position: { x: finalX, y: finalY } });
+      } else {
+        // Revert to original position
+        // We use the 'currentPos' state which holds the position before drag started (or last valid sync)
+        // But wait, 'currentPos' might be stale if we didn't update it during drag?
+        // Actually 'currentPos' is only updated on useEffect or pointerUp.
+        // So 'currentPos' holds the start position.
+        groupRef.current.position.set(currentPos.x, 0, currentPos.z);
+        setIsValidPosition(true); // Reset validity visual
+        console.log('Invalid placement, reverted to:', currentPos);
+      }
+    }
+  }, [checkValidity, controls, currentPos, handleGlobalMove, item.id, updateFurniture]);
+
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation(); // Prevent orbit controls from taking over
-    setIsDragging(true);
+    if (readOnly) return;
+    e.stopPropagation();
+
+    isDragging.current = true;
     setSelectedId(item.id);
-    (e.target as Element).setPointerCapture(e.pointerId);
 
-    if (controls) {
-      (controls as any).enabled = false; // Disable camera movement
-    }
-  };
+    // Disable controls
+    if (controls) (controls as any).enabled = false;
 
-  const handlePointerUp = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    setIsDragging(false);
-    (e.target as Element).releasePointerCapture(e.pointerId);
+    // Capture pointer
+    gl.domElement.setPointerCapture(e.pointerId);
+    document.body.style.cursor = 'grabbing';
 
-    if (controls) {
-      (controls as any).enabled = true; // Re-enable camera movement
-    }
-  };
-
-  const handlePointerMove = (e: ThreeEvent<PointerEvent>) => {
-    if (!isDragging) return;
-    e.stopPropagation();
-
-    // Calculate intersection with floor plane
+    // Calculate offset
     const planeIntersectPoint = new THREE.Vector3();
     e.ray.intersectPlane(floorPlane, planeIntersectPoint);
 
-    if (planeIntersectPoint) {
-      // Convert back to pixels (50px = 1m)
-      const newX = planeIntersectPoint.x / PIXEL_TO_METER;
-      const newY = planeIntersectPoint.z / PIXEL_TO_METER; // Z is Y in 2D
-
-      updateFurniture(item.id, { position: { x: newX, y: newY } });
+    if (planeIntersectPoint && groupRef.current) {
+      dragOffset.current.subVectors(groupRef.current.position, planeIntersectPoint);
     }
+
+    // Attach global listeners
+    window.addEventListener('pointermove', handleGlobalMove);
+    window.addEventListener('pointerup', handleGlobalUp);
   };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      window.removeEventListener('pointermove', handleGlobalMove);
+      window.removeEventListener('pointerup', handleGlobalUp);
+    };
+  }, [handleGlobalMove, handleGlobalUp]);
+
+  // Material color based on validity
+  const materialColor = isValidPosition ? undefined : '#ef4444'; // Red if invalid
 
   // 모델이 있는 경우
   if (modelPath) {
     const { scene } = useGLTF(modelPath);
 
     // 모델 복제 (여러 가구가 같은 모델을 쓸 때 문제 방지)
-    const clone = React.useMemo(() => {
+    const clone = useMemo(() => {
       const clonedScene = scene.clone();
 
       // 모델의 Bounding Box 계산하여 스케일 조정
@@ -376,129 +488,85 @@ function Furniture3D({ item }: { item: Furniture }) {
 
       clonedScene.scale.set(scaleX, scaleY, scaleZ);
 
+      // Apply color if invalid (traverse meshes)
+      if (!isValidPosition) {
+        clonedScene.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            // Clone material to avoid affecting other instances
+            const mesh = child as THREE.Mesh;
+            if (!Array.isArray(mesh.material)) {
+              mesh.material = (mesh.material as THREE.Material).clone();
+              (mesh.material as THREE.MeshStandardMaterial).color.set('#ef4444');
+              (mesh.material as THREE.MeshStandardMaterial).emissive.set('#ef4444');
+              (mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.5;
+            }
+          }
+        });
+      }
+
       return clonedScene;
-    }, [scene, width, height, depth]);
+    }, [scene, width, height, depth, isValidPosition]);
 
     return (
-      <>
-        <group
-          position={[x, 0, z]}
-          rotation={[0, rotationY, 0]}
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerUp}
-        // onPointerMove removed (handled by TransformControls)
-        >
-          <primitive object={clone} />
-          {/* 바닥 그림자 효과 */}
-          <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[width + 0.2, depth + 0.2]} />
-            <meshBasicMaterial color="#000000" opacity={0.2} transparent />
-          </mesh>
-        </group>
-
-        {/* Transform Controls (Selection) */}
-        {useEditorStore.getState().selectedId === item.id && (
-          <TransformControls
-            position={[x, 0, z]}
-            rotation={[0, rotationY, 0]}
-            mode="translate" // Default mode, can be toggled via UI/Keys if needed
-            onObjectChange={(e: any) => {
-              if (e?.target?.object) {
-                const obj = e.target.object;
-                // Update position
-                const newX = obj.position.x / PIXEL_TO_METER;
-                const newY = obj.position.z / PIXEL_TO_METER;
-
-                // Update rotation (Y-axis)
-                const newRotation = -(obj.rotation.y * 180) / Math.PI;
-
-                // Update scale (approximate, better to use separate scale handles or UI)
-                // Note: TransformControls scales the object itself. 
-                // We need to map this back to width/height/depth.
-                // For now, let's stick to Translation and Rotation via Gizmo.
-                // Scaling is safer via UI inputs to maintain aspect ratios or specific dimensions.
-
-                updateFurniture(item.id, {
-                  position: { x: newX, y: newY },
-                  rotation: newRotation
-                });
-              }
-            }}
-            onMouseDown={() => { if (controls) (controls as any).enabled = false; }}
-            onMouseUp={() => { if (controls) (controls as any).enabled = true; }}
-          />
-        )}
-      </>
+      <group
+        ref={groupRef}
+        position={[x, 0, z]}
+        rotation={[0, rotationY, 0]}
+        onPointerDown={handlePointerDown}
+      >
+        <primitive object={clone} />
+        {/* 바닥 그림자 효과 */}
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[width + 0.2, depth + 0.2]} />
+          <meshBasicMaterial color="#000000" opacity={0.2} transparent />
+        </mesh>
+      </group>
     );
   }
 
   // 모델이 없는 경우 (박스로 렌더링)
-  // 색상 결정 (타입별)
   let color = '#fb923c'; // 기본 오렌지
   if (item.type === 'sofa') color = '#f97316';
   if (item.type === 'bed') color = '#3b82f6';
   if (item.type === 'wardrobe') color = '#8b5cf6';
   if (item.type === 'desk') color = '#10b981';
 
+  if (!isValidPosition) color = '#ef4444';
+
   return (
-    <>
-      <group
-        position={[x, 0, z]}
-        rotation={[0, rotationY, 0]}
-        onPointerDown={handlePointerDown}
-        onPointerUp={handlePointerUp}
-      >
-        {/* 가구 본체 */}
-        <mesh position={[0, height / 2, 0]}>
-          <boxGeometry args={[width, height, depth]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
+    <group
+      ref={groupRef}
+      position={[x, 0, z]}
+      rotation={[0, rotationY, 0]}
+      onPointerDown={handlePointerDown}
+    >
+      {/* 가구 본체 */}
+      <mesh position={[0, height / 2, 0]}>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color={color} />
+      </mesh>
 
-        {/* 바닥 그림자 효과 */}
-        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[width + 0.1, depth + 0.1]} />
-          <meshBasicMaterial color="#000000" opacity={0.2} transparent />
-        </mesh>
+      {/* 바닥 그림자 효과 */}
+      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width + 0.1, depth + 0.1]} />
+        <meshBasicMaterial color="#000000" opacity={0.2} transparent />
+      </mesh>
 
-        {/* 앞쪽 표시 (작은 돌기) */}
-        <mesh position={[0, height / 2, -depth / 2 - 0.05]}>
-          <boxGeometry args={[0.1, 0.1, 0.1]} />
-          <meshStandardMaterial color="#ffffff" />
-        </mesh>
-      </group>
-
-      {/* Transform Controls (Selection) */}
-      {useEditorStore.getState().selectedId === item.id && (
-        <TransformControls
-          position={[x, 0, z]}
-          rotation={[0, rotationY, 0]}
-          onObjectChange={(e: any) => {
-            if (e?.target?.object) {
-              const obj = e.target.object;
-              const newX = obj.position.x / PIXEL_TO_METER;
-              const newY = obj.position.z / PIXEL_TO_METER;
-              const newRotation = -(obj.rotation.y * 180) / Math.PI;
-
-              updateFurniture(item.id, {
-                position: { x: newX, y: newY },
-                rotation: newRotation
-              });
-            }
-          }}
-          onMouseDown={() => { if (controls) (controls as any).enabled = false; }}
-          onMouseUp={() => { if (controls) (controls as any).enabled = true; }}
-        />
-      )}
-    </>
+      {/* 앞쪽 표시 (작은 돌기) */}
+      <mesh position={[0, height / 2, -depth / 2 - 0.05]}>
+        <boxGeometry args={[0.1, 0.1, 0.1]} />
+        <meshStandardMaterial color="#ffffff" />
+      </mesh>
+    </group>
   );
 }
 
 // 3D 씬
-function Scene() {
+function Scene({ readOnly }: { readOnly: boolean }) {
   const { walls, rooms, furniture } = useEditorStore();
 
   // 전체 요소의 중심점 계산
-  const center = React.useMemo(() => {
+  const center = useMemo(() => {
     if (walls.length === 0 && rooms.length === 0 && furniture.length === 0) {
       return [0, 0, 0] as [number, number, number];
     }
@@ -544,10 +612,10 @@ function Scene() {
   }, [walls, rooms, furniture]);
 
   // 초기 카메라 위치 조정
-  const isAdjusted = React.useRef(false);
+  const isAdjusted = useRef(false);
   const { camera, controls } = useThree();
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isAdjusted.current && (walls.length > 0 || rooms.length > 0 || furniture.length > 0)) {
       // 중심점에서 일정 거리 떨어진 곳으로 카메라 이동
       const offset = 8; // 8m 거리
@@ -616,33 +684,43 @@ function Scene() {
       {/* 가구 렌더링 */}
       {
         furniture.map((item) => (
-          <Furniture3D key={item.id} item={item} />
+          <Furniture3D
+            key={item.id}
+            item={item}
+            readOnly={readOnly}
+            rooms={rooms}
+          />
         ))
       }
     </>
   );
 }
 
-export default function Canvas3D() {
-  const { walls, rooms, furniture } = useEditorStore();
+interface Canvas3DProps {
+  readOnly?: boolean;
+}
+
+export default function Canvas3D({ readOnly = false }: Canvas3DProps) {
+  const { walls, rooms, furniture, setSelectedId } = useEditorStore();
 
   return (
     <div className="w-full h-full relative bg-slate-100">
       <Canvas
+        onPointerMissed={() => !readOnly && setSelectedId(null)}
         camera={{
           position: [10, 10, 10], // 초기 카메라 위치 조정
           fov: 60,
         }}
         shadows
       >
-        <Scene />
+        <Scene readOnly={readOnly} />
       </Canvas>
 
       {/* 안내 메시지 */}
       <div className="absolute top-4 left-4 bg-card/95 backdrop-blur-sm p-4 rounded-xl border border-border shadow-lg">
         <div className="flex items-center gap-2 mb-2">
-          <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
-          <p className="text-sm font-medium">3D 뷰어</p>
+          <div className={`w-2 h-2 rounded-full ${readOnly ? 'bg-warning' : 'bg-success'} animate-pulse`} />
+          <p className="text-sm font-medium">{readOnly ? '3D 뷰어 (읽기 전용)' : '3D 에디터'}</p>
         </div>
         <div className="space-y-1 text-xs text-muted">
           <p>벽: {walls.length}개 | 방: {rooms.length}개 | 가구: {furniture.length}개</p>
@@ -651,6 +729,7 @@ export default function Canvas3D() {
             <p>• 마우스 좌클릭 드래그: 회전</p>
             <p>• 마우스 휠: 줌 인/아웃</p>
             <p>• 마우스 우클릭 드래그: 이동</p>
+            {!readOnly && <p className="text-primary mt-1">• 가구 클릭: 선택 및 이동</p>}
           </div>
         </div>
       </div>

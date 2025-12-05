@@ -1,19 +1,98 @@
 "use client";
 
 import React, { useState } from "react";
-import EditorSelectionModal from "./components/EditorSelectionModal";
+import { useRouter } from "next/navigation";
+import FloorPlanStart from "./new/floorplan/FloorPlanStart";
+import FloorPlanSearch from "./new/floorplan/FloorPlanSearch";
 import FloorPlanEditor from "./new/floorplan/FloorPlanEditor";
-
+import FurnitureSelection, {
+  FurnitureOption,
+} from "./new/floorplan/FurnitureSelection"; // Import FurnitureSelection
+import PanoramaUploadModal from "./new/floorplan/PanoramaUploadModal";
+import { useEditorStore } from "@/store/editorStore"; // Import useEditorStore
 
 export default function EditorPage() {
-  const [showSelectionModal, setShowSelectionModal] = useState(true);
-  const [editorMode, setEditorMode] = useState<
-    "search" | "upload" | "draw" | "ai-scan" | null
+  const router = useRouter();
+  const [currentFlowStep, setCurrentFlowStep] = useState<
+    | "start"
+    | "panoramaUpload"
+    | "furnitureSelection"
+    | "floorplanEditor"
+    | "floorplanSearch"
+  >("start");
+  const [initialEditorMode, setInitialEditorMode] = useState<
+    "search" | "draw" | "ai-scan" | null
   >(null);
+  const [selectedFloorPlan, setSelectedFloorPlan] = useState<any>(null);
+  const [selectedFurnitureFromModal, setSelectedFurnitureFromModal] = useState<
+    FurnitureOption[]
+  >([]);
+  const [uploadedPanoramaFile, setUploadedPanoramaFile] = useState<File | null>(
+    null
+  );
+  const [aiGeneratedLayout, setAiGeneratedLayout] = useState<any>(null);
 
-  const handleModeSelect = (mode: "search" | "upload" | "draw" | "ai-scan") => {
-    setEditorMode(mode);
-    setShowSelectionModal(false);
+  // Function to reset the editor store
+  const resetEditorData = useEditorStore((state) => state.reset);
+  const initializeFurnitureInStore = useEditorStore(
+    (state) => state.initializeFurniture
+  );
+
+  const handleModeSelect = (mode: "search" | "draw" | "ai-scan") => {
+    resetEditorData(); // Reset editor store whenever a new flow starts
+    setInitialEditorMode(mode);
+
+    if (mode === "search") {
+      setCurrentFlowStep("floorplanSearch");
+    } else if (mode === "ai-scan") {
+      // ai-scan mode: panorama upload first
+      setCurrentFlowStep("panoramaUpload");
+    } else {
+      // 'draw' mode goes to furniture selection directly
+      setCurrentFlowStep("furnitureSelection");
+    }
+  };
+
+  const handleFurnitureSelectionComplete = (
+    selectedItems: FurnitureOption[],
+    aiLayoutData?: any
+  ) => {
+    setSelectedFurnitureFromModal(selectedItems);
+    if (aiLayoutData) {
+      setAiGeneratedLayout(aiLayoutData);
+    }
+    setCurrentFlowStep("floorplanEditor");
+  };
+
+  // Common back handler
+  const handleBack = () => {
+    resetEditorData();
+    setSelectedFloorPlan(null);
+    setSelectedFurnitureFromModal([]);
+    setUploadedPanoramaFile(null);
+    setAiGeneratedLayout(null);
+    setInitialEditorMode(null);
+    setCurrentFlowStep("start"); // Go back to the initial selection modal
+  };
+
+  // Handle panorama upload completion
+  const handlePanoramaUploadNext = (file: File) => {
+    setUploadedPanoramaFile(file);
+    setCurrentFlowStep("furnitureSelection"); // Move to furniture selection with loading
+  };
+
+  // Handle AI error - go back to panorama upload
+  const handleAiError = () => {
+    setUploadedPanoramaFile(null);
+    setAiGeneratedLayout(null);
+    setCurrentFlowStep("panoramaUpload");
+  };
+
+  // When a floor plan is selected from FloorPlanSearch
+  const handleFloorPlanSelect = (floorPlan: any) => {
+    setSelectedFloorPlan(floorPlan);
+    setCurrentFlowStep("furnitureSelection"); // floorplanEditor로 바로 이동하는 대신 furnitureSelection으로 이동
+    setInitialEditorMode("search"); // Set mode explicitly for editor
   };
 
   return (
@@ -21,7 +100,7 @@ export default function EditorPage() {
       {/* 배경 그리드 (블러 처리) */}
       <div
         className={`absolute inset-0 ${
-          showSelectionModal ? "blur-sm" : ""
+          currentFlowStep !== "floorplanEditor" ? "blur-sm" : ""
         } transition-all duration-300`}
       >
         <div
@@ -34,19 +113,66 @@ export default function EditorPage() {
             backgroundSize: "40px 40px",
           }}
         >
-          {!showSelectionModal && editorMode && (
+          {currentFlowStep === "floorplanEditor" && initialEditorMode && (
             <FloorPlanEditor
-              floorPlan={null}
-              mode={editorMode === "upload" ? "ai-scan" : editorMode}
-              onBack={() => setShowSelectionModal(true)}
+              floorPlan={
+                initialEditorMode === "ai-scan"
+                  ? aiGeneratedLayout // AI 생성 레이아웃
+                  : selectedFloorPlan // 검색으로 선택한 레이아웃
+              }
+              mode={initialEditorMode}
+              onBack={handleBack}
+              initialInventory={selectedFurnitureFromModal} // Pass selected furniture
             />
           )}
         </div>
       </div>
 
-      {/* 첫 화면 선택 모달 */}
-      {showSelectionModal && (
-        <EditorSelectionModal onSelect={handleModeSelect} />
+      {/* FloorPlanEditor (Main Content) - 배경 밖으로 이동 */}
+      {currentFlowStep === "floorplanEditor" && initialEditorMode && (
+        <FloorPlanEditor
+          floorPlan={selectedFloorPlan} // Will be null for draw/ai-scan, populated for search
+          mode={initialEditorMode}
+          onBack={handleBack}
+          initialInventory={selectedFurnitureFromModal} // Pass selected furniture
+        />
+      )}
+
+      {/* Modals */}
+      {currentFlowStep === "start" && (
+        <FloorPlanStart onSelectOption={handleModeSelect} />
+      )}
+
+      {currentFlowStep === "panoramaUpload" && (
+        <PanoramaUploadModal
+          show={true}
+          onClose={handleBack}
+          onNext={handlePanoramaUploadNext}
+        />
+      )}
+
+      {currentFlowStep === "furnitureSelection" && (
+        <FurnitureSelection
+          onComplete={handleFurnitureSelectionComplete}
+          onClose={handleBack}
+          show={true} // Always show when this step is active
+          context={
+            initialEditorMode === "draw"
+              ? "draw"
+              : initialEditorMode === "ai-scan"
+              ? "ai-scan"
+              : "search"
+          }
+          panoramaFile={uploadedPanoramaFile} // Pass panorama file for ai-scan mode
+          onAiError={handleAiError} // Handle AI processing error
+        />
+      )}
+
+      {currentFlowStep === "floorplanSearch" && (
+        <FloorPlanSearch
+          onBack={handleBack}
+          onSelectFloorPlan={handleFloorPlanSelect}
+        />
       )}
     </div>
   );

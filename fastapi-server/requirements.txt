@@ -14,7 +14,6 @@ argparse>=1.4
 imageio>=2.9
 imageio-ffmpeg>=0.4
 shapely>=1.8
-flask
 pymongo
 torch
 torchvision
@@ -23,4 +22,8 @@ opencv-python
 scikit-learn
 shapely
 pillow
-flask-cors
+
+google-generativeai
+uvicorn
+pydantic-settings
+python-multipart

@@ -6,7 +6,7 @@ import { Search, Upload, PenTool, Camera, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 interface EditorSelectionModalProps {
-  onSelect: (mode: "search" | "upload" | "draw" | "ai-scan") => void;
+  onSelect: (mode: "search" | "draw" | "ai-scan") => void;
 }
 
 export default function EditorSelectionModal({
@@ -33,15 +33,7 @@ export default function EditorSelectionModal({
       badge: "AI 추천",
       example: "사진 → AI 변환",
     },
-    {
-      id: "upload",
-      title: "이미지 업로드",
-      description: "보유하신 도면 이미지를 업로드하여 시작하세요",
-      icon: Upload,
-      gradient: "from-green-500 to-teal-600",
-      badge: null,
-      example: "PDF, JPG, PNG",
-    },
+  
     {
       id: "draw",
       title: "빈 화면 그리기",
