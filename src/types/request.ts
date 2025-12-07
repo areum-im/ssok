@@ -4,10 +4,11 @@
  */
 export interface BuildingInfo {
   floor: number;
-  isElevatorAvailable: boolean;
+  // GEMINI.md (FastAPI) 스키마에 맞춰 필드명 변경 및 속성 조정
+  elevatorAvailable: boolean; // isElevatorAvailable -> elevatorAvailable
   buildingType: string;
-  isParkingAvailable: boolean;
-  requiredStairsWork: boolean;
+  parkingAccess: boolean; // isParkingAvailable -> parkingAccess
+  // requiredStairsWork는 프론트엔드에서만 사용되는 필드로, 백엔드 BuildingInfoDTO에는 직접 존재하지 않습니다.
 }
 
 /**
@@ -25,6 +26,7 @@ export interface EstimateRequest {
   volumeInfo: string;
   fromBuildingInfo: BuildingInfo;
   toBuildingInfo: BuildingInfo;
+  distanceKm?: number | null; // 거리 계산 결과를 저장할 필드 추가
 }
 
 /**
@@ -43,6 +45,7 @@ export interface EstimateRequestResponse {
   requestedAt: string; // LocalDateTime -> string
   fromBuildingInfo: BuildingInfo;
   toBuildingInfo: BuildingInfo;
+  distanceKm?: number | null; // 백엔드 응답에도 distanceKm이 포함될 수 있으므로 추가
 }
 
 /**
@@ -72,4 +75,52 @@ export interface QuoteResponse {
   businessRegistrationNumber: string | null;
   responseTime: string; // "15분 전", "1시간 전" 등
   isNew: boolean; // 24시간 이내 견적 여부
+}
+
+// ===============================================
+// AI Service 관련 타입 (GEMINI.md 및 FastAPI schemas 기반)
+// ===============================================
+
+/**
+ * 짐 부피 분석 결과 (FastAPI /optimize-logistics 응답)
+ */
+export interface LayoutAnalysisResult {
+    totalVolume: number;
+    estimatedTrucks: string;
+}
+
+/**
+ * 견적 요청 난이도 분석 요청 (FastAPI /analyze-request-complexity 요청)
+ */
+export interface ComplexityAnalysisRequest {
+    additionalRequests: string;
+    volumeInfo: string;
+    fromBuildingInfo: BuildingInfo;
+    toBuildingInfo: BuildingInfo;
+}
+
+/**
+ * 견적 요청 난이도 분석 결과 (FastAPI /analyze-request-complexity 응답)
+ */
+export interface GeminiRequestAnalysisResult {
+    classifiedTags: string[];
+    summarizedRequests: string;
+}
+
+/**
+ * 견적 금액 적정성 분석 요청 (FastAPI /analyze-price-adequacy 요청)
+ */
+export interface PriceAnalysisRequest {
+    quotePrice: number;
+    totalVolume: number;
+    distanceKm: number;
+    classifiedTags: string[];
+}
+
+/**
+ * 파트너 슬로건 최적화 요청 (FastAPI /optimize-slogan 요청)
+ */
+export interface SloganOptimizationRequest {
+    originalSlogan: string;
+    description: string;
 }

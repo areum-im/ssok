@@ -9,7 +9,12 @@ import React, {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { submitEstimateRequest } from "@/app/api/requestService";
+import {
+  submitEstimateRequest,
+  analyzeLogistics,
+  analyzeRequestComplexity,
+} from "@/app/api/requestService";
+import { getDistance } from "@/app/api/kakaomapService";
 import { getAllPartners } from "@/app/api/partnerService";
 import { getLayouts } from "@/app/api/layoutService";
 import { BuildingInfo, EstimateRequest } from "@/types/request";
@@ -26,9 +31,15 @@ const initialBuildingState: BuildingInfo = {
 };
 
 // 폼 데이터 타입 정의 (EstimateRequest + 추가 UI 필드)
-export interface RequestFormData extends Omit<EstimateRequest, 'additionalRequests'> {
+export interface RequestFormData extends Omit<EstimateRequest, 'additionalRequests' | 'distanceKm'> { // distanceKm도 UI용으로 override
   // EstimateRequest에서 상속받되, additionalRequests는 UI용으로 override
   additionalRequests: string; // UI에서는 항상 string (빈 문자열 또는 입력값)
+  distanceKm: number | null; // 이사 거리 (AI 분석 및 견적에 활용)
+
+  // AI 분석 결과 필드 (FastAPI 연동)
+  estimatedTrucks: string; // 짐 부피 분석 후 예상 트럭 조합 (예: "5톤 1대, 1톤 1대")
+  classifiedTags: string[]; // 이사 난이도 태그 (예: ["계단작업", "고가품주의"])
+  summarizedRequests: string; // 이사 요청사항 요약 (50자 이내)
 
   // 추가 UI 전용 필드들
   fromAddressDetail: string;
@@ -57,6 +68,10 @@ const initialFormData: RequestFormData = {
   toAddress: "",
   additionalRequests: "",
   volumeInfo: "",
+  distanceKm: null, // 초기값 설정
+  estimatedTrucks: "", // 초기값 설정
+  classifiedTags: [], // 초기값 설정
+  summarizedRequests: "", // 초기값 설정
   fromBuildingInfo: initialBuildingState,
   toBuildingInfo: initialBuildingState,
   fromAddressDetail: "",
@@ -83,6 +98,9 @@ export interface RequestFormContextType {
   userLayouts: LayoutResponse[];
   isLoadingPartners: boolean;
   isLoadingLayouts: boolean;
+  isLoadingTrucks: boolean; // 짐 부피 분석 로딩 상태
+  isLoadingComplexity: boolean; // 난이도 분석 로딩 상태
+  isLoadingDistance: boolean; // 거리 계산 로딩 상태
   showLoginAlert: boolean;
   setCurrentStep: (step: number) => void;
   setFormData: React.Dispatch<React.SetStateAction<RequestFormData>>;
@@ -110,6 +128,9 @@ export interface RequestFormContextType {
   handleSubmit: (e: React.FormEvent) => Promise<void>;
   setShowLoginAlert: (show: boolean) => void;
   validateStep: (step: number) => boolean;
+  fetchEstimatedTrucks: () => Promise<void>; // 짐 부피 분석 호출 함수
+  fetchRequestComplexity: () => Promise<void>; // 난이도 분석 호출 함수
+  fetchDistance: () => Promise<void>; // 거리 계산 호출 함수
 }
 
 const RequestFormContext = createContext<RequestFormContextType | undefined>(
@@ -134,6 +155,11 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
   const [userLayouts, setUserLayouts] = useState<LayoutResponse[]>([]);
   const [isLoadingLayouts, setIsLoadingLayouts] = useState(false);
   const [formData, setFormData] = useState(initialFormData);
+
+  // AI 관련 상태 및 로딩
+  const [isLoadingTrucks, setIsLoadingTrucks] = useState(false);
+  const [isLoadingComplexity, setIsLoadingComplexity] = useState(false);
+  const [isLoadingDistance, setIsLoadingDistance] = useState(false);
 
   const handleInputChange = (
     e: React.ChangeEvent<
@@ -191,6 +217,85 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     setFormData((prev) => ({ ...prev, phone: formattedValue }));
   };
 
+  // AI 관련 API 호출 함수들
+  const fetchEstimatedTrucks = async () => {
+    if (!formData.layoutId) {
+      setFormData(prev => ({ ...prev, estimatedTrucks: "" }));
+      return;
+    }
+    const selectedLayout = userLayouts.find(layout => layout.id === formData.layoutId);
+    if (!selectedLayout || !selectedLayout.layoutData) {
+      setFormData(prev => ({ ...prev, estimatedTrucks: "" }));
+      return;
+    }
+
+    setIsLoadingTrucks(true);
+    try {
+      // layoutData는 stringified JSON 형태이므로 다시 파싱해서 전달
+      const rawLayoutData = JSON.parse(selectedLayout.layoutData);
+      const result = await analyzeLogistics(rawLayoutData);
+      setFormData(prev => ({ ...prev, estimatedTrucks: result.estimatedTrucks }));
+    } catch (error) {
+      console.error("🚚 짐 부피 분석 실패:", error);
+      setFormData(prev => ({ ...prev, estimatedTrucks: "분석 실패" }));
+    } finally {
+      setIsLoadingTrucks(false);
+    }
+  };
+
+  const fetchRequestComplexity = async () => {
+    // 필요한 데이터가 모두 채워져야 분석 요청
+    if (!formData.additionalRequests && !formData.volumeInfo && !formData.fromBuildingInfo.buildingType && !formData.toBuildingInfo.buildingType) {
+        setFormData(prev => ({ ...prev, classifiedTags: [], summarizedRequests: "" }));
+        return;
+    }
+
+    setIsLoadingComplexity(true);
+    try {
+      const requestData = {
+        additionalRequests: formData.additionalRequests,
+        volumeInfo: formData.volumeInfo,
+        fromBuildingInfo: {
+            buildingType: formData.fromBuildingInfo.buildingType,
+            floor: Number(formData.fromBuildingInfo.floor),
+            elevatorAvailable: formData.fromBuildingInfo.isElevatorAvailable, // Frontend uses isElevatorAvailable
+            parkingAccess: formData.fromBuildingInfo.isParkingAvailable, // Frontend uses isParkingAvailable
+        },
+        toBuildingInfo: {
+            buildingType: formData.toBuildingInfo.buildingType,
+            floor: Number(formData.toBuildingInfo.floor),
+            elevatorAvailable: formData.toBuildingInfo.isElevatorAvailable, // Frontend uses isElevatorAvailable
+            parkingAccess: formData.toBuildingInfo.isParkingAvailable, // Frontend uses isParkingAvailable
+        },
+      };
+      const result = await analyzeRequestComplexity(requestData);
+      setFormData(prev => ({ ...prev, classifiedTags: result.classifiedTags, summarizedRequests: result.summarizedRequests }));
+    } catch (error) {
+      console.error("🏷️ 난이도 분석 실패:", error);
+      setFormData(prev => ({ ...prev, classifiedTags: ["분석 실패"], summarizedRequests: "난이도 분석에 실패했습니다." }));
+    } finally {
+      setIsLoadingComplexity(false);
+    }
+  };
+
+  const fetchDistance = async () => {
+    if (!formData.fromAddress || !formData.toAddress) {
+      setFormData(prev => ({ ...prev, distanceKm: null }));
+      return;
+    }
+
+    setIsLoadingDistance(true);
+    try {
+      const result = await getDistance(formData.fromAddress, formData.toAddress);
+      setFormData(prev => ({ ...prev, distanceKm: result }));
+    } catch (error) {
+      console.error("🗺️ 거리 계산 실패:", error);
+      setFormData(prev => ({ ...prev, distanceKm: null }));
+    } finally {
+      setIsLoadingDistance(false);
+    }
+  };
+
   useEffect(() => {
     if (!USE_MOCK_DATA) {
       const fetchPartners = async () => {
@@ -228,6 +333,33 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       fetchUserLayouts();
     }
   }, [isAuthenticated, isLoading]);
+
+  // useEffect for fetchEstimatedTrucks
+  useEffect(() => {
+    if (formData.layoutId && userLayouts.length > 0) {
+      // layoutId가 있고, userLayouts가 로드된 후에만 호출
+      // userLayouts가 비동기로 로드되기 때문에 의존성 배열에 추가
+      fetchEstimatedTrucks();
+    } else if (!formData.layoutId) {
+        setFormData(prev => ({ ...prev, estimatedTrucks: "" })); // layoutId가 없으면 초기화
+    }
+  }, [formData.layoutId, userLayouts]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // useEffect for fetchRequestComplexity
+  useEffect(() => {
+    // fromBuildingInfo, toBuildingInfo 객체 자체가 변경될 때 트리거되도록 의존성 배열 구성
+    // JSON.stringify를 사용하여 객체의 내용 변경을 감지 (비효율적일 수 있으나 간단한 방법)
+    const buildingInfoDeps = JSON.stringify({
+      from: formData.fromBuildingInfo,
+      to: formData.toBuildingInfo,
+    });
+    fetchRequestComplexity();
+  }, [formData.additionalRequests, formData.volumeInfo, formData.fromBuildingInfo.floor, formData.fromBuildingInfo.buildingType, formData.fromBuildingInfo.isElevatorAvailable, formData.fromBuildingInfo.isParkingAvailable, formData.toBuildingInfo.floor, formData.toBuildingInfo.buildingType, formData.toBuildingInfo.isElevatorAvailable, formData.toBuildingInfo.isParkingAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // useEffect for fetchDistance
+  useEffect(() => {
+    fetchDistance();
+  }, [formData.fromAddress, formData.toAddress]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const validateStep = (step: number): boolean => {
     switch (step) {
@@ -335,13 +467,18 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       toAddress: `${formData.toAddress} ${formData.toAddressDetail}`,
       additionalRequests: formData.additionalRequests,
       volumeInfo: volumeInfoWithBoxCount,
+      distanceKm: formData.distanceKm, // distanceKm 추가
       fromBuildingInfo: {
-        ...formData.fromBuildingInfo,
         floor: Number(formData.fromBuildingInfo.floor),
+        buildingType: formData.fromBuildingInfo.buildingType,
+        elevatorAvailable: formData.fromBuildingInfo.isElevatorAvailable, // 필드명 매핑
+        parkingAccess: formData.fromBuildingInfo.isParkingAvailable, // 필드명 매핑
       },
       toBuildingInfo: {
-        ...formData.toBuildingInfo,
         floor: Number(formData.toBuildingInfo.floor),
+        buildingType: formData.toBuildingInfo.buildingType,
+        elevatorAvailable: formData.toBuildingInfo.isElevatorAvailable, // 필드명 매핑
+        parkingAccess: formData.toBuildingInfo.isParkingAvailable, // 필드명 매핑
       },
     };
 
@@ -366,6 +503,9 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     userLayouts,
     isLoadingPartners,
     isLoadingLayouts,
+    isLoadingTrucks,
+    isLoadingComplexity,
+    isLoadingDistance,
     showLoginAlert,
     setCurrentStep,
     setFormData,
@@ -379,6 +519,9 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     handleSubmit,
     setShowLoginAlert,
     validateStep,
+    fetchEstimatedTrucks,
+    fetchRequestComplexity,
+    fetchDistance,
   };
 
   return (

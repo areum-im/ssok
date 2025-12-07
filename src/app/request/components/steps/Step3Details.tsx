@@ -103,7 +103,7 @@ const parseLayoutItems = (layoutData: string): LayoutItem[] => {
 };
 
 export default function Step3Details() {
-  const { formData, userLayouts } = useRequestForm();
+  const { formData, userLayouts, isLoadingTrucks } = useRequestForm();
   const { isAuthenticated } = useAuth();
   const [showTakingItems, setShowTakingItems] = useState(true);
   const [showDisposedItems, setShowDisposedItems] = useState(false);
@@ -164,6 +164,21 @@ export default function Step3Details() {
                 CBM
               </span>
             </div>
+            {isLoadingTrucks ? (
+              <p className="text-white/70 text-sm mt-2 flex items-center">
+                <Truck className="w-4 h-4 mr-1 animate-pulse" /> 예상 트럭 분석 중...
+              </p>
+            ) : formData.estimatedTrucks ? (
+              <p className="text-white text-sm mt-2 flex items-center">
+                <Truck className="w-4 h-4 mr-1" /> 예상 트럭: {formData.estimatedTrucks}
+              </p>
+            ) : (
+              formData.layoutId && ( // layoutId가 있을 때만 '분석 대기 중' 표시
+                <p className="text-white/70 text-sm mt-2">
+                  <Truck className="w-4 h-4 mr-1" /> 예상 트럭: 분석 대기 중
+                </p>
+              )
+            )}
           </div>
           <div className="w-20 h-20 rounded-xl bg-white/20 flex items-center justify-center">
             <Weight className="w-10 h-10" />
