@@ -84,7 +84,7 @@ export default function UserMyPage() {
   // 견적 선택 핸들러
   const handleSelectQuote = useCallback(async (quoteId: string, auctionId: string) => {
     try {
-      await selectEstimateQuote(quoteId, auctionId);
+      await selectEstimateQuote(auctionId, quoteId); // 수정: estimateId가 먼저, quoteId가 두 번째
       // 성공 시 견적 목록 새로고침
       await fetchQuotes();
       // 여기에 성공 토스트 메시지 등을 추가할 수 있습니다. (QuotesTab에서 처리되므로 여기서는 생략)
