@@ -241,6 +241,7 @@ export interface Partner {
   services: string[];
   description: string;
   profileImageUrl?: string; // 추가
+  location?: string; // 위치 정보 (UI에서 사용)
 }
 
 /** 리뷰 데이터 타입 (기존 ReviewResponse와 유사) */

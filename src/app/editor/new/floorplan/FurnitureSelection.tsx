@@ -20,21 +20,14 @@ import {
 } from "lucide-react";
 import { myFurnitureInventory } from "./data/furnitureData";
 import type { FurnitureItem } from "./data/types";
-import { uploadPanorama, type HorizonNetResult } from "@/app/api/panoramaService";
+import {
+  uploadPanorama,
+  type HorizonNetResult,
+} from "@/app/api/panoramaService";
 
-export interface FurnitureOption {
-  id: string;
-  name: string;
-  icon: any;
-  color: string;
-  size: string | number;
-}
+
 
 // FloorPlanEditor에서 사용하기 위해 export가 필요한 타입
-export type FurnitureOption = Omit<FurnitureItem, "status" | "placed">;
-
-// FloorPlanEditor에서 사용하기 위해 export가 필요한 타입
-export type FurnitureOption = Omit<FurnitureItem, "status" | "placed">;
 
 interface FurnitureSelectionProps {
   onComplete: (selectedItems: FurnitureItem[], aiLayoutData?: any) => void;
@@ -53,7 +46,9 @@ export default function FurnitureSelection({
   onAiError,
 }: FurnitureSelectionProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [aiStatus, setAiStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [aiStatus, setAiStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
   const [aiErrorMessage, setAiErrorMessage] = useState<string>("");
   const [generatedLayoutData, setGeneratedLayoutData] = useState<any>(null);
 
@@ -88,7 +83,11 @@ export default function FurnitureSelection({
     } catch (error) {
       console.error("AI 처리 실패:", error);
       setAiStatus("error");
-      setAiErrorMessage(error instanceof Error ? error.message : "알 수 없는 오류가 발생했습니다");
+      setAiErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "알 수 없는 오류가 발생했습니다"
+      );
       // 에러 발생 시 3초 후 파노라마 업로드 모달로 돌아가기
       setTimeout(() => {
         if (onAiError) {
@@ -110,7 +109,7 @@ export default function FurnitureSelection({
   };
   const handleComplete = () => {
     const selected = myFurnitureInventory.filter((item) =>
-      selectedIds.has(item.id),
+      selectedIds.has(item.id)
     );
     // AI 모드일 경우 생성된 레이아웃 데이터도 함께 전달
     onComplete(selected, generatedLayoutData);
@@ -144,7 +143,7 @@ export default function FurnitureSelection({
               {aiStatus === "loading" && (
                 <motion.div
                   animate={{ rotate: 360 }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
                   className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl flex items-center justify-center"
                 >
                   <Loader2 className="w-8 h-8 text-white" />
@@ -171,7 +170,7 @@ export default function FurnitureSelection({
 
               <h2
                 className="text-2xl text-[#1E293B] mb-2"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 {aiStatus === "loading" && "도면 생성 중..."}
                 {aiStatus === "success" && "도면 생성 완료!"}
@@ -179,9 +178,10 @@ export default function FurnitureSelection({
               </h2>
               <p
                 className="text-[#64748B]"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
-                {aiStatus === "loading" && "잠시만 기다려주세요. 기다리는 동안 가구를 미리 선택할 수 있어요!"}
+                {aiStatus === "loading" &&
+                  "잠시만 기다려주세요. 기다리는 동안 가구를 미리 선택할 수 있어요!"}
                 {aiStatus === "success" && "생성된 도면을 확인하세요!"}
                 {aiStatus === "error" && aiErrorMessage}
               </p>
@@ -193,13 +193,13 @@ export default function FurnitureSelection({
             <>
               <h2
                 className="text-2xl text-[#1E293B] mb-2"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 가구 선택
               </h2>
               <p
                 className="text-[#64748B]"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 가져가시는 큰 짐을 선택해주세요! (다중선택)
               </p>
@@ -218,8 +218,8 @@ export default function FurnitureSelection({
                 whileTap={{ scale: 0.95 }}
                 onClick={() => toggleItem(item.id)}
                 className={`relative p-5 rounded-xl border-2 transition-all ${isSelected
-                  ? 'bg-[#6366F1] border-[#6366F1] shadow-lg'
-                  : 'bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]'
+                    ? "bg-[#6366F1] border-[#6366F1] shadow-lg"
+                    : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]"
                   }`}
               >
                 {/* Checkmark */}
@@ -234,31 +234,31 @@ export default function FurnitureSelection({
                 )}
                 {/* Icon */}
                 <div
-                  className={`w-12 h-12 mx-auto rounded-xl flex items-center justify-center mb-2 ${isSelected ? 'bg-white/20' : ''
+                  className={`w-12 h-12 mx-auto rounded-xl flex items-center justify-center mb-2 ${isSelected ? "bg-white/20" : ""
                     }`}
                   style={{
                     backgroundColor: isSelected
-                      ? 'transparent'
+                      ? "transparent"
                       : `${item.color}20`,
                   }}
                 >
                   <Icon
                     className="w-6 h-6"
-                    style={{ color: isSelected ? 'white' : item.color }}
+                    style={{ color: isSelected ? "white" : item.color }}
                   />
                 </div>
                 {/* Name */}
                 <p
-                  className={`text-sm font-semibold ${isSelected ? 'text-white' : 'text-[#1E293B]'
+                  className={`text-sm font-semibold ${isSelected ? "text-white" : "text-[#1E293B]"
                     }`}
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   {item.name}
                 </p>
                 <p
-                  className={`text-xs ${isSelected ? 'text-white/70' : 'text-slate-500'
+                  className={`text-xs ${isSelected ? "text-white/70" : "text-slate-500"
                     }`}
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   {item.size} CBM
                 </p>
@@ -271,9 +271,9 @@ export default function FurnitureSelection({
           <Package className="w-5 h-5 text-[#6366F1]" />
           <span
             className="text-[#64748B]"
-            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            style={{ fontFamily: "GmarketSans, sans-serif" }}
           >
-            선택한 항목:{' '}
+            선택한 항목:{" "}
             <strong className="text-[#6366F1]">{selectedIds.size}개</strong>
           </span>
         </div>

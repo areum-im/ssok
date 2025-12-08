@@ -164,7 +164,10 @@ public class EstimateRequestService {
             savedRequest = estimateRequestRepository.save(savedRequest);
 
         } catch (Exception e) {
-            throw new RuntimeException("견적 요청 데이터 분석 중 오류가 발생했습니다. (롤백)", e);
+            // 💡 [수정] AI/API 분석 실패 시에도 견적 요청은 정상적으로 저장되도록 예외를 무시하고 로그만 남깁니다.
+            System.err.println("견적 요청 데이터 분석 중 오류가 발생했습니다. (분석 결과 없이 저장됨)");
+            e.printStackTrace();
+            // throw new RuntimeException("견적 요청 데이터 분석 중 오류가 발생했습니다. (롤백)", e);
         }
 
         final String requestId = savedRequest.getId();

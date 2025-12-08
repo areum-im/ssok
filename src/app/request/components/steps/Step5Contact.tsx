@@ -16,8 +16,17 @@ import {
 import { useRequestForm } from '../../context/RequestFormContext';
 import { useAuth } from '@/context/AuthContext';
 
+// Item 타입 정의
+interface LayoutItem {
+  id: string;
+  name: string;
+  category: string;
+  size: string;
+  status: string;
+}
+
 // Mock data for items (will be replaced with actual data from 3D layout)
-const MOCK_ITEMS = [
+const MOCK_ITEMS: LayoutItem[] = [
   { id: '1', name: '퀸 침대', category: '침실', size: '1.2', status: 'take' },
   { id: '2', name: '3인 소파', category: '거실', size: '0.8', status: 'take' },
   { id: '3', name: 'TV 55인치', category: '거실', size: '0.3', status: 'take' },
@@ -40,7 +49,7 @@ const MODEL_DIMENSIONS: { [key: string]: { width: number; height: number; depth:
 };
 
 // Calculate weight and items from layoutData
-const parseLayoutItems = (layoutData: string) => {
+const parseLayoutItems = (layoutData: string): LayoutItem[] => {
   try {
     const data = JSON.parse(layoutData);
     // layoutData can be: array, object with items/objects, or object with furniture
