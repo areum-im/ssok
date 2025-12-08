@@ -22,6 +22,7 @@ export interface Wall {
   end: Point2D;
   thickness: number; // 벽 두께 (cm)
   openings?: Opening[]; // 문/창문 목록
+  roomId?: string; // 이 벽이 속한 방의 ID
 }
 
 // 방 데이터 (면)

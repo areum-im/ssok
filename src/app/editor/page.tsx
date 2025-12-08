@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import FloorPlanStart from "./new/floorplan/FloorPlanStart";
 import FloorPlanSearch from "./new/floorplan/FloorPlanSearch";
@@ -30,6 +30,17 @@ export default function EditorPage() {
     null
   );
   const [aiGeneratedLayout, setAiGeneratedLayout] = useState<any>(null);
+
+  // Add a useEffect to control the body's overflow property
+  useEffect(() => {
+    // When the editor page mounts, hide the body's scrollbar
+    document.body.style.overflow = "hidden";
+
+    // When the component unmounts, restore the scrollbar
+    return () => {
+      document.body.style.overflow = "auto";
+    };
+  }, []); // The empty dependency array ensures this runs only on mount and unmount
 
   // Function to reset the editor store
   const resetEditorData = useEditorStore((state) => state.reset);
@@ -125,16 +136,6 @@ export default function EditorPage() {
           )}
         </div>
       </div>
-
-      {/* FloorPlanEditor (Main Content) - 배경 밖으로 이동 */}
-      {currentFlowStep === "floorplanEditor" && initialEditorMode && (
-        <FloorPlanEditor
-          floorPlan={selectedFloorPlan} // Will be null for draw/ai-scan, populated for search
-          mode={initialEditorMode}
-          onBack={handleBack}
-          initialInventory={selectedFurnitureFromModal} // Pass selected furniture
-        />
-      )}
 
       {/* Modals */}
       {currentFlowStep === "start" && (
