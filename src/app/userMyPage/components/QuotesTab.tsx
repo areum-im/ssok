@@ -32,6 +32,7 @@ import { SSoKButton } from "@/components/design-system/SSoKButton";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
 import { ReverseAuctionResponse, DirectQuoteResponse } from "@/types"; // 타입 정의 필요
 import { selectEstimateQuote } from "@/app/api/requestService"; // selectEstimateQuote 임포트
+import PaymentModal from "@/app/result/components/quotes/PaymentModal"; // 결제 모달 추가
 
 interface QuotesTabProps {
   reverseAuctions: ReverseAuctionResponse[];
@@ -62,13 +63,33 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     type: "success" | "error" | "";
   } | null>(null);
 
-  const handleSelectQuote = async (quoteId: string, auctionId: string) => {
+  // 결제 모달 관련 상태
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [pendingQuoteSelection, setPendingQuoteSelection] = useState<{
+    quoteId: string;
+    auctionId: string;
+    companyName: string;
+    amount: number;
+  } | null>(null);
+
+  // 업체 선택 버튼 클릭 시 결제 모달 열기
+  const handleSelectQuoteClick = (quoteId: string, auctionId: string, companyName: string, amount: number) => {
+    setPendingQuoteSelection({ quoteId, auctionId, companyName, amount });
+    setShowPaymentModal(true);
+  };
+
+  // 결제 모달에서 완료 버튼 클릭 시
+  const handlePaymentConfirm = async () => {
+    if (!pendingQuoteSelection) return;
+
     try {
-      await onSelectQuote(quoteId, auctionId);
+      await onSelectQuote(pendingQuoteSelection.quoteId, pendingQuoteSelection.auctionId);
       setToastMessage({
         message: "업체가 성공적으로 선택되었습니다!",
         type: "success",
       });
+      setShowPaymentModal(false);
+      setPendingQuoteSelection(null);
       onRefresh(); // 목록 새로고침
       setIsAuctionDetailView(false); // 상세 화면 닫기
       setSelectedAuctionId(null);
@@ -79,6 +100,8 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
         message: "업체 선택에 실패했습니다. 다시 시도해주세요.",
         type: "error",
       });
+      setShowPaymentModal(false);
+      setPendingQuoteSelection(null);
     } finally {
       // 메시지 띄운 후 3초 뒤 사라지게 처리
       setTimeout(() => setToastMessage(null), 3000);
@@ -458,7 +481,12 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                           variant="primary"
                           className="w-full py-3"
                           onClick={() =>
-                            handleSelectQuote(selectedQuote.id, auction.id)
+                            handleSelectQuoteClick(
+                              selectedQuote.id,
+                              auction.id,
+                              selectedQuote.companyName,
+                              selectedQuote.amount
+                            )
                           }
                         >
                           <CheckCircle2 className="w-4 h-4 mr-1.5" />이 업체
@@ -510,6 +538,18 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
             )}
           </div>
         </div>
+
+        {/* 결제 모달 (상세 화면용) */}
+        <PaymentModal
+          isOpen={showPaymentModal}
+          onClose={() => {
+            setShowPaymentModal(false);
+            setPendingQuoteSelection(null);
+          }}
+          onConfirm={handlePaymentConfirm}
+          companyName={pendingQuoteSelection?.companyName || ""}
+          quotePrice={pendingQuoteSelection?.amount || 0}
+        />
       </div>
     );
   }
@@ -1230,6 +1270,18 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* 결제 모달 */}
+      <PaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => {
+          setShowPaymentModal(false);
+          setPendingQuoteSelection(null);
+        }}
+        onConfirm={handlePaymentConfirm}
+        companyName={pendingQuoteSelection?.companyName || ""}
+        quotePrice={pendingQuoteSelection?.amount || 0}
+      />
     </div>
   );
 };
