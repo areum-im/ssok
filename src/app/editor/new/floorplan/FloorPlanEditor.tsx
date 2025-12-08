@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCanvas2D } from "../../hooks/useCanvas2D";
 import { useEditorStore } from "@/store/editorStore";
@@ -111,6 +111,29 @@ export default function FloorPlanEditor({
     estimatedTrucks: string;
   } | null>(null);
 
+  // 캔버스에서 Delete 키로 삭제 시 호출되는 함수
+  const onCanvasDelete = useCallback((id: string) => {
+    setPlacedItems((prevPlacedItems) => {
+      // 1. 삭제될 아이템을 placedItems 목록에서 찾습니다.
+      const targetItem = prevPlacedItems.find((item) => item.id === id);
+
+      // 2. 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
+      if (targetItem && targetItem.originalId) {
+        // Inventory 상태 업데이트: 해당 아이템의 배치 상태(placed)를 false로 되돌립니다.
+        setInventory((prevInventory) =>
+          prevInventory.map((invItem) =>
+            invItem.id === targetItem.originalId
+              ? { ...invItem, placed: false, memo: undefined } // 다시 배치 버튼이 뜨도록 변경
+              : invItem
+          )
+        );
+      }
+
+      // 3. 우측 패널(placedItems) 목록에서 해당 아이템을 제거하여 리턴합니다.
+      return prevPlacedItems.filter((item) => item.id !== id);
+    });
+  }, []);
+
   // Canvas2D Hook
   const {
     canvasRef,
@@ -151,27 +174,7 @@ export default function FloorPlanEditor({
     isSpacePressed,
     tempOpening,
     getViewCenter,
-  } = useCanvas2D((id) => {
-    // Canvas에서 삭제 키로 삭제 시 호출되는 콜백
-    setPlacedItems((prev) => {
-      const itemToRemove = prev.find((item) => item.id === id);
-
-      if (itemToRemove) {
-        // inventory 업데이트 (placed: false, memo: undefined)
-        if (itemToRemove.originalId) {
-          setInventory((inv) =>
-            inv.map((item) =>
-              item.id === itemToRemove.originalId
-                ? { ...item, placed: false, memo: undefined }
-                : item
-            )
-          );
-        }
-        return prev.filter((item) => item.id !== id);
-      }
-      return prev;
-    });
-  });
+  } = useCanvas2D(onCanvasDelete);
 
   const { viewMode, setViewMode, wallHeight, setWallHeight } = useEditorStore();
 
@@ -373,15 +376,18 @@ export default function FloorPlanEditor({
     viewMode,
   ]);
 
+  // '그리기 모드' 판단 로직 강화
+  // floorPlan 데이터가 없거나, 있더라도 실제 도면 정보(uv 또는 floorPlanUrl)가 없는 모든 경우를 '그리기 모드'로 간주합니다.
+  const hasExistingPlan = floorPlan && (floorPlan.uv || floorPlan.floorPlanUrl);
+  const isDrawingMode = !hasExistingPlan;
+
   // 모드에 따라 초기 탭 설정
-  // draw: 도구 탭으로 시작 (도면 그려야 함)
-  // search, ai-scan: 가구 탭으로 시작 (도면 이미 있음)
   const [leftPanelTab, setLeftPanelTab] = useState<"tools" | "furniture">(
-    mode === "draw" ? "tools" : "furniture"
+    isDrawingMode ? "tools" : "furniture"
   );
 
-  // 도구 탭 표시 여부 (draw 모드에서만 표시)
-  const showToolsTab = mode === "draw";
+  // '그리기 모드'일 때만 도구 탭을 표시합니다.
+  const showToolsTab = isDrawingMode;
 
   // Ctrl+Z 실행 취소
   React.useEffect(() => {
@@ -758,8 +764,8 @@ export default function FloorPlanEditor({
                   {isSaving
                     ? "저장 중..."
                     : lastSavedId
-                      ? `마지막 저장: ${lastSavedId.substring(0, 8)}...`
-                      : "수동 저장 모드"}
+                    ? `마지막 저장: ${lastSavedId.substring(0, 8)}...`
+                    : "수동 저장 모드"}
                 </p>
               </div>
             </div>
@@ -770,8 +776,9 @@ export default function FloorPlanEditor({
                 whileTap={{ scale: 0.95 }}
                 onClick={handleUndo}
                 disabled={history.length === 0}
-                className={`p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors ${history.length === 0 ? "opacity-50 cursor-not-allowed" : ""
-                  }`}
+                className={`p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors ${
+                  history.length === 0 ? "opacity-50 cursor-not-allowed" : ""
+                }`}
               >
                 <Undo className="w-5 h-5 text-[#64748B]" />
               </motion.button>
@@ -1267,10 +1274,10 @@ export default function FloorPlanEditor({
                     isPanning || isSpacePressed
                       ? "grab"
                       : editMode === "select"
-                        ? isDraggingFurniture
-                          ? "grabbing"
-                          : "grab"
-                        : "crosshair",
+                      ? isDraggingFurniture
+                        ? "grabbing"
+                        : "grab"
+                      : "crosshair",
                 }}
               />
             </>

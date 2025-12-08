@@ -185,8 +185,24 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
+  html, body {
     @apply bg-background text-foreground;
+  }
+
+  /*
+   * Add the scrollbar-hide utility class to globally hide scrollbars.
+   * This class applies to elements that should not display scrollbars
+   * but still allow content to be scrollable (e.g., overflow-y-auto or overflow-x-auto).
+   * It uses -ms-overflow-style: none for IE/Edge, scrollbar-width: none for Firefox,
+   * and ::-webkit-scrollbar { display: none; } for Webkit browsers (Chrome, Safari).
+   */
+  .scrollbar-hide {
+    -ms-overflow-style: none; /* IE and Edge */
+    scrollbar-width: none; /* Firefox */
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
   }
 }
 
