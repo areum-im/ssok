@@ -126,15 +126,15 @@ const calculateLayoutStats = (
       ? data
       : data.furniture || data.items || data.objects || [];
 
-    console.log("📊 Processing", items.length, "items");
+    // console.log("📊 Processing", items.length, "items");
 
     let totalWeight = 0;
     items.forEach((item: any, index: number) => {
-      console.log(
-        `  [${index + 1}] type/modelId: "${
-          item.type || item.modelId
-        }", name: "${item.name}"`
-      );
+      // console.log(
+      //   `  [${index + 1}] type/modelId: "${
+      //     item.type || item.modelId
+      //   }", name: "${item.name}"`
+      // );
 
       // New format: direct width, depth, height (cm units)
       if (item.width && item.depth && item.height) {
@@ -143,20 +143,20 @@ const calculateLayoutStats = (
         const height = item.height * 10;
         const depth = item.depth * 10;
         const volume = (width * height * depth) / 1000000000; // mm³ to m³
-        console.log(
-          `      → Using direct dimensions: ${width}x${height}x${depth}mm = ${volume.toFixed(
-            4
-          )} CBM`
-        );
+        // console.log(
+        //   `      → Using direct dimensions: ${width}x${height}x${depth}mm = ${volume.toFixed(
+        //     4
+        //   )} CBM`
+        // );
         totalWeight += volume;
       }
       // Old format with dimensions object
       else if (item.dimensions) {
         const { width = 0, height = 0, depth = 0 } = item.dimensions;
         const volume = (width * height * depth) / 1000000;
-        console.log(
-          `      → Using dimensions object: ${volume.toFixed(4)} CBM`
-        );
+        // console.log(
+        //   `      → Using dimensions object: ${volume.toFixed(4)} CBM`
+        // );
         totalWeight += volume;
       }
       // Fallback to MODEL_DIMENSIONS with scale
@@ -181,9 +181,9 @@ const calculateLayoutStats = (
       }
     });
 
-    console.log(
-      `📦 Final: ${totalWeight.toFixed(2)} CBM, ${items.length} items`
-    );
+    // console.log(
+    //   `📦 Final: ${totalWeight.toFixed(2)} CBM, ${items.length} items`
+    // );
 
     return {
       totalWeight: parseFloat(totalWeight.toFixed(2)),
@@ -202,16 +202,16 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
   // Transform LayoutResponse to EnhancedLayout
   const enhancedLayouts: EnhancedLayout[] = useMemo(() => {
     return userLayouts.map((layout) => {
-      console.log("=== Layout Data Debug ===");
-      console.log("Layout ID:", layout.id);
-      console.log("Layout Name:", layout.name);
-      console.log("Layout Data (raw):", layout.layoutData);
+      // console.log("=== Layout Data Debug ===");
+      // console.log("Layout ID:", layout.id);
+      // console.log("Layout Name:", layout.name);
+      // console.log("Layout Data (raw):", layout.layoutData);
 
       const stats = calculateLayoutStats(layout.layoutData);
-      console.log("✅ Calculated Stats:");
-      console.log("  - Total Weight:", stats.totalWeight, "CBM");
-      console.log("  - Item Count:", stats.itemCount);
-      console.log("======================");
+      // console.log("✅ Calculated Stats:");
+      // console.log("  - Total Weight:", stats.totalWeight, "CBM");
+      // console.log("  - Item Count:", stats.itemCount);
+      // console.log("======================");
 
       return {
         ...layout,
@@ -228,27 +228,27 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
 
   // Log selected layout for debugging
   if (formData.layoutId) {
-    console.log("🎯 Current Selected Layout ID:", formData.layoutId);
-    console.log("🎯 Selected Layout Found:", selectedLayout);
+    // console.log("🎯 Current Selected Layout ID:", formData.layoutId);
+    // console.log("🎯 Selected Layout Found:", selectedLayout);
     if (selectedLayout) {
-      console.log(
-        "   - Name:",
-        (selectedLayout as any).layoutName || (selectedLayout as any).name
-      );
-      console.log(
-        "   - Total Weight:",
-        (selectedLayout as any).totalWeight,
-        "CBM"
-      );
-      console.log("   - Item Count:", (selectedLayout as any).itemCount);
-      console.log("   - Raw layoutData:");
+      // console.log(
+      //   "   - Name:",
+      //   (selectedLayout as any).layoutName || (selectedLayout as any).name
+      // );
+      // console.log(
+      //   "   - Total Weight:",
+      //   (selectedLayout as any).totalWeight,
+      //   "CBM"
+      // );
+      // console.log("   - Item Count:", (selectedLayout as any).itemCount);
+      // console.log("   - Raw layoutData:");
       try {
         const parsedData = JSON.parse((selectedLayout as any).layoutData);
-        console.log("   - Parsed layoutData:", parsedData);
-        console.log("   - Has walls?", !!parsedData.walls);
-        console.log("   - Has objects?", !!parsedData.objects);
-        console.log("   - Has items?", !!parsedData.items);
-        console.log("   - Has furniture?", !!parsedData.furniture);
+        // console.log("   - Parsed layoutData:", parsedData);
+        // console.log("   - Has walls?", !!parsedData.walls);
+        // console.log("   - Has objects?", !!parsedData.objects);
+        // console.log("   - Has items?", !!parsedData.items);
+        // console.log("   - Has furniture?", !!parsedData.furniture);
       } catch (e) {
         console.log("   - Failed to parse layoutData");
       }
