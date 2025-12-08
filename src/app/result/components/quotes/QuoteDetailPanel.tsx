@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Star,
@@ -10,14 +10,43 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { QuoteResponse } from '@/types/request';
+import PaymentModal from './PaymentModal';
+import { selectEstimateQuote } from '@/app/api/requestService';
 
 interface QuoteDetailPanelProps {
   quote: QuoteResponse | null;
   onClose: () => void;
+  estimateId: string;
+  onVendorSelected?: () => void;
 }
 
-export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelProps) {
+export default function QuoteDetailPanel({ quote, onClose, estimateId, onVendorSelected }: QuoteDetailPanelProps) {
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [isSelecting, setIsSelecting] = useState(false);
+
   if (!quote) return null;
+
+  const handleSelectClick = () => {
+    setShowPaymentModal(true);
+  };
+
+  const handlePaymentConfirm = async () => {
+    setIsSelecting(true);
+    try {
+      await selectEstimateQuote(estimateId, quote.id);
+      alert('✔️ 업체 선택이 완료되었습니다!');
+      setShowPaymentModal(false);
+      if (onVendorSelected) {
+        onVendorSelected();
+      }
+      onClose();
+    } catch (error) {
+      console.error('업체 선택 실패:', error);
+      alert('업체 선택에 실패했습니다. 다시 시도해주세요.');
+    } finally {
+      setIsSelecting(false);
+    }
+  };
 
   // 가격 포맷팅
   const formatPrice = (price: number) => {
@@ -141,9 +170,13 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
 
           {/* 패널 하단 - 액션 버튼 */}
           <div className="px-4 sm:px-6 py-4 border-t border-[#A3B3C1]/30 space-y-2">
-            <button className="w-full py-3 bg-[#6366F1] text-white font-medium rounded-xl hover:bg-[#5558E3] transition-colors flex items-center justify-center gap-2">
+            <button
+              onClick={handleSelectClick}
+              disabled={isSelecting}
+              className="w-full py-3 bg-[#6366F1] text-white font-medium rounded-xl hover:bg-[#5558E3] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               <CheckCircle2 className="w-4 h-4" />
-              이 업체 선택하기
+              {isSelecting ? '처리 중...' : '이 업체 선택하기'}
             </button>
             <div className="grid grid-cols-2 gap-2">
               <button className="py-2 bg-white text-[#64748B] font-medium rounded-xl border border-[#A3B3C1]/30 hover:border-[#6366F1] hover:text-[#6366F1] transition-colors flex items-center justify-center gap-2">
@@ -166,6 +199,15 @@ export default function QuoteDetailPanel({ quote, onClose }: QuoteDetailPanelPro
           onClick={onClose}
         />
       )}
+
+      {/* Payment Modal */}
+      <PaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        onConfirm={handlePaymentConfirm}
+        companyName={quote.companyName}
+        quotePrice={quote.quotePrice}
+      />
     </>
   );
 }
