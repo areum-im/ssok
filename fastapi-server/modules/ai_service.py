@@ -125,12 +125,13 @@ def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> Gemin
     두 가지 정보를 JSON 형식으로 생성하세요.
 
     --- 요청 정보 ---
-    1. 짐량 정보: {request_data.volumeInfo}
-    2. 출발지 건물 정보: 층수 {request_data.fromBuildingInfo.floor}, 엘리베이터 {'있음' if request_data.fromBuildingInfo.elevatorAvailable else '없음'}, 유형 {request_data.fromBuildingInfo.buildingType}
-    3. 도착지 건물 정보: 층수 {request_data.toBuildingInfo.floor}, 엘리베이터 {'있음' if request_data.toBuildingInfo.elevatorAvailable else '없음'}, 유형 {request_data.toBuildingInfo.buildingType}
-    4. 기타 요청사항: {request_data.additionalRequests}
+    1. 이사 유형: {request_data.moveType}
+    2. 짐량 정보: {request_data.volumeInfo}
+    3. 출발지 건물 정보: 층수 {request_data.fromBuildingInfo.floor}, 엘리베이터 {'있음' if request_data.fromBuildingInfo.isElevatorAvailable else '없음'}, 주차 {'가능' if request_data.fromBuildingInfo.isParkingAvailable else '불가'}, 사다리차 {'필요' if request_data.fromBuildingInfo.requiredStairsWork else '불필요'}
+    4. 도착지 건물 정보: 층수 {request_data.toBuildingInfo.floor}, 엘리베이터 {'있음' if request_data.toBuildingInfo.isElevatorAvailable else '없음'}, 주차 {'가능' if request_data.toBuildingInfo.isParkingAvailable else '불가'}, 사다리차 {'필요' if request_data.toBuildingInfo.requiredStairsWork else '불필요'}
+    5. 기타 요청사항: {request_data.additionalRequests}
 
-    난이도 태그 예시: [계단작업], [장거리이동], [고가품주의], [대형가구], [급한이사], [분해/조립필요]
+    난이도 태그 예시: [원룸이사], [투룸이사], [아파트이사], [계단작업], [장거리이동], [고가품주의], [대형가구], [급한이사], [분해/조립필요]
     --- 응답 JSON 형식 ---
     {{
       "classifiedTags": ["태그1", "태그2", ...],

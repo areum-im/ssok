@@ -20,7 +20,6 @@ const USE_MOCK_DATA = false;
 const initialBuildingState: BuildingInfo = {
   floor: 0,
   isElevatorAvailable: true,
-  buildingType: "아파트",
   isParkingAvailable: true,
   requiredStairsWork: false,
 };
@@ -46,6 +45,7 @@ export interface RequestFormData extends Omit<EstimateRequest, 'additionalReques
   hasLargeFurniture: boolean;
   needsPacking: boolean;
   preferredTime?: string; // 희망 시간 (선택사항)
+  estimatedTrucks?: string; // 추가: 예상 트럭 정보
 }
 
 const initialFormData: RequestFormData = {
@@ -62,7 +62,7 @@ const initialFormData: RequestFormData = {
   fromAddressDetail: "",
   toAddressDetail: "",
   moveType: "studio",
-  boxCount: "20",
+  boxCount: "",
   name: "",
   phone: "",
   emailLocal: "",
@@ -74,6 +74,7 @@ const initialFormData: RequestFormData = {
   hasLargeFurniture: false,
   needsPacking: false,
   preferredTime: "",
+  estimatedTrucks: "", // 추가: 예상 트럭 초기값
 };
 
 export interface RequestFormContextType {
@@ -322,9 +323,27 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     // Final validation across all steps can be added here
 
     // volumeInfo에 박스 수량 포함
-    const volumeInfoWithBoxCount = formData.boxCount
-      ? `${formData.volumeInfo}, ${formData.boxCount}박스`
-      : formData.volumeInfo;
+    let volumeInfoWithBoxCount = formData.volumeInfo;
+    if (formData.boxCount) {
+      volumeInfoWithBoxCount = volumeInfoWithBoxCount
+        ? `${volumeInfoWithBoxCount}, ${formData.boxCount}박스`
+        : `${formData.boxCount}박스`;
+    }
+    // 예상 트럭 정보 계산 (프론트엔드 계산)
+    let estimatedTrucksStr = "";
+
+    // 레이아웃이 없는 경우, 박스 수량만으로 추정
+    if (!formData.layoutId && formData.boxCount) {
+      const boxVolume = parseInt(formData.boxCount) * 0.1; // 0.1 CBM per box
+      const totalWeight = boxVolume; // Only boxes
+
+      if (totalWeight <= 0) estimatedTrucksStr = "짐 없음";
+      else if (totalWeight <= 1.0) estimatedTrucksStr = "소형 용달 1대"; // ~10 boxes
+      else if (totalWeight <= 6.0) estimatedTrucksStr = "1톤 트럭 1대"; // ~60 boxes
+      else if (totalWeight <= 15.0) estimatedTrucksStr = "2.5톤 트럭 1대"; // ~150 boxes
+      else if (totalWeight <= 30.0) estimatedTrucksStr = "5톤 트럭 1대"; // ~300 boxes
+      else estimatedTrucksStr = `5톤 트럭 ${(totalWeight / 30).toFixed(0)}대 이상`;
+    }
 
     const requestData: EstimateRequest = {
       requestMethod: formData.requestMethod,
@@ -333,6 +352,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       moveDate: formData.moveDate,
       fromAddress: `${formData.fromAddress} ${formData.fromAddressDetail}`,
       toAddress: `${formData.toAddress} ${formData.toAddressDetail}`,
+      moveType: formData.moveType, // 🚀 추가: 이사 유형 전달
       additionalRequests: formData.additionalRequests,
       volumeInfo: volumeInfoWithBoxCount,
       fromBuildingInfo: {
@@ -343,11 +363,17 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
         ...formData.toBuildingInfo,
         floor: Number(formData.toBuildingInfo.floor),
       },
+      estimatedTrucks: estimatedTrucksStr || undefined, // 🚀 추가: 프론트엔드 추정값 전달
     };
 
     try {
       const response = await submitEstimateRequest(requestData);
+      console.log('submitEstimateRequest API 응답:', response); // 응답 전체 로그 출력
       if (response && response.id) {
+        // estimatedTrucks가 응답에 포함되어 있다면 저장
+        if (response.estimatedTrucks) {
+          setFormData((prev) => ({ ...prev, estimatedTrucks: response.estimatedTrucks }));
+        }
         alert("✔️ 견적 요청이 성공적으로 접수되었습니다.");
         router.push("/userMyPage");
       } else {

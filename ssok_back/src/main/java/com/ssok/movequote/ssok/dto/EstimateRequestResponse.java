@@ -19,6 +19,7 @@ public class EstimateRequestResponse {
   private LocalDate moveDate;
   private String fromAddress;
   private String toAddress;
+  private String moveType; // 이사 유형 추가
   private String additionalRequests;
   private String volumeInfo;
   private EstimateRequest.Status status;// 견적 요청 상태 (Enum)
@@ -33,20 +34,18 @@ public class EstimateRequestResponse {
   private String finalVendorId;
   private LocalDate contractCompletedDate;
 
-// =======================================================
+  // =======================================================
   // 💡 [AI/API Orchestration 결과 필드] - 이 부분을 추가해야 합니다.
   // =======================================================
 
-  private Double totalVolume;          // 1. FastAPI: 총 짐 부피 (m³)
-  private String estimatedTrucks;      // 1. FastAPI: 최적 트럭 조합
+  private Double totalVolume; // 1. FastAPI: 총 짐 부피 (m³)
+  private String estimatedTrucks; // 1. FastAPI: 최적 트럭 조합
 
-  private Double distanceKm;           // 2. 지도 API: 이동 거리 (km)
-  private String estimatedTravelTime;  // 2. 지도 API: 예상 이동 시간
+  private Double distanceKm; // 2. 지도 API: 이동 거리 (km)
+  private String estimatedTravelTime; // 2. 지도 API: 예상 이동 시간
 
   private List<String> classifiedTags; // 3. Gemini: 난이도 태그 목록
-  private String summarizedRequests;   // 3. Gemini: 기타 요청사항 AI 요약
-
-
+  private String summarizedRequests; // 3. Gemini: 기타 요청사항 AI 요약
 
   public static EstimateRequestResponse of(EstimateRequest request) {
     return EstimateRequestResponse.builder()
@@ -56,6 +55,7 @@ public class EstimateRequestResponse {
         .moveDate(request.getMoveDate())
         .fromAddress(request.getFromAddress())
         .toAddress(request.getToAddress())
+        .moveType(request.getMoveType())
         .additionalRequests(request.getAdditionalRequests())
         .status(request.getStatus())
         .volumeInfo(request.getVolumeInfo())

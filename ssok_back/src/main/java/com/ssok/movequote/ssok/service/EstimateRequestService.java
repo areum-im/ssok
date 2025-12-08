@@ -29,7 +29,7 @@ import com.ssok.movequote.ssok.domain.Layout;
 import com.ssok.movequote.ssok.domain.Notification;
 import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.Quote;
-import com.ssok.movequote.ssok.domain.embeddable.ValidatedAddress;
+
 import com.ssok.movequote.ssok.dto.DirectQuoteResponse;
 import com.ssok.movequote.ssok.dto.EstimateRequestResponse;
 import com.ssok.movequote.ssok.dto.EstimateRequestSaveRequest;
@@ -57,26 +57,34 @@ public class EstimateRequestService {
     private final ObjectMapper objectMapper;
 
     private void performAnalysis(EstimateRequest request) {
-        // 1. Layout Data Preparation
-        Layout layout = layoutRepository.findById(request.getLayoutId())
-                .orElseThrow(() -> new NoSuchElementException("Layout not found: " + request.getLayoutId()));
+        // 0. Layout ID 유효성 검사
+        boolean hasLayout = request.getLayoutId() != null && !request.getLayoutId().trim().isEmpty();
 
-        Map<String, Object> rawLayoutData = Collections.emptyMap();
-        try {
-            if (layout.getLayoutData() != null) {
-                rawLayoutData = objectMapper.readValue(layout.getLayoutData(), Map.class);
+        // 1. Layout Data Preparation
+        Map<String, Object> finalRawLayoutData = Collections.emptyMap();
+        if (hasLayout) {
+            Layout layout = layoutRepository.findById(request.getLayoutId())
+                    .orElseThrow(() -> new NoSuchElementException("Layout not found: " + request.getLayoutId()));
+
+            try {
+                if (layout.getLayoutData() != null) {
+                    finalRawLayoutData = objectMapper.readValue(layout.getLayoutData(), Map.class);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-        } catch (Exception e) {
-            e.printStackTrace();
         }
-        final Map<String, Object> finalRawLayoutData = rawLayoutData;
+        final Map<String, Object> layoutDataForApi = finalRawLayoutData; // effectively final for lambda
 
         // 2. Async API Calls
-        CompletableFuture<LayoutAnalysisResult> layoutFuture = CompletableFuture
-                .supplyAsync(() -> fastApiClient.analyzeLayout(LogisticsAnalysisRequest.builder()
-                .layoutId(request.getLayoutId())
-                .rawLayoutData(finalRawLayoutData)
-                .build()));
+        CompletableFuture<LayoutAnalysisResult> layoutFuture = null;
+        if (hasLayout) {
+            layoutFuture = CompletableFuture
+                    .supplyAsync(() -> fastApiClient.analyzeLayout(LogisticsAnalysisRequest.builder()
+                            .layoutId(request.getLayoutId())
+                            .rawLayoutData(layoutDataForApi)
+                            .build()));
+        }
 
         // 2.1. 주소 지오코딩 (출발지)
         CompletableFuture<MapValidatedAddress> fromAddressGeocodeFuture = CompletableFuture
@@ -89,27 +97,32 @@ public class EstimateRequestService {
         // 2.3. 거리 계산 (지오코딩 결과가 나온 후 실행)
         CompletableFuture<MapAnalysisResult> mapFuture = fromAddressGeocodeFuture.thenCombine(toAddressGeocodeFuture,
                 (fromValidated, toValidated) -> {
-                    // 지오코딩 실패 시에는 원시 주소를 사용하여 거리 계산을 시도하거나, 오류 처리
-                    String finalFromAddress = fromValidated.isValid() ? fromValidated.getFullAddress() : request.getFromAddress();
-                    String finalToAddress = toValidated.isValid() ? toValidated.getFullAddress() : request.getToAddress();
-                    return mapApiClient.calculateDistance(finalFromAddress, finalToAddress);
+                    return mapApiClient.calculateDistance(fromValidated, toValidated);
                 });
 
         CompletableFuture<GeminiRequestAnalysisResult> analysisFuture = CompletableFuture
                 .supplyAsync(() -> fastApiClient.analyzeRequestComplexity(ComplexityAnalysisRequest.builder()
-                .additionalRequests(request.getAdditionalRequests())
-                .volumeInfo(request.getVolumeInfo())
-                .fromBuildingInfo(request.getFromBuildingInfo())
-                .toBuildingInfo(request.getToBuildingInfo())
-                .build()));
+                        .additionalRequests(request.getAdditionalRequests())
+                        .volumeInfo(request.getVolumeInfo())
+                        .moveType(request.getMoveType()) // 이사 유형 전달
+                        .fromBuildingInfo(request.getFromBuildingInfo())
+                        .toBuildingInfo(request.getToBuildingInfo())
+                        .build()));
 
         try {
             // 3. 결과 추출 및 EstimateRequest 객체 업데이트
 
-            // 3.1. FastAPI 결과 반영
-            LayoutAnalysisResult volumeResult = layoutFuture.get();
-            request.setTotalVolume(volumeResult.getTotalVolume());
-            request.setEstimatedTrucks(volumeResult.getEstimatedTrucks());
+            // 3.1. FastAPI 결과 반영 (레이아웃이 있을 때만)
+            if (layoutFuture != null) {
+                LayoutAnalysisResult volumeResult = layoutFuture.get();
+                request.setTotalVolume(volumeResult.getTotalVolume());
+                request.setEstimatedTrucks(volumeResult.getEstimatedTrucks());
+            } else {
+                // 레이아웃이 없는 경우: 프론트엔드에서 계산된 estimatedTrucks 값을 유지합니다.
+                // 필요한 경우 여기서 로그를 남기거나 추가 처리를 할 수 있습니다.
+                // System.out.println("No layout provided. Keeping existing estimatedTrucks: " +
+                // request.getEstimatedTrucks());
+            }
 
             // 3.2. Map API 지오코딩 및 거리 계산 결과 반영
             MapValidatedAddress fromValidatedAddress = fromAddressGeocodeFuture.get();
@@ -147,8 +160,10 @@ public class EstimateRequestService {
         // 3. EstimateRequest 도메인 객체 생성 및 초기 상태 설정
         EstimateRequest newRequest = EstimateRequest.builder().userId(userId).layoutId(request.getLayoutId())
                 .moveDate(request.getMoveDate()).fromAddress(request.getFromAddress()).toAddress(request.getToAddress())
+                .moveType(request.getMoveType()) // 💡 추가: 이사 유형 매핑
                 .additionalRequests(request.getAdditionalRequests()).volumeInfo(request.getVolumeInfo())
                 .fromBuildingInfo(request.getFromBuildingInfo()).toBuildingInfo(request.getToBuildingInfo())
+                .estimatedTrucks(request.getEstimatedTrucks()) // 💡 DTO에서 매핑
                 .requestMethod(method).designatedVendorIds(finalVendorIds).status(EstimateRequest.Status.REQUESTED)
                 .requestedAt(LocalDateTime.now()).build();
 
@@ -176,12 +191,14 @@ public class EstimateRequestService {
         if (method == EstimateRequest.RequestMethod.DIRECT) {
             String message = "회원님을 지목한 새로운 견적 요청이 도착했습니다.";
             finalVendorIds.forEach(vendorId -> notificationService.createNotification(vendorId,
-                    Notification.RecipientRole.VENDOR, Notification.NotificationType.DESIGNATED_REQUEST, message, requestId));
+                    Notification.RecipientRole.VENDOR, Notification.NotificationType.DESIGNATED_REQUEST, message,
+                    requestId));
         } else if (method == EstimateRequest.RequestMethod.AUCTION) {
             String message = "새로운 공개 견적 요청이 등록되었습니다.";
             List<Partner> allPartners = partnerRepository.findAll();
             allPartners.forEach(partner -> notificationService.createNotification(partner.getId(),
-                    Notification.RecipientRole.VENDOR, Notification.NotificationType.NEW_ESTIMATE_REQUEST, message, requestId));
+                    Notification.RecipientRole.VENDOR, Notification.NotificationType.NEW_ESTIMATE_REQUEST, message,
+                    requestId));
         }
 
         // 7. 응답 DTO 반환
@@ -223,7 +240,7 @@ public class EstimateRequestService {
      * 파트너가 제시한 견적 금액의 적정성을 Gemini AI를 통해 분석합니다.
      *
      * @param quoteId 분석할 견적 ID
-     * @param userId  요청한 사용자 ID (권한 검증용)
+     * @param userId   요청한 사용자 ID (권한 검증용)
      * @return Gemini AI가 생성한 적정성 분석 코멘트 (String)
      */
     @Transactional(readOnly = true)
@@ -348,7 +365,7 @@ public class EstimateRequestService {
      * 조합하여 QuoteResponse 리스트로 반환합니다.
      *
      * @param requestId 견적 요청 ID
-     * @param userId    요청한 사용자 ID (권한 검증용)
+     * @param userId       요청한 사용자 ID (권한 검증용)
      * @return QuoteResponse 리스트
      */
     @Transactional(readOnly = true)
@@ -391,7 +408,8 @@ public class EstimateRequestService {
             List<Quote> quotes = quoteRepository.findAllByEstimateRequestId(request.getId());
             List<ReverseAuctionResponse.QuoteDetail> quoteDetails = quotes.stream().map(quote -> {
                 Partner partner = partnerRepository.findById(quote.getVendorId()).orElse(null);
-                com.ssok.movequote.ssok.domain.User vendorUser = userRepository.findById(quote.getVendorId()).orElse(null);
+                com.ssok.movequote.ssok.domain.User vendorUser = userRepository.findById(quote.getVendorId())
+                        .orElse(null);
 
                 // QuoteDetail의 status 매핑 로직
                 ReverseAuctionResponse.QuoteStatus quoteStatus;
@@ -408,12 +426,14 @@ public class EstimateRequestService {
                         .companyName(partner != null ? partner.getName() : "알 수 없는 업체").amount(quote.getQuotePrice())
                         .createdAt(quote.getQuotedAt().toString()).moveDate(request.getMoveDate().toString())
                         .status(quoteStatus).rating(partner != null ? partner.getRating() : 0)
-                        .reviewCount(partner != null ? partner.getReviewCount() : 0).estimatedDuration(quote.getEstimatedDuration())
+                        .reviewCount(partner != null ? partner.getReviewCount() : 0)
+                        .estimatedDuration(quote.getEstimatedDuration())
                         .availableTime(quote.getAvailableTime()).includedServices(Collections.emptyList())
                         .additionalServices(Collections.emptyList())
                         .comment(quote.getVendorMessage()).certifications(Collections.emptyList())
                         .companyInfo(
-                                ReverseAuctionResponse.CompanyInfo.builder().phone(vendorUser != null ? vendorUser.getContact() : null)
+                                ReverseAuctionResponse.CompanyInfo.builder()
+                                        .phone(vendorUser != null ? vendorUser.getContact() : null)
                                         .address(vendorUser != null ? vendorUser.getAddress() : null)
                                         .businessNumber(partner != null ? partner.getBusinessNumber() : null).build())
                         .build();
@@ -422,7 +442,8 @@ public class EstimateRequestService {
             return ReverseAuctionResponse.builder().id(request.getId())
                     .designName(layoutRepository.findById(request.getLayoutId())
                             .map(com.ssok.movequote.ssok.domain.Layout::getName).orElse("알 수 없는 도면"))
-                    .createdAt(request.getRequestedAt().toString()).quotesReceived(quotes.size()).status(request.getStatus())
+                    .createdAt(request.getRequestedAt().toString()).quotesReceived(quotes.size())
+                    .status(request.getStatus())
                     .fromAddress(request.getFromAddress())
                     .toAddress(request.getToAddress())
                     .quotes(quoteDetails).build();
@@ -463,27 +484,33 @@ public class EstimateRequestService {
                         .companyInfo(DirectQuoteResponse.CompanyInfo.builder()
                                 .phone(designatedVendorUser != null ? designatedVendorUser.getContact() : null)
                                 .address(designatedVendorUser != null ? designatedVendorUser.getAddress() : null)
-                                .businessNumber(designatedPartner != null ? designatedPartner.getBusinessNumber() : null).build())
+                                .businessNumber(
+                                        designatedPartner != null ? designatedPartner.getBusinessNumber() : null)
+                                .build())
                         // 나머지 필드들은 견적이 없으므로 null 또는 기본값
                         .build());
             }
             return quotes.stream().map(quote -> {
                 Partner partner = partnerRepository.findById(quote.getVendorId()).orElse(null);
-                com.ssok.movequote.ssok.domain.User vendorUser = userRepository.findById(quote.getVendorId()).orElse(null);
+                com.ssok.movequote.ssok.domain.User vendorUser = userRepository.findById(quote.getVendorId())
+                        .orElse(null);
 
                 return DirectQuoteResponse.builder().id(quote.getId())
                         .designName(layoutRepository.findById(request.getLayoutId())
                                 .map(com.ssok.movequote.ssok.domain.Layout::getName).orElse("알 수 없는 도면"))
-                        .companyName(partner != null ? partner.getName() : "알 수 없는 업체").createdAt(quote.getQuotedAt().toString())
+                        .companyName(partner != null ? partner.getName() : "알 수 없는 업체")
+                        .createdAt(quote.getQuotedAt().toString())
                         .amount(quote.getQuotePrice()).status(request.getStatus())
                         .rating(partner != null ? partner.getRating() : 0)
-                        .reviewCount(partner != null ? partner.getReviewCount() : 0).estimatedDuration(quote.getEstimatedDuration())
+                        .reviewCount(partner != null ? partner.getReviewCount() : 0)
+                        .estimatedDuration(quote.getEstimatedDuration())
                         .availableTime(quote.getAvailableTime()).moveDate(request.getMoveDate().toString())
                         .includedServices(Collections.emptyList())
                         .additionalServices(Collections.emptyList())
                         .comment(quote.getVendorMessage()).certifications(Collections.emptyList())
                         .companyInfo(
-                                DirectQuoteResponse.CompanyInfo.builder().phone(vendorUser != null ? vendorUser.getContact() : null)
+                                DirectQuoteResponse.CompanyInfo.builder()
+                                        .phone(vendorUser != null ? vendorUser.getContact() : null)
                                         .address(vendorUser != null ? vendorUser.getAddress() : null)
                                         .businessNumber(partner != null ? partner.getBusinessNumber() : null).build())
                         .build();

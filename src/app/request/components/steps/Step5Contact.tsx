@@ -131,7 +131,11 @@ export default function Step5Contact() {
 
   const takingItems = items.filter(item => item.status === 'take');
   const disposedItems = items.filter(item => item.status === 'disposed');
-  const totalWeight = takingItems.reduce((sum, item) => sum + parseFloat(item.size), 0);
+
+  // Calculate total volume (Items + Boxes)
+  const itemVolume = takingItems.reduce((sum, item) => sum + parseFloat(item.size), 0);
+  const boxVolume = formData.boxCount ? (parseInt(formData.boxCount) * 0.1) : 0; // Assume 0.1 CBM/box
+  const totalWeight = itemVolume + boxVolume;
 
   // 층수 포맷 함수
   const formatFloor = (floor: number) => {
@@ -246,6 +250,36 @@ export default function Step5Contact() {
               <span className="text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>총 무게</span>
               <span className="text-[#6366F1]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                 {totalWeight.toFixed(1)} CBM
+              </span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-[#E2E8F0]">
+              <span className="text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>예상 트럭</span>
+              <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                {(() => {
+                  // 1. 계산된 총 부피 (가구 + 박스)
+                  // totalWeight는 이미 위에서 계산됨 (itemVolume + boxVolume)
+
+                  // 2. 표시할 트럭 정보 결정
+                  // 백엔드 데이터가 있고 유효하면("짐 없음"이 아니거나, 실제 짐이 없을 때) 우선 사용
+                  // 단, "짐 없음"인데 실제 부피(totalWeight)가 있으면 프론트 계산 사용
+                  const backendValue = formData.estimatedTrucks;
+                  const hasBackendValue = backendValue && backendValue.trim() !== "";
+                  const isBackendNone = backendValue === "짐 없음";
+
+                  if (hasBackendValue && (!isBackendNone || totalWeight <= 0)) {
+                    return backendValue;
+                  }
+
+                  // 3. 프론트엔드 추정 (백엔드 값이 없거나 "짐 없음"인데 짐이 있는 경우)
+                  if (totalWeight <= 0) return "짐 없음";
+                  if (totalWeight <= 1.0) return "소형 용달 1대";
+                  if (totalWeight <= 6.0) return "1톤 트럭 1대";
+                  if (totalWeight <= 10.0) return "1톤 트럭 2대";
+                  if (totalWeight <= 15.0) return "2.5톤 트럭 1대";
+                  if (totalWeight <= 20.0) return "2.5톤 1대 + 1톤 1대";
+                  if (totalWeight <= 30.0) return "5톤 트럭 1대";
+                  return "5톤 트럭 1대 + @";
+                })()}
               </span>
             </div>
 
