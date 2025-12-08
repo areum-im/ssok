@@ -645,6 +645,14 @@ export interface SentQuoteResponse {
   requestDate: string;
   status: string;
   requestMethod: string;
+  // 추가된 상세 정보 필드
+  layoutId?: string;
+  pdfUrl?: string;
+  imageUrl?: string;
+  volumeInfo?: string;
+  additionalRequests?: string;
+  fromBuildingInfo?: BuildingInfo;
+  toBuildingInfo?: BuildingInfo;
 }
 
 // ============================================================================
