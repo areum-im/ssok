@@ -222,6 +222,7 @@ export interface DirectQuoteResponse {
     address: string;
     businessNumber: string;
   } | null;
+  quotePrice?: number;
 }
 
 import { LucideIcon } from "lucide-react";
