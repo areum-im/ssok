@@ -1,11 +1,18 @@
 'use client';
 
 import React from 'react';
-import { User, Home, MapPin, Building2, Calendar, Search, FileText } from 'lucide-react';
+import { User, Home, MapPin, Building2, Calendar, Search, FileText, Check } from 'lucide-react';
 import { useRequestForm } from '../../context/RequestFormContext';
+import AddressSearchModal from '../modals/AddressSearchModal';
 
 export default function Step2MoveInfo() {
-  const { formData, handleInputChange, setFormData, handleBuildingInfoChange } = useRequestForm();
+  const {
+    formData,
+    handleInputChange,
+    setFormData,
+    handleBuildingInfoChange,
+    handleBuildingCheckboxChange
+  } = useRequestForm();
 
   // 전화번호 포맷 함수 - 자동 하이픈 추가
   const formatPhoneNumber = (value: string) => {
@@ -20,6 +27,22 @@ export default function Step2MoveInfo() {
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const formatted = formatPhoneNumber(e.target.value);
     setFormData(prev => ({ ...prev, phone: formatted }));
+  };
+
+  const [isAddressModalOpen, setIsAddressModalOpen] = React.useState(false);
+  const [searchTarget, setSearchTarget] = React.useState<'from' | 'to'>('from');
+
+  const openSearch = (target: 'from' | 'to') => {
+    setSearchTarget(target);
+    setIsAddressModalOpen(true);
+  };
+
+  const handleAddressComplete = (address: string) => {
+    if (searchTarget === 'from') {
+      setFormData(prev => ({ ...prev, fromAddress: address }));
+    } else {
+      setFormData(prev => ({ ...prev, toAddress: address }));
+    }
   };
 
   return (
@@ -74,8 +97,8 @@ export default function Step2MoveInfo() {
               key={type}
               onClick={() => setFormData(prev => ({ ...prev, moveType: type }))}
               className={`py-4 px-6 rounded-xl border-2 transition-all ${formData.moveType === type
-                  ? 'bg-[#6366F1] border-[#6366F1] text-white'
-                  : 'bg-white border-[#E2E8F0] text-[#1E293B] hover:border-[#6366F1]'
+                ? 'bg-[#6366F1] border-[#6366F1] text-white'
+                : 'bg-white border-[#E2E8F0] text-[#1E293B] hover:border-[#6366F1]'
                 }`}
               style={{ fontFamily: 'GmarketSans, sans-serif' }}
             >
@@ -104,6 +127,7 @@ export default function Step2MoveInfo() {
             />
             <button
               type="button"
+              onClick={() => openSearch('from')}
               className="px-6 py-3 bg-[#6366F1] text-white rounded-xl hover:bg-[#5558E3] transition-all flex items-center gap-2 whitespace-nowrap"
               style={{ fontFamily: 'GmarketSans, sans-serif' }}
             >
@@ -131,6 +155,51 @@ export default function Step2MoveInfo() {
               style={{ fontFamily: 'GmarketSans, sans-serif' }}
             />
           </div>
+
+          {/* 엘리베이터, 주차, 사다리차 (출발지) */}
+          <div className="flex gap-3 pt-2">
+            <button
+              onClick={() => handleBuildingCheckboxChange('fromBuildingInfo', 'isElevatorAvailable', !formData.fromBuildingInfo.isElevatorAvailable)}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.fromBuildingInfo.isElevatorAvailable
+                ? 'bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]'
+                : 'bg-white border-[#E2E8F0] text-[#64748B]'
+                }`}
+            >
+              <div className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.fromBuildingInfo.isElevatorAvailable ? 'bg-[#6366F1] border-[#6366F1]' : 'border-[#CBD5E1]'
+                }`}>
+                {formData.fromBuildingInfo.isElevatorAvailable && <Check className="w-3.5 h-3.5 text-white" />}
+              </div>
+              <span className="text-xs font-medium" style={{ fontFamily: 'GmarketSans, sans-serif' }}>엘리베이터</span>
+            </button>
+
+            <button
+              onClick={() => handleBuildingCheckboxChange('fromBuildingInfo', 'isParkingAvailable', !formData.fromBuildingInfo.isParkingAvailable)}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.fromBuildingInfo.isParkingAvailable
+                ? 'bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]'
+                : 'bg-white border-[#E2E8F0] text-[#64748B]'
+                }`}
+            >
+              <div className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.fromBuildingInfo.isParkingAvailable ? 'bg-[#6366F1] border-[#6366F1]' : 'border-[#CBD5E1]'
+                }`}>
+                {formData.fromBuildingInfo.isParkingAvailable && <Check className="w-3.5 h-3.5 text-white" />}
+              </div>
+              <span className="text-xs font-medium" style={{ fontFamily: 'GmarketSans, sans-serif' }}>주차 가능</span>
+            </button>
+
+            <button
+              onClick={() => handleBuildingCheckboxChange('fromBuildingInfo', 'requiredStairsWork', !formData.fromBuildingInfo.requiredStairsWork)}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.fromBuildingInfo.requiredStairsWork
+                ? 'bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]'
+                : 'bg-white border-[#E2E8F0] text-[#64748B]'
+                }`}
+            >
+              <div className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.fromBuildingInfo.requiredStairsWork ? 'bg-[#6366F1] border-[#6366F1]' : 'border-[#CBD5E1]'
+                }`}>
+                {formData.fromBuildingInfo.requiredStairsWork && <Check className="w-3.5 h-3.5 text-white" />}
+              </div>
+              <span className="text-xs font-medium" style={{ fontFamily: 'GmarketSans, sans-serif' }}>사다리차 필요</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -153,6 +222,7 @@ export default function Step2MoveInfo() {
             />
             <button
               type="button"
+              onClick={() => openSearch('to')}
               className="px-6 py-3 bg-[#6366F1] text-white rounded-xl hover:bg-[#5558E3] transition-all flex items-center gap-2 whitespace-nowrap"
               style={{ fontFamily: 'GmarketSans, sans-serif' }}
             >
@@ -179,6 +249,51 @@ export default function Step2MoveInfo() {
               className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
               style={{ fontFamily: 'GmarketSans, sans-serif' }}
             />
+          </div>
+
+          {/* 엘리베이터, 주차, 사다리차 (도착지) */}
+          <div className="flex gap-3 pt-2">
+            <button
+              onClick={() => handleBuildingCheckboxChange('toBuildingInfo', 'isElevatorAvailable', !formData.toBuildingInfo.isElevatorAvailable)}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.toBuildingInfo.isElevatorAvailable
+                ? 'bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]'
+                : 'bg-white border-[#E2E8F0] text-[#64748B]'
+                }`}
+            >
+              <div className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.toBuildingInfo.isElevatorAvailable ? 'bg-[#6366F1] border-[#6366F1]' : 'border-[#CBD5E1]'
+                }`}>
+                {formData.toBuildingInfo.isElevatorAvailable && <Check className="w-3.5 h-3.5 text-white" />}
+              </div>
+              <span className="text-xs font-medium" style={{ fontFamily: 'GmarketSans, sans-serif' }}>엘리베이터</span>
+            </button>
+
+            <button
+              onClick={() => handleBuildingCheckboxChange('toBuildingInfo', 'isParkingAvailable', !formData.toBuildingInfo.isParkingAvailable)}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.toBuildingInfo.isParkingAvailable
+                ? 'bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]'
+                : 'bg-white border-[#E2E8F0] text-[#64748B]'
+                }`}
+            >
+              <div className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.toBuildingInfo.isParkingAvailable ? 'bg-[#6366F1] border-[#6366F1]' : 'border-[#CBD5E1]'
+                }`}>
+                {formData.toBuildingInfo.isParkingAvailable && <Check className="w-3.5 h-3.5 text-white" />}
+              </div>
+              <span className="text-xs font-medium" style={{ fontFamily: 'GmarketSans, sans-serif' }}>주차 가능</span>
+            </button>
+
+            <button
+              onClick={() => handleBuildingCheckboxChange('toBuildingInfo', 'requiredStairsWork', !formData.toBuildingInfo.requiredStairsWork)}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.toBuildingInfo.requiredStairsWork
+                ? 'bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]'
+                : 'bg-white border-[#E2E8F0] text-[#64748B]'
+                }`}
+            >
+              <div className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.toBuildingInfo.requiredStairsWork ? 'bg-[#6366F1] border-[#6366F1]' : 'border-[#CBD5E1]'
+                }`}>
+                {formData.toBuildingInfo.requiredStairsWork && <Check className="w-3.5 h-3.5 text-white" />}
+              </div>
+              <span className="text-xs font-medium" style={{ fontFamily: 'GmarketSans, sans-serif' }}>사다리차 필요</span>
+            </button>
           </div>
         </div>
       </div>
@@ -211,6 +326,30 @@ export default function Step2MoveInfo() {
         </div>
       </div>
 
+      {/* 짐 수량 (박스) */}
+      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+        <label className="block text-[#1E293B] mb-4 font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+          <Check className="w-5 h-5 inline mr-2 text-[#6366F1]" />
+          짐 수량 (선택사항)
+        </label>
+        <div className="flex items-center gap-4">
+          <div className="flex-1">
+            <input
+              type="number"
+              name="boxCount"
+              placeholder="예상되는 짐 박스 수량 (직접계산)"
+              value={formData.boxCount || ''}
+              onChange={handleInputChange}
+              className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
+            />
+            <p className="text-[#94A3B8] text-xs mt-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+              * 입력하지 않으시면 기본 견적으로 진행됩니다. (우체국 5호 박스 기준)
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* 추가 요청사항 */}
       <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
         <label className="block text-[#1E293B] mb-4 font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
@@ -230,6 +369,12 @@ export default function Step2MoveInfo() {
           이사 업체에게 전달할 특별한 요청사항을 자유롭게 작성해주세요
         </p>
       </div>
-    </div>
+
+      <AddressSearchModal
+        isOpen={isAddressModalOpen}
+        onClose={() => setIsAddressModalOpen(false)}
+        onComplete={handleAddressComplete}
+      />
+    </div >
   );
 }

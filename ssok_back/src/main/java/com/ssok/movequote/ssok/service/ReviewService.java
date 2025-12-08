@@ -30,40 +30,40 @@ public class ReviewService {
     public Review createReview(ReviewSaveRequest request, String userId) {
         // 1. 리뷰를 작성할 파트너가 존재하는지 확인
         Partner partner = partnerRepository.findById(request.getPartnerId())
-            .orElseThrow(() -> new NoSuchElementException("리뷰를 작성할 파트너를 찾을 수 없습니다: " + request.getPartnerId()));
+                .orElseThrow(() -> new NoSuchElementException("리뷰를 작성할 파트너를 찾을 수 없습니다: " + request.getPartnerId()));
 
         // 2. 리뷰어 이름 가져오기
         String reviewerName = userService.getUserNameById(userId); // 가정: UserService에 getUserNameById 메서드가 있음
 
         // 3. 리뷰(Review) 엔티티 생성 및 저장
         Review review = Review.builder()
-            .vendorId(request.getPartnerId())
-            .userId(userId)
-            .estimateRequestId(request.getEstimateRequestId())
-            .rating(request.getRating())
-            .content(request.getComment())
-            .imageUrls(request.getImageUrls())
-            .reviewerName(reviewerName) // 리뷰어 이름 추가
-            .partnerName(partner.getName()) // 파트너 이름 추가
-            .region(request.getRegion()) // 지역 추가
-            .serviceType(request.getServiceType()) // 서비스 타입 추가
-            .keywords(request.getKeywords()) // 키워드 추가
-            .createdAt(LocalDateTime.now())
-            .build();
+                .vendorId(request.getPartnerId())
+                .userId(userId)
+                .estimateRequestId(request.getEstimateRequestId())
+                .rating(request.getRating())
+                .content(request.getComment())
+                .imageUrls(request.getImageUrls())
+                .reviewerName(reviewerName) // 리뷰어 이름 추가
+                .partnerName(partner.getName()) // 파트너 이름 추가
+                .region(request.getRegion()) // 지역 추가
+                .serviceType(request.getServiceType()) // 서비스 타입 추가
+                .keywords(request.getKeywords()) // 키워드 추가
+                .createdAt(LocalDateTime.now())
+                .build();
         Review savedReview = reviewRepository.save(review);
 
         // 3. 파트너의 평균 평점 및 리뷰 개수 업데이트
         updatePartnerRating(request.getPartnerId());
 
         // 4. 알림 생성
-        String message = "새로운 리뷰가 등록되었습니다: \"" + savedReview.getContent().substring(0, Math.min(savedReview.getContent().length(), 20)) + "...\"";
+        String message = "새로운 리뷰가 등록되었습니다: \""
+                + savedReview.getContent().substring(0, Math.min(savedReview.getContent().length(), 20)) + "...\"";
         notificationService.createNotification(
-            partner.getId(),
-            Notification.RecipientRole.VENDOR,
-            Notification.NotificationType.NEW_REVIEW,
-            message,
-            savedReview.getId()
-        );
+                partner.getId(),
+                Notification.RecipientRole.VENDOR,
+                Notification.NotificationType.NEW_REVIEW,
+                message,
+                savedReview.getId());
 
         return savedReview;
     }
@@ -79,9 +79,9 @@ public class ReviewService {
         }
 
         double averageRating = reviews.stream()
-            .mapToInt(Review::getRating)
-            .average()
-            .orElse(0.0);
+                .mapToInt(Review::getRating)
+                .average()
+                .orElse(0.0);
 
         long reviewCount = reviews.size();
 
@@ -128,7 +128,7 @@ public class ReviewService {
     public void deleteReview(String reviewId, String userId) {
         // 1. 리뷰 존재 여부 확인
         Review review = reviewRepository.findById(reviewId)
-            .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+                .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
 
         // 2. 본인 확인
         if (!review.getUserId().equals(userId)) {
@@ -150,7 +150,7 @@ public class ReviewService {
     public Review updateReview(String reviewId, ReviewSaveRequest request, String userId) {
         // 1. 리뷰 존재 여부 확인
         Review review = reviewRepository.findById(reviewId)
-            .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+                .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
 
         System.out.println("======= 리뷰 수정 권한 확인 =======");
         System.out.println("요청한 사용자 ID: " + userId);
@@ -233,10 +233,10 @@ public class ReviewService {
 
         // 3. 카운트 많은 순으로 정렬해서 상위 N개만 리턴
         return keywordCount.entrySet().stream()
-            .sorted((a, b) -> b.getValue().compareTo(a.getValue())) // 내림차순 정렬
-            .limit(limit)
-            .map(entry -> new KeywordStatResponse(entry.getKey(), entry.getValue()))
-            .collect(Collectors.toList());
+                .sorted((a, b) -> b.getValue().compareTo(a.getValue())) // 내림차순 정렬
+                .limit(limit)
+                .map(entry -> new KeywordStatResponse(entry.getKey(), entry.getValue()))
+                .collect(Collectors.toList());
     }
 
     // --------------------------------------------------------------------------
@@ -246,16 +246,16 @@ public class ReviewService {
     /**
      * 파트너가 리뷰에 답글을 작성합니다.
      *
-     * @param reviewId 리뷰 ID
+     * @param reviewId    리뷰 ID
      * @param vendorReply 답글 내용
-     * @param vendorId 현재 로그인한 파트너 ID
+     * @param vendorId    현재 로그인한 파트너 ID
      * @return 업데이트된 리뷰
      */
     @Transactional
     public Review replyToReview(String reviewId, String vendorReply, String vendorId) {
         // 1. 리뷰 존재 여부 확인
         Review review = reviewRepository.findById(reviewId)
-            .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+                .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
 
         // 2. 본인 리뷰인지 확인 (해당 파트너에 대한 리뷰인지)
         if (!review.getVendorId().equals(vendorId)) {
@@ -272,12 +272,11 @@ public class ReviewService {
         // 4. 💡 [알림 생성] 리뷰 작성자에게 답글 알림 전송
         String message = "파트너가 회원님의 리뷰에 답글을 남겼습니다.";
         notificationService.createNotification(
-            review.getUserId(),
-            Notification.RecipientRole.USER,
-            Notification.NotificationType.REVIEW_REPLY,
-            message,
-            reviewId
-        );
+                review.getUserId(),
+                Notification.RecipientRole.USER,
+                Notification.NotificationType.REVIEW_REPLY,
+                message,
+                reviewId);
 
         return updatedReview;
     }

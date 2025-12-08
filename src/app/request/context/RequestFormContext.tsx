@@ -20,13 +20,13 @@ const USE_MOCK_DATA = false;
 const initialBuildingState: BuildingInfo = {
   floor: 0,
   isElevatorAvailable: true,
-  buildingType: "아파트",
   isParkingAvailable: true,
   requiredStairsWork: false,
 };
 
 // 폼 데이터 타입 정의 (EstimateRequest + 추가 UI 필드)
-export interface RequestFormData extends Omit<EstimateRequest, 'additionalRequests'> {
+export interface RequestFormData
+  extends Omit<EstimateRequest, "additionalRequests"> {
   // EstimateRequest에서 상속받되, additionalRequests는 UI용으로 override
   additionalRequests: string; // UI에서는 항상 string (빈 문자열 또는 입력값)
 
@@ -42,10 +42,10 @@ export interface RequestFormData extends Omit<EstimateRequest, 'additionalReques
   customEmailDomain: string;
   fromElevator: boolean;
   toElevator: boolean;
-  hasParking: boolean;
   hasLargeFurniture: boolean;
   needsPacking: boolean;
   preferredTime?: string; // 희망 시간 (선택사항)
+  estimatedTrucks?: string; // 추가: 예상 트럭 정보
 }
 
 const initialFormData: RequestFormData = {
@@ -62,7 +62,7 @@ const initialFormData: RequestFormData = {
   fromAddressDetail: "",
   toAddressDetail: "",
   moveType: "studio",
-  boxCount: "20",
+  boxCount: "",
   name: "",
   phone: "",
   emailLocal: "",
@@ -70,10 +70,10 @@ const initialFormData: RequestFormData = {
   customEmailDomain: "",
   fromElevator: true,
   toElevator: true,
-  hasParking: true,
   hasLargeFurniture: false,
   needsPacking: false,
   preferredTime: "",
+  estimatedTrucks: "", // 추가: 예상 트럭 초기값
 };
 
 export interface RequestFormContextType {
@@ -95,10 +95,7 @@ export interface RequestFormContextType {
     field: "fromBuildingInfo" | "toBuildingInfo",
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
   ) => void;
-  handleCheckboxChange: (
-    name: keyof RequestFormData,
-    checked: boolean
-  ) => void;
+  handleCheckboxChange: (name: keyof RequestFormData, checked: boolean) => void;
   handleBuildingCheckboxChange: (
     field: "fromBuildingInfo" | "toBuildingInfo",
     name: keyof BuildingInfo,
@@ -261,7 +258,8 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       case 4:
         if (
           formData.requestMethod === "DIRECT" &&
-          (!formData.designatedVendorIds || formData.designatedVendorIds.length === 0)
+          (!formData.designatedVendorIds ||
+            formData.designatedVendorIds.length === 0)
         ) {
           alert("직접 선택 방식은 최소 1개 이상의 업체를 선택해야 합니다.");
           return false;
@@ -322,18 +320,76 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     // Final validation across all steps can be added here
 
     // volumeInfo에 박스 수량 포함
-    const volumeInfoWithBoxCount = formData.boxCount
-      ? `${formData.volumeInfo}, ${formData.boxCount}박스`
-      : formData.volumeInfo;
+    let volumeInfoWithBoxCount = formData.volumeInfo;
+    if (formData.boxCount) {
+      volumeInfoWithBoxCount = volumeInfoWithBoxCount
+        ? `${volumeInfoWithBoxCount}, ${formData.boxCount}박스`
+        : `${formData.boxCount}박스`;
+    }
+    // 예상 트럭 정보 계산 (프론트엔드 계산)
+    let estimatedTrucksStr = "";
+
+    // 레이아웃이 없는 경우, 박스 수량만으로 추정
+    if (!formData.layoutId && formData.boxCount) {
+      const boxCountNum = Math.abs(parseInt(formData.boxCount));
+      const boxVolume = isNaN(boxCountNum) ? 0 : boxCountNum * 0.1; // 0.1 CBM per box
+      const totalWeight = boxVolume; // Only boxes
+
+      if (totalWeight <= 0) estimatedTrucksStr = "짐 없음";
+      else if (totalWeight <= 1.0)
+        estimatedTrucksStr = "소형 용달 1대"; // ~10 boxes
+      else if (totalWeight <= 6.0)
+        estimatedTrucksStr = "1톤 트럭 1대"; // ~60 boxes
+      else if (totalWeight <= 15.0)
+        estimatedTrucksStr = "2.5톤 트럭 1대"; // ~150 boxes
+      else if (totalWeight <= 30.0)
+        estimatedTrucksStr = "5톤 트럭 1대"; // ~300 boxes
+      else
+        estimatedTrucksStr = `5톤 트럭 ${(totalWeight / 30).toFixed(0)}대 이상`;
+    }
+
+    // 🚀 수정: 상세 주소는 별도로 additionalRequests에 포함하여 지오코딩 실패 방지
+    const addressDetails = `[출발지 상세] ${formData.fromAddressDetail} [도착지 상세] ${formData.toAddressDetail}`;
+    const finalAdditionalRequests = formData.additionalRequests
+      ? `${addressDetails}\n\n${formData.additionalRequests}`
+      : addressDetails;
+
+    // 박스 부피 계산 (음수 방지)
+    const boxCountNum = formData.boxCount ? Math.abs(parseInt(formData.boxCount)) : 0;
+    const boxVol = isNaN(boxCountNum) ? 0 : boxCountNum * 0.1;
+    let finalTotalVolume = boxVol; // 박스 부피로 초기화
+
+    // 레이아웃이 선택된 경우, 레이아웃의 totalWeight (가구 부피)를 추가
+    let furnitureVolume = 0;
+    if (formData.layoutId) {
+      const selectedLayout = userLayouts.find(
+        (layout) => layout.id === formData.layoutId
+      );
+      if (selectedLayout && "totalWeight" in selectedLayout) {
+        // Step1Layout.tsx에서 계산된 totalWeight는 이미 CBM 단위의 가구 부피
+        furnitureVolume = (selectedLayout as any).totalWeight || 0;
+        finalTotalVolume += furnitureVolume;
+      }
+    }
+
+    console.log("💰 Volume Calculation:", {
+      boxCount: formData.boxCount,
+      boxCountNum,
+      boxVol,
+      furnitureVolume,
+      finalTotalVolume,
+      layoutId: formData.layoutId,
+    });
 
     const requestData: EstimateRequest = {
       requestMethod: formData.requestMethod,
       designatedVendorIds: formData.designatedVendorIds,
       layoutId: formData.layoutId || "",
       moveDate: formData.moveDate,
-      fromAddress: `${formData.fromAddress} ${formData.fromAddressDetail}`,
-      toAddress: `${formData.toAddress} ${formData.toAddressDetail}`,
-      additionalRequests: formData.additionalRequests,
+      fromAddress: formData.fromAddress, // 🚀 수정: 지오코딩을 위해 기본 주소만 전달
+      toAddress: formData.toAddress, // 🚀 수정: 지오코딩을 위해 기본 주소만 전달
+      moveType: formData.moveType,
+      additionalRequests: finalAdditionalRequests, // 🚀 수정: 상세 주소 포함
       volumeInfo: volumeInfoWithBoxCount,
       fromBuildingInfo: {
         ...formData.fromBuildingInfo,
@@ -343,11 +399,21 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
         ...formData.toBuildingInfo,
         floor: Number(formData.toBuildingInfo.floor),
       },
+      estimatedTrucks: estimatedTrucksStr || undefined,
+      totalVolume: finalTotalVolume, // 🚀 수정: 안전한 값 전달
     };
 
     try {
       const response = await submitEstimateRequest(requestData);
+      console.log("submitEstimateRequest API 응답:", response); // 응답 전체 로그 출력
       if (response && response.id) {
+        // estimatedTrucks가 응답에 포함되어 있다면 저장
+        if (response.estimatedTrucks) {
+          setFormData((prev) => ({
+            ...prev,
+            estimatedTrucks: response.estimatedTrucks,
+          }));
+        }
         alert("✔️ 견적 요청이 성공적으로 접수되었습니다.");
         router.push("/userMyPage");
       } else {

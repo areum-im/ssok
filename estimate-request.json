@@ -10,14 +10,12 @@
   "fromBuildingInfo": {
     "floor": 3,
     "isElevatorAvailable": false,
-    "buildingType": "빌라",
     "isParkingAvailable": true,
     "requiredStairsWork": true
   },
   "toBuildingInfo": {
     "floor": 5,
     "isElevatorAvailable": true,
-    "buildingType": "아파트",
     "isParkingAvailable": true,
     "requiredStairsWork": false
   }

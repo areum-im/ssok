@@ -5,6 +5,8 @@ import { Calendar, Home, Clock, Send } from 'lucide-react';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SentQuoteResponse } from '@/types';
+import SentQuoteDetailView from './SentQuoteDetailView';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface PartnerSentQuotesProps {
   quotes: SentQuoteResponse[];
@@ -23,8 +25,14 @@ export default function PartnerSentQuotes({
     ? quotes
     : quotes.filter(q => q.status === quoteFilter);
 
+  const [selectedQuoteId, setSelectedQuoteId] = React.useState<string | null>(null);
+
+  const selectedQuote = selectedQuoteId
+    ? filteredQuotes.find(q => q.quoteId === selectedQuoteId)
+    : null;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 relative">
       <div className="flex items-center justify-between">
         <h2 className="text-2xl">보낸 견적</h2>
 
@@ -66,7 +74,7 @@ export default function PartnerSentQuotes({
           <SSoKCard key={quote.quoteId} className="p-5 hover:shadow-lg transition-all">
             <div className="flex items-start justify-between mb-3">
               <div className="flex-1">
-                <h3 className="text-base mb-1">{quote.layoutName}</h3>
+                <h3 className="text-base mb-1">{quote.layoutName || '견적 요청'}</h3>
                 <p className="text-sm text-muted">{quote.customerName}</p>
               </div>
               {getStatusBadge(quote.status)}
@@ -97,7 +105,12 @@ export default function PartnerSentQuotes({
               </p>
 
               <div className="flex gap-2">
-                <SSoKButton variant="outline" size="sm" className="flex-1">
+                <SSoKButton
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  onClick={() => setSelectedQuoteId(quote.quoteId)}
+                >
                   상세보기
                 </SSoKButton>
                 {quote.status === 'accepted' && (
@@ -117,16 +130,46 @@ export default function PartnerSentQuotes({
             <Send className="w-10 h-10 text-muted" />
           </div>
           <h3 className="mb-2">
-            {quoteFilter === 'all' ? '보낸 견적이 없습니다' : `${
-              quoteFilter === 'pending' ? '대기중인' :
-              quoteFilter === 'accepted' ? '수락된' : '거절된'
-            } 견적이 없습니다`}
+            {quoteFilter === 'all' ? '보낸 견적이 없습니다' : `${quoteFilter === 'pending' ? '대기중인' :
+                quoteFilter === 'accepted' ? '수락된' : '거절된'
+              } 견적이 없습니다`}
           </h3>
           <p className="text-muted text-sm">
             견적 요청을 확인하고 견적을 제출해보세요
           </p>
         </div>
       )}
+
+      {/* 상수 상세 보기 모달/드로어 */}
+      <AnimatePresence>
+        {selectedQuote && (
+          <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center">
+            {/* 백드롭 */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedQuoteId(null)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+
+            {/* 컨텐츠 컨테이너 */}
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="relative w-full md:w-[600px] h-[90vh] md:h-[85vh] bg-background rounded-t-2xl md:rounded-2xl overflow-hidden shadow-2xl flex flex-col"
+            >
+              <SentQuoteDetailView
+                quote={selectedQuote}
+                onClose={() => setSelectedQuoteId(null)}
+                getStatusBadge={getStatusBadge}
+              />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
