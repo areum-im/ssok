@@ -67,6 +67,22 @@ export default function ResultPage() {
     setSelectedQuote(null);
   };
 
+  // Handle vendor selection (업체 선택 완료 후 호출)
+  const handleVendorSelected = async () => {
+    // 데이터 다시 불러오기
+    try {
+      const estimateResponse = await api.get<EstimateRequestResponse>(
+        `/estimates/${requestId}`
+      );
+      setRequestData(estimateResponse.data);
+
+      const quotesData = await getQuotesForRequest(requestId);
+      setQuotes(quotesData);
+    } catch (err) {
+      console.error('데이터 갱신 실패:', err);
+    }
+  };
+
   // Main Render Logic
   if (isLoading) {
     return (
@@ -136,7 +152,12 @@ export default function ResultPage() {
       </main>
 
       {/* 우측 상세 패널 */}
-      <QuoteDetailPanel quote={selectedQuote} onClose={handlePanelClose} />
+      <QuoteDetailPanel
+        quote={selectedQuote}
+        onClose={handlePanelClose}
+        estimateId={requestId}
+        onVendorSelected={handleVendorSelected}
+      />
     </div>
   );
 }

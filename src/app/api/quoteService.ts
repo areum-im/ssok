@@ -3,7 +3,7 @@ import { ReverseAuctionResponse, DirectQuoteResponse } from '@/types';
 
 const REVERSE_AUCTIONS_API_PATH = '/estimates/my/reverse-auctions';
 const DIRECT_QUOTES_API_PATH = '/estimates/my/direct-quotes';
-const SELECT_QUOTE_API_PATH = (estimateId: string, quoteId: string) => `/api/v1/estimates/${estimateId}/quotes/${quoteId}/select`;
+const SELECT_QUOTE_API_PATH = (estimateId: string, quoteId: string) => `/estimates/${estimateId}/select/${quoteId}`;
 
 /**
  * 역경매 견적 목록을 가져옵니다.
@@ -40,9 +40,14 @@ export const fetchDirectQuotes = async (): Promise<DirectQuoteResponse[]> => {
  */
 export const selectEstimateQuote = async (estimateId: string, quoteId: string): Promise<void> => {
   try {
-    await api.post(SELECT_QUOTE_API_PATH(estimateId, quoteId));
-  } catch (error) {
-    console.error(`견적 선택 실패 (estimateId: ${estimateId}, quoteId: ${quoteId}):`, error);
+    const url = SELECT_QUOTE_API_PATH(estimateId, quoteId);
+    console.log(`[quoteService] 견적 선택 API 호출: ${url}`);
+    await api.patch(url);
+    console.log(`[quoteService] 견적 선택 성공`);
+  } catch (error: any) {
+    console.error(`[quoteService] 견적 선택 실패 (estimateId: ${estimateId}, quoteId: ${quoteId})`);
+    console.error(`[quoteService] Error status:`, error?.response?.status);
+    console.error(`[quoteService] Error data:`, error?.response?.data);
     throw error;
   }
 };

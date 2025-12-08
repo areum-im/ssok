@@ -5,7 +5,6 @@
 export interface BuildingInfo {
   floor: number;
   isElevatorAvailable: boolean;
-  buildingType: string;
   isParkingAvailable: boolean;
   requiredStairsWork: boolean;
 }
@@ -21,10 +20,13 @@ export interface EstimateRequest {
   moveDate: string;
   fromAddress: string;
   toAddress: string;
+  moveType: string; // 추가
   additionalRequests?: string | null;
   volumeInfo: string;
   fromBuildingInfo: BuildingInfo;
   toBuildingInfo: BuildingInfo;
+  estimatedTrucks?: string; // 추가
+  totalVolume?: number; // 추가: 총 짐 부피 (CBM)
 }
 
 /**
@@ -43,6 +45,7 @@ export interface EstimateRequestResponse {
   requestedAt: string; // LocalDateTime -> string
   fromBuildingInfo: BuildingInfo;
   toBuildingInfo: BuildingInfo;
+  estimatedTrucks?: string; // 추가: 예상 트럭 정보
 }
 
 /**

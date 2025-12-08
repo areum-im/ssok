@@ -1,5 +1,11 @@
 import { api } from './authConfig';
-import { EstimateRequest, QuoteResponse } from '../../types/request';
+import {
+  EstimateRequest,
+  QuoteResponse,
+  LayoutAnalysisResult,
+  ComplexityAnalysisRequest,
+  GeminiRequestAnalysisResult,
+} from '../../types/request';
 
 /**
  * 새로운 이사 견적 요청을 서버에 제출합니다.
@@ -21,6 +27,41 @@ export const submitEstimateRequest = async (requestData: EstimateRequest) => {
     throw error;
   }
 };
+
+/**
+ * 짐 부피를 계산하고 최적 트럭 조합을 반환합니다. (FastAPI /optimize-logistics)
+ * @param layoutData - 3D 레이아웃 데이터 (JSON 객체)
+ * @returns 짐 부피 분석 결과
+ */
+export const analyzeLogistics = async (layoutData: any): Promise<LayoutAnalysisResult> => {
+  try {
+    console.log('AI API /optimize-logistics 호출 데이터:', layoutData);
+    const response = await api.post<LayoutAnalysisResult>('http://localhost:8000/optimize-logistics', { rawLayoutData: layoutData }); // FastAPI 직접 호출
+    console.log('AI API /optimize-logistics 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('AI API /optimize-logistics 호출 중 에러 발생:', error);
+    throw error;
+  }
+};
+
+/**
+ * 견적 요청의 난이도 태그와 요약 정보를 생성합니다. (FastAPI /analyze-request-complexity)
+ * @param requestData - 난이도 분석 요청 데이터
+ * @returns 난이도 분석 결과
+ */
+export const analyzeRequestComplexity = async (requestData: ComplexityAnalysisRequest): Promise<GeminiRequestAnalysisResult> => {
+  try {
+    console.log('AI API /analyze-request-complexity 호출 데이터:', requestData);
+    const response = await api.post<GeminiRequestAnalysisResult>('http://localhost:8000/analyze-request-complexity', requestData); // FastAPI 직접 호출
+    console.log('AI API /analyze-request-complexity 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('AI API /analyze-request-complexity 호출 중 에러 발생:', error);
+    throw error;
+  }
+};
+
 
 /**
  * [GET /api/v1/estimates/my] 현재 로그인된 사용자의 모든 견적 요청 목록을 조회합니다.
@@ -63,19 +104,25 @@ export const updateEstimateRequestMethod = async (
 };
 
 /**
- * [PATCH /api/v1/estimates/{estimateId}/select-quote] 특정 견적 요청에 대한 특정 견적을 선택합니다.
+ * [PATCH /api/v1/estimates/{estimateId}/select/{quoteId}] 특정 견적 요청에 대한 특정 견적을 선택합니다.
  * @param estimateId - 견적 요청 ID
  * @param quoteId - 선택할 견적 ID
  * @returns 성공 여부 또는 업데이트된 견적 요청 정보
  */
 export const selectEstimateQuote = async (estimateId: string, quoteId: string) => {
   try {
-    console.log(`[API CALL] 견적 요청 ${estimateId}에 대한 견적 ${quoteId} 선택`);
-    const response = await api.patch(`/estimates/${estimateId}/select-quote`, { quoteId });
-    console.log('견적 선택 API 응답:', response.data);
+    console.log(`[API CALL] 견적 선택 - estimateId: ${estimateId}, quoteId: ${quoteId}`);
+    console.log(`[API CALL] 요청 URL: PATCH /estimates/${estimateId}/select/${quoteId}`);
+    const response = await api.patch(`/estimates/${estimateId}/select/${quoteId}`);
+    console.log('[API SUCCESS] 견적 선택 완료:', response.data);
     return response.data;
-  } catch (error) {
-    console.error('견적 선택 중 에러 발생:', error);
+  } catch (error: any) {
+    console.error('[API ERROR] 견적 선택 실패');
+    console.error('  - estimateId:', estimateId);
+    console.error('  - quoteId:', quoteId);
+    console.error('  - Error status:', error?.response?.status);
+    console.error('  - Error data:', error?.response?.data);
+    console.error('  - Full error:', error);
     throw error;
   }
 };

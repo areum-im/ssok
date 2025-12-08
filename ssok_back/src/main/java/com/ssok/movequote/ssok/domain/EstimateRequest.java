@@ -42,6 +42,8 @@ public class EstimateRequest {
     private String toAddress; // 도착지 주소
     private MapValidatedAddress toValidatedAddress; // 도착지 지오코딩된 주소
 
+    private String moveType; // 이사 유형 (예: 원룸, 아파트 등)
+
     private String additionalRequests; // 기타 요청사항
 
     private String volumeInfo; // 정량 데이터 추가
@@ -88,6 +90,7 @@ public class EstimateRequest {
         COMPLETED("견적 접수 완료"),
         SELECTED("낙찰됨"),
         CANCELED("취소됨");
+
         private final String description;
     }
 
@@ -96,6 +99,7 @@ public class EstimateRequest {
     public enum RequestMethod {
         DIRECT("지정 파트너 요청"),
         AUCTION("경쟁 입찰 요청");
+
         private final String description;
     }
 }

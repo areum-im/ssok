@@ -367,7 +367,7 @@ export const PARTNERS_DATA: Partner[] = [
     services: ["일반이사", "보관이사"],
     description:
       "합리적인 가격과 신속한 이사를 원하신다면 스마트 무빙을 선택하세요.",
-  
+
     profileImageUrl: "https://placehold.co/100x100/10b981/ffffff?text=S+M",
   },
   {
@@ -576,7 +576,6 @@ export interface VendorEstimateListResponse {
 export interface BuildingInfo {
   floor: number;                   // 층수
   isElevatorAvailable: boolean;    // 엘리베이터 유무
-  buildingType: string;            // 건물 타입
   isParkingAvailable: boolean;     // 주차 가능 여부
   requiredStairsWork: boolean;     // 계단 작업 필요 여부
 }
