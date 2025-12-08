@@ -94,14 +94,15 @@ public class LayoutService {
     }
 
     /**
-     * 특정 레이아웃 ID 조회
+     * 특정 레이아웃 ID 조회 (소유자 또는 파트너만 가능)
      */
     @Transactional(readOnly = true)
-    public LayoutResponse getLayout(String layoutId, String userId) {
+    public LayoutResponse getLayout(String layoutId, com.ssok.movequote.ssok.domain.User user) {
         Layout layout = layoutRepository.findById(layoutId)
                 .orElseThrow(() -> new NoSuchElementException("레이아웃을 찾을 수 없습니다: " + layoutId));
 
-        if (!layout.getUserId().equals(userId)) {
+        // 소유자가 아니면서 파트너(VENDOR)도 아닌 경우 접근 거부
+        if (!layout.getUserId().equals(user.getId()) && user.getRole() != com.ssok.movequote.ssok.domain.User.Role.VENDOR) {
             throw new AccessDeniedException("해당 레이아웃에 접근할 권한이 없습니다.");
         }
 

@@ -70,7 +70,7 @@ public class LayoutController {
             @PathVariable String id,
             @AuthenticationPrincipal User user
     ) {
-        LayoutResponse response = layoutService.getLayout(id, user.getId());
+        LayoutResponse response = layoutService.getLayout(id, user);
         return ResponseEntity.ok(response);
     }
 

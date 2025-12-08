@@ -137,16 +137,6 @@ export default function EditorPage() {
         </div>
       </div>
 
-      {/* FloorPlanEditor (Main Content) - 배경 밖으로 이동 */}
-      {currentFlowStep === "floorplanEditor" && initialEditorMode && (
-        <FloorPlanEditor
-          floorPlan={selectedFloorPlan} // Will be null for draw/ai-scan, populated for search
-          mode={initialEditorMode}
-          onBack={handleBack}
-          initialInventory={selectedFurnitureFromModal} // Pass selected furniture
-        />
-      )}
-
       {/* Modals */}
       {currentFlowStep === "start" && (
         <FloorPlanStart onSelectOption={handleModeSelect} />

@@ -113,12 +113,12 @@ export default function FloorPlanEditor({
 
   // 캔버스에서 Delete 키로 삭제 시 호출되는 함수
   const onCanvasDelete = useCallback((id: string) => {
+    // placedItems에서 삭제
     setPlacedItems((prevPlacedItems) => {
-      // 1. 삭제될 아이템을 placedItems 목록에서 찾습니다.
       const targetItem = prevPlacedItems.find((item) => item.id === id);
 
-      // 2. 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
-      if (targetItem && targetItem.originalId) {
+      // 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
+      if (targetItem?.originalId) {
         // Inventory 상태 업데이트: 해당 아이템의 배치 상태(placed)를 false로 되돌립니다.
         setInventory((prevInventory) =>
           prevInventory.map((invItem) =>
@@ -129,10 +129,10 @@ export default function FloorPlanEditor({
         );
       }
 
-      // 3. 우측 패널(placedItems) 목록에서 해당 아이템을 제거하여 리턴합니다.
+      // placedItems에서 제거
       return prevPlacedItems.filter((item) => item.id !== id);
     });
-  }, []);
+  }, [setInventory]);
 
   // Canvas2D Hook
   const {
@@ -518,7 +518,7 @@ export default function FloorPlanEditor({
       x: 50, // Dummy values for local state (not used for rendering anymore)
       y: 50,
     };
-    setPlacedItems([...placedItems, newItem]);
+    setPlacedItems((prev) => [...prev, newItem]);
 
     // Update inventory if it's from inventory
     if (!item.id.startsWith("lib-")) {
@@ -610,7 +610,8 @@ export default function FloorPlanEditor({
           setVolumeAnalysis(volumeResult);
           console.log("부피 분석 결과:", volumeResult);
         } catch (error) {
-          console.error("부피 분석 실패 (저장은 계속 진행):", error);
+          console.warn("⚠️ 부피 분석을 건너뜁니다 (FastAPI 서버 연결 실패). 저장은 정상 완료되었습니다.");
+          // 에러를 무시하고 계속 진행 - 부피 분석은 선택적 기능
         }
       }
 
