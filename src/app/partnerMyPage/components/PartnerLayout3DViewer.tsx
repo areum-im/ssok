@@ -24,19 +24,24 @@ export default function PartnerLayout3DViewer({ layoutId }: PartnerLayout3DViewe
         setLoading(true);
         setError(null);
 
+        console.log('[PartnerLayout3DViewer] layoutId:', layoutId);
         const response = await getLayoutById(layoutId);
+        console.log('[PartnerLayout3DViewer] API 응답:', response);
 
         // layoutData는 JSON 문자열일 수 있으므로 파싱
         let parsedData;
         if (typeof response.layoutData === 'string') {
+          console.log('[PartnerLayout3DViewer] layoutData는 문자열, 파싱 중...');
           parsedData = JSON.parse(response.layoutData);
         } else {
+          console.log('[PartnerLayout3DViewer] layoutData는 이미 객체');
           parsedData = response.layoutData;
         }
 
+        console.log('[PartnerLayout3DViewer] 파싱된 데이터:', parsedData);
         setLayoutData(parsedData);
       } catch (err) {
-        console.error('레이아웃 로드 실패:', err);
+        console.error('[PartnerLayout3DViewer] 레이아웃 로드 실패:', err);
         setError('레이아웃을 불러올 수 없습니다.');
       } finally {
         setLoading(false);
@@ -44,7 +49,10 @@ export default function PartnerLayout3DViewer({ layoutId }: PartnerLayout3DViewe
     }
 
     if (layoutId) {
+      console.log('[PartnerLayout3DViewer] fetchLayout 시작');
       fetchLayout();
+    } else {
+      console.log('[PartnerLayout3DViewer] layoutId가 없습니다');
     }
   }, [layoutId]);
 
