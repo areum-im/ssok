@@ -14,6 +14,7 @@ import { getAllPartners } from "@/app/api/partnerService";
 import { getLayouts } from "@/app/api/layoutService";
 import { BuildingInfo, EstimateRequest } from "@/types/request";
 import { Partner, LayoutResponse } from "@/types";
+import { calculateLayoutVolume } from "@/utils/layoutUtils";
 
 const USE_MOCK_DATA = false;
 
@@ -46,6 +47,11 @@ export interface RequestFormData
   needsPacking: boolean;
   preferredTime?: string; // 희망 시간 (선택사항)
   estimatedTrucks?: string; // 추가: 예상 트럭 정보
+
+  // AI 분석 결과 필드 (Step5Contact 표시용)
+  distanceKm?: number;
+  classifiedTags?: string[];
+  summarizedRequests?: string;
 }
 
 const initialFormData: RequestFormData = {
@@ -73,7 +79,8 @@ const initialFormData: RequestFormData = {
   hasLargeFurniture: false,
   needsPacking: false,
   preferredTime: "",
-  estimatedTrucks: "", // 추가: 예상 트럭 초기값
+  estimatedTrucks: "",
+  // Optional fields default to undefined
 };
 
 export interface RequestFormContextType {
@@ -83,6 +90,9 @@ export interface RequestFormContextType {
   userLayouts: LayoutResponse[];
   isLoadingPartners: boolean;
   isLoadingLayouts: boolean;
+  isLoadingTrucks: boolean;
+  isLoadingComplexity: boolean; // 추가
+  isLoadingDistance: boolean; // 추가
   showLoginAlert: boolean;
   setCurrentStep: (step: number) => void;
   setFormData: React.Dispatch<React.SetStateAction<RequestFormData>>;
@@ -130,6 +140,9 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
   const [isLoadingPartners, setIsLoadingPartners] = useState(!USE_MOCK_DATA);
   const [userLayouts, setUserLayouts] = useState<LayoutResponse[]>([]);
   const [isLoadingLayouts, setIsLoadingLayouts] = useState(false);
+  const [isLoadingTrucks, setIsLoadingTrucks] = useState(false);
+  const [isLoadingComplexity, setIsLoadingComplexity] = useState(false); // 추가
+  const [isLoadingDistance, setIsLoadingDistance] = useState(false); // 추가
   const [formData, setFormData] = useState(initialFormData);
 
   const handleInputChange = (
@@ -365,9 +378,9 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       const selectedLayout = userLayouts.find(
         (layout) => layout.id === formData.layoutId
       );
-      if (selectedLayout && "totalWeight" in selectedLayout) {
-        // Step1Layout.tsx에서 계산된 totalWeight는 이미 CBM 단위의 가구 부피
-        furnitureVolume = (selectedLayout as any).totalWeight || 0;
+      if (selectedLayout && selectedLayout.layoutData) {
+        // [수정] shared logic을 사용하여 실제 furnitureVolume 계산
+        furnitureVolume = calculateLayoutVolume(selectedLayout.layoutData);
         finalTotalVolume += furnitureVolume;
       }
     }
@@ -432,6 +445,9 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     userLayouts,
     isLoadingPartners,
     isLoadingLayouts,
+    isLoadingTrucks,
+    isLoadingComplexity, // 추가
+    isLoadingDistance, // 추가
     showLoginAlert,
     setCurrentStep,
     setFormData,

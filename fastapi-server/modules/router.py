@@ -99,7 +99,7 @@ async def analyze_layout_endpoint(request: LogisticsAnalysisRequest):
     """
     [FastApiClient.analyzeLayout] 짐 부피를 계산하고 최적 트럭 조합을 반환합니다.
     """
-    result = ai_service.calculate_truck_volume(request.rawLayoutData)
+    result = ai_service.calculate_truck_volume(request.rawLayoutData, request.additionalVolume)
     return result
 
 

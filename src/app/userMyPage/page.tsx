@@ -3,11 +3,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import Link from 'next/link';
-import { 
-  User, 
-  FileText, 
-  Receipt, 
-  MessageSquare, 
+import {
+  User,
+  FileText,
+  Receipt,
+  MessageSquare,
   Settings,
 } from 'lucide-react';
 import { SSoKCard } from '@/components/SSoKCard';
@@ -66,10 +66,10 @@ export default function UserMyPage() {
         fetchDirectQuotes(),
       ]);
 
-      console.log('### 디버깅: fetchReverseAuctions() 결과:', JSON.stringify(reverseAuctionData, null, 2));
+      // console.log('### 디버깅: fetchReverseAuctions() 결과:', JSON.stringify(reverseAuctionData, null, 2));
 
       const processedReverseAuctions = reverseAuctionData; // 목업 데이터 대체 로직 제거
-      
+
       setReverseAuctions(processedReverseAuctions);
       setDirectQuotes(directQuoteData);
     } catch (error) {
@@ -132,11 +132,11 @@ export default function UserMyPage() {
       case 'designs':
         return <DesignsTab designs={designs} isLoading={isLoadingDesigns} onRefresh={fetchDesigns} />;
       case 'quotes':
-        return <QuotesTab 
-          reverseAuctions={reverseAuctions} 
-          directQuotes={directQuotes} 
-          isLoading={isLoadingQuotes} 
-          onRefresh={fetchQuotes} 
+        return <QuotesTab
+          reverseAuctions={reverseAuctions}
+          directQuotes={directQuotes}
+          isLoading={isLoadingQuotes}
+          onRefresh={fetchQuotes}
           onSelectQuote={handleSelectQuote}
         />;
       case 'reviews':
@@ -164,11 +164,10 @@ export default function UserMyPage() {
                         <button
                           key={tab.id}
                           onClick={() => setActiveTab(tab.id)}
-                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-                            activeTab === tab.id
+                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === tab.id
                               ? 'bg-primary text-white shadow-lg'
                               : 'hover:bg-accent/50 text-foreground'
-                          }`}
+                            }`}
                         >
                           <Icon className="w-5 h-5" />
                           <span>{tab.label}</span>
@@ -193,11 +192,10 @@ export default function UserMyPage() {
                       <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${
-                          activeTab === tab.id
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${activeTab === tab.id
                             ? 'bg-primary text-white shadow-lg'
                             : 'bg-card hover:bg-accent/50'
-                        }`}
+                          }`}
                       >
                         <Icon className="w-4 h-4" />
                         <span className="text-sm">{tab.label}</span>
