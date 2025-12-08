@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCanvas2D } from "../../hooks/useCanvas2D";
 import { useEditorStore } from "@/store/editorStore";
@@ -58,12 +58,12 @@ import {
   getLayoutCenter,
   calculateItemCBM,
 } from "./utils/calculations";
-import type { FurnitureOption } from "./FurnitureSelection";
+
 interface FloorPlanEditorProps {
   floorPlan: any;
   mode: "draw" | "search" | "ai-scan";
   onBack: () => void;
-  initialInventory?: FurnitureOption[];
+  initialInventory?: FurnitureItem[];
 }
 
 export default function FloorPlanEditor({
@@ -78,7 +78,11 @@ export default function FloorPlanEditor({
         ...item,
         status: "take" as const,
         placed: false,
-        category: "living", // Use item's category or default to "living"
+        // item에서 온 크기 정보 유지, 없으면 기본값 사용
+        category: item.category || "living",
+        width: item.width || 100,
+        depth: item.depth || 60,
+        height: item.height || 80,
         rotation: 0,
         position: { x: 0, y: 0 },
         size: String(item.size), // Convert number to string
@@ -106,6 +110,29 @@ export default function FloorPlanEditor({
     totalVolume: number;
     estimatedTrucks: string;
   } | null>(null);
+
+  // 캔버스에서 Delete 키로 삭제 시 호출되는 함수
+  const onCanvasDelete = useCallback((id: string) => {
+    // placedItems에서 삭제
+    setPlacedItems((prevPlacedItems) => {
+      const targetItem = prevPlacedItems.find((item) => item.id === id);
+
+      // 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
+      if (targetItem?.originalId) {
+        // Inventory 상태 업데이트: 해당 아이템의 배치 상태(placed)를 false로 되돌립니다.
+        setInventory((prevInventory) =>
+          prevInventory.map((invItem) =>
+            invItem.id === targetItem.originalId
+              ? { ...invItem, placed: false, memo: undefined } // 다시 배치 버튼이 뜨도록 변경
+              : invItem
+          )
+        );
+      }
+
+      // placedItems에서 제거
+      return prevPlacedItems.filter((item) => item.id !== id);
+    });
+  }, [setInventory]);
 
   // Canvas2D Hook
   const {
@@ -147,27 +174,7 @@ export default function FloorPlanEditor({
     isSpacePressed,
     tempOpening,
     getViewCenter,
-  } = useCanvas2D((id) => {
-    // Canvas에서 삭제 키로 삭제 시 호출되는 콜백
-    setPlacedItems((prev) => {
-      const itemToRemove = prev.find((item) => item.id === id);
-
-      if (itemToRemove) {
-        // inventory 업데이트 (placed: false, memo: undefined)
-        if (itemToRemove.originalId) {
-          setInventory((inv) =>
-            inv.map((item) =>
-              item.id === itemToRemove.originalId
-                ? { ...item, placed: false, memo: undefined }
-                : item
-            )
-          );
-        }
-        return prev.filter((item) => item.id !== id);
-      }
-      return prev;
-    });
-  });
+  } = useCanvas2D(onCanvasDelete);
 
   const { viewMode, setViewMode, wallHeight, setWallHeight } = useEditorStore();
 
@@ -369,15 +376,18 @@ export default function FloorPlanEditor({
     viewMode,
   ]);
 
+  // '그리기 모드' 판단 로직 강화
+  // floorPlan 데이터가 없거나, 있더라도 실제 도면 정보(uv 또는 floorPlanUrl)가 없는 모든 경우를 '그리기 모드'로 간주합니다.
+  const hasExistingPlan = floorPlan && (floorPlan.uv || floorPlan.floorPlanUrl);
+  const isDrawingMode = !hasExistingPlan;
+
   // 모드에 따라 초기 탭 설정
-  // draw: 도구 탭으로 시작 (도면 그려야 함)
-  // search, ai-scan: 가구 탭으로 시작 (도면 이미 있음)
   const [leftPanelTab, setLeftPanelTab] = useState<"tools" | "furniture">(
-    mode === "draw" ? "tools" : "furniture"
+    isDrawingMode ? "tools" : "furniture"
   );
 
-  // 도구 탭 표시 여부 (draw 모드에서만 표시)
-  const showToolsTab = mode === "draw";
+  // '그리기 모드'일 때만 도구 탭을 표시합니다.
+  const showToolsTab = isDrawingMode;
 
   // Ctrl+Z 실행 취소
   React.useEffect(() => {
@@ -508,7 +518,7 @@ export default function FloorPlanEditor({
       x: 50, // Dummy values for local state (not used for rendering anymore)
       y: 50,
     };
-    setPlacedItems([...placedItems, newItem]);
+    setPlacedItems((prev) => [...prev, newItem]);
 
     // Update inventory if it's from inventory
     if (!item.id.startsWith("lib-")) {
@@ -600,7 +610,8 @@ export default function FloorPlanEditor({
           setVolumeAnalysis(volumeResult);
           console.log("부피 분석 결과:", volumeResult);
         } catch (error) {
-          console.error("부피 분석 실패 (저장은 계속 진행):", error);
+          console.warn("⚠️ 부피 분석을 건너뜁니다 (FastAPI 서버 연결 실패). 저장은 정상 완료되었습니다.");
+          // 에러를 무시하고 계속 진행 - 부피 분석은 선택적 기능
         }
       }
 
@@ -806,11 +817,10 @@ export default function FloorPlanEditor({
               <div className="w-px h-6 bg-[#E2E8F0] mx-2" />
               <button
                 onClick={() => setViewMode(viewMode === "2d" ? "3d" : "2d")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                  viewMode === "3d"
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${viewMode === "3d"
                     ? "bg-[#6366F1] text-white"
                     : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
-                }`}
+                  }`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 {viewMode === "2d" ? "3D 뷰" : "2D 뷰"}
@@ -837,11 +847,10 @@ export default function FloorPlanEditor({
                 whileTap={{ scale: isSaving ? 1 : 0.95 }}
                 onClick={handleSave}
                 disabled={isSaving}
-                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${
-                  isSaving
+                className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${isSaving
                     ? "bg-[#94A3B8] cursor-not-allowed"
                     : "bg-[#6366F1] hover:bg-[#5558E3]"
-                } text-white`}
+                  } text-white`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 <Save
@@ -867,11 +876,10 @@ export default function FloorPlanEditor({
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setLeftPanelTab("tools")}
-                className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${
-                  leftPanelTab === "tools"
+                className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${leftPanelTab === "tools"
                     ? "bg-[#6366F1] text-white shadow-md"
                     : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
-                }`}
+                  }`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
                 <Grid3x3 className="w-4 h-4" />
@@ -882,11 +890,10 @@ export default function FloorPlanEditor({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               onClick={() => setLeftPanelTab("furniture")}
-              className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${
-                leftPanelTab === "furniture"
+              className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${leftPanelTab === "furniture"
                   ? "bg-[#6366F1] text-white shadow-md"
                   : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
-              }`}
+                }`}
               style={{ fontFamily: "GmarketSans, sans-serif" }}
             >
               <Package className="w-4 h-4" />
@@ -921,11 +928,10 @@ export default function FloorPlanEditor({
                           setEditMode(tool.id as any);
                           setSelectedTool(tool.id as DrawingTool);
                         }}
-                        className={`w-full p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${
-                          selectedTool === tool.id
+                        className={`w-full p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${selectedTool === tool.id
                             ? "bg-[#6366F1]/10 border-[#6366F1]"
                             : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]/50"
-                        }`}
+                          }`}
                       >
                         <div
                           className="w-12 h-12 rounded-xl flex items-center justify-center"
@@ -942,11 +948,10 @@ export default function FloorPlanEditor({
                           />
                         </div>
                         <span
-                          className={`${
-                            selectedTool === tool.id
+                          className={`${selectedTool === tool.id
                               ? "text-[#6366F1]"
                               : "text-[#1E293B]"
-                          } `}
+                            } `}
                           style={{ fontFamily: "GmarketSans, sans-serif" }}
                         >
                           {tool.name}
@@ -970,11 +975,10 @@ export default function FloorPlanEditor({
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setIsPolygonMode(false)}
-                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
-                          !isPolygonMode
+                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${!isPolygonMode
                             ? "bg-[#6366F1] text-white border-[#6366F1]"
                             : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
-                        }`}
+                          }`}
                       >
                         <Square className="w-5 h-5" />
                         <span
@@ -988,11 +992,10 @@ export default function FloorPlanEditor({
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setIsPolygonMode(true)}
-                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
-                          isPolygonMode
+                        className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${isPolygonMode
                             ? "bg-[#6366F1] text-white border-[#6366F1]"
                             : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
-                        }`}
+                          }`}
                       >
                         <Pentagon className="w-5 h-5" />
                         <span
@@ -1047,15 +1050,14 @@ export default function FloorPlanEditor({
                     return (
                       <div
                         key={item.id}
-                        className={`p-3 rounded-xl border-2 transition-all ${
-                          item.status === "disposed"
+                        className={`p-3 rounded-xl border-2 transition-all ${item.status === "disposed"
                             ? "bg-gray-100 border-gray-300 opacity-50"
                             : item.status === "dispose"
-                            ? "bg-red-50 border-red-200 opacity-60"
-                            : item.placed
-                            ? "bg-green-50 border-green-200"
-                            : "bg-[#F8FAFC] border-[#E2E8F0]"
-                        }`}
+                              ? "bg-red-50 border-red-200 opacity-60"
+                              : item.placed
+                                ? "bg-green-50 border-green-200"
+                                : "bg-[#F8FAFC] border-[#E2E8F0]"
+                          }`}
                       >
                         <div className="flex items-start gap-3">
                           <div
@@ -1089,11 +1091,10 @@ export default function FloorPlanEditor({
                                   title="메모 추가/수정"
                                 >
                                   <StickyNote
-                                    className={`w-3.5 h-3.5 ${
-                                      item.memo
+                                    className={`w-3.5 h-3.5 ${item.memo
                                         ? "text-[#6366F1]"
                                         : "text-[#94A3B8]"
-                                    }`}
+                                      }`}
                                   />
                                 </button>
                               </div>
@@ -1142,11 +1143,10 @@ export default function FloorPlanEditor({
                                     onClick={() =>
                                       handleStatusChange(item.id, "take")
                                     }
-                                    className={`px-2 py-1 text-xs rounded-lg ${
-                                      item.status === "take"
+                                    className={`px-2 py-1 text-xs rounded-lg ${item.status === "take"
                                         ? "bg-[#6366F1] text-white"
                                         : "bg-[#E2E8F0] text-[#64748B]"
-                                    }`}
+                                      }`}
                                     style={{
                                       fontFamily: "GmarketSans, sans-serif",
                                     }}

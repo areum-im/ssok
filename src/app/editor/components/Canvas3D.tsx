@@ -56,7 +56,7 @@ function Wall3D({ wall }: { wall: any }) {
         rotation={[0, -angle, 0]}
       >
         <boxGeometry args={[length, wallHeight, wallThickness]} />
-        <meshStandardMaterial color="#64748b" />
+        <meshStandardMaterial color="#FFFCF5" />
       </mesh>
     );
   }
@@ -263,7 +263,7 @@ function Room3D({ room }: { room: any }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
         <shapeGeometry args={[floorShape]} />
         <meshStandardMaterial
-          color="#e0f2fe"
+          color="#E5D3B3"
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -562,8 +562,17 @@ function Furniture3D({ item, readOnly, rooms }: Furniture3DProps) {
 }
 
 // 3D 씬
-function Scene({ readOnly }: { readOnly: boolean }) {
-  const { walls, rooms, furniture } = useEditorStore();
+function Scene({
+  readOnly,
+  walls,
+  rooms,
+  furniture
+}: {
+  readOnly: boolean;
+  walls: any[];
+  rooms: any[];
+  furniture: any[];
+}) {
 
   // 전체 요소의 중심점 계산
   const center = useMemo(() => {
@@ -586,7 +595,7 @@ function Scene({ readOnly }: { readOnly: boolean }) {
 
     // 방 좌표 포함
     rooms.forEach(room => {
-      room.points.forEach(p => {
+      room.points.forEach((p: any) => {
         minX = Math.min(minX, p.x);
         maxX = Math.max(maxX, p.x);
         minZ = Math.min(minZ, p.y);
@@ -698,10 +707,21 @@ function Scene({ readOnly }: { readOnly: boolean }) {
 
 interface Canvas3DProps {
   readOnly?: boolean;
+  initialData?: {
+    walls: any[];
+    rooms: any[];
+    furniture: any[];
+  };
 }
 
-export default function Canvas3D({ readOnly = false }: Canvas3DProps) {
-  const { walls, rooms, furniture, setSelectedId } = useEditorStore();
+export default function Canvas3D({ readOnly = false, initialData }: Canvas3DProps) {
+  const storeData = useEditorStore();
+
+  // readOnly 모드에서 initialData가 제공되면 그것을 사용, 아니면 store 사용
+  const walls = initialData?.walls ?? storeData.walls;
+  const rooms = initialData?.rooms ?? storeData.rooms;
+  const furniture = initialData?.furniture ?? storeData.furniture;
+  const setSelectedId = storeData.setSelectedId;
 
   return (
     <div className="w-full h-full relative bg-slate-100">
@@ -713,7 +733,12 @@ export default function Canvas3D({ readOnly = false }: Canvas3DProps) {
         }}
         shadows
       >
-        <Scene readOnly={readOnly} />
+        <Scene
+          readOnly={readOnly}
+          walls={walls}
+          rooms={rooms}
+          furniture={furniture}
+        />
       </Canvas>
 
       {/* 안내 메시지 */}

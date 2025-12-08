@@ -28,13 +28,7 @@ import {
 
 
 
-export interface FurnitureOption {
-  id: string;
-  name: string;
-  icon: any;
-  color: string;
-  size: string | number;
-}
+
 
 // FloorPlanEditor에서 사용하기 위해 export가 필요한 타입
 
@@ -226,11 +220,10 @@ export default function FurnitureSelection({
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => toggleItem(item.id)}
-                className={`relative p-5 rounded-xl border-2 transition-all ${
-                  isSelected
+                className={`relative p-5 rounded-xl border-2 transition-all ${isSelected
                     ? "bg-[#6366F1] border-[#6366F1] shadow-lg"
                     : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]"
-                }`}
+                  }`}
               >
                 {/* Checkmark */}
                 {isSelected && (
@@ -244,9 +237,8 @@ export default function FurnitureSelection({
                 )}
                 {/* Icon */}
                 <div
-                  className={`w-12 h-12 mx-auto rounded-xl flex items-center justify-center mb-2 ${
-                    isSelected ? "bg-white/20" : ""
-                  }`}
+                  className={`w-12 h-12 mx-auto rounded-xl flex items-center justify-center mb-2 ${isSelected ? "bg-white/20" : ""
+                    }`}
                   style={{
                     backgroundColor: isSelected
                       ? "transparent"
@@ -260,17 +252,15 @@ export default function FurnitureSelection({
                 </div>
                 {/* Name */}
                 <p
-                  className={`text-sm font-semibold ${
-                    isSelected ? "text-white" : "text-[#1E293B]"
-                  }`}
+                  className={`text-sm font-semibold ${isSelected ? "text-white" : "text-[#1E293B]"
+                    }`}
                   style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   {item.name}
                 </p>
                 <p
-                  className={`text-xs ${
-                    isSelected ? "text-white/70" : "text-slate-500"
-                  }`}
+                  className={`text-xs ${isSelected ? "text-white/70" : "text-slate-500"
+                    }`}
                   style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   {item.size} CBM
