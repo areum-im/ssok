@@ -104,7 +104,6 @@ class SloganOptimizationRequest(BaseModel):
 4. 🏢 공통 데이터 구조
 ✅ BuildingInfo
 class BuildingInfo(BaseModel):
-    buildingType: str
     floor: int
     elevatorAvailable: bool
     parkingAccess: bool

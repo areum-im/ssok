@@ -33,17 +33,11 @@ public class PartnerRepositoryImpl implements PartnerRepositoryCustom {
     }
 
     // 2. 지역 필터링 (개선된 로직)
+    // 2. 지역 필터링 (regex 사용 - 계층적 검색 지원)
+    // 예: "서울" 검색 시 -> ^서울.* (서울 전체, 서울 강남구 등 매칭)
+    // 예: "서울 강남구" 검색 시 -> ^서울 강남구.* (서울 강남구 매칭)
     if (!"전체".equals(region) && StringUtils.hasText(region)) {
-      List<String> searchRegions = new ArrayList<>();
-      searchRegions.add(region); // 1. 정확히 일치하는 지역 추가 (예: "서울시 강남구")
-
-      // 2. 공백을 기준으로 분리하여 상위 지역 추가 (예: "서울시")
-      String[] parts = region.split(" ");
-      if (parts.length > 1) {
-        searchRegions.add(parts[0]);
-      }
-      
-      criteriaList.add(Criteria.where("region").in(searchRegions));
+      criteriaList.add(Criteria.where("region").regex("^" + region));
     }
 
     // 3. 검색어 필터링 (OR 조건)
@@ -83,8 +77,9 @@ public class PartnerRepositoryImpl implements PartnerRepositoryCustom {
     }
 
     // 2. 지역 필터링 (목록 조회와 동일한 로직)
+    // 2. 지역 필터링 (regex 사용 - 계층적 검색 지원)
     if (!"전체".equals(region) && StringUtils.hasText(region)) {
-      criteriaList.add(Criteria.where("region").is(region));
+      criteriaList.add(Criteria.where("region").regex("^" + region));
     }
 
     // 3. 검색어 필터링 (OR 조건 - 목록 조회와 동일한 로직)

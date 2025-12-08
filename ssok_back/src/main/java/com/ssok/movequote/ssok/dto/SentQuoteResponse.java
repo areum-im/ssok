@@ -37,7 +37,17 @@ public class SentQuoteResponse {
   private String moveDate;              // 이사 예정일
   private String requestDate;           // 요청일
   private String status;                // 견적 요청 상태
+  // ============== Layout 정보 ==============
   private String requestMethod;         // 요청 방식 (AUCTION, DIRECT)
+  private String layoutId;              // 레이아웃 ID
+  private String pdfUrl;                // 도면 PDF URL
+  private String imageUrl;              // 도면 이미지 URL
+  private String volumeInfo;            // 부피 정보
+  private String additionalRequests;    // 추가 요청사항
+
+  // ============== Building 정보 ==============
+  private Object fromBuildingInfo;      // 출발지 건물 정보 (BuildingInfo or similar)
+  private Object toBuildingInfo;        // 도착지 건물 정보
 
   /**
    * Quote + EstimateRequest + User + Layout을 조합하여 SentQuoteResponse를 생성합니다.
@@ -62,8 +72,15 @@ public class SentQuoteResponse {
 
     // layoutName (Layout의 name)
     String layoutName = "";
-    if (layout != null && layout.getName() != null) {
-      layoutName = layout.getName();
+    String layoutId = "";
+    String pdfUrl = "";
+    String imageUrl = "";
+    
+    if (layout != null) {
+      if (layout.getName() != null) layoutName = layout.getName();
+      if (layout.getId() != null) layoutId = layout.getId();
+      if (layout.getPdfUrl() != null) pdfUrl = layout.getPdfUrl();
+      if (layout.getImageUrl() != null) imageUrl = layout.getImageUrl();
     } else {
       layoutName = "평면도";
     }
@@ -73,6 +90,10 @@ public class SentQuoteResponse {
     if (estimateRequest.getVolumeInfo() != null && estimateRequest.getVolumeInfo().contains("사무실")) {
       moveType = "사무실이사";
     }
+    
+    // 추가 요청사항 및 부피 정보
+    String volumeInfo = estimateRequest.getVolumeInfo();
+    String additionalRequests = estimateRequest.getAdditionalRequests();
 
     return SentQuoteResponse.builder()
         // Quote 정보
@@ -95,6 +116,15 @@ public class SentQuoteResponse {
         .requestDate(requestDateStr)
         .status(estimateRequest.getStatus() != null ? estimateRequest.getStatus().name() : "REQUESTED")
         .requestMethod(estimateRequest.getRequestMethod() != null ? estimateRequest.getRequestMethod().name() : "AUCTION")
+        // Layout Detail 정보
+        .layoutId(layoutId)
+        .pdfUrl(pdfUrl)
+        .imageUrl(imageUrl)
+        .volumeInfo(volumeInfo)
+        .additionalRequests(additionalRequests)
+        // Building 정보
+        .fromBuildingInfo(estimateRequest.getFromBuildingInfo())
+        .toBuildingInfo(estimateRequest.getToBuildingInfo())
         .build();
   }
 }

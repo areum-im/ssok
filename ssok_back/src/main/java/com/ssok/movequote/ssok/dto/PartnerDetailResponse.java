@@ -22,6 +22,7 @@ public class PartnerDetailResponse {
   private String region;
   private String description;
   private String profileImageUrl;
+  private String contact; // 연락처 추가
   private List<String> services;
   private String geminiSummary; //Gemini가 개선한 파트너 영업 문구 추가
 
@@ -67,6 +68,7 @@ public class PartnerDetailResponse {
         .region(partner.getRegion())
         .description(partner.getDescription())
         .profileImageUrl(partner.getProfileImageUrl())
+        .contact(partner.getContact()) // contact 매핑
         .services(partner.getServices())
         .averageRating(partner.getRating())
         .reviewCount(partner.getReviewCount())

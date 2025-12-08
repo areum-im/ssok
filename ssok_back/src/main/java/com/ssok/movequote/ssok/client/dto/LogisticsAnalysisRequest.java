@@ -9,4 +9,5 @@ import java.util.Map;
 public class LogisticsAnalysisRequest {
     private String layoutId;
     private Map<String, Object> rawLayoutData;
+    private Double additionalVolume; // 추가 짐 부피 (박스 등)
 }

@@ -4,10 +4,10 @@ from typing import List, Dict, Any, Optional
 
 # Java DTO: BuildingInfo와 매칭
 class BuildingInfo(BaseModel):
-    buildingType: str
     floor: int
-    elevatorAvailable: bool
-    parkingAccess: bool
+    isElevatorAvailable: bool
+    isParkingAvailable: bool
+    requiredStairsWork: bool
 
 # Java DTO: LayoutAnalysisResult와 매칭 (트럭 적재량 결과)
 class LayoutAnalysisResult(BaseModel):
@@ -27,11 +27,13 @@ class GeminiRequestAnalysisResult(BaseModel):
 class LogisticsAnalysisRequest(BaseModel):
     layoutId: str
     rawLayoutData: Dict[str, Any] # 3D 씬 JSON 데이터
+    additionalVolume: Optional[float] = 0.0 # 추가 짐 부피 (박스 등)
 
 # 2. 난이도 분석 요청 (analyzeRequestComplexity)
 class ComplexityAnalysisRequest(BaseModel):
-    additionalRequests: str
+    additionalRequests: Optional[str] = ""
     volumeInfo: str
+    moveType: str  # 이사 유형 추가
     fromBuildingInfo: BuildingInfo
     toBuildingInfo: BuildingInfo
 

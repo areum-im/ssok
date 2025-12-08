@@ -41,6 +41,8 @@ public class Partner {
   private String description; // 업체 소개 (PartnerCard.tsx에서 사용)
   private List<String> services; // 제공 서비스 목록 (PartnerCard.tsx에서 사용)
 
+  private String contact; // 연락처 (PartnerDetail에서 사용)
+
   // 상세 정보
   private String longDescription; // 상세 업체 소개 (PartnerDetail에서 사용)
   private String workingHours; // 영업 시간

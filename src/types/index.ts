@@ -242,7 +242,23 @@ export interface Partner {
   description: string;
   profileImageUrl?: string; // 추가
   location?: string; // 위치 정보 (UI에서 사용)
+  serviceArea?: string; // 서비스 지역 추가 (백엔드 PartnerResponse에 대응)
 }
+
+/** [응답] 파트너 목록 조회 응답 (PartnerResponse 포함) */
+export interface PartnerResponse extends Partner {
+  region: string; // Ensure region is string as per Backend DTO (Wait, backend converts Partner -> PartnerResponse. Partner.region is string. DTO.region is string. Frontend Partner.region is string. Wait, UI Partner uses region[]?)
+  // Let's match Backend DTO structure exactly if possible or extend Partner
+  createdAt?: string;
+}
+
+/** [응답] 파트너 목록 조회 응답 */
+export interface PartnerListResponse {
+  partners: PartnerResponse[]; // Use PartnerResponse here
+  totalElements: number;
+  totalPages: number;
+}
+
 
 /** 리뷰 데이터 타입 (기존 ReviewResponse와 유사) */
 export interface Review {
@@ -256,6 +272,7 @@ export interface Review {
 /** 파트너 상세 데이터 타입 (Partner 타입 확장) */
 export interface PartnerDetail extends Partner {
   longDescription?: string; // 상세 설명
+  contact?: string; // 연락처
   workingHours: string; // 영업 시간
   serviceArea: string; // 서비스 지역
   experience: string; // 경력
@@ -350,7 +367,7 @@ export const PARTNERS_DATA: Partner[] = [
     services: ["일반이사", "보관이사"],
     description:
       "합리적인 가격과 신속한 이사를 원하신다면 스마트 무빙을 선택하세요.",
-  
+
     profileImageUrl: "https://placehold.co/100x100/10b981/ffffff?text=S+M",
   },
   {
@@ -559,7 +576,6 @@ export interface VendorEstimateListResponse {
 export interface BuildingInfo {
   floor: number;                   // 층수
   isElevatorAvailable: boolean;    // 엘리베이터 유무
-  buildingType: string;            // 건물 타입
   isParkingAvailable: boolean;     // 주차 가능 여부
   requiredStairsWork: boolean;     // 계단 작업 필요 여부
 }
@@ -628,6 +644,14 @@ export interface SentQuoteResponse {
   requestDate: string;
   status: string;
   requestMethod: string;
+  // 추가된 상세 정보 필드
+  layoutId?: string;
+  pdfUrl?: string;
+  imageUrl?: string;
+  volumeInfo?: string;
+  additionalRequests?: string;
+  fromBuildingInfo?: BuildingInfo;
+  toBuildingInfo?: BuildingInfo;
 }
 
 // ============================================================================
