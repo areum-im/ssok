@@ -9,6 +9,7 @@ import lombok.Data;
 public class ComplexityAnalysisRequest {
     private String additionalRequests;
     private String volumeInfo;
+    private String moveType; // 이사 유형 추가
     private BuildingInfo fromBuildingInfo;
     private BuildingInfo toBuildingInfo;
 }

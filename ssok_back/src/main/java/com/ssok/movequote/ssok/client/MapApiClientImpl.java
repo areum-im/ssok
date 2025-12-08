@@ -1,7 +1,8 @@
 package com.ssok.movequote.ssok.client;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.ssok.movequote.ssok.client.dto.MapAnalysisResult;
-import com.ssok.movequote.ssok.client.dto.MapValidatedAddress; // MapValidatedAddress import 추가
+import com.ssok.movequote.ssok.client.dto.MapValidatedAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -15,80 +16,127 @@ public class MapApiClientImpl implements MapApiClient {
 
   private static final Logger log = LoggerFactory.getLogger(MapApiClientImpl.class);
   private final WebClient webClient;
-  private final String apiKey; // 지도 API 키
+  private final String apiKey;
 
-  // 💡 [수정] WebClient를 빈 이름으로 직접 주입받습니다.
-  public MapApiClientImpl(@Qualifier("mapApiWebClient") WebClient webClient, // 1. WebClient 빈을 주입
-                          @Value("${map.api.key}") String apiKey) {         // 2. API Key만 @Value로 주입
+  public MapApiClientImpl(@Qualifier("mapApiWebClient") WebClient webClient,
+      @Value("${map.api.key}") String apiKey) {
     this.webClient = webClient;
-    this.apiKey = apiKey; // 'this.apiKey'와 파라미터 이름이 같아도 무방합니다.
+    this.apiKey = apiKey;
   }
 
   @Override
   public MapAnalysisResult calculateDistance(String fromAddress, String toAddress) {
-    // 실제 지도 API의 경로 계산 엔드포인트와 파라미터에 맞게 구성해야 합니다.
-    // 여기서는 예시로 `path`와 `query` 파라미터를 사용합니다.
-    String uri = UriComponentsBuilder.fromPath("/route/car")
-        .queryParam("origin", fromAddress)
-        .queryParam("destination", toAddress)
-        .queryParam("apiKey", apiKey) // API 키 전달
+    // 💡 [Dev/Demo] API 키 미설정 시 모의 데이터
+    if (apiKey == null || apiKey.contains("YOUR_") || apiKey.trim().isEmpty()) {
+      log.warn("Map API Key not configured. Returning mock distance.");
+      return new MapAnalysisResult(15.0, "약 30분 (모의 데이터)");
+    }
+
+    // 1. 출발지, 도착지 좌표 획득 (Geocoding)
+    MapValidatedAddress from = geocodeAddress(fromAddress);
+    MapValidatedAddress to = geocodeAddress(toAddress);
+
+    return calculateDistance(from, to);
+  }
+
+  @Override
+  public MapAnalysisResult calculateDistance(MapValidatedAddress from, MapValidatedAddress to) {
+    if (apiKey == null || apiKey.contains("YOUR_") || apiKey.trim().isEmpty()) {
+      log.warn("Map API Key not configured. Returning mock distance.");
+      return new MapAnalysisResult(15.0, "약 30분 (모의 데이터)");
+    }
+
+    if (!from.isValid() || !to.isValid()) {
+      log.warn("Cannot calculate distance due to invalid address(es).");
+      return new MapAnalysisResult(0.0, "주소 확인 불가로 거리 계산 실패");
+    }
+
+    // 2. Kakao Mobility Directions API 호출 (실시간 경로 탐색)
+    // 문서: https://developers.kakaomobility.com/docs/navi-api/directions/
+    String origin = from.getLongitude() + "," + from.getLatitude();
+    String destination = to.getLongitude() + "," + to.getLatitude();
+
+    // WebClient의 기본 URL(dapi.kakao.com)과 다르므로 전체 URL 사용
+    String uri = UriComponentsBuilder.fromHttpUrl("https://apis-navi.kakaomobility.com/v1/directions")
+        .queryParam("origin", origin)
+        .queryParam("destination", destination)
+        .queryParam("priority", "RECOMMEND") // 추천 경로
         .build()
         .toUriString();
 
     try {
-      MapAnalysisResult result = webClient.get()
+      JsonNode response = webClient.get()
           .uri(uri)
+          .header("Authorization", "KakaoAK " + apiKey)
           .retrieve()
-          .bodyToMono(MapAnalysisResult.class)
-          .block(); // 동기 호출
+          .bodyToMono(JsonNode.class)
+          .block();
 
-      log.info("Map Analysis Result: Distance={}, Time={}", result.getDistanceKm(), result.getEstimatedTravelTime());
-      return result;
+      if (response != null && response.has("routes") && response.get("routes").size() > 0) {
+        JsonNode summary = response.get("routes").get(0).get("summary");
+        int distanceMeters = summary.get("distance").asInt(); // 미터 단위
+        int durationSeconds = summary.get("duration").asInt(); // 초 단위
+
+        // 미터 -> 킬로미터 변환 (소수점 첫째 자리까지 반올림) - 안전한 방식 사용
+        double distanceKm = Math.round((distanceMeters / 1000.0) * 10.0) / 10.0;
+        int durationMinutes = durationSeconds / 60;
+
+        String timeString;
+        if (durationMinutes < 60) {
+          timeString = durationMinutes + "분";
+        } else {
+          int hours = durationMinutes / 60;
+          int mins = durationMinutes % 60;
+          timeString = hours + "시간 " + mins + "분";
+        }
+
+        log.info("Kakao Navigation Result: {}km, {}", distanceKm, timeString);
+        return new MapAnalysisResult(distanceKm, timeString);
+      } else {
+        log.warn("Kakao Navigation returned no routes.");
+        // Fallback or Error
+        return new MapAnalysisResult(0.0, "경로 탐색 실패");
+      }
     } catch (Exception e) {
-      log.error("지도 API 통신 실패 (거리/시간 분석): {}", e.getMessage());
-      // 실패 시 기본값 반환
-       return new MapAnalysisResult(0.0, "지도 API 호출 실패로 예상 시간 정보 없음");
+      log.error("Kakao Navigation API Error: {}", e.getMessage());
+      return new MapAnalysisResult(0.0, "API 오류로 시간 계산 실패");
     }
   }
 
   @Override
   public MapValidatedAddress geocodeAddress(String rawAddress) {
-    // 실제 지도 API의 지오코딩 엔드포인트와 파라미터에 맞게 구성해야 합니다.
-    // 여기서는 예시로 `path`와 `query` 파라미터를 사용합니다.
-    String uri = UriComponentsBuilder.fromPath("/geocode")
-        .queryParam("address", rawAddress)
-        .queryParam("apiKey", apiKey) // API 키 전달
+    if (apiKey == null || apiKey.contains("YOUR_") || apiKey.trim().isEmpty()) {
+      return MapValidatedAddress.builder()
+          .fullAddress(rawAddress).latitude(37.5665).longitude(126.9780).isValid(true).build();
+    }
+
+    String uri = UriComponentsBuilder.fromPath("/v2/local/search/address.json")
+        .queryParam("query", rawAddress)
         .build()
         .toUriString();
 
     try {
-      MapValidatedAddress result = webClient.get()
+      JsonNode response = webClient.get()
           .uri(uri)
+          .header("Authorization", "KakaoAK " + apiKey)
           .retrieve()
-          .bodyToMono(MapValidatedAddress.class)
-          .block(); // 동기 호출
+          .bodyToMono(JsonNode.class)
+          .block();
 
-      // API 응답에 따라 MapValidatedAddress 객체의 isValid 필드를 설정
-      // 예를 들어, API가 유효성 여부를 직접 반환하거나, 특정 필드(예: fullAddress)의 존재 여부로 판단
-      if (result != null && result.getFullAddress() != null && !result.getFullAddress().isEmpty()) {
-          result.setValid(true);
+      if (response != null && response.has("documents") && response.get("documents").size() > 0) {
+        JsonNode firstDoc = response.get("documents").get(0);
+        String addressName = firstDoc.has("address_name") ? firstDoc.get("address_name").asText() : rawAddress;
+        double x = firstDoc.get("x").asDouble(); // longitude
+        double y = firstDoc.get("y").asDouble(); // latitude
+
+        return MapValidatedAddress.builder()
+            .fullAddress(addressName).latitude(y).longitude(x).isValid(true).build();
       } else {
-          // 주소 지오코딩에 실패했거나 유효한 결과를 얻지 못한 경우
-          result = MapValidatedAddress.builder()
-              .fullAddress(rawAddress) // 원시 주소를 그대로 저장하거나, "유효하지 않은 주소" 등으로 설정
-              .isValid(false)
-              .build();
+        return MapValidatedAddress.builder().fullAddress(rawAddress).isValid(false).build();
       }
-      log.info("Geocoding Result for '{}': FullAddress={}, Lat={}, Lng={}, IsValid={}",
-          rawAddress, result.getFullAddress(), result.getLatitude(), result.getLongitude(), result.isValid());
-      return result;
     } catch (Exception e) {
-      log.error("지도 API 통신 실패 (지오코딩): {}", e.getMessage());
-      // 지오코딩 실패 시 유효하지 않은 주소 객체 반환
-      return MapValidatedAddress.builder()
-          .fullAddress(rawAddress)
-          .isValid(false)
-          .build();
+      log.error("Kakao Map API Error (Geocoding): {}", e.getMessage());
+      return MapValidatedAddress.builder().fullAddress(rawAddress).isValid(false).build();
     }
   }
 }

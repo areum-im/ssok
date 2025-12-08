@@ -17,12 +17,11 @@ public class BuildingInfo {
   private int floor; // 층수 (예: 3층)
 
   @Field("isElevatorAvailable")
+  @com.fasterxml.jackson.annotation.JsonProperty("isElevatorAvailable")
   private boolean isElevatorAvailable; // 엘리베이터 유무
 
-  @Field("buildingType")
-  private String buildingType; // 건물 유형 (예: 아파트, 빌라, 단독주택)
-
   @Field("isParkingAvailable")
+  @com.fasterxml.jackson.annotation.JsonProperty("isParkingAvailable")
   private boolean isParkingAvailable; // 이사 차량 주차 가능 여부
 
   @Field("requiredStairsWork")
