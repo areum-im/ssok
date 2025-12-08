@@ -117,9 +117,15 @@ public class EstimateRequestService {
             // 3.1. FastAPI 결과 반영 (레이아웃이 있을 때만)
             if (layoutFuture != null) {
                 LayoutAnalysisResult volumeResult = layoutFuture.get();
-                // 💡 [참고] API가 (레이아웃 부피 + additionalVolume)을 합산하여 트럭 대수까지 재계산해서 반환하므로 결과 그대로 사용
-                request.setTotalVolume(volumeResult.getTotalVolume());
-                request.setEstimatedTrucks(volumeResult.getEstimatedTrucks());
+                // 💡 [수정] AI 분석 결과가 유효한 경우(0보다 큰 경우)에만 덮어쓰기 수행
+                // 에러 등으로 인해 0이 반환되면 프론트엔드에서 보낸 값을 보존함
+                if (volumeResult.getTotalVolume() != null && volumeResult.getTotalVolume() > 0.001) {
+                    request.setTotalVolume(volumeResult.getTotalVolume());
+                }
+                
+                if (volumeResult.getEstimatedTrucks() != null && !volumeResult.getEstimatedTrucks().isEmpty() && !volumeResult.getEstimatedTrucks().equals("짐 없음")) {
+                     request.setEstimatedTrucks(volumeResult.getEstimatedTrucks());
+                }
             } else {
                 // 레이아웃이 없는 경우: 프론트엔드에서 계산된 estimatedTrucks 값을 유지합니다.
                 // 필요한 경우 여기서 로그를 남기거나 추가 처리를 할 수 있습니다.
