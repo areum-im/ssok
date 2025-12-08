@@ -51,6 +51,7 @@ interface UIPartner {
   isHot: boolean;
   isTopRated: boolean;
   image: string | null;
+  serviceArea?: string;
 }
 
 // 백엔드 PartnerResponse를 UI Partner로 변환
@@ -86,6 +87,7 @@ function convertToUIPartner(partner: PartnerResponse): UIPartner {
     isHot,
     isTopRated,
     image: partner.profileImageUrl || null,
+    serviceArea: partner.serviceArea,
   };
 }
 
@@ -168,7 +170,7 @@ export default function PartnerList() {
         } else {
           setPartners(uiPartners);
         }
-        
+
         setTotalElements(response.totalElements);
       } catch (error) {
         console.error('파트너 목록 조회 실패:', error);
@@ -185,7 +187,7 @@ export default function PartnerList() {
   // 지역별 TOP 업체 계산 (시/도 기준)
   const getTopPartnersByRegion = () => {
     const topPartnerIds = new Set<string>();
-    
+
     // 지역별 TOP 개수 설정
     const topCountByRegion: { [key: string]: number } = {
       '서울': 5,
@@ -300,7 +302,7 @@ export default function PartnerList() {
   // 페이지 변경 핸들러
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages || newPage === currentPage) return;
-    
+
     setIsTransitioning(true);
     setTimeout(() => {
       setCurrentPage(newPage);
@@ -339,7 +341,7 @@ export default function PartnerList() {
     <div className="min-h-screen bg-background">
       {/* Header + 검색/필터 섹션 전체를 sticky로 */}
       <div className="sticky top-0 z-20 bg-background">
-       
+
 
         {/* 검색바 + 필터 섹션 */}
         <div className="bg-background border-b border-border/30">
@@ -497,10 +499,9 @@ export default function PartnerList() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* 파트너 카드 리스트 */}
-        <div 
-          className={`grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 transition-opacity duration-100 ${
-            isTransitioning ? 'opacity-0' : 'opacity-100'
-          }`}
+        <div
+          className={`grid grid-cols-1 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 transition-opacity duration-100 ${isTransitioning ? 'opacity-0' : 'opacity-100'
+            }`}
           style={{ transitionTimingFunction: 'ease-in-out' }}
         >
           {/* 모바일: mobilePartners, 데스크톱: currentPartners */}
@@ -525,7 +526,7 @@ export default function PartnerList() {
                       partner.logo
                     )}
                   </div>
-                  
+
                   {/* 업체 정보 */}
                   <div className="flex-1 lg:flex-none">
                     {/* 업체명 + 인증배지 */}
@@ -537,7 +538,7 @@ export default function PartnerList() {
                         </SSoKBadge>
                       )}
                     </div>
-                    
+
                     <div className="flex items-center gap-1.5 mb-1.5 lg:mb-2">
                       <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500 flex-shrink-0" />
                       <span className="text-foreground text-sm">{partner.rating}</span>
@@ -570,7 +571,7 @@ export default function PartnerList() {
                       <div className="flex items-start gap-1">
                         <MapPin className="w-3 h-3 text-muted flex-shrink-0 mt-0.5" />
                         <p className="text-foreground text-xs line-clamp-1">
-                          {partner.region[0]}
+                          {partner.serviceArea || partner.region[0]}
                         </p>
                       </div>
                     </div>
@@ -600,11 +601,10 @@ export default function PartnerList() {
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 ${
-                currentPage === 1
-                  ? 'bg-accent text-muted cursor-not-allowed'
-                  : 'bg-card border border-border/30 text-foreground hover:bg-accent hover:border-primary/30 hover:scale-105'
-              }`}
+              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 ${currentPage === 1
+                ? 'bg-accent text-muted cursor-not-allowed'
+                : 'bg-card border border-border/30 text-foreground hover:bg-accent hover:border-primary/30 hover:scale-105'
+                }`}
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -613,12 +613,12 @@ export default function PartnerList() {
             <div className="flex items-center gap-1.5">
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
                 // 페이지가 많을 때 일부만 표시
-                const showPage = 
-                  page === 1 || 
-                  page === totalPages || 
+                const showPage =
+                  page === 1 ||
+                  page === totalPages ||
                   (page >= currentPage - 1 && page <= currentPage + 1);
-                
-                const showDots = 
+
+                const showDots =
                   (page === currentPage - 2 && currentPage > 3) ||
                   (page === currentPage + 2 && currentPage < totalPages - 2);
 
@@ -636,11 +636,10 @@ export default function PartnerList() {
                   <button
                     key={page}
                     onClick={() => handlePageChange(page)}
-                    className={`min-w-[40px] h-10 px-3 rounded-xl transition-all duration-200 ${
-                      currentPage === page
-                        ? 'bg-primary text-white shadow-lg shadow-primary/20 scale-105'
-                        : 'bg-card border border-border/30 text-foreground hover:bg-accent hover:border-primary/30 hover:scale-105'
-                    }`}
+                    className={`min-w-[40px] h-10 px-3 rounded-xl transition-all duration-200 ${currentPage === page
+                      ? 'bg-primary text-white shadow-lg shadow-primary/20 scale-105'
+                      : 'bg-card border border-border/30 text-foreground hover:bg-accent hover:border-primary/30 hover:scale-105'
+                      }`}
                   >
                     {page}
                   </button>
@@ -652,11 +651,10 @@ export default function PartnerList() {
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 ${
-                currentPage === totalPages
-                  ? 'bg-accent text-muted cursor-not-allowed'
-                  : 'bg-card border border-border/30 text-foreground hover:bg-accent hover:border-primary/30 hover:scale-105'
-              }`}
+              className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 ${currentPage === totalPages
+                ? 'bg-accent text-muted cursor-not-allowed'
+                : 'bg-card border border-border/30 text-foreground hover:bg-accent hover:border-primary/30 hover:scale-105'
+                }`}
             >
               <ChevronRight className="w-5 h-5" />
             </button>

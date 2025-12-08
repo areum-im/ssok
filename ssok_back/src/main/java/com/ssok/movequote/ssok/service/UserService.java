@@ -188,9 +188,29 @@ public class UserService {
           partner.setProfileImageUrl(request.getProfileImageUrl());
           log.info("Partner profileImageUrl 업데이트: {}", request.getProfileImageUrl());
         }
-        if (request.getLongDescription() != null) partner.setLongDescription(request.getLongDescription());
+        if (request.getLongDescription() != null) {
+          partner.setLongDescription(request.getLongDescription());
+          // 💡 상세 소개글(longDescription)이 변경되면, 한줄 소개(description)도 자동으로 업데이트 (최대 50자 미리보기)
+          String preview = request.getLongDescription();
+          if (preview.length() > 50) {
+            preview = preview.substring(0, 50) + "...";
+          }
+          partner.setDescription(preview);
+          log.info("Partner description 자동 업데이트: {}", preview);
+        }
         if (request.getWorkingHours() != null) partner.setWorkingHours(request.getWorkingHours());
-        if (request.getServiceArea() != null) partner.setServiceArea(request.getServiceArea());
+        if (request.getContact() != null) {
+          partner.setContact(request.getContact()); // 연락처 동기화
+          log.info("Partner contact 동기화: {}", request.getContact());
+        }
+        if (request.getServiceArea() != null) {
+          partner.setServiceArea(request.getServiceArea());
+          // 💡 서비스 지역(serviceArea) 변경 시, 검색용 지역(region) 필드도 동기화
+          // 기존에는 시/도만 저장했으나, 이제 검색 로직이 regex로 변경되므로 전체 주소(시/도 + 구/군)를 저장합니다.
+          String region = request.getServiceArea();
+          partner.setRegion(region);
+          log.info("Partner region 동기화: {} -> {}", partner.getRegion(), region);
+        }
         if (request.getExperience() != null) partner.setExperience(request.getExperience());
         if (request.getTeamSize() != null) partner.setTeamSize(request.getTeamSize());
         if (request.getInsurance() != null) partner.setInsurance(request.getInsurance());
