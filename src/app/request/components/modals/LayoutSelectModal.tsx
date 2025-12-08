@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Search, Clock, Weight, Package, Check } from 'lucide-react';
+import React, { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Search, Clock, Weight, Package, Check } from "lucide-react";
 
 // --- Interface Definitions ---
 interface Layout {
@@ -35,7 +35,9 @@ interface LayoutSelectModalProps {
 }
 
 // --- Utility Functions ---
-const calculateLayoutStats = (layoutData?: string): { totalWeight: number; itemCount: number } => {
+const calculateLayoutStats = (
+  layoutData?: string
+): { totalWeight: number; itemCount: number } => {
   if (!layoutData) return { totalWeight: 0, itemCount: 0 };
 
   try {
@@ -43,7 +45,7 @@ const calculateLayoutStats = (layoutData?: string): { totalWeight: number; itemC
     // layoutData can be: array, object with items/objects, or object with furniture
     const items = Array.isArray(data)
       ? data
-      : (data.furniture || data.items || data.objects || []);
+      : data.furniture || data.items || data.objects || [];
 
     let totalWeight = 0;
     items.forEach((item: any) => {
@@ -66,26 +68,26 @@ const calculateLayoutStats = (layoutData?: string): { totalWeight: number; itemC
 
     return {
       totalWeight: parseFloat(totalWeight.toFixed(1)),
-      itemCount: items.length
+      itemCount: items.length,
     };
   } catch (error) {
-    console.error('Failed to parse layoutData:', error);
+    console.error("Failed to parse layoutData:", error);
     return { totalWeight: 0, itemCount: 0 };
   }
 };
 
 const formatDate = (dateString: string | undefined): string => {
-  if (!dateString) return '';
+  if (!dateString) return "";
   try {
     const date = new Date(dateString);
     const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
     return `${year}-${month}-${day} ${hours}:${minutes}`;
   } catch {
-    return '';
+    return "";
   }
 };
 
@@ -102,11 +104,12 @@ export default function LayoutSelectModal({
   onSearchChange,
   onClearSelection,
 }: LayoutSelectModalProps) {
-  const [localSearchQuery, setLocalSearchQuery] = useState('');
-  const [tempSelectedId, setTempSelectedId] = useState<string>('');
+  const [localSearchQuery, setLocalSearchQuery] = useState("");
+  const [tempSelectedId, setTempSelectedId] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const searchQuery = propSearchQuery !== undefined ? propSearchQuery : localSearchQuery;
+  const searchQuery =
+    propSearchQuery !== undefined ? propSearchQuery : localSearchQuery;
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
@@ -119,12 +122,12 @@ export default function LayoutSelectModal({
 
   // Layout Stats Calculation
   const enhancedLayouts: EnhancedLayout[] = useMemo(() => {
-    return layouts.map(layout => {
+    return layouts.map((layout) => {
       const stats = calculateLayoutStats(layout.layoutData);
       return {
         ...layout,
         totalWeight: stats.totalWeight,
-        itemCount: stats.itemCount
+        itemCount: stats.itemCount,
       };
     });
   }, [layouts]);
@@ -153,15 +156,15 @@ export default function LayoutSelectModal({
     if (tempSelectedId) {
       onSelectLayout(tempSelectedId);
       onClose();
-      setTempSelectedId('');
-      if (!onSearchChange) setLocalSearchQuery('');
+      setTempSelectedId("");
+      if (!onSearchChange) setLocalSearchQuery("");
     }
   };
 
   const handleCancel = () => {
     onClose();
-    setTempSelectedId('');
-    if (!onSearchChange) setLocalSearchQuery('');
+    setTempSelectedId("");
+    if (!onSearchChange) setLocalSearchQuery("");
   };
 
   if (!isOpen) return null;
@@ -197,13 +200,13 @@ export default function LayoutSelectModal({
                 <div>
                   <h2
                     className="text-2xl text-[#1E293B] mb-1"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
                   >
                     배치도 선택
                   </h2>
                   <p
                     className="text-[#64748B]"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
                   >
                     견적을 요청할 배치도를 선택하세요
                   </p>
@@ -226,7 +229,7 @@ export default function LayoutSelectModal({
                     value={searchQuery}
                     onChange={handleSearchChange}
                     className="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
                   />
                 </div>
               </div>
@@ -240,22 +243,30 @@ export default function LayoutSelectModal({
                         key={plan.id}
                         onClick={() => handleCardClick(plan.id)}
                         whileHover={{ y: -4 }}
-                        className={`group relative bg-white rounded-xl border-2 overflow-hidden transition-all text-left h-[320px] flex flex-col ${tempSelectedId === plan.id
-                            ? 'border-[#6366F1] ring-2 ring-[#6366F1]/20'
-                            : 'border-[#E2E8F0] hover:border-[#6366F1]/50'
-                          }`}
+                        className={`group relative bg-white rounded-xl border-2 overflow-hidden transition-all text-left h-[320px] flex flex-col ${
+                          tempSelectedId === plan.id
+                            ? "border-[#6366F1] ring-2 ring-[#6366F1]/20"
+                            : "border-[#E2E8F0] hover:border-[#6366F1]/50"
+                        }`}
                       >
                         {/* 선택 표시 */}
                         {tempSelectedId === plan.id && (
                           <div className="absolute top-3 right-3 z-10 w-7 h-7 bg-[#6366F1] rounded-full flex items-center justify-center shadow-lg">
-                            <Check className="w-4 h-4 text-white" strokeWidth={3} />
+                            <Check
+                              className="w-4 h-4 text-white"
+                              strokeWidth={3}
+                            />
                           </div>
                         )}
 
                         {/* 썸네일 */}
                         <div className="relative h-40 overflow-hidden bg-[#F8FAFC]">
                           <img
-                            src={plan.thumbnail || plan.thumbnailImage || 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=400&h=300&fit=crop'}
+                            src={
+                              plan.thumbnail ||
+                              plan.thumbnailImage ||
+                              "https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=400&h=300&fit=crop"
+                            }
                             alt={plan.name}
                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                           />
@@ -267,7 +278,7 @@ export default function LayoutSelectModal({
                           {/* 이름 */}
                           <h3
                             className="text-lg text-[#1E293B] mb-2"
-                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                            style={{ fontFamily: "GmarketSans, sans-serif" }}
                           >
                             {plan.name}
                           </h3>
@@ -275,7 +286,9 @@ export default function LayoutSelectModal({
                           {/* 생성 날짜 */}
                           <div className="flex items-center gap-2 text-[#64748B] text-sm mb-3">
                             <Clock className="w-3.5 h-3.5" />
-                            <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                            <span
+                              style={{ fontFamily: "GmarketSans, sans-serif" }}
+                            >
                               {formatDate(plan.createdDate || plan.createdAt)}
                             </span>
                           </div>
@@ -287,14 +300,18 @@ export default function LayoutSelectModal({
                                 <Weight className="w-3.5 h-3.5 text-[#6366F1]" />
                                 <span
                                   className="text-[#64748B] text-xs"
-                                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                  style={{
+                                    fontFamily: "GmarketSans, sans-serif",
+                                  }}
                                 >
                                   무게
                                 </span>
                               </div>
                               <p
                                 className="text-sm text-[#1E293B]"
-                                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                style={{
+                                  fontFamily: "GmarketSans, sans-serif",
+                                }}
                               >
                                 {plan.totalWeight} CBM
                               </p>
@@ -304,14 +321,18 @@ export default function LayoutSelectModal({
                                 <Package className="w-3.5 h-3.5 text-[#6366F1]" />
                                 <span
                                   className="text-[#64748B] text-xs"
-                                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                  style={{
+                                    fontFamily: "GmarketSans, sans-serif",
+                                  }}
                                 >
                                   아이템
                                 </span>
                               </div>
                               <p
                                 className="text-sm text-[#1E293B]"
-                                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                style={{
+                                  fontFamily: "GmarketSans, sans-serif",
+                                }}
                               >
                                 {plan.itemCount}개
                               </p>
@@ -328,7 +349,7 @@ export default function LayoutSelectModal({
                     </div>
                     <p
                       className="text-[#64748B]"
-                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
                     >
                       검색 결과가 없습니다
                     </p>
@@ -341,9 +362,9 @@ export default function LayoutSelectModal({
                 <div>
                   <p
                     className="text-[#1E293B]"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
                   >
-                    {tempSelectedId ? '1개 선택됨' : '선택된 배치도 없음'}
+                    {tempSelectedId ? "1개 선택됨" : "선택된 배치도 없음"}
                   </p>
                   <p className="text-[#64748B] text-sm">
                     1개의 배치도를 선택하세요
@@ -355,26 +376,30 @@ export default function LayoutSelectModal({
                   <button
                     onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                     disabled={currentPage === 1}
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${currentPage === 1
-                        ? 'text-[#CBD5E1] cursor-not-allowed'
-                        : 'text-[#64748B] hover:bg-[#F8FAFC]'
-                      }`}
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                      currentPage === 1
+                        ? "text-[#CBD5E1] cursor-not-allowed"
+                        : "text-[#64748B] hover:bg-[#F8FAFC]"
+                    }`}
                   >
                     ‹
                   </button>
                   <span
                     className="text-[#1E293B] text-sm px-2"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
                   >
                     {currentPage} / {totalPages || 1}
                   </span>
                   <button
-                    onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                    onClick={() =>
+                      setCurrentPage(Math.min(totalPages, currentPage + 1))
+                    }
                     disabled={currentPage === totalPages || totalPages === 0}
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${currentPage === totalPages || totalPages === 0
-                        ? 'text-[#CBD5E1] cursor-not-allowed'
-                        : 'text-[#64748B] hover:bg-[#F8FAFC]'
-                      }`}
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
+                      currentPage === totalPages || totalPages === 0
+                        ? "text-[#CBD5E1] cursor-not-allowed"
+                        : "text-[#64748B] hover:bg-[#F8FAFC]"
+                    }`}
                   >
                     ›
                   </button>
@@ -383,11 +408,12 @@ export default function LayoutSelectModal({
                 <button
                   onClick={handleConfirm}
                   disabled={!tempSelectedId}
-                  className={`px-8 py-3 rounded-xl transition-all ${tempSelectedId
-                      ? 'bg-[#6366F1] text-white hover:bg-[#5558E3]'
-                      : 'bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed'
-                    }`}
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  className={`px-8 py-3 rounded-xl transition-all ${
+                    tempSelectedId
+                      ? "bg-[#6366F1] text-white hover:bg-[#5558E3]"
+                      : "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
+                  }`}
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   선택 완료
                 </button>

@@ -1,5 +1,11 @@
 import { api } from './authConfig';
-import { EstimateRequest, QuoteResponse } from '../../types/request';
+import {
+  EstimateRequest,
+  QuoteResponse,
+  LayoutAnalysisResult,
+  ComplexityAnalysisRequest,
+  GeminiRequestAnalysisResult,
+} from '../../types/request';
 
 /**
  * 새로운 이사 견적 요청을 서버에 제출합니다.
@@ -21,6 +27,41 @@ export const submitEstimateRequest = async (requestData: EstimateRequest) => {
     throw error;
   }
 };
+
+/**
+ * 짐 부피를 계산하고 최적 트럭 조합을 반환합니다. (FastAPI /optimize-logistics)
+ * @param layoutData - 3D 레이아웃 데이터 (JSON 객체)
+ * @returns 짐 부피 분석 결과
+ */
+export const analyzeLogistics = async (layoutData: any): Promise<LayoutAnalysisResult> => {
+  try {
+    console.log('AI API /optimize-logistics 호출 데이터:', layoutData);
+    const response = await api.post<LayoutAnalysisResult>('http://localhost:8000/optimize-logistics', { rawLayoutData: layoutData }); // FastAPI 직접 호출
+    console.log('AI API /optimize-logistics 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('AI API /optimize-logistics 호출 중 에러 발생:', error);
+    throw error;
+  }
+};
+
+/**
+ * 견적 요청의 난이도 태그와 요약 정보를 생성합니다. (FastAPI /analyze-request-complexity)
+ * @param requestData - 난이도 분석 요청 데이터
+ * @returns 난이도 분석 결과
+ */
+export const analyzeRequestComplexity = async (requestData: ComplexityAnalysisRequest): Promise<GeminiRequestAnalysisResult> => {
+  try {
+    console.log('AI API /analyze-request-complexity 호출 데이터:', requestData);
+    const response = await api.post<GeminiRequestAnalysisResult>('http://localhost:8000/analyze-request-complexity', requestData); // FastAPI 직접 호출
+    console.log('AI API /analyze-request-complexity 응답:', response.data);
+    return response.data;
+  } catch (error) {
+    console.error('AI API /analyze-request-complexity 호출 중 에러 발생:', error);
+    throw error;
+  }
+};
+
 
 /**
  * [GET /api/v1/estimates/my] 현재 로그인된 사용자의 모든 견적 요청 목록을 조회합니다.
