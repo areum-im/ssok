@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Calendar, Home, Clock, Send } from 'lucide-react';
+import React, { useState } from 'react';
+import { Calendar, Home, Clock, Send, X, Box, MapPin, Package } from 'lucide-react';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SentQuoteResponse } from '@/types';
@@ -21,11 +21,13 @@ export default function PartnerSentQuotes({
   setQuoteFilter,
   getStatusBadge
 }: PartnerSentQuotesProps) {
+  const [is3DModalOpen, setIs3DModalOpen] = useState(false);
+
   const filteredQuotes = quoteFilter === 'all'
     ? quotes
     : quotes.filter(q => q.status === quoteFilter);
 
-  const [selectedQuoteId, setSelectedQuoteId] = React.useState<string | null>(null);
+  const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
 
   const selectedQuote = selectedQuoteId
     ? filteredQuotes.find(q => q.quoteId === selectedQuoteId)

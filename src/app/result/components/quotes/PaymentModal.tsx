@@ -18,9 +18,39 @@ export default function PaymentModal({
   quotePrice,
 }: PaymentModalProps) {
   const [isProcessing, setIsProcessing] = useState(false);
+  const [cardNumber, setCardNumber] = useState('');
+  const [expiry, setExpiry] = useState('');
+  const [cvc, setCvc] = useState('');
 
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('ko-KR').format(price);
+  };
+
+  // 카드 번호 포맷팅 (4자리마다 하이픈)
+  const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, ''); // 숫자만 추출
+    const formatted = value.match(/.{1,4}/g)?.join('-') || value; // 4자리마다 하이픈
+    if (value.length <= 16) {
+      setCardNumber(formatted);
+    }
+  };
+
+  // 유효기간 포맷팅 (MM/YY)
+  const handleExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, ''); // 숫자만 추출
+    if (value.length <= 2) {
+      setExpiry(value);
+    } else if (value.length <= 4) {
+      setExpiry(`${value.slice(0, 2)}/${value.slice(2)}`);
+    }
+  };
+
+  // CVC 입력 (숫자만, 최대 3자리)
+  const handleCvcChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, '');
+    if (value.length <= 3) {
+      setCvc(value);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -102,6 +132,8 @@ export default function PaymentModal({
                   </label>
                   <input
                     type="text"
+                    value={cardNumber}
+                    onChange={handleCardNumberChange}
                     placeholder="0000-0000-0000-0000"
                     className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
@@ -116,6 +148,8 @@ export default function PaymentModal({
                     </label>
                     <input
                       type="text"
+                      value={expiry}
+                      onChange={handleExpiryChange}
                       placeholder="MM/YY"
                       className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
@@ -128,8 +162,9 @@ export default function PaymentModal({
                     </label>
                     <input
                       type="text"
+                      value={cvc}
+                      onChange={handleCvcChange}
                       placeholder="123"
-                      maxLength={3}
                       className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       required
