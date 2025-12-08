@@ -562,17 +562,17 @@ function Furniture3D({ item, readOnly, rooms }: Furniture3DProps) {
 }
 
 // 3D 씬
-function Scene({
-  readOnly,
-  walls,
-  rooms,
-  furniture
-}: {
+const Scene = React.forwardRef<Canvas3DHandle, {
   readOnly: boolean;
   walls: any[];
   rooms: any[];
   furniture: any[];
-}) {
+}>(({
+  readOnly,
+  walls,
+  rooms,
+  furniture
+}, ref) => {
 
   // 전체 요소의 중심점 계산
   const center = useMemo(() => {
@@ -622,7 +622,16 @@ function Scene({
 
   // 초기 카메라 위치 조정
   const isAdjusted = useRef(false);
-  const { camera, controls } = useThree();
+  const { camera, controls, gl, scene } = useThree();
+
+  // Expose capture methods
+  React.useImperativeHandle(ref, () => ({
+    captureScreenshot: () => {
+      // Force a render
+      gl.render(scene, camera);
+      return gl.domElement.toDataURL("image/png");
+    }
+  }));
 
   useEffect(() => {
     if (!isAdjusted.current && (walls.length > 0 || rooms.length > 0 || furniture.length > 0)) {
@@ -703,7 +712,7 @@ function Scene({
       }
     </>
   );
-}
+});
 
 interface Canvas3DProps {
   readOnly?: boolean;
@@ -714,7 +723,11 @@ interface Canvas3DProps {
   };
 }
 
-export default function Canvas3D({ readOnly = false, initialData }: Canvas3DProps) {
+export interface Canvas3DHandle {
+  captureScreenshot: () => string;
+}
+
+const Canvas3D = React.forwardRef<Canvas3DHandle, Canvas3DProps>(({ readOnly = false, initialData }, ref) => {
   const storeData = useEditorStore();
 
   // readOnly 모드에서 initialData가 제공되면 그것을 사용, 아니면 store 사용
@@ -732,8 +745,10 @@ export default function Canvas3D({ readOnly = false, initialData }: Canvas3DProp
           fov: 60,
         }}
         shadows
+        gl={{ preserveDrawingBuffer: true }} // 스크린샷 캡처를 위해 필수
       >
         <Scene
+          ref={ref}
           readOnly={readOnly}
           walls={walls}
           rooms={rooms}
@@ -765,4 +780,6 @@ export default function Canvas3D({ readOnly = false, initialData }: Canvas3DProp
       </div>
     </div>
   );
-}
+});
+
+export default Canvas3D;

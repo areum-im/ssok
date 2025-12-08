@@ -275,6 +275,7 @@ const PersonalInfoForm: React.FC = () => {
     volumeInfo: "",
     fromBuildingInfo: initialBuildingState,
     toBuildingInfo: initialBuildingState,
+    
   });
 
   const [partners, setPartners] = useState<Partner[]>(

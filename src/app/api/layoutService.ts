@@ -25,6 +25,27 @@ export async function saveLayout(
 }
 
 /**
+ * [PUT /api/v1/layouts/:id] 기존 레이아웃을 수정합니다.
+ * @param id 수정할 레이아웃 ID
+ * @param request LayoutSaveRequest (이름, 데이터, 설명 포함)
+ * @returns 수정된 LayoutResponse 객체
+ */
+export async function updateLayout(
+  id: string,
+  request: LayoutSaveRequest
+): Promise<LayoutResponse> {
+  try {
+    const response = await api.put<LayoutResponse>(`/layouts/${id}`, request);
+    return response.data;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "레이아웃 수정 중 오류가 발생했습니다.";
+    console.error("Update Layout Error:", error);
+    throw new Error(message);
+  }
+}
+
+/**
  * [GET /api/v1/layouts] 저장된 모든 레이아웃 목록을 조회합니다.
  * @returns LayoutResponse 배열
  */
