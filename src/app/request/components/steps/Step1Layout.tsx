@@ -14,8 +14,6 @@ interface Step1LayoutProps {
 
 // Enhanced Layout type with calculated fields
 interface EnhancedLayout extends LayoutResponse {
-  layoutName: string;
-  layoutId: string;
   totalWeight: number;
   itemCount: number;
 }
@@ -132,8 +130,6 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
 
       return {
         ...layout,
-        layoutName: layout.name,
-        layoutId: layout.id,
         totalWeight: stats.totalWeight,
         itemCount: stats.itemCount
       };
@@ -141,7 +137,7 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
   }, [userLayouts]);
 
   const layouts = isAuthenticated ? enhancedLayouts : MOCK_3D_LAYOUTS;
-  const selectedLayout = layouts.find(layout => String(layout.layoutId || layout.id) === formData.layoutId);
+  const selectedLayout = layouts.find(layout => String(layout.id) === formData.layoutId);
 
   // Log selected layout for debugging
   if (formData.layoutId) {
@@ -264,7 +260,7 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
                     className="text-xl text-[#1E293B] mb-1.5"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
-                    {selectedLayout.layoutName || selectedLayout.name}
+                    {selectedLayout.name}
                   </h3>
                   <div className="flex items-center gap-2 text-[#64748B] text-sm">
                     <Clock className="w-3.5 h-3.5" />
@@ -294,7 +290,7 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
                     </span>
                   </div>
                   <p className="text-xl text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    {selectedLayout.totalWeight || 0} CBM
+                    {'totalWeight' in selectedLayout ? selectedLayout.totalWeight : 0} CBM
                   </p>
                 </div>
                 <div className="bg-[#F8FAFC] rounded-xl p-3">
@@ -305,7 +301,7 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
                     </span>
                   </div>
                   <p className="text-xl text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    {selectedLayout.itemCount || 0}개
+                    {'itemCount' in selectedLayout ? selectedLayout.itemCount : 0}개
                   </p>
                 </div>
               </div>

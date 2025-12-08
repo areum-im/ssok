@@ -202,13 +202,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       id: `furniture-${Date.now()}-${Math.random()
         .toString(36)
         .substring(2, 9)}`, // Unique ID
-      type: item.category,
+      type: item.type || item.category || 'box', // item.type 우선, 없으면 category 사용
       name: item.name,
       position: { x: 0, y: 0 }, // Default position, will be adjusted in editor
       rotation: 0,
-      width: 100, // Default width in cm
-      depth: 100, // Default depth in cm
-      height: 100, // Default height in cm
+      width: item.width || 100, // FurnitureOption에서 width 가져오기, 없으면 기본값
+      depth: item.depth || 100, // FurnitureOption에서 depth 가져오기, 없으면 기본값
+      height: item.height || 100, // FurnitureOption에서 height 가져오기, 없으면 기본값
       memo: undefined,
     }));
     set({ furniture: newFurniture });
