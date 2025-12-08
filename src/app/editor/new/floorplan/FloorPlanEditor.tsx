@@ -41,7 +41,8 @@ import {
   Settings,
   Square,
   X, // [추가됨] 모달 닫기 버튼용 아이콘
-  FileText, // [추가됨] 모달 아이콘
+  FileText,
+  Search, // [추가됨] 모달 아이콘
 } from "lucide-react";
 
 // 분리된 컴포넌트 import
@@ -112,12 +113,15 @@ export default function FloorPlanEditor({
     estimatedTrucks: string;
   } | null>(null);
 
-  // 👇 [추가됨] 이름 입력 모달 관련 State 및 핸들러
+   // 가구 검색 쿼리 State
+  const [furnitureSearch, setFurnitureSearch] = useState("");
+
+  // 이름 입력 모달 관련 State 및 핸들러
   const [showNameModal, setShowNameModal] = useState(false); // 모달 표시 여부
   const [floorPlanName, setFloorPlanName] = useState(""); // 입력된 도면 이름
   const [isCompleteModalOpen, setCompleteModalOpen] = useState(false); // [추가됨] CompleteModal 상태
 
-  // 👇 [수정됨] 최신 상태를 추적하기 위한 Refs 생성 및 동기화 (삭제 오류 해결용)
+  // 최신 상태를 추적하기 위한 Refs 생성 및 동기화 (삭제 오류 해결용)
   const placedItemsRef = useRef(placedItems);
   const inventoryRef = useRef(inventory);
 
@@ -129,7 +133,7 @@ export default function FloorPlanEditor({
     inventoryRef.current = inventory;
   }, [inventory]);
 
-  // 👇 [수정됨] 캔버스에서 Delete 키로 삭제 시 호출되는 함수 (Ref 사용으로 버그 해결)
+  // 캔버스에서 Delete 키로 삭제 시 호출되는 함수 (Ref 사용으로 버그 해결)
   const onCanvasDelete = useCallback((id: string) => {
     // placedItems에서 삭제
     setPlacedItems((prevPlacedItems) => {
@@ -1093,57 +1097,95 @@ export default function FloorPlanEditor({
                     );
                   })}
                 </div>
+
+                   {/* 새 가구 추가 */}
                 <div className="mt-6 pt-6 border-t border-[#E2E8F0]">
-                  <h4
-                    className="text-[#1E293B] mb-3"
-                    style={{ fontFamily: "GmarketSans, sans-serif" }}
-                  >
-                    가구 라이브러리 (새 가구)
-                  </h4>
-                  <div className="space-y-2">
-                    {furnitureLibrary.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <motion.div
-                          key={item.id}
-                          whileHover={{ scale: 1.02 }}
-                          onClick={() => handleAddNewFurniture(item)}
-                          className="p-3 bg-[#6366F1]/5 border-2 border-[#6366F1]/20 rounded-xl cursor-pointer hover:bg-[#6366F1]/10"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div
-                              className="w-10 h-10 rounded-lg flex items-center justify-center"
-                              style={{ backgroundColor: `${item.color}20` }}
-                            >
-                              <Icon
-                                className="w-5 h-5"
-                                style={{ color: item.color }}
-                              />
-                            </div>
-                            <div className="flex-1">
-                              <p
-                                className="text-[#1E293B] text-sm"
-                                style={{
-                                  fontFamily: "GmarketSans, sans-serif",
-                                }}
-                              >
-                                {item.name}
-                              </p>
-                              <p
-                                className="text-xs text-[#64748B]"
-                                style={{
-                                  fontFamily: "GmarketSans, sans-serif",
-                                }}
-                              >
-                                운반 제외 (0 CBM)
-                              </p>
-                            </div>
-                            <Plus className="w-4 h-4 text-[#6366F1]" />
-                          </div>
-                        </motion.div>
-                      );
-                    })}
+                  <div className="mb-3">
+                    <h4 className="text-[#1E293B] mb-2 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      <Plus className="w-4 h-4 text-[#6366F1]" />
+                      새 가구 추가
+                    </h4>
+                    <p className="text-xs text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      필요한 가구를 검색하여 추가하세요
+                    </p>
                   </div>
+
+                  {/* Search Input */}
+                  <div className="relative mb-3">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
+                    <input
+                      type="text"
+                      value={furnitureSearch}
+                      onChange={(e) => setFurnitureSearch(e.target.value)}
+                      placeholder="가구 검색... (예: 세탁기, 냉장고)"
+                      className="w-full pl-10 pr-4 py-2.5 border-2 border-[#E2E8F0] focus:border-[#6366F1] rounded-xl focus:outline-none transition-all text-sm"
+                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                    />
+                  </div>
+
+                  {/* Search Results */}
+                  {furnitureSearch.trim() ? (
+                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                      {furnitureLibrary
+                        .filter(item => item.name.toLowerCase().includes(furnitureSearch.toLowerCase()))
+                        .map((item) => {
+                          const Icon = item.icon;
+                          return (
+                            <motion.div
+                              key={item.id}
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              whileHover={{ scale: 1.02 }}
+                              onClick={() => {
+                                handleAddNewFurniture(item);
+                                setFurnitureSearch(''); // 검색창 초기화
+                              }}
+                              className="p-3 bg-[#6366F1]/5 border-2 border-[#6366F1]/20 rounded-xl cursor-pointer hover:bg-[#6366F1]/10 transition-all"
+                            >
+                              <div className="flex items-center gap-3">
+                                <div 
+                                  className="w-10 h-10 rounded-lg flex items-center justify-center"
+                                  style={{ backgroundColor: `${item.color}20` }}
+                                >
+                                  <Icon className="w-5 h-5" style={{ color: item.color }} />
+                                </div>
+                                <div className="flex-1">
+                                  <p className="text-[#1E293B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                    {item.name}
+                                  </p>
+                                  <p className="text-xs text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                    {item.category} • {item.size} CBM
+                                  </p>
+                                </div>
+                                <Plus className="w-4 h-4 text-[#6366F1]" />
+                              </div>
+                            </motion.div>
+                          );
+                        })}
+
+                      {furnitureLibrary.filter(item => item.name.toLowerCase().includes(furnitureSearch.toLowerCase())).length === 0 && (
+                        <div className="text-center py-8 px-4">
+                          <Search className="w-12 h-12 text-[#64748B] mx-auto mb-2 opacity-30" />
+                          <p className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                            "{furnitureSearch}" 결과가 없습니다
+                          </p>
+                          <p className="text-[#64748B] text-xs mt-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                            다른 가구 이름을 검색해보세요
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 px-4 bg-[#F8FAFC] rounded-xl border-2 border-dashed border-[#E2E8F0]">
+                      <Search className="w-12 h-12 text-[#6366F1] mx-auto mb-3" />
+                      <p className="text-[#1E293B] text-sm mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        가구를 검색하세요
+                      </p>
+                      <p className="text-[#64748B] text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        소파, 침대, 냉장고 등 15개 가구 사용 가능
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
