@@ -20,6 +20,8 @@ public class PartnerResponse {
   private String profileImageUrl;
   private String description;
   private List<String> services;
+  private String serviceArea; // 서비스 지역 추가
+  private String contact; // 연락처 추가
   private String createdAt; // 생성일시 추가
 
   /**
@@ -31,6 +33,8 @@ public class PartnerResponse {
         .name(partner.getName())
         .category(partner.getCategory())
         .region(partner.getRegion())
+        .serviceArea(partner.getServiceArea()) // serviceArea 매핑
+        .contact(partner.getContact()) // contact 매핑
         .rating(partner.getRating())
         .reviewCount(partner.getReviewCount())
         .profileImageUrl(partner.getProfileImageUrl())

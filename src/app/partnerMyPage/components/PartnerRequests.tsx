@@ -25,6 +25,8 @@ import { SSoKSelect } from '@/components/design-system/SSoKSelect';
 import { submitQuote } from '@/app/api/vendorService';
 import { VendorQuoteSubmitRequest } from '@/types';
 import dynamic from 'next/dynamic';
+import RequestDetailView from './RequestDetailView';
+import { motion, AnimatePresence } from 'framer-motion';
 
 // 3D 레이아웃 뷰어 동적 임포트 (SSR 방지)
 const PartnerLayout3DViewer = dynamic(() => import('./PartnerLayout3DViewer'), {
@@ -343,318 +345,30 @@ export default function PartnerRequests({
         </div>
       </div>
 
-      {/* 오른쪽: 요청 상세 */}
+      {/* 오른쪽: 요청 상세 (데스크톱) */}
       <div className="hidden md:block flex-1 relative">
         {selectedRequest ? (
           <div className="h-full animate-slideIn" key={`request-${selectedRequestId}`}>
-            <SSoKCard className="h-full flex flex-col overflow-hidden">
-              {/* 헤더 */}
-              <div className="p-6 border-b border-border/30">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h3 className="text-xl mb-2">{selectedRequest.design}</h3>
-                    <div className="flex items-center gap-2">
-                      <SSoKBadge variant="primary">{selectedRequest.moveType}</SSoKBadge>
-                      {getStatusBadge(selectedRequest.status)}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setSelectedRequestId(null)}
-                    className="w-8 h-8 rounded-lg hover:bg-accent flex items-center justify-center transition-colors"
-                  >
-                    <X className="w-5 h-5 text-muted" />
-                  </button>
-                </div>
-              </div>
-
-              {/* 컨텐츠 스크롤 영역 */}
-              <div className="flex-1 overflow-y-auto p-8 space-y-8">
-                {/* 역경매 알림 정보 */}
-                {requestType === 'reverse' && (
-                  <div className="p-4 rounded-xl bg-primary/10 border border-primary/20">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-                        <Layers className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <h4 className="text-sm mb-1">역경매 요청</h4>
-                        <p className="text-xs text-muted leading-relaxed">
-                          이 견적 요청은 출발지 <span className="text-primary">'서울시 강남구'</span> 지역의 모든 업체에게 전송되었습니다.
-                          고객은 여러 업체의 견적을 비교하여 최적의 업체를 선택합니다.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* 고객 정보 */}
-                <div>
-                  <h4 className="text-lg mb-4">고객 정보</h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
-                      <User className="w-5 h-5 text-muted flex-shrink-0" />
-                      <span className="text-base">{selectedRequest.customerName}</span>
-                    </div>
-                    <div className="flex items-center gap-3 p-4 rounded-xl bg-accent/20">
-                      <Calendar className="w-5 h-5 text-muted flex-shrink-0" />
-                      <div>
-                        <p className="text-sm text-muted">요청일</p>
-                        <p className="text-base">{selectedRequest.requestDate}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 이사 정보 */}
-                <div>
-                  <h4 className="text-lg mb-4">이사 정보</h4>
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between p-4 rounded-xl bg-accent/20">
-                      <div className="flex items-center gap-3">
-                        <Calendar className="w-5 h-5 text-primary" />
-                        <span className="text-muted">이사 날짜</span>
-                      </div>
-                      <span className="text-base">{selectedRequest.moveDate}</span>
-                    </div>
-                    <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
-                      <MapPin className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                      <div className="flex-1">
-                        <p className="text-sm text-muted mb-1">출발지</p>
-                        <p className="text-base">{selectedRequest.fromAddress}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3 p-4 rounded-xl bg-accent/20">
-                      <Home className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                      <div className="flex-1">
-                        <p className="text-sm text-muted mb-1">도착지</p>
-                        <p className="text-base">{selectedRequest.toAddress}</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 상세 정보 */}
-                <div>
-                  <h4 className="text-lg mb-4">상세 정보</h4>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.fromElevator
-                      ? 'bg-success/10 border-success/30'
-                      : 'bg-error/10 border-error/30'
-                      }`}>
-                      <CheckCircle2 className={`w-4 h-4 ${selectedRequest.details.fromElevator ? 'text-success' : 'text-error'
-                        }`} />
-                      <span className="text-sm">출발지 엘리베이터</span>
-                    </div>
-                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.toElevator
-                      ? 'bg-success/10 border-success/30'
-                      : 'bg-error/10 border-error/30'
-                      }`}>
-                      <CheckCircle2 className={`w-4 h-4 ${selectedRequest.details.toElevator ? 'text-success' : 'text-error'
-                        }`} />
-                      <span className="text-sm">도착지 엘리베이터</span>
-                    </div>
-                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.hasLargeFurniture
-                      ? 'bg-warning/10 border-warning/30'
-                      : 'bg-accent/30 border-border/30'
-                      }`}>
-                      <Package className="w-4 h-4 text-warning" />
-                      <span className="text-sm">대형 가구</span>
-                    </div>
-                    <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.needsPacking
-                      ? 'bg-warning/10 border-warning/30'
-                      : 'bg-accent/30 border-border/30'
-                      }`}>
-                      <Package className="w-4 h-4 text-warning" />
-                      <span className="text-sm">포장 필요</span>
-                    </div>
-                  </div>
-                  <div className="mt-3 p-4 rounded-xl bg-accent/20">
-                    <p className="text-sm text-muted mb-1">박스 수량</p>
-                    <p className="text-base">{selectedRequest.details.boxCount}개</p>
-                  </div>
-                </div>
-
-                {/* 도면 */}
-                {(selectedRequest.pdfUrl || selectedRequest.imageUrl || selectedRequest.layoutId) && (
-                  <div>
-                    <h4 className="text-lg mb-4">도면</h4>
-                    <div className="p-4 rounded-xl bg-accent/20 space-y-3">
-                      <div className="flex gap-2">
-                        {selectedRequest.layoutId && (
-                          <button
-                            onClick={() => setIs3DModalOpen(true)}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-                          >
-                            <Box className="w-4 h-4" />
-                            3D 도면 보기
-                          </button>
-                        )}
-                        {selectedRequest.pdfUrl && (
-                          <a
-                            href={selectedRequest.pdfUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors"
-                          >
-                            <Receipt className="w-4 h-4" />
-                            PDF 도면 보기
-                          </a>
-                        )}
-                      </div>
-                      {selectedRequest.imageUrl && (
-                        <div className="border border-border rounded-lg overflow-hidden">
-                          <img
-                            src={selectedRequest.imageUrl}
-                            alt="도면 이미지"
-                            className="w-full h-auto"
-                          />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* 3D 도면 모달 */}
-                {is3DModalOpen && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-                    <div className="bg-background w-full max-w-6xl h-[80vh] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-                      <div className="p-4 border-b border-border flex items-center justify-between">
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                          <Box className="w-5 h-5 text-primary" />
-                          3D 도면 뷰어
-                        </h3>
-                        <button
-                          onClick={() => setIs3DModalOpen(false)}
-                          className="p-2 hover:bg-accent rounded-lg transition-colors"
-                        >
-                          <X className="w-5 h-5" />
-                        </button>
-                      </div>
-                      <div className="flex-1 relative">
-                        {selectedRequest.layoutId ? (
-                          <PartnerLayout3DViewer layoutId={selectedRequest.layoutId} />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                            레이아웃 데이터가 없습니다
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* 견적 제출 폼 */}
-                {selectedRequest.status === 'requested' && (
-                  <div>
-                    <h4 className="text-lg mb-4">견적 제출</h4>
-                    {submitSuccess && (
-                      <div className="mb-4 p-3 rounded-xl bg-success/10 border border-success/30 text-success text-sm">
-                        ✓ 견적이 성공적으로 제출되었습니다!
-                      </div>
-                    )}
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm mb-2">견적 금액 (원) *</label>
-                        <input
-                          type="number"
-                          placeholder="예: 850000"
-                          value={quotePrice}
-                          onChange={(e) => setQuotePrice(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-                        />
-                      </div>
-                      <SSoKSelect
-                        label="예상 소요 시간"
-                        value={estimatedDuration}
-                        onChange={(e) => setEstimatedDuration(e.target.value)}
-                        options={[
-                          { value: '', label: '선택하세요' },
-                          { value: '1-2시간', label: '1-2시간' },
-                          { value: '2-3시간', label: '2-3시간' },
-                          { value: '3-4시간', label: '3-4시간' },
-                          { value: '4-5시간', label: '4-5시간' },
-                          { value: '5-6시간', label: '5-6시간' },
-                          { value: '6-8시간', label: '6-8시간' },
-                          { value: '8시간 이상', label: '8시간 이상' },
-                        ]}
-                      />
-                      <SSoKSelect
-                        label="작업 가능 시간"
-                        value={availableTime}
-                        onChange={(e) => setAvailableTime(e.target.value)}
-                        options={[
-                          { value: '', label: '선택하세요' },
-                          { value: '오전 8시', label: '오전 8시' },
-                          { value: '오전 9시', label: '오전 9시' },
-                          { value: '오전 10시', label: '오전 10시' },
-                          { value: '오전 11시', label: '오전 11시' },
-                          { value: '정오 12시', label: '정오 12시' },
-                          { value: '오후 1시', label: '오후 1시' },
-                          { value: '오후 2시', label: '오후 2시' },
-                          { value: '오후 3시', label: '오후 3시' },
-                          { value: '오후 4시', label: '오후 4시' },
-                          { value: '오후 5시', label: '오후 5시' },
-                          { value: '오후 6시', label: '오후 6시' },
-                          { value: '협의 가능', label: '협의 가능' },
-                        ]}
-                      />
-                      <div>
-                        <label className="block text-sm mb-2">메시지</label>
-                        <textarea
-                          placeholder="고객에게 전달할 메시지를 입력하세요"
-                          rows={4}
-                          value={vendorMessage}
-                          onChange={(e) => setVendorMessage(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* 하단 액션 버튼 */}
-              <div className="px-6 py-4 border-t border-border/30 space-y-2">
-                {selectedRequest.status === 'requested' ? (
-                  <>
-                    <SSoKButton
-                      variant="primary"
-                      className="w-full py-3"
-                      onClick={handleSubmitQuote}
-                      disabled={isSubmitting || !quotePrice}
-                    >
-                      <Send className="w-4 h-4 mr-1.5" />
-                      {isSubmitting ? '제출 중...' : '견적 제출하기'}
-                    </SSoKButton>
-                    <div className="flex gap-2">
-                      <SSoKButton variant="ghost" className="flex-1">
-                        <MessageCircle className="w-4 h-4 mr-1.5" />
-                        고객에게 문의하기
-                      </SSoKButton>
-                      <SSoKButton
-                        variant="outline"
-                        className="flex-1 text-error hover:bg-error/10 hover:border-error"
-                        onClick={handleRejectQuote}
-                      >
-                        <X className="w-4 h-4 mr-1.5" />
-                        거절하기
-                      </SSoKButton>
-                    </div>
-                  </>
-                ) : selectedRequest.status === 'submitted' ? (
-                  <div className="text-center p-4 bg-primary/10 rounded-xl">
-                    <CheckCircle className="w-8 h-8 text-primary mx-auto mb-2" />
-                    <p className="text-sm text-primary">견적을 제출했습니다</p>
-                    <p className="text-xs text-muted mt-1">고객의 답변을 기다리고 있습니다</p>
-                  </div>
-                ) : (
-                  <div className="text-center p-4 bg-accent/30 rounded-xl">
-                    <Clock className="w-8 h-8 text-muted mx-auto mb-2" />
-                    <p className="text-sm text-muted">마감된 요청입니다</p>
-                  </div>
-                )}
-              </div>
-            </SSoKCard>
+            <RequestDetailView
+              selectedRequest={selectedRequest}
+              requestType={requestType}
+              onClose={() => setSelectedRequestId(null)}
+              is3DModalOpen={is3DModalOpen}
+              setIs3DModalOpen={setIs3DModalOpen}
+              quotePrice={quotePrice}
+              setQuotePrice={setQuotePrice}
+              estimatedDuration={estimatedDuration}
+              setEstimatedDuration={setEstimatedDuration}
+              availableTime={availableTime}
+              setAvailableTime={setAvailableTime}
+              vendorMessage={vendorMessage}
+              setVendorMessage={setVendorMessage}
+              isSubmitting={isSubmitting}
+              submitSuccess={submitSuccess}
+              handleSubmitQuote={handleSubmitQuote}
+              handleRejectQuote={handleRejectQuote}
+              getStatusBadge={getStatusBadge}
+            />
           </div>
         ) : (
           <div className="h-full flex items-center justify-center">
@@ -672,6 +386,52 @@ export default function PartnerRequests({
           </div>
         )}
       </div>
+
+      {/* 모바일: 요청 상세 (슬라이딩 드로어) */}
+      <AnimatePresence>
+        {selectedRequest && (
+          <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end">
+            {/* 백드롭 */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedRequestId(null)}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            />
+
+            {/* 드로어 내용 */}
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="relative w-full h-[85vh] bg-background rounded-t-2xl overflow-hidden shadow-2xl flex flex-col"
+            >
+              <RequestDetailView
+                selectedRequest={selectedRequest}
+                requestType={requestType}
+                onClose={() => setSelectedRequestId(null)}
+                is3DModalOpen={is3DModalOpen}
+                setIs3DModalOpen={setIs3DModalOpen}
+                quotePrice={quotePrice}
+                setQuotePrice={setQuotePrice}
+                estimatedDuration={estimatedDuration}
+                setEstimatedDuration={setEstimatedDuration}
+                availableTime={availableTime}
+                setAvailableTime={setAvailableTime}
+                vendorMessage={vendorMessage}
+                setVendorMessage={setVendorMessage}
+                isSubmitting={isSubmitting}
+                submitSuccess={submitSuccess}
+                handleSubmitQuote={handleSubmitQuote}
+                handleRejectQuote={handleRejectQuote}
+                getStatusBadge={getStatusBadge}
+              />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

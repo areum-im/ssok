@@ -2,8 +2,12 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { Star, Phone, MapPin, Clock } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { SSoKButton } from '@/components/design-system/SSoKButton';
+import { SSoKAlert } from '@/components/design-system/SSoKAlert';
+import { SSoKModal } from '@/components/design-system/SSoKModal';
 import {
   Select,
   SelectContent,
@@ -19,7 +23,10 @@ import PortfolioModal from '../components/PortfolioModal';
 
 export default function PartnerDetailPage() {
   const params = useParams();
+  const router = useRouter();
+  const { isAuthenticated } = useAuth();
   const id = params?.id as string;
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
   const [partner, setPartner] = useState<PartnerDetail | null>(null);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
@@ -63,6 +70,15 @@ export default function PartnerDetailPage() {
 
     fetchData();
   }, [id]);
+
+  // 견적 요청 핸들러
+  const handleRequestQuote = () => {
+    if (!isAuthenticated) {
+      setShowLoginModal(true);
+    } else {
+      router.push(`/request?partnerId=${id}`);
+    }
+  };
 
   // 정렬 및 필터링된 리뷰 목록 생성
   const sortedAndFilteredReviews = React.useMemo(() => {
@@ -121,7 +137,7 @@ export default function PartnerDetailPage() {
                 <span className="text-muted-foreground">|</span>
                 <div className="flex items-center gap-1.5 text-muted-foreground">
                   <Phone className="w-4 h-4" />
-                  <span>050-1234-5678</span>
+                  <span>{partner.contact || '연락처 정보 없음'}</span>
                 </div>
               </div>
             </div>
@@ -311,7 +327,10 @@ export default function PartnerDetailPage() {
                   {/* 추가 정보들 */}
                 </ul>
                 <div className="mt-6 pt-6 border-t border-border">
-                  <button className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-lg hover:bg-primary/90 transition-colors">
+                  <button
+                    onClick={handleRequestQuote}
+                    className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-lg hover:bg-primary/90 transition-colors"
+                  >
                     견적 요청하기
                   </button>
                 </div>
@@ -330,6 +349,28 @@ export default function PartnerDetailPage() {
           initialIndex={selectedPortfolioIndex}
         />
       )}
+
+      {/* 로그인 유도 모달 */}
+      <SSoKModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        title="로그인이 필요합니다"
+      >
+        <div className="space-y-6">
+          <SSoKAlert>
+            <p>견적 요청을 계속하려면 로그인이 필요합니다.</p>
+            <p className="mt-2 text-sm text-muted">로그인 후 간편하게 견적을 요청해보세요.</p>
+          </SSoKAlert>
+          <div className="flex gap-3 justify-end">
+            <SSoKButton type="button" variant="ghost" onClick={() => setShowLoginModal(false)}>
+              취소
+            </SSoKButton>
+            <SSoKButton type="button" variant="primary" onClick={() => router.push('/login')}>
+              로그인하기
+            </SSoKButton>
+          </div>
+        </div>
+      </SSoKModal>
     </div>
   );
 }
