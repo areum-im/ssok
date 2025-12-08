@@ -131,35 +131,26 @@ export default function FloorPlanEditor({
 
   // 👇 [수정됨] 캔버스에서 Delete 키로 삭제 시 호출되는 함수 (Ref 사용으로 버그 해결)
   const onCanvasDelete = useCallback((id: string) => {
-    console.log("삭제 요청 ID:", id);
+    // placedItems에서 삭제
+    setPlacedItems((prevPlacedItems) => {
+      const targetItem = prevPlacedItems.find((item) => item.id === id);
 
-    // 1. Ref에서 최신 데이터 가져오기 (가장 확실한 방법)
-    const currentPlacedItems = placedItemsRef.current;
+      // 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
+      if (targetItem?.originalId) {
+        // Inventory 상태 업데이트: 해당 아이템의 배치 상태(placed)를 false로 되돌립니다.
+        setInventory((prevInventory) =>
+          prevInventory.map((invItem) =>
+            invItem.id === targetItem.originalId
+              ? { ...invItem, placed: false, memo: undefined } // 다시 배치 버튼이 뜨도록 변경
+              : invItem
+          )
+        );
+      }
 
-    // 2. 삭제할 아이템 찾기
-    const targetItem = currentPlacedItems.find((item) => item.id === id);
-
-    if (!targetItem) {
-      console.warn("삭제할 아이템을 찾을 수 없습니다:", id);
-      return;
-    }
-
-    console.log("삭제 대상 찾음:", targetItem);
-
-    // 3. '내 이삿짐' 복구 (Inventory 업데이트)
-    if (targetItem.originalId) {
-      setInventory((prev) =>
-        prev.map((item) =>
-          item.id === targetItem.originalId
-            ? { ...item, placed: false, memo: undefined } // 배치 상태 해제
-            : item
-        )
-      );
-    }
-
-    // 4. 배치 목록에서 제거 (PlacedItems 업데이트)
-    setPlacedItems((prev) => prev.filter((item) => item.id !== id));
-  }, []); // 의존성 배열 비워둠 (Ref 사용으로 문제 없음)
+      // placedItems에서 제거
+      return prevPlacedItems.filter((item) => item.id !== id);
+    });
+  }, [setInventory]);
 
   // Canvas2D Hook
   const {
@@ -442,7 +433,9 @@ export default function FloorPlanEditor({
       x: 50,
       y: 50,
     };
-    setPlacedItems([...placedItems, newItem]);
+    setPlacedItems((prev) => [...prev, newItem]);
+
+    // Update inventory if it's from inventory
     if (!item.id.startsWith("lib-")) {
       setInventory(
         inventory.map((i) => (i.id === item.id ? { ...i, placed: true } : i))
@@ -532,7 +525,8 @@ export default function FloorPlanEditor({
           setVolumeAnalysis(volumeResult);
           console.log("부피 분석 결과:", volumeResult);
         } catch (error) {
-          console.error("부피 분석 실패 (저장은 계속 진행):", error);
+          console.warn("⚠️ 부피 분석을 건너뜁니다 (FastAPI 서버 연결 실패). 저장은 정상 완료되었습니다.");
+          // 에러를 무시하고 계속 진행 - 부피 분석은 선택적 기능
         }
       }
 

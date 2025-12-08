@@ -72,7 +72,7 @@ function QuoteRequestForm() {
   const [show3DLayoutModal, setShow3DLayoutModal] = useState(false);
   const [showCompanyModal, setShowCompanyModal] = useState(false);
   const [companySearchQuery, setCompanySearchQuery] = useState('');
-  const [layoutSearchQuery, setLayoutSearchQuery] = useState('');
+
 
   const handleNextWithModal = async (e?: React.FormEvent) => {
     if (currentStep === STEPS.length) {
@@ -93,19 +93,19 @@ function QuoteRequestForm() {
         </div>
 
         <main className="space-y-6">
-        {currentStep === 1 && (
-          <Step1Layout
-            onOpenLayoutModal={() => setShow3DLayoutModal(true)}
-          />
-        )}
-        {currentStep === 2 && <Step2MoveInfo />}
-        {currentStep === 3 && <Step3Details />}
-        {currentStep === 4 && (
-          <Step4Method
-            onOpenCompanyModal={() => setShowCompanyModal(true)}
-          />
-        )}
-        {currentStep === 5 && <Step5Contact />}
+          {currentStep === 1 && (
+            <Step1Layout
+              onOpenLayoutModal={() => setShow3DLayoutModal(true)}
+            />
+          )}
+          {currentStep === 2 && <Step2MoveInfo />}
+          {currentStep === 3 && <Step3Details />}
+          {currentStep === 4 && (
+            <Step4Method
+              onOpenCompanyModal={() => setShowCompanyModal(true)}
+            />
+          )}
+          {currentStep === 5 && <Step5Contact />}
 
           <RequestNavigation
             currentStep={currentStep}
@@ -122,13 +122,7 @@ function QuoteRequestForm() {
         layouts={isAuthenticated ? userLayouts : MOCK_3D_LAYOUTS}
         selectedLayoutId={formData.layoutId}
         onSelectLayout={(layoutId) => setFormData(prev => ({ ...prev, layoutId }))}
-        searchQuery={layoutSearchQuery}
-        onSearchChange={setLayoutSearchQuery}
-        onClearSelection={() => {
-          setFormData(prev => ({ ...prev, layoutId: "" }));
-          setShow3DLayoutModal(false);
-          setLayoutSearchQuery('');
-        }}
+
       />
 
       <CompanySelectModal

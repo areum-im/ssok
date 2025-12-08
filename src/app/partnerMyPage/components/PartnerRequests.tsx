@@ -26,8 +26,8 @@ import { submitQuote } from '@/app/api/vendorService';
 import { VendorQuoteSubmitRequest } from '@/types';
 import dynamic from 'next/dynamic';
 
-// 3D 캔버스 동적 임포트 (SSR 방지)
-const Canvas3D = dynamic(() => import('@/app/editor/components/Canvas3D'), {
+// 3D 레이아웃 뷰어 동적 임포트 (SSR 방지)
+const PartnerLayout3DViewer = dynamic(() => import('./PartnerLayout3DViewer'), {
   ssr: false,
   loading: () => <div className="w-full h-full flex items-center justify-center bg-slate-100 text-muted">3D 뷰어 로딩중...</div>
 });
@@ -531,7 +531,13 @@ export default function PartnerRequests({
                         </button>
                       </div>
                       <div className="flex-1 relative">
-                        <Canvas3D readOnly={true} />
+                        {selectedRequest.layoutId ? (
+                          <PartnerLayout3DViewer layoutId={selectedRequest.layoutId} />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                            레이아웃 데이터가 없습니다
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
