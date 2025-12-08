@@ -331,7 +331,8 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
 
     // 레이아웃이 없는 경우, 박스 수량만으로 추정
     if (!formData.layoutId && formData.boxCount) {
-      const boxVolume = parseInt(formData.boxCount) * 0.1; // 0.1 CBM per box
+      const boxCountNum = Math.abs(parseInt(formData.boxCount));
+      const boxVolume = isNaN(boxCountNum) ? 0 : boxCountNum * 0.1; // 0.1 CBM per box
       const totalWeight = boxVolume; // Only boxes
 
       if (totalWeight <= 0) estimatedTrucksStr = "짐 없음";
@@ -353,20 +354,32 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       ? `${addressDetails}\n\n${formData.additionalRequests}`
       : addressDetails;
 
-    // 박스 부피 계산
-    const boxVol = formData.boxCount ? parseInt(formData.boxCount) * 0.1 : 0;
-    let finalTotalVolume = isNaN(boxVol) ? 0 : boxVol; // 박스 부피로 초기화
+    // 박스 부피 계산 (음수 방지)
+    const boxCountNum = formData.boxCount ? Math.abs(parseInt(formData.boxCount)) : 0;
+    const boxVol = isNaN(boxCountNum) ? 0 : boxCountNum * 0.1;
+    let finalTotalVolume = boxVol; // 박스 부피로 초기화
 
     // 레이아웃이 선택된 경우, 레이아웃의 totalWeight (가구 부피)를 추가
+    let furnitureVolume = 0;
     if (formData.layoutId) {
       const selectedLayout = userLayouts.find(
         (layout) => layout.id === formData.layoutId
       );
       if (selectedLayout && "totalWeight" in selectedLayout) {
         // Step1Layout.tsx에서 계산된 totalWeight는 이미 CBM 단위의 가구 부피
-        finalTotalVolume += (selectedLayout as any).totalWeight;
+        furnitureVolume = (selectedLayout as any).totalWeight || 0;
+        finalTotalVolume += furnitureVolume;
       }
     }
+
+    console.log("💰 Volume Calculation:", {
+      boxCount: formData.boxCount,
+      boxCountNum,
+      boxVol,
+      furnitureVolume,
+      finalTotalVolume,
+      layoutId: formData.layoutId,
+    });
 
     const requestData: EstimateRequest = {
       requestMethod: formData.requestMethod,
