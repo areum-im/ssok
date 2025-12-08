@@ -83,6 +83,8 @@ public class EstimateRequestService {
                     .supplyAsync(() -> fastApiClient.analyzeLayout(LogisticsAnalysisRequest.builder()
                             .layoutId(request.getLayoutId())
                             .rawLayoutData(layoutDataForApi)
+                            // 💡 [수정] 프론트엔드에서 계산된 박스 부피 전달
+                            .additionalVolume(request.getTotalVolume() != null ? request.getTotalVolume() : 0.0)
                             .build()));
         }
 
@@ -115,6 +117,7 @@ public class EstimateRequestService {
             // 3.1. FastAPI 결과 반영 (레이아웃이 있을 때만)
             if (layoutFuture != null) {
                 LayoutAnalysisResult volumeResult = layoutFuture.get();
+                // 💡 [참고] API가 (레이아웃 부피 + additionalVolume)을 합산하여 트럭 대수까지 재계산해서 반환하므로 결과 그대로 사용
                 request.setTotalVolume(volumeResult.getTotalVolume());
                 request.setEstimatedTrucks(volumeResult.getEstimatedTrucks());
             } else {
@@ -142,7 +145,9 @@ public class EstimateRequestService {
             request.setClassifiedTags(analysisResult.getClassifiedTags());
             request.setSummarizedRequests(analysisResult.getSummarizedRequests());
 
-        } catch (InterruptedException | ExecutionException e) {
+        } catch (InterruptedException |
+
+                ExecutionException e) {
             // ... (기존 예외 처리 로직 유지)
             throw new RuntimeException("병렬 API 분석 결과 추출 중 오류가 발생했습니다.", e);
         }
@@ -164,6 +169,7 @@ public class EstimateRequestService {
                 .additionalRequests(request.getAdditionalRequests()).volumeInfo(request.getVolumeInfo())
                 .fromBuildingInfo(request.getFromBuildingInfo()).toBuildingInfo(request.getToBuildingInfo())
                 .estimatedTrucks(request.getEstimatedTrucks()) // 💡 DTO에서 매핑
+                .totalVolume(request.getTotalVolume() != null ? request.getTotalVolume() : 0.0) // 💡 DTO에서 매핑
                 .requestMethod(method).designatedVendorIds(finalVendorIds).status(EstimateRequest.Status.REQUESTED)
                 .requestedAt(LocalDateTime.now()).build();
 

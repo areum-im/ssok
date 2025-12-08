@@ -62,4 +62,7 @@ public class EstimateRequestSaveRequest {
 
   // 선택: 예상 트럭 정보 (프론트엔드에서 계산된 값)
   private String estimatedTrucks;
+
+  // 선택: 총 부피 (CBM)
+  private Double totalVolume;
 }

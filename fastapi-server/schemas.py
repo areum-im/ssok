@@ -27,6 +27,7 @@ class GeminiRequestAnalysisResult(BaseModel):
 class LogisticsAnalysisRequest(BaseModel):
     layoutId: str
     rawLayoutData: Dict[str, Any] # 3D 씬 JSON 데이터
+    additionalVolume: Optional[float] = 0.0 # 추가 짐 부피 (박스 등)
 
 # 2. 난이도 분석 요청 (analyzeRequestComplexity)
 class ComplexityAnalysisRequest(BaseModel):

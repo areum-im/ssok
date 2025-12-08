@@ -26,6 +26,7 @@ export interface EstimateRequest {
   fromBuildingInfo: BuildingInfo;
   toBuildingInfo: BuildingInfo;
   estimatedTrucks?: string; // 추가
+  totalVolume?: number; // 추가: 총 짐 부피 (CBM)
 }
 
 /**

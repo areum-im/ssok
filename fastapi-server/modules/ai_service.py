@@ -31,14 +31,14 @@ TRUCK_TYPES_SORTED = sorted(TRUCK_CAPACITIES.items(), key=lambda item: item[1], 
 # --------------------------------------------------------------------------
 # 1. 트럭 적재량 분석 (FastApiClient.analyzeLayout에 대응) - [실제 로직 구현]
 # --------------------------------------------------------------------------
-def calculate_truck_volume(layout_data: Dict[str, Any]) -> LayoutAnalysisResult:
+def calculate_truck_volume(layout_data: Dict[str, Any], additional_volume: float = 0.0) -> LayoutAnalysisResult:
     """
     3D 레이아웃 데이터를 기반으로 이사 짐의 총 부피와 최적 트럭 조합을 계산합니다.
     (휴리스틱 알고리즘 적용)
     """
     
-    # 1. 짐의 총 부피 계산
-    total_volume = calculate_total_volume(layout_data)
+    # 1. 짐의 총 부피 계산 (레이아웃 부피 + 추가 부피)
+    total_volume = calculate_total_volume(layout_data) + additional_volume
     
     # 2. 최적 트럭 할당 (휴리스틱 로직)
     estimated_trucks_str = assign_trucks_by_volume(total_volume)
@@ -53,21 +53,43 @@ def calculate_truck_volume(layout_data: Dict[str, Any]) -> LayoutAnalysisResult:
 def calculate_total_volume(layout_data: Dict[str, Any]) -> float:
     """
     가정된 3D 씬 JSON 구조에서 아이템의 부피를 계산합니다.
-    (가정: 'objects' 키 아래에 [W, H, D] 치수를 가진 아이템 리스트를 포함)
+    'objects', 'children', 'items' 등 다양한 키를 탐색하거나 재귀적으로 찾습니다.
     """
-    items = layout_data.get('objects', [])
     total_volume = 0.0
     
-    for item in items:
-        # 💡 [W, H, D] 형태의 치수 배열을 가정 (미터 단위)
-        dims = item.get('dims') or item.get('dimensions') 
-        count = item.get('count', 1) 
-        
-        if dims and isinstance(dims, list) and len(dims) == 3:
-            # 부피 = 너비 * 높이 * 깊이
-            item_volume = dims[0] * dims[1] * dims[2] * count
-            total_volume += item_volume
+    # 중첩된 구조 탐색을 위한 헬퍼 함수
+    def traverse(node):
+        nonlocal total_volume
+        if isinstance(node, dict):
+            # 1. 현재 노드가 아이템인지 확인 (dims/dimensions 속성 존재 여부)
+            dims = node.get('dims') or node.get('dimensions')
+            if dims and isinstance(dims, list) and len(dims) == 3:
+                count = node.get('count', 1)
+                # 치수 단위 확인 (보통 미터 단위로 가정하지만, 너무 크면 mm일 수 있음)
+                # 여기서는 미터 단위로 가정 (API 스펙)
+                w, h, d = dims[0], dims[1], dims[2]
+                
+                # 안전장치: 0 이하 값 처리
+                if w > 0 and h > 0 and d > 0:
+                   item_vol = w * h * d * count
+                   total_volume += item_vol
             
+            # 2. 하위 노드 탐색 (dict의 모든 value)
+            for key, value in node.items():
+                if isinstance(value, (dict, list)):
+                    traverse(value)
+                    
+        elif isinstance(node, list):
+            # 리스트 내부의 각 항목 탐색
+            for item in node:
+                traverse(item)
+
+    if layout_data:
+        traverse(layout_data)
+        
+    print(f"[DEBUG] Layout Data Keys: {layout_data.keys() if isinstance(layout_data, dict) else 'Not Dict'}")
+    print(f"[DEBUG] Calculated Layout Volume: {total_volume}")
+
     return total_volume
 
 
