@@ -172,7 +172,7 @@ export interface ReverseAuctionResponse {
   fromAddress?: string; // 출발지 주소 추가 (optional)
   toAddress?: string; // 도착지 주소 추가 (optional)
 
-  status: 'COMPLETED' | 'IN_PROGRESS' | 'WAITING' | 'ACTIVE'; // 역경매 상태 (ENUM과 일치)
+  status: "COMPLETED" | "IN_PROGRESS" | "WAITING" | "ACTIVE"; // 역경매 상태 (ENUM과 일치)
 
   // 상세 견적 목록
   quotes: {
@@ -181,7 +181,7 @@ export interface ReverseAuctionResponse {
     amount: number; // 견적 금액
     createdAt: string; // 견적 생성일 (ISO Date String)
     moveDate?: string; // 이사 날짜 (ISO Date String) - 추가
-    status: 'PENDING' | 'ACCEPTED' | 'REJECTED'; // 견적 상태
+    status: "PENDING" | "ACCEPTED" | "REJECTED"; // 견적 상태
     rating: number; // 업체 평점
     reviewCount: number; // 업체 리뷰 수
     estimatedDuration: string; // 예상 소요 시간
@@ -190,7 +190,8 @@ export interface ReverseAuctionResponse {
     additionalServices: string[]; // 추가 서비스
     comment: string; // 업체 메시지
     certifications: string[]; // 인증 목록
-    companyInfo: { // 업체 정보
+    companyInfo: {
+      // 업체 정보
       phone: string;
       address: string;
       businessNumber: string;
@@ -207,7 +208,7 @@ export interface DirectQuoteResponse {
   createdAt: string; // 요청일 (ISO Date String)
   quotedAt?: string; // 견적 제출일 (ISO Date String) - 추가
   amount: number | null; // 견적 금액 (아직 받지 않았으면 null)
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED'; // 견적 상태
+  status: "PENDING" | "ACCEPTED" | "REJECTED"; // 견적 상태
   rating?: number; // 업체 평점 - 추가
   reviewCount?: number; // 업체 리뷰 수 - 추가
   estimatedDuration?: string | null; // 예상 소요 시간
@@ -217,11 +218,13 @@ export interface DirectQuoteResponse {
   additionalServices?: string[] | null; // 추가 서비스
   comment: string | null; // 업체 메시지
   certifications?: string[] | null; // 인증 목록 - 추가
-  companyInfo: { // 업체 정보
+  companyInfo: {
+    // 업체 정보
     phone: string;
     address: string;
     businessNumber: string;
   } | null;
+  quotePrice?: number;
 }
 
 import { LucideIcon } from "lucide-react";
@@ -258,7 +261,6 @@ export interface PartnerListResponse {
   totalElements: number;
   totalPages: number;
 }
-
 
 /** 리뷰 데이터 타입 (기존 ReviewResponse와 유사) */
 export interface Review {
@@ -512,16 +514,16 @@ export interface ReviewResponse {
   imageUrls?: string[] | null; // 리뷰 이미지 URL 목록
 
   // ✅ UI에서 필요한 추가 필드들
-  partnerName?: string | null;       // 파트너(업체) 이름
-  vendorId?: string | null;          // 파트너 ID
-  region?: string | null;            // 지역 (예: "서울 강남구")
-  serviceType?: string | null;       // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
-  keywords?: string[] | null;        // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
-  helpfulCount?: number;             // "도움돼요" 카운트
+  partnerName?: string | null; // 파트너(업체) 이름
+  vendorId?: string | null; // 파트너 ID
+  region?: string | null; // 지역 (예: "서울 강남구")
+  serviceType?: string | null; // 이사 종류 (예: "포장이사", "일반이사", "원룸이사" 등)
+  keywords?: string[] | null; // 키워드 리스트 (예: ["친절함", "꼼꼼함", "빠른처리"])
+  helpfulCount?: number; // "도움돼요" 카운트
 
   // ✅ 파트너 답글 필드
-  vendorReply?: string | null;       // 파트너가 작성한 답글 내용
-  repliedAt?: string | null;         // 답글 작성 시간 (ISO Date String)
+  vendorReply?: string | null; // 파트너가 작성한 답글 내용
+  repliedAt?: string | null; // 답글 작성 시간 (ISO Date String)
 }
 
 /** [응답] 리뷰 '도움돼요' 토글 결과 */
@@ -540,9 +542,9 @@ export interface VendorDashboardResponse {
   vendorId: string;
   vendorName: string;
   averageRating: number;
-  reviewCount: number;             // totalReviews -> reviewCount
-  openEstimateCount: number;       // pendingRequests -> openEstimateCount
-  submittedQuoteCount: number;     // sentQuotes -> submittedQuoteCount
+  reviewCount: number; // totalReviews -> reviewCount
+  openEstimateCount: number; // pendingRequests -> openEstimateCount
+  submittedQuoteCount: number; // sentQuotes -> submittedQuoteCount
   portfolioCount: number;
   totalRequests: number;
   acceptedQuotes: number;
@@ -552,50 +554,50 @@ export interface VendorDashboardResponse {
 
 /** [응답] GET /api/v1/vendors/estimates - 벤더용 견적 요청 목록 */
 export interface VendorEstimateListResponse {
-  id: string;                      // EstimateRequest ID
-  layoutId?: string;               // 연결된 3D 배치도 ID
-  customerName: string;            // 고객 이름
-  layoutName: string;              // 도면 이름
-  pdfUrl?: string;                 // 도면 PDF URL
-  imageUrl?: string;               // 도면 이미지 URL
-  moveType: string;                // 이사 타입 (원룸, 투룸 등)
-  fromAddress: string;             // 출발지
-  toAddress: string;               // 도착지
-  moveDate: string;                // 이사 날짜 (ISO Date String)
-  requestedAt: string;             // 요청 날짜 (ISO Date String)
-  requestMethod: 'DIRECT' | 'AUCTION';  // 요청 방식
-  status: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'CANCELED';
-  quotesReceived?: number;         // 받은 견적 수 (역경매인 경우)
-  fromBuildingInfo: BuildingInfo;  // 출발지 건물 정보
-  toBuildingInfo: BuildingInfo;    // 도착지 건물 정보
-  volumeInfo?: string;             // 부피 정보
-  additionalRequests?: string;     // 추가 요청사항
+  id: string; // EstimateRequest ID
+  layoutId?: string; // 연결된 3D 배치도 ID
+  customerName: string; // 고객 이름
+  layoutName: string; // 도면 이름
+  pdfUrl?: string; // 도면 PDF URL
+  imageUrl?: string; // 도면 이미지 URL
+  moveType: string; // 이사 타입 (원룸, 투룸 등)
+  fromAddress: string; // 출발지
+  toAddress: string; // 도착지
+  moveDate: string; // 이사 날짜 (ISO Date String)
+  requestedAt: string; // 요청 날짜 (ISO Date String)
+  requestMethod: "DIRECT" | "AUCTION"; // 요청 방식
+  status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "SELECTED" | "CANCELED";
+  quotesReceived?: number; // 받은 견적 수 (역경매인 경우)
+  fromBuildingInfo: BuildingInfo; // 출발지 건물 정보
+  toBuildingInfo: BuildingInfo; // 도착지 건물 정보
+  volumeInfo?: string; // 부피 정보
+  additionalRequests?: string; // 추가 요청사항
 }
 
 /** 건물 정보 */
 export interface BuildingInfo {
-  floor: number;                   // 층수
-  isElevatorAvailable: boolean;    // 엘리베이터 유무
-  isParkingAvailable: boolean;     // 주차 가능 여부
-  requiredStairsWork: boolean;     // 계단 작업 필요 여부
+  floor: number; // 층수
+  isElevatorAvailable: boolean; // 엘리베이터 유무
+  isParkingAvailable: boolean; // 주차 가능 여부
+  requiredStairsWork: boolean; // 계단 작업 필요 여부
 }
 
 /** [요청] POST /api/v1/vendors/quotes - 견적 제출 요청 */
 export interface VendorQuoteSubmitRequest {
-  requestId: string;               // 견적 요청 ID (백엔드 필드명과 일치)
-  quotePrice: number;              // 견적 금액
-  vendorMessage?: string;          // 업체 메시지 (선택)
-  estimatedDuration?: string;      // 예상 소요 시간
-  availableTime?: string;          // 가능 시간대
-  includedServices?: string[];     // 포함된 서비스
-  additionalServices?: string[];   // 추가 가능 서비스
+  requestId: string; // 견적 요청 ID (백엔드 필드명과 일치)
+  quotePrice: number; // 견적 금액
+  vendorMessage?: string; // 업체 메시지 (선택)
+  estimatedDuration?: string; // 예상 소요 시간
+  availableTime?: string; // 가능 시간대
+  includedServices?: string[]; // 포함된 서비스
+  additionalServices?: string[]; // 추가 가능 서비스
 }
 
 /** [요청] POST /api/v1/vendors/portfolios - 포트폴리오 생성 요청 */
 export interface PortfolioSaveRequest {
-  title: string;                   // 포트폴리오 제목
-  description: string;             // 설명
-  imageUrls: string[];             // 이미지 URL 목록
+  title: string; // 포트폴리오 제목
+  description: string; // 설명
+  imageUrls: string[]; // 이미지 URL 목록
 }
 
 /** [응답] 포트폴리오 상세 정보 */
@@ -605,7 +607,7 @@ export interface PortfolioResponse {
   title: string;
   description: string;
   imageUrls: string[];
-  createdAt: string;               // ISO Date String
+  createdAt: string; // ISO Date String
 }
 
 /** 벤더 프로필 정보 (User 엔티티에서 파생) */
@@ -620,7 +622,7 @@ export interface VendorProfile {
   contact?: string;
   rating: number;
   reviewCount: number;
-  createdAt: string;               // ISO Date String
+  createdAt: string; // ISO Date String
 }
 
 // ============================================================================
@@ -661,5 +663,3 @@ export interface SentQuoteResponse {
 export interface ReviewReplyRequest {
   vendorReply: string;
 }
-
-

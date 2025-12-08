@@ -205,7 +205,6 @@ const BuildingForm: React.FC<BuildingFormProps> = ({
           <select
             id={`${title}-buildingType`}
             name="buildingType"
-            value={info.buildingType}
             onChange={handleChange}
             className="p-3 border border-gray-600 rounded-lg bg-gray-700 text-white focus:ring-2 focus:ring-amber-500 transition duration-150"
             required
@@ -255,7 +254,6 @@ const BuildingForm: React.FC<BuildingFormProps> = ({
 const initialBuildingState: BuildingInfo = {
   floor: 1,
   isElevatorAvailable: false,
-  buildingType: BUILDING_TYPES[0],
   isParkingAvailable: false,
   requiredStairsWork: false,
 };
@@ -271,6 +269,7 @@ const PersonalInfoForm: React.FC = () => {
     moveDate: "",
     fromAddress: "",
     toAddress: "",
+    moveType: "",
     additionalRequests: "",
     volumeInfo: "",
     fromBuildingInfo: initialBuildingState,
