@@ -475,23 +475,32 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
 
                       {/* 하단 액션 버튼 */}
                       <div className="px-6 py-4 border-t border-border/30 space-y-2">
-                        {/* TODO: auction.status 및 selectedQuote.status에 따라 버튼 로직 변경 */}
-                        {/* [백엔드 연동] TODO: 이 업체 선택하기 API 필요 */}
-                        <SSoKButton
-                          variant="primary"
-                          className="w-full py-3"
-                          onClick={() =>
-                            handleSelectQuoteClick(
-                              selectedQuote.id,
-                              auction.id,
-                              selectedQuote.companyName,
-                              selectedQuote.amount
-                            )
-                          }
-                        >
-                          <CheckCircle2 className="w-4 h-4 mr-1.5" />이 업체
-                          선택하기
-                        </SSoKButton>
+                        {selectedQuote.status === 'ACCEPTED' ? (
+                          <SSoKButton
+                            variant="outline"
+                            className="w-full py-3 border-[#6366F1] text-[#6366F1] bg-[#6366F1]/5 cursor-default"
+                            disabled
+                          >
+                            <CheckCircle2 className="w-4 h-4 mr-1.5" />
+                            선택됨
+                          </SSoKButton>
+                        ) : (
+                          <SSoKButton
+                            variant="primary"
+                            className="w-full py-3"
+                            onClick={() =>
+                              handleSelectQuoteClick(
+                                selectedQuote.id,
+                                auction.id,
+                                selectedQuote.companyName,
+                                selectedQuote.amount
+                              )
+                            }
+                          >
+                            <CheckCircle2 className="w-4 h-4 mr-1.5" />
+                            이 업체 선택하기
+                          </SSoKButton>
+                        )}
                         <div className="grid grid-cols-2 gap-2">
                           {/* [백엔드 연동] TODO: 문의하기 API 필요 */}
                           <SSoKButton
