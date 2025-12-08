@@ -21,14 +21,13 @@ export default function PartnerSentQuotes({
   setQuoteFilter,
   getStatusBadge
 }: PartnerSentQuotesProps) {
-  const [selectedQuote, setSelectedQuote] = useState<SentQuoteResponse | null>(null);
   const [is3DModalOpen, setIs3DModalOpen] = useState(false);
 
   const filteredQuotes = quoteFilter === 'all'
     ? quotes
     : quotes.filter(q => q.status === quoteFilter);
 
-  const [selectedQuoteId, setSelectedQuoteId] = React.useState<string | null>(null);
+  const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
 
   const selectedQuote = selectedQuoteId
     ? filteredQuotes.find(q => q.quoteId === selectedQuoteId)
