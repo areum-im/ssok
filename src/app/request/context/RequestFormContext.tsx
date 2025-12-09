@@ -7,7 +7,7 @@ import React, {
   useEffect,
   ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { submitEstimateRequest } from "@/app/api/requestService";
 import { getAllPartners } from "@/app/api/partnerService";
@@ -133,6 +133,7 @@ export const useRequestForm = () => {
 
 export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { isAuthenticated, user, isLoading } = useAuth();
   const [currentStep, setCurrentStep] = useState(1);
   const [showLoginAlert, setShowLoginAlert] = useState(false);
@@ -144,6 +145,27 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
   const [isLoadingComplexity, setIsLoadingComplexity] = useState(false); // 추가
   const [isLoadingDistance, setIsLoadingDistance] = useState(false); // 추가
   const [formData, setFormData] = useState(initialFormData);
+
+  // [추가됨] URL 파라미터에서 초기 상태 설정
+  useEffect(() => {
+    if (!searchParams) return; // [추가됨] null 체크
+
+    const stepParam = searchParams.get('step');
+    const layoutIdParam = searchParams.get('layoutId');
+
+    // 스탭 설정
+    if (stepParam) {
+      const step = parseInt(stepParam, 10);
+      if (step >= 1 && step <= 5) {
+        setCurrentStep(step);
+      }
+    }
+
+    // layoutId 설정
+    if (layoutIdParam) {
+      setFormData((prev) => ({ ...prev, layoutId: layoutIdParam }));
+    }
+  }, [searchParams]);
 
   const handleInputChange = (
     e: React.ChangeEvent<
