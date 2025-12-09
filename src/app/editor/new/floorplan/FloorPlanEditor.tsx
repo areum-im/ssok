@@ -644,6 +644,7 @@ export default function FloorPlanEditor({
         inventory: inventory,
         placedItems: placedItems,
         furniture: placedItems,
+
       };
       const layoutDataString = JSON.stringify(saveData);
 
