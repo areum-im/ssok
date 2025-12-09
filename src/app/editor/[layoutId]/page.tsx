@@ -36,7 +36,7 @@ export default function EditLayoutPage() {
         const data = await getLayoutById(layoutId);
         setLayout(data);
 
-           // Load data into store
+          // Load data into store
         if (data.layoutData) {
           try {
             const parsedData = JSON.parse(data.layoutData);
