@@ -156,4 +156,21 @@ public class EstimateRequestController {
         // 분석 결과를 JSON 형태로 반환 (e.g., {"result": "가격이 합리적입니다."})
         return ResponseEntity.ok(Map.of("result", analysisResult));
     }
+
+    // --------------------------------------------------------------------------
+    // 4. 💡 [NEW] 이사 완료 처리
+    // --------------------------------------------------------------------------
+    /**
+     * PATCH /api/v1/estimates/{id}/complete : 이사를 완료 처리합니다.
+     * 업체(파트너)가 이사 작업을 완료했음을 표시합니다.
+     */
+    @PatchMapping("/{id}/complete")
+    public ResponseEntity<Void> completeMove(
+            @PathVariable String id,
+            @AuthenticationPrincipal User user) {
+
+        estimateRequestService.completeMove(id, user.getId());
+
+        return ResponseEntity.noContent().build(); // 204 No Content
+    }
 }
