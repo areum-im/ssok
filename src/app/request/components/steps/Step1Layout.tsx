@@ -415,9 +415,7 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
                     className="text-xl text-[#1E293B]"
                     style={{ fontFamily: "GmarketSans, sans-serif" }}
                   >
-                    {"totalWeight" in selectedLayout
-                      ? selectedLayout.totalWeight
-                      : 0}{" "}
+                    {formData.totalVolume ? formData.totalVolume.toFixed(2) : 0}{" "}
                     CBM
                   </p>
                 </div>

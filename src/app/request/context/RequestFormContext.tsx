@@ -9,7 +9,10 @@ import React, {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { submitEstimateRequest } from "@/app/api/requestService";
+import {
+  submitEstimateRequest,
+  analyzeLogistics,
+} from "@/app/api/requestService";
 import { getAllPartners } from "@/app/api/partnerService";
 import { getLayouts } from "@/app/api/layoutService";
 import { BuildingInfo, EstimateRequest } from "@/types/request";
@@ -239,6 +242,92 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [isAuthenticated, isLoading]);
 
+  // 🚀 FastAPI 물량 분석: layoutId가 변경될 때마다 자동 호출
+  useEffect(() => {
+    const analyzeLayoutVolume = async () => {
+      if (!formData.layoutId || !isAuthenticated) {
+        // layoutId가 없거나 로그인하지 않은 경우 초기화
+        setFormData((prev) => ({
+          ...prev,
+          estimatedTrucks: "",
+          totalVolume: 0,
+        }));
+        return;
+      }
+
+      const selectedLayout = userLayouts.find(
+        (l) => l.id === formData.layoutId
+      );
+      if (!selectedLayout || !selectedLayout.layoutData) {
+        console.log("⚠️ Layout data not found for analysis");
+        return;
+      }
+
+      try {
+        setIsLoadingTrucks(true);
+        console.log("🚀 [FastAPI] 물량 분석 시작:", formData.layoutId);
+
+        // layoutData를 JSON 객체로 파싱
+        const layoutDataObj = JSON.parse(selectedLayout.layoutData);
+
+        // 박스 부피 계산
+        const boxCount = formData.boxCount
+          ? Math.abs(parseInt(formData.boxCount))
+          : 0;
+        const boxVolume = isNaN(boxCount) ? 0 : boxCount * 0.1;
+
+        // 🚀 수정: LogisticsAnalysisRequest 형식에 맞게 요청 데이터 구성
+        const requestPayload = {
+          layoutId: formData.layoutId,
+          rawLayoutData: layoutDataObj,
+          additionalVolume: boxVolume,
+        };
+
+        console.log("📦 [Request Payload]:", requestPayload);
+
+        // Spring Boot -> FastAPI 호출
+        const result = await analyzeLogistics(requestPayload);
+        console.log("✅ [FastAPI] 물량 분석 완료:", result);
+
+        // 결과 저장 (FastAPI가 이미 additionalVolume을 포함한 totalVolume을 반환함)
+        setFormData((prev) => ({
+          ...prev,
+          estimatedTrucks: result.estimatedTrucks,
+          totalVolume: result.totalVolume, // 박스 부피 이미 포함됨
+        }));
+      } catch (error: any) {
+        console.error("❌ [FastAPI] 물량 분석 실패:", error);
+        // 실패 시 프론트엔드 계산으로 폴백
+        const furnitureVolume = calculateLayoutVolume(
+          selectedLayout.layoutData
+        );
+        const boxCount = formData.boxCount
+          ? Math.abs(parseInt(formData.boxCount))
+          : 0;
+        const boxVolume = isNaN(boxCount) ? 0 : boxCount * 0.1;
+        const totalVol = furnitureVolume + boxVolume;
+
+        let truckEstimate = "";
+        if (totalVol <= 0) truckEstimate = "짐 없음";
+        else if (totalVol <= 1.0) truckEstimate = "소형 용달 1대";
+        else if (totalVol <= 6.0) truckEstimate = "1톤 트럭 1대";
+        else if (totalVol <= 15.0) truckEstimate = "2.5톤 트럭 1대";
+        else if (totalVol <= 30.0) truckEstimate = "5톤 트럭 1대";
+        else truckEstimate = `5톤 트럭 ${Math.ceil(totalVol / 30)}대`;
+
+        setFormData((prev) => ({
+          ...prev,
+          estimatedTrucks: truckEstimate,
+          totalVolume: totalVol,
+        }));
+      } finally {
+        setIsLoadingTrucks(false);
+      }
+    };
+
+    analyzeLayoutVolume();
+  }, [formData.layoutId, formData.boxCount, userLayouts, isAuthenticated]);
+
   const validateStep = (step: number): boolean => {
     switch (step) {
       case 1:
@@ -368,7 +457,9 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       : addressDetails;
 
     // 박스 부피 계산 (음수 방지)
-    const boxCountNum = formData.boxCount ? Math.abs(parseInt(formData.boxCount)) : 0;
+    const boxCountNum = formData.boxCount
+      ? Math.abs(parseInt(formData.boxCount))
+      : 0;
     const boxVol = isNaN(boxCountNum) ? 0 : boxCountNum * 0.1;
     let finalTotalVolume = boxVol; // 박스 부피로 초기화
 

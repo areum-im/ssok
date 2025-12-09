@@ -57,8 +57,10 @@ public class EstimateRequestController {
      * GET /api/v1/estimates/my/reverse-auctions : 현재 사용자의 모든 역경매 견적 목록을 조회합니다.
      */
     @GetMapping("/my/reverse-auctions")
-    public ResponseEntity<List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse>> getMyReverseAuctions(@AuthenticationPrincipal User user) {
-        List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse> responses = estimateRequestService.getReverseAuctionsForUser(user.getId());
+    public ResponseEntity<List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse>> getMyReverseAuctions(
+            @AuthenticationPrincipal User user) {
+        List<com.ssok.movequote.ssok.dto.ReverseAuctionResponse> responses = estimateRequestService
+                .getReverseAuctionsForUser(user.getId());
         return ResponseEntity.ok(responses);
     }
 
@@ -66,8 +68,10 @@ public class EstimateRequestController {
      * GET /api/v1/estimates/my/direct-quotes : 현재 사용자의 모든 직접 선택 견적 목록을 조회합니다.
      */
     @GetMapping("/my/direct-quotes")
-    public ResponseEntity<List<com.ssok.movequote.ssok.dto.DirectQuoteResponse>> getMyDirectQuotes(@AuthenticationPrincipal User user) {
-        List<com.ssok.movequote.ssok.dto.DirectQuoteResponse> responses = estimateRequestService.getDirectQuotesForUser(user.getId());
+    public ResponseEntity<List<com.ssok.movequote.ssok.dto.DirectQuoteResponse>> getMyDirectQuotes(
+            @AuthenticationPrincipal User user) {
+        List<com.ssok.movequote.ssok.dto.DirectQuoteResponse> responses = estimateRequestService
+                .getDirectQuotesForUser(user.getId());
         return ResponseEntity.ok(responses);
     }
 
@@ -136,7 +140,8 @@ public class EstimateRequestController {
             @PathVariable String id,
             @AuthenticationPrincipal User user) {
 
-        List<com.ssok.movequote.ssok.dto.QuoteResponse> quotes = estimateRequestService.getQuotesForRequest(id, user.getId());
+        List<com.ssok.movequote.ssok.dto.QuoteResponse> quotes = estimateRequestService.getQuotesForRequest(id,
+                user.getId());
 
         return ResponseEntity.ok(quotes);
     }
@@ -155,5 +160,23 @@ public class EstimateRequestController {
 
         // 분석 결과를 JSON 형태로 반환 (e.g., {"result": "가격이 합리적입니다."})
         return ResponseEntity.ok(Map.of("result", analysisResult));
+    }
+
+    // --------------------------------------------------------------------------
+    // 4. 💡 [NEW] 물량 분석 (FastAPI 연동)
+    // --------------------------------------------------------------------------
+    /**
+     * POST /api/v1/estimates/analyze-logistics : 3D 레이아웃 데이터를 분석하여 총 부피와 예상 트럭 정보를
+     * 반환합니다.
+     * FastAPI의 /optimize-logistics 엔드포인트를 호출합니다.
+     */
+    @PostMapping("/analyze-logistics")
+    public ResponseEntity<com.ssok.movequote.ssok.client.dto.LayoutAnalysisResult> analyzeLogistics(
+            @RequestBody com.ssok.movequote.ssok.client.dto.LogisticsAnalysisRequest request) {
+
+        com.ssok.movequote.ssok.client.dto.LayoutAnalysisResult result = estimateRequestService
+                .analyzeLogistics(request);
+
+        return ResponseEntity.ok(result);
     }
 }
