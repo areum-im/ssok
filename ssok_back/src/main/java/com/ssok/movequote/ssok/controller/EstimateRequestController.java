@@ -1,18 +1,26 @@
 package com.ssok.movequote.ssok.controller;
 
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController; // Map import 추가
+
 import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.EstimateRequestResponse;
 import com.ssok.movequote.ssok.dto.EstimateRequestSaveRequest;
 import com.ssok.movequote.ssok.service.EstimateRequestService;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map; // Map import 추가
 
 /**
  * 견적 요청(EstimateRequest) 관련 API를 처리합니다. 주로 일반 사용자(ROLE_USER)가 견적 요청을 생성하고 관리하는
@@ -163,12 +171,28 @@ public class EstimateRequestController {
     }
 
     // --------------------------------------------------------------------------
+    // 4. 💡 [NEW] 이사 완료 처리
+    // --------------------------------------------------------------------------
+    /**
+     * PATCH /api/v1/estimates/{id}/complete : 이사를 완료 처리합니다. 업체(파트너)가 이사 작업을
+     * 완료했음을 표시합니다.
+     */
+    @PatchMapping("/{id}/complete")
+    public ResponseEntity<Void> completeMove(
+            @PathVariable String id,
+            @AuthenticationPrincipal User user) {
+
+        estimateRequestService.completeMove(id, user.getId());
+
+        return ResponseEntity.noContent().build(); // 204 No Content
+    }
+
+    // --------------------------------------------------------------------------
     // 4. 💡 [NEW] 물량 분석 (FastAPI 연동)
     // --------------------------------------------------------------------------
     /**
-     * POST /api/v1/estimates/analyze-logistics : 3D 레이아웃 데이터를 분석하여 총 부피와 예상 트럭 정보를
-     * 반환합니다.
-     * FastAPI의 /optimize-logistics 엔드포인트를 호출합니다.
+     * POST /api/v1/estimates/analyze-logistics : 3D 레이아웃 데이터를 분석하여 총 부피와 예상 트럭
+     * 정보를 반환합니다. FastAPI의 /optimize-logistics 엔드포인트를 호출합니다.
      */
     @PostMapping("/analyze-logistics")
     public ResponseEntity<com.ssok.movequote.ssok.client.dto.LayoutAnalysisResult> analyzeLogistics(

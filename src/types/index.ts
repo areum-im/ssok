@@ -177,11 +177,12 @@ export interface ReverseAuctionResponse {
   // 상세 견적 목록
   quotes: {
     id: string; // 견적 ID
+    vendorId: string; // 업체 ID (파트너 ID)
     companyName: string; // 업체명
     amount: number; // 견적 금액
     createdAt: string; // 견적 생성일 (ISO Date String)
     moveDate?: string; // 이사 날짜 (ISO Date String) - 추가
-    status: "PENDING" | "ACCEPTED" | "REJECTED"; // 견적 상태
+    status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED"; // 견적 상태
     rating: number; // 업체 평점
     reviewCount: number; // 업체 리뷰 수
     estimatedDuration: string; // 예상 소요 시간
@@ -202,13 +203,14 @@ export interface ReverseAuctionResponse {
 // 직접 선택 견적 응답 타입 (DirectQuoteResponse)
 export interface DirectQuoteResponse {
   id: string; // 견적 ID
-  estimateRequestId?: string; // 연결된 견적 요청 ID (백엔드에서 추가 필요) - HW가 추가
+  vendorId: string; // 업체 ID (파트너 ID)
+  estimateRequestId: string; // 연결된 견적 요청 ID
   designName: string; // 도면 이름
   companyName: string; // 업체명
   createdAt: string; // 요청일 (ISO Date String)
   quotedAt?: string; // 견적 제출일 (ISO Date String) - 추가
   amount: number | null; // 견적 금액 (아직 받지 않았으면 null)
-  status: "PENDING" | "ACCEPTED" | "REJECTED"; // 견적 상태
+  status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED"; // 견적 상태
   rating?: number; // 업체 평점 - 추가
   reviewCount?: number; // 업체 리뷰 수 - 추가
   estimatedDuration?: string | null; // 예상 소요 시간

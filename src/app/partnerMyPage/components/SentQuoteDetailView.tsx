@@ -20,6 +20,7 @@ import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 import { SentQuoteResponse } from '@/types';
 import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
+import { completeMove } from '@/app/api/requestService';
 
 // 3D 레이아웃 뷰어 동적 임포트
 const PartnerLayout3DViewer = dynamic(() => import('./PartnerLayout3DViewer'), {
@@ -31,18 +32,47 @@ interface SentQuoteDetailViewProps {
   quote: SentQuoteResponse;
   onClose: () => void;
   getStatusBadge: (status: string) => React.ReactNode;
+  onMoveCompleted?: () => void;
 }
 
 export default function SentQuoteDetailView({
   quote,
   onClose,
-  getStatusBadge
+  getStatusBadge,
+  onMoveCompleted
 }: SentQuoteDetailViewProps) {
   const [is3DModalOpen, setIs3DModalOpen] = useState(false);
+  const [isCompleting, setIsCompleting] = useState(false);
 
   // BuildingInfo 편의 변수
   const fromInfo: any = quote.fromBuildingInfo || {};
   const toInfo: any = quote.toBuildingInfo || {};
+
+  // 이사 완료 핸들러
+  const handleCompleteMove = async () => {
+    if (!confirm('이사가 완료되었습니까? 완료 처리하시겠습니까?')) {
+      return;
+    }
+
+    setIsCompleting(true);
+    try {
+      await completeMove(quote.estimateRequestId);
+      alert('이사 완료 처리되었습니다. 고객에게 리뷰 작성 알림이 전송됩니다.');
+
+      // 부모 컴포넌트에 완료 사실 알림 (데이터 새로고침)
+      if (onMoveCompleted) {
+        onMoveCompleted();
+      }
+
+      onClose();
+    } catch (error: any) {
+      console.error('이사 완료 처리 실패:', error);
+      const errorMessage = error?.response?.data?.message || '이사 완료 처리에 실패했습니다.';
+      alert(errorMessage);
+    } finally {
+      setIsCompleting(false);
+    }
+  };
 
   // details 객체를 가상으로 구성
   const details = {
@@ -265,15 +295,29 @@ export default function SentQuoteDetailView({
         )}
       </div>
 
-      {/* 하단 액션 버튼 (닫기만 존재) */}
+      {/* 하단 액션 버튼 */}
       <div className="p-4 border-t border-border/30 bg-card sticky bottom-0 z-10 safe-area-bottom">
-        <SSoKButton
-          variant="outline"
-          className="w-full py-3 text-base"
-          onClick={onClose}
-        >
-          닫기
-        </SSoKButton>
+        <div className="flex gap-3">
+          {quote.status === 'SELECTED' && (
+            <SSoKButton
+              variant="primary"
+              className="flex-1 py-3 text-base"
+              onClick={handleCompleteMove}
+              disabled={isCompleting}
+            >
+              <CheckCircle2 className="w-5 h-5 mr-2" />
+              {isCompleting ? '처리 중...' : '이사 완료'}
+            </SSoKButton>
+          )}
+          <SSoKButton
+            variant="outline"
+            className={`${quote.status === 'SELECTED' ? 'flex-1' : 'w-full'} py-3 text-base`}
+            onClick={onClose}
+            disabled={isCompleting}
+          >
+            닫기
+          </SSoKButton>
+        </div>
       </div>
     </SSoKCard>
   );

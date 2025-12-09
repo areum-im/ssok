@@ -13,13 +13,15 @@ interface PartnerSentQuotesProps {
   quoteFilter: 'all' | 'pending' | 'accepted' | 'rejected';
   setQuoteFilter: (filter: 'all' | 'pending' | 'accepted' | 'rejected') => void;
   getStatusBadge: (status: string) => React.ReactNode;
+  onQuotesRefresh?: () => void;
 }
 
 export default function PartnerSentQuotes({
   quotes,
   quoteFilter,
   setQuoteFilter,
-  getStatusBadge
+  getStatusBadge,
+  onQuotesRefresh
 }: PartnerSentQuotesProps) {
   const [is3DModalOpen, setIs3DModalOpen] = useState(false);
 
@@ -167,6 +169,12 @@ export default function PartnerSentQuotes({
                 quote={selectedQuote}
                 onClose={() => setSelectedQuoteId(null)}
                 getStatusBadge={getStatusBadge}
+                onMoveCompleted={() => {
+                  setSelectedQuoteId(null);
+                  if (onQuotesRefresh) {
+                    onQuotesRefresh();
+                  }
+                }}
               />
             </motion.div>
           </div>

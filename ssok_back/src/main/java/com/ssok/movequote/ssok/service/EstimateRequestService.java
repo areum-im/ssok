@@ -367,6 +367,39 @@ public class EstimateRequestService {
                 Notification.NotificationType.QUOTE_SUCCESS, message, request.getId());
     }
 
+    /**
+     * 파트너가 이사 작업을 완료했음을 표시합니다.
+     * EstimateRequest의 상태를 COMPLETED로 변경합니다.
+     */
+    @Transactional
+    public void completeMove(String requestId, String vendorId) {
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 파트너가 이 견적 요청의 담당 업체인지 확인
+        if (request.getFinalVendorId() == null || !request.getFinalVendorId().equals(vendorId)) {
+            throw new AccessDeniedException("해당 견적 요청의 담당 업체가 아닙니다.");
+        }
+
+        // 이미 완료되었거나 취소된 경우
+        if (request.getStatus() == EstimateRequest.Status.COMPLETED) {
+            throw new IllegalStateException("이미 완료 처리된 견적 요청입니다.");
+        }
+
+        if (request.getStatus() == EstimateRequest.Status.CANCELED) {
+            throw new IllegalStateException("취소된 견적 요청은 완료 처리할 수 없습니다.");
+        }
+
+        // 상태를 COMPLETED로 변경
+        request.setStatus(EstimateRequest.Status.COMPLETED);
+        estimateRequestRepository.save(request);
+
+        // 💡 [알림 생성] 고객에게 이사 완료 알림 전송
+        String notificationMessage = "이사가 완료되었습니다! 서비스에 대한 리뷰를 작성해주세요.";
+        notificationService.createNotification(request.getUserId(), Notification.RecipientRole.USER,
+                Notification.NotificationType.QUOTE_SUCCESS, notificationMessage, request.getId());
+    }
+
     // --------------------------------------------------------------------------
     // 3. 💡 [NEW] 견적 목록 조회 (Quote + Partner + Vendor 정보 조합)
     // --------------------------------------------------------------------------
@@ -423,7 +456,10 @@ public class EstimateRequestService {
 
                 // QuoteDetail의 status 매핑 로직
                 ReverseAuctionResponse.QuoteStatus quoteStatus;
-                if (request.getStatus() == EstimateRequest.Status.SELECTED
+                if (request.getStatus() == EstimateRequest.Status.COMPLETED
+                        && request.getSelectedQuoteId().equals(quote.getId())) {
+                    quoteStatus = ReverseAuctionResponse.QuoteStatus.COMPLETED;
+                } else if (request.getStatus() == EstimateRequest.Status.SELECTED
                         && request.getSelectedQuoteId().equals(quote.getId())) {
                     quoteStatus = ReverseAuctionResponse.QuoteStatus.ACCEPTED;
                 } else if (request.getStatus() == EstimateRequest.Status.CANCELED) {
@@ -433,6 +469,7 @@ public class EstimateRequestService {
                 }
 
                 return ReverseAuctionResponse.QuoteDetail.builder().id(quote.getId())
+                        .vendorId(quote.getVendorId())
                         .companyName(partner != null ? partner.getName() : "알 수 없는 업체").amount(quote.getQuotePrice())
                         .createdAt(quote.getQuotedAt().toString()).moveDate(request.getMoveDate().toString())
                         .status(quoteStatus).rating(partner != null ? partner.getRating() : 0)
@@ -484,6 +521,8 @@ public class EstimateRequestService {
                 }
 
                 return Stream.of(DirectQuoteResponse.builder().id(request.getId()) // 요청 ID를 사용
+                        .vendorId(designatedVendorId)
+                        .estimateRequestId(request.getId())
                         .designName(layoutRepository.findById(request.getLayoutId())
                                 .map(com.ssok.movequote.ssok.domain.Layout::getName).orElse("알 수 없는 도면"))
                         .companyName(designatedPartner != null ? designatedPartner.getName() : "응답 대기중")
@@ -506,6 +545,8 @@ public class EstimateRequestService {
                         .orElse(null);
 
                 return DirectQuoteResponse.builder().id(quote.getId())
+                        .vendorId(quote.getVendorId())
+                        .estimateRequestId(request.getId())
                         .designName(layoutRepository.findById(request.getLayoutId())
                                 .map(com.ssok.movequote.ssok.domain.Layout::getName).orElse("알 수 없는 도면"))
                         .companyName(partner != null ? partner.getName() : "알 수 없는 업체")
