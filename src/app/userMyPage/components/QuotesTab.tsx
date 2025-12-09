@@ -30,9 +30,11 @@ import {
 import { SSoKCard } from "@/components/SSoKCard";
 import { SSoKButton } from "@/components/design-system/SSoKButton";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
-import { ReverseAuctionResponse, DirectQuoteResponse } from "@/types"; // 타입 정의 필요
+import { ReverseAuctionResponse, DirectQuoteResponse, ReviewSaveRequest } from "@/types"; // 타입 정의 필요
 import { selectEstimateQuote } from "@/app/api/requestService"; // selectEstimateQuote 임포트
 import PaymentModal from "@/app/result/components/quotes/PaymentModal"; // 결제 모달 추가
+import { ReviewFormModal } from "@/app/review/components/ReviewFormModal"; // 리뷰 모달 추가
+import { createReview } from "@/app/api/reviewService"; // 리뷰 API 추가
 
 interface QuotesTabProps {
   reverseAuctions: ReverseAuctionResponse[];
@@ -72,6 +74,14 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     amount: number;
   } | null>(null);
 
+  // 리뷰 모달 관련 상태
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewTarget, setReviewTarget] = useState<{
+    estimateRequestId: string;
+    partnerId: string;
+    partnerName: string;
+  } | null>(null);
+
   // 업체 선택 버튼 클릭 시 결제 모달 열기
   const handleSelectQuoteClick = (quoteId: string, auctionId: string, companyName: string, amount: number) => {
     setPendingQuoteSelection({ quoteId, auctionId, companyName, amount });
@@ -104,6 +114,44 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
       setPendingQuoteSelection(null);
     } finally {
       // 메시지 띄운 후 3초 뒤 사라지게 처리
+      setTimeout(() => setToastMessage(null), 3000);
+    }
+  };
+
+  // 리뷰 작성 버튼 클릭 시
+  const handleReviewClick = (estimateRequestId: string, partnerId: string, partnerName: string) => {
+    setReviewTarget({ estimateRequestId, partnerId, partnerName });
+    setShowReviewModal(true);
+  };
+
+  // 리뷰 제출 핸들러
+  const handleReviewSubmit = async (reviewData: ReviewSaveRequest) => {
+    if (!reviewTarget) return;
+
+    try {
+      // estimateRequestId를 리뷰 데이터에 추가
+      const fullReviewData = {
+        ...reviewData,
+        partnerId: reviewTarget.partnerId,
+        estimateRequestId: reviewTarget.estimateRequestId,
+      };
+
+      await createReview(fullReviewData);
+
+      setToastMessage({
+        message: "리뷰가 성공적으로 작성되었습니다!",
+        type: "success",
+      });
+      setShowReviewModal(false);
+      setReviewTarget(null);
+      onRefresh(); // 목록 새로고침
+    } catch (error: any) {
+      console.error("리뷰 작성 실패:", error);
+      setToastMessage({
+        message: error.message || "리뷰 작성에 실패했습니다. 다시 시도해주세요.",
+        type: "error",
+      });
+    } finally {
       setTimeout(() => setToastMessage(null), 3000);
     }
   };
@@ -240,6 +288,11 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                         {index === 0 && (
                           <SSoKBadge variant="success" className="text-xs">
                             최저가
+                          </SSoKBadge>
+                        )}
+                        {quote.status === "COMPLETED" && (
+                          <SSoKBadge variant="success" className="text-xs">
+                            완료됨
                           </SSoKBadge>
                         )}
                         {quote.status === "ACCEPTED" && ( // ACCEPTED로 변경
@@ -475,7 +528,22 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
 
                       {/* 하단 액션 버튼 */}
                       <div className="px-6 py-4 border-t border-border/30 space-y-2">
-                        {selectedQuote.status === 'ACCEPTED' ? (
+                        {selectedQuote.status === 'COMPLETED' ? (
+                          <>
+                            <SSoKButton
+                              variant="primary"
+                              className="w-full py-3"
+                              onClick={() => handleReviewClick(auction.id, selectedQuote.vendorId, selectedQuote.companyName)}
+                            >
+                              <Star className="w-4 h-4 mr-1.5" />
+                              리뷰 작성하기
+                            </SSoKButton>
+                            <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
+                              <CheckCircle2 className="w-4 h-4 inline mr-2" />
+                              이사가 완료되었습니다. 서비스는 어떠셨나요?
+                            </div>
+                          </>
+                        ) : selectedQuote.status === 'ACCEPTED' ? (
                           <SSoKButton
                             variant="outline"
                             className="w-full py-3 border-[#6366F1] text-[#6366F1] bg-[#6366F1]/5 cursor-default"
@@ -558,6 +626,16 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           onConfirm={handlePaymentConfirm}
           companyName={pendingQuoteSelection?.companyName || ""}
           quotePrice={pendingQuoteSelection?.amount || 0}
+        />
+
+        {/* 리뷰 모달 (상세 화면용) */}
+        <ReviewFormModal
+          isOpen={showReviewModal}
+          onClose={() => {
+            setShowReviewModal(false);
+            setReviewTarget(null);
+          }}
+          onSubmit={handleReviewSubmit}
         />
       </div>
     );
@@ -1166,6 +1244,22 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
 
                   {/* 하단 액션 버튼 */}
                   <div className="px-6 py-4 border-t border-border/30 space-y-2">
+                    {selectedQuote.status === "COMPLETED" && (
+                      <>
+                        <SSoKButton
+                          variant="primary"
+                          className="w-full py-3"
+                          onClick={() => handleReviewClick(selectedQuote.estimateRequestId, selectedQuote.vendorId, selectedQuote.companyName)}
+                        >
+                          <Star className="w-4 h-4 mr-1.5" />
+                          리뷰 작성하기
+                        </SSoKButton>
+                        <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
+                          <CheckCircle2 className="w-4 h-4 inline mr-2" />
+                          이사가 완료되었습니다. 서비스는 어떠셨나요?
+                        </div>
+                      </>
+                    )}
                     {selectedQuote.status === "ACCEPTED" && (
                       <>
                         {/* [백엔드 연동] TODO: 이사 확정하기 API 필요 */}
@@ -1290,6 +1384,16 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
         onConfirm={handlePaymentConfirm}
         companyName={pendingQuoteSelection?.companyName || ""}
         quotePrice={pendingQuoteSelection?.amount || 0}
+      />
+
+      {/* 리뷰 작성 모달 */}
+      <ReviewFormModal
+        isOpen={showReviewModal}
+        onClose={() => {
+          setShowReviewModal(false);
+          setReviewTarget(null);
+        }}
+        onSubmit={handleReviewSubmit}
       />
     </div>
   );

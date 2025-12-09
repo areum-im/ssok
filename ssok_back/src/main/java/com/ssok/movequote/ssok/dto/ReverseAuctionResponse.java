@@ -30,6 +30,7 @@ public class ReverseAuctionResponse {
     @AllArgsConstructor
     public static class QuoteDetail {
         private String id; // 견적 ID
+        private String vendorId; // 업체 ID (파트너 ID)
         private String companyName; // 업체명
         private long amount; // 견적 금액
         private String createdAt; // 견적 생성일 (ISO Date String)
@@ -58,6 +59,6 @@ public class ReverseAuctionResponse {
 
     // 프론트엔드와 상태 이름 통일을 위한 Enum
     public enum QuoteStatus {
-        PENDING, ACCEPTED, REJECTED
+        PENDING, ACCEPTED, REJECTED, COMPLETED
     }
 }

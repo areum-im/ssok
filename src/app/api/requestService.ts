@@ -143,3 +143,24 @@ export const getQuotesForRequest = async (requestId: string): Promise<QuoteRespo
     throw error;
   }
 };
+
+/**
+ * [PATCH /api/v1/estimates/{estimateId}/complete] 이사를 완료 처리합니다.
+ * @param estimateId - 견적 요청 ID
+ * @returns 성공 여부
+ */
+export const completeMove = async (estimateId: string) => {
+  try {
+    console.log(`[API CALL] 이사 완료 처리 - estimateId: ${estimateId}`);
+    const response = await api.patch(`/estimates/${estimateId}/complete`);
+    console.log('[API SUCCESS] 이사 완료 처리 성공:', response.data);
+    return response.data;
+  } catch (error: any) {
+    console.error('[API ERROR] 이사 완료 처리 실패');
+    console.error('  - estimateId:', estimateId);
+    console.error('  - Error status:', error?.response?.status);
+    console.error('  - Error data:', error?.response?.data);
+    console.error('  - Full error:', error);
+    throw error;
+  }
+};
