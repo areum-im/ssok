@@ -37,13 +37,17 @@ def calculate_truck_volume(layout_data: Dict[str, Any], additional_volume: float
     (휴리스틱 알고리즘 적용)
     """
     
-    # 1. 짐의 총 부피 계산 (레이아웃 부피 + 추가 부피)
-    total_volume = calculate_total_volume(layout_data) + additional_volume
+   # 💡 1단계: additional_volume이 None인 경우 0.0으로 강제 변환
+    safe_additional_volume = additional_volume if additional_volume is not None else 0.0
     
-    # 2. 최적 트럭 할당 (휴리스틱 로직)
+    # 2. 짐의 총 부피 계산 (레이아웃 부피 + 추가 부피)
+    # total_volume = calculate_total_volume(layout_data) + additional_volume  <-- 이전 코드
+    total_volume = calculate_total_volume(layout_data) + safe_additional_volume # <-- 수정된 코드
+    
+    # 3. 최적 트럭 할당 (휴리스틱 로직)
     estimated_trucks_str = assign_trucks_by_volume(total_volume)
     
-    # 3. 결과 반환
+    # 4. 결과 반환
     return LayoutAnalysisResult(
         totalVolume=round(total_volume, 2), # 소수점 둘째 자리까지 반올림
         estimatedTrucks=estimated_trucks_str

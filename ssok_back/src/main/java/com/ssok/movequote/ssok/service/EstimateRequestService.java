@@ -573,4 +573,13 @@ public class EstimateRequestService {
     public LayoutAnalysisResult analyzeLogistics(LogisticsAnalysisRequest request) {
         return fastApiClient.analyzeLayout(request);
     }
+
+    /**
+     * 견적 요청 난이도 분석을 위해 FastAPI의 /analyze-request-complexity 엔드포인트를 호출합니다.
+     * @param request 난이도 분석 요청 DTO
+     * @return Gemini AI 분석 결과 (태그, 요약)
+     */
+    public GeminiRequestAnalysisResult analyzeRequestComplexity(ComplexityAnalysisRequest request) {
+        return fastApiClient.analyzeRequestComplexity(request);
+    }
 }

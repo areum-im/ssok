@@ -39,8 +39,7 @@ export const analyzeLogistics = async (
   try {
     console.log("AI API /optimize-logistics 호출 데이터:", layoutData);
     const response = await api.post<LayoutAnalysisResult>(
-      "/estimates/analyze-logistics",
-      { rawLayoutData: layoutData }
+      "/estimates/analyze-logistics"
     ); // FastAPI 직접 호출
     console.log("AI API /optimize-logistics 응답:", response.data);
     return response.data;
@@ -59,16 +58,19 @@ export const analyzeRequestComplexity = async (
   requestData: ComplexityAnalysisRequest
 ): Promise<GeminiRequestAnalysisResult> => {
   try {
-    console.log("AI API /analyze-request-complexity 호출 데이터:", requestData);
-    const response = await api.post<GeminiRequestAnalysisResult>(
-      "/api/analyze-request-complexity",
+    console.log(
+      "AI API /estimates/analyze-complexity 호출 데이터 (Spring Boot 경유):",
       requestData
-    ); // FastAPI 직접 호출
-    console.log("AI API /analyze-request-complexity 응답:", response.data);
+    );
+    const response = await api.post<GeminiRequestAnalysisResult>(
+      "/estimates/analyze-complexity", // Calls Spring Boot endpoint
+      requestData
+    );
+    console.log("AI API /estimates/analyze-complexity 응답:", response.data);
     return response.data;
   } catch (error) {
     console.error(
-      "AI API /analyze-request-complexity 호출 중 에러 발생:",
+      "AI API /estimates/analyze-complexity 호출 중 에러 발생:",
       error
     );
     throw error;

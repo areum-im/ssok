@@ -12,6 +12,7 @@ import {
   ReviewResponse,
   SentQuoteResponse,
   ReviewReplyRequest,
+  SloganOptimizationRequest, // Added SloganOptimizationRequest import
 } from "@/types";
 
 /**
@@ -198,4 +199,27 @@ export async function replyToReview(
     request
   );
   return response.data;
+}
+
+/**
+ * 파트너 슬로건을 Gemini AI를 통해 최적화하고 업데이트합니다. (Spring Boot 경유)
+ * PATCH /api/v1/vendors/slogan/optimize
+ * @param request SloganOptimizationRequest
+ * @returns 최적화된 슬로건 (String)
+ */
+export async function optimizeSlogan(request: SloganOptimizationRequest): Promise<string> {
+  try {
+    console.log("AI API /vendors/slogan/optimize 호출 데이터 (Spring Boot 경유):", request);
+    const response = await api.patch<{ optimizedSlogan: string }>( // Spring Boot returns { optimizedSlogan: string }
+      "/vendors/slogan/optimize",
+      request
+    );
+    console.log("AI API /vendors/slogan/optimize 응답:", response.data);
+    return response.data.optimizedSlogan;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "슬로건 최적화 중 오류가 발생했습니다.";
+    console.error("Optimize Slogan Error:", error);
+    throw new Error(message);
+  }
 }

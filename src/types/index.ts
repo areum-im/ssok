@@ -91,6 +91,16 @@ export interface FavoriteResponse {
 }
 
 // ===========================================
+// 1.5 AI 분석 요청 DTO (Gemini 연동)
+// ===========================================
+
+/** [요청] PATCH /api/v1/vendors/slogan/optimize - 슬로건 최적화 요청 */
+export interface SloganOptimizationRequest {
+  originalSlogan: string;
+  description: string;
+}
+
+// ===========================================
 // 2. 프론트엔드 Context/상태 타입
 // ===========================================
 

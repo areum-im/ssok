@@ -52,13 +52,8 @@ export default function Step5Contact() {
   const takingItems = items.filter((item) => item.status === "take");
   const disposedItems = items.filter((item) => item.status === "disposed");
 
-  // Calculate total volume (Items + Boxes)
-  const itemVolume = takingItems.reduce(
-    (sum, item) => sum + parseFloat(item.size),
-    0
-  );
-  const boxVolume = formData.boxCount ? parseInt(formData.boxCount) * 0.1 : 0; // Assume 0.1 CBM/box
-  const totalWeight = itemVolume + boxVolume;
+  const totalVolumeFromFastAPI =
+    formData.totalVolume !== undefined ? formData.totalVolume : 0;
 
   // 층수 포맷 함수
   const formatFloor = (floor: number) => {
@@ -304,7 +299,7 @@ export default function Step5Contact() {
                 className="text-[#6366F1]"
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
-                {totalWeight.toFixed(1)} CBM
+                {totalVolumeFromFastAPI.toFixed(1)} CBM
               </span>
             </div>
             <div className="flex justify-between py-2 border-b border-[#E2E8F0]">
@@ -331,17 +326,19 @@ export default function Step5Contact() {
                     // 백엔드 값이 "짐 없음"이 아니면 그대로 사용
                     if (!isBackendNone) return backendValue;
                     // 백엔드 값이 "짐 없음"인데 부피가 0 이라 진짜 짐이 없는 경우
-                    if (isBackendNone && totalWeight <= 0) return backendValue;
+                    if (isBackendNone && totalVolumeFromFastAPI <= 0)
+                      return backendValue;
                   }
 
                   // 2. 프론트엔드 추정 (백엔드 값이 없거나, 분석 실패로 "짐 없음"이 떴지만 실제 짐이 있는 경우)
-                  if (totalWeight <= 0) return "짐 없음";
-                  if (totalWeight <= 1.0) return "소형 용달 1대";
-                  if (totalWeight <= 6.0) return "1톤 트럭 1대";
-                  if (totalWeight <= 10.0) return "1톤 트럭 2대";
-                  if (totalWeight <= 15.0) return "2.5톤 트럭 1대";
-                  if (totalWeight <= 20.0) return "2.5톤 1대 + 1톤 1대";
-                  if (totalWeight <= 30.0) return "5톤 트럭 1대";
+                  if (totalVolumeFromFastAPI <= 0) return "짐 없음";
+                  if (totalVolumeFromFastAPI <= 1.0) return "소형 용달 1대";
+                  if (totalVolumeFromFastAPI <= 6.0) return "1톤 트럭 1대";
+                  if (totalVolumeFromFastAPI <= 10.0) return "1톤 트럭 2대";
+                  if (totalVolumeFromFastAPI <= 15.0) return "2.5톤 트럭 1대";
+                  if (totalVolumeFromFastAPI <= 20.0)
+                    return "2.5톤 1대 + 1톤 1대";
+                  if (totalVolumeFromFastAPI <= 30.0) return "5톤 트럭 1대";
                   return "5톤 트럭 1대 + @";
                 })()}
               </span>

@@ -82,6 +82,16 @@ export interface QuoteResponse {
 // ===========================================
 
 /**
+ * [요청] 물량 분석 요청 (FastAPI /optimize-logistics)
+ * 짐 부피를 계산하고 최적 트럭 조합을 제안하기 위한 요청 데이터
+ */
+export interface LogisticsAnalysisRequest {
+  layoutId: string;
+  rawLayoutData: Record<string, any>; // 3D 씬 JSON 데이터
+  additionalVolume?: number; // 추가 짐 부피 (박스 등)
+}
+
+/**
  * [응답] 물량 분석 결과 (FastAPI /optimize-logistics)
  * 3D 레이아웃 데이터를 분석하여 총 부피와 예상 트럭 수를 반환합니다.
  */

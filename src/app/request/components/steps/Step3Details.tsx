@@ -74,13 +74,13 @@ export default function Step3Details() {
     : 0;
   const boxVolume = isNaN(boxCountNum) ? 0 : boxCountNum * 0.1;
 
-  // totalWeight 변수를 유지하고, formData.totalVolume 값을 할당합니다.
-  const totalWeight =
+  // totalVolume 변수를 유지하고, formData.totalVolume 값을 할당합니다.
+  const totalVolume =
     formData.totalVolume !== undefined ? formData.totalVolume : 0;
 
   console.log("Step3Details Debug:");
   console.log("  formData.totalVolume:", formData.totalVolume);
-  console.log("  totalWeight (assigned):", totalWeight);
+  console.log("  totalVolume (assigned):", totalVolume);
   console.log("  boxCountNum:", boxCountNum);
   console.log("  boxVolume:", boxVolume);
 
@@ -119,7 +119,7 @@ export default function Step3Details() {
                 className="text-4xl"
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
-                {totalWeight.toFixed(1)}
+                {totalVolume.toFixed(1)}
               </span>
               <span
                 className="text-xl"

@@ -14,7 +14,7 @@ interface Step1LayoutProps {
 
 // Enhanced Layout type with calculated fields
 interface EnhancedLayout extends LayoutResponse {
-  totalWeight: number;
+  totalVolume: number;
   itemCount: number;
 }
 
@@ -118,7 +118,7 @@ const MODEL_DIMENSIONS: {
 // Calculate weight and item count from layoutData
 const calculateLayoutStats = (
   layoutData: string
-): { totalWeight: number; itemCount: number } => {
+): { totalVolume: number; itemCount: number } => {
   try {
     const data = JSON.parse(layoutData);
     // layoutData can be: array, object with items/objects, or object with furniture
@@ -128,7 +128,7 @@ const calculateLayoutStats = (
 
     // console.log("📊 Processing", items.length, "items");
 
-    let totalWeight = 0;
+    let totalVolume = 0;
     items.forEach((item: any, index: number) => {
       // console.log(
       //   `  [${index + 1}] type/modelId: "${
@@ -148,7 +148,7 @@ const calculateLayoutStats = (
         //     4
         //   )} CBM`
         // );
-        totalWeight += volume;
+        totalVolume += volume;
       }
       // Old format with dimensions object
       else if (item.dimensions) {
@@ -157,7 +157,7 @@ const calculateLayoutStats = (
         // console.log(
         //   `      → Using dimensions object: ${volume.toFixed(4)} CBM`
         // );
-        totalWeight += volume;
+        totalVolume += volume;
       }
       // Fallback to MODEL_DIMENSIONS with scale
       else if (
@@ -175,23 +175,19 @@ const calculateLayoutStats = (
             baseDimensions.name
           }, scale ${scale}, volume: ${volume.toFixed(4)} CBM`
         );
-        totalWeight += volume;
+        totalVolume += volume;
       } else {
         console.log(`      ⚠️ SKIPPED: No dimensions available`);
       }
     });
 
-    // console.log(
-    //   `📦 Final: ${totalWeight.toFixed(2)} CBM, ${items.length} items`
-    // );
-
     return {
-      totalWeight: parseFloat(totalWeight.toFixed(2)),
+      totalVolume: parseFloat(totalVolume.toFixed(2)),
       itemCount: items.length,
     };
   } catch (error) {
     console.error("Failed to parse layoutData:", error);
-    return { totalWeight: 0, itemCount: 0 };
+    return { totalVolume: 0, itemCount: 0 };
   }
 };
 
@@ -209,13 +205,13 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
 
       const stats = calculateLayoutStats(layout.layoutData);
       // console.log("✅ Calculated Stats:");
-      // console.log("  - Total Weight:", stats.totalWeight, "CBM");
+      // console.log("  - Total Volume:", stats.totalVolume, "CBM");
       // console.log("  - Item Count:", stats.itemCount);
       // console.log("======================");
 
       return {
         ...layout,
-        totalWeight: stats.totalWeight,
+        totalVolume: stats.totalVolume,
         itemCount: stats.itemCount,
       };
     });
@@ -236,8 +232,8 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
       //   (selectedLayout as any).layoutName || (selectedLayout as any).name
       // );
       // console.log(
-      //   "   - Total Weight:",
-      //   (selectedLayout as any).totalWeight,
+      //   "   - Total Volume:",
+      //   (selectedLayout as any).totalVolume,
       //   "CBM"
       // );
       // console.log("   - Item Count:", (selectedLayout as any).itemCount);

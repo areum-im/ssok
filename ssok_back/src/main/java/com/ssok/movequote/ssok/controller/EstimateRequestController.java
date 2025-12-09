@@ -203,4 +203,20 @@ public class EstimateRequestController {
 
         return ResponseEntity.ok(result);
     }
+
+    // --------------------------------------------------------------------------
+    // 5. 💡 [NEW] 견적 요청 난이도 분석 (FastAPI 연동)
+    // --------------------------------------------------------------------------
+    /**
+     * POST /api/v1/estimates/analyze-complexity : 견적 요청 난이도를 분석합니다.
+     * FastAPI의 /analyze-request-complexity 엔드포인트를 호출합니다.
+     */
+    @PostMapping("/analyze-complexity")
+    public ResponseEntity<com.ssok.movequote.ssok.client.dto.GeminiRequestAnalysisResult> analyzeRequestComplexity(
+            @RequestBody com.ssok.movequote.ssok.client.dto.ComplexityAnalysisRequest request) {
+
+        com.ssok.movequote.ssok.client.dto.GeminiRequestAnalysisResult result = estimateRequestService.analyzeRequestComplexity(request);
+
+        return ResponseEntity.ok(result);
+    }
 }
