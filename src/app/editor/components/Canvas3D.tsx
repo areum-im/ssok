@@ -29,6 +29,9 @@ Object.values(MODEL_MAP).forEach(path => {
 // 벽을 3D 박스로 렌더링
 function Wall3D({ wall }: { wall: any }) {
   const { wallHeight: storeWallHeight } = useEditorStore();
+  const { camera } = useThree(); // [추가됨] 카메라 접근
+  const [opacity, setOpacity] = React.useState(1); // [추가됨] 투명도 상태
+
   const start = wall.start;
   const end = wall.end;
 
@@ -48,6 +51,31 @@ function Wall3D({ wall }: { wall: any }) {
   const wallHeight = storeWallHeight / 100; // cm -> m
   const wallThickness = 0.15; // 15cm
 
+  // [추가됨] 카메라 거리에 따른 투명도 계산
+  React.useEffect(() => {
+    const updateOpacity = () => {
+      const wallPos = new THREE.Vector3(centerX, wallHeight / 2, centerZ);
+      const distance = camera.position.distanceTo(wallPos);
+
+      // 거리 5m 이하: 투명화 시작 (범위 축소)
+      // 거리 2.5m 이하: 최대 투명 (opacity 0.2)
+      let newOpacity = 1.0;
+      if (distance < 5) {
+        if (distance < 2.5) {
+          newOpacity = 0.2;
+        } else {
+          // 선형 보간: 2.5m ~ 5m = opacity 0.2 ~ 1.0
+          newOpacity = 0.2 + ((distance - 2.5) / 2.5) * 0.8;
+        }
+      }
+      setOpacity(newOpacity);
+    };
+
+    updateOpacity();
+    const interval = setInterval(updateOpacity, 100); // 100ms마다 업데이트
+    return () => clearInterval(interval);
+  }, [camera, centerX, centerZ, wallHeight]);
+
   // 오프닝이 없는 경우 통벽 렌더링
   if (!wall.openings || wall.openings.length === 0) {
     return (
@@ -56,7 +84,7 @@ function Wall3D({ wall }: { wall: any }) {
         rotation={[0, -angle, 0]}
       >
         <boxGeometry args={[length, wallHeight, wallThickness]} />
-        <meshStandardMaterial color="#FFFCF5" />
+        <meshStandardMaterial color="#FFFCF5" opacity={opacity} transparent />
       </mesh>
     );
   }
@@ -90,15 +118,16 @@ function Wall3D({ wall }: { wall: any }) {
           position={[localX, wallHeight / 2, 0]}
         >
           <boxGeometry args={[segmentLength, wallHeight, wallThickness]} />
-          <meshStandardMaterial color="#FFFCF5" />
+          <meshStandardMaterial color="#FFFCF5" opacity={opacity} transparent />
         </mesh>
       );
     }
 
     // 2. 오프닝 위/아래 벽 (Lintel / Sill)
-    const doorHeight = 2.1;
-    const windowHeight = 1.2;
-    const windowSill = 0.9;
+    // wallHeight 기반으로 동적 계산 (2D와 동일한 비율)
+    const doorHeight = wallHeight * 0.8;         // 문: 벽 높이의 80%
+    const windowHeight = wallHeight * 0.5;       // 창문: 벽 높이의 50%
+    const windowSill = wallHeight * 0.2;         // 창문 아래 벽: 벽 높이의 20%
     const windowTop = windowSill + windowHeight;
 
     // Local X for opening part
@@ -114,7 +143,7 @@ function Wall3D({ wall }: { wall: any }) {
             position={[openingLocalX, doorHeight + lintelHeight / 2, 0]}
           >
             <boxGeometry args={[openingWidth, lintelHeight, wallThickness]} />
-            <meshStandardMaterial color="#FFFCF5" />
+            <meshStandardMaterial color="#FFFCF5" opacity={opacity} transparent />
           </mesh>
         );
       }
@@ -156,7 +185,7 @@ function Wall3D({ wall }: { wall: any }) {
             position={[openingLocalX, windowTop + lintelHeight / 2, 0]}
           >
             <boxGeometry args={[openingWidth, lintelHeight, wallThickness]} />
-            <meshStandardMaterial color="#FFFCF5" />
+            <meshStandardMaterial color="#FFFCF5" opacity={opacity} transparent />
           </mesh>
         );
       }
@@ -169,7 +198,7 @@ function Wall3D({ wall }: { wall: any }) {
             position={[openingLocalX, windowSill / 2, 0]}
           >
             <boxGeometry args={[openingWidth, windowSill, wallThickness]} />
-            <meshStandardMaterial color="#FFFCF5" />
+            <meshStandardMaterial color="#FFFCF5" opacity={opacity} transparent />
           </mesh>
         );
       }
@@ -210,7 +239,7 @@ function Wall3D({ wall }: { wall: any }) {
         position={[localX, wallHeight / 2, 0]}
       >
         <boxGeometry args={[segmentLength, wallHeight, wallThickness]} />
-        <meshStandardMaterial color="#FFFCF5" />
+        <meshStandardMaterial color="#FFFCF5" opacity={opacity} transparent />
       </mesh>
     );
   }

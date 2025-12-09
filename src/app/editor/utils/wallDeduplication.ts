@@ -73,21 +73,21 @@ function areWallsOverlapping(wall1: Wall, wall2: Wall, tolerance: number): boole
   // 3. 외적으로 평행 여부 확인 (정규화된 벡터 사용)
   const crossProduct = ndx1 * ndy2 - ndy1 * ndx2;
   
-  console.log('🔍 중복 체크:', {
-    wall1: { start: wall1.start, end: wall1.end },
-    wall2: { start: wall2.start, end: wall2.end },
-    crossProduct: crossProduct,
-    isParallel: Math.abs(crossProduct) <= 0.01
-  });
+  // console.log('🔍 중복 체크:', {
+  //   wall1: { start: wall1.start, end: wall1.end },
+  //   wall2: { start: wall2.start, end: wall2.end },
+  //   crossProduct: crossProduct,
+  //   isParallel: Math.abs(crossProduct) <= 0.01
+  // });
   
   // 평행하지 않으면 겹치지 않음 (임계값을 작게 설정)
   // 이 체크를 먼저 해서 수직 벽끼리는 바로 false 반환
   if (Math.abs(crossProduct) > 0.01) { // 약 0.57도 이내여야 평행
-    console.log('  → 평행하지 않음, 겹치지 않음');
+    // console.log('  → 평행하지 않음, 겹치지 않음');
     return false;
   }
 
-  console.log('  → 평행함, 직선 위 체크 진행');
+  // console.log('  → 평행함, 직선 위 체크 진행');
 
   // 여기까지 왔다면 두 벽은 평행함
 
@@ -103,19 +103,19 @@ function areWallsOverlapping(wall1: Wall, wall2: Wall, tolerance: number): boole
   const perpDistance_start = Math.abs(dx_start * (-dy1) + dy_start * dx1) / len1;
   const perpDistance_end = Math.abs(dx_end * (-dy1) + dy_end * dx1) / len1;
   
-  console.log('  직선 위 거리:', {
-    perpDistance_start,
-    perpDistance_end,
-    threshold: tolerance * 2
-  });
+  // console.log('  직선 위 거리:', {
+  //   perpDistance_start,
+  //   perpDistance_end,
+  //   threshold: tolerance * 2
+  // });
   
   // wall2의 양 끝점이 모두 wall1의 직선 위에 있어야 함
   if (perpDistance_start > tolerance * 2 || perpDistance_end > tolerance * 2) {
-    console.log('  → 같은 직선 위에 없음, 겹치지 않음');
+    // console.log('  → 같은 직선 위에 없음, 겹치지 않음');
     return false;
   }
 
-  console.log('  → 같은 직선 위에 있음, 선분 겹침 체크');
+  // console.log('  → 같은 직선 위에 있음, 선분 겹침 체크');
 
   // 5. 선분 겹침 확인 (1D projection)
   // 벽의 방향에 따라 x 또는 y 축으로 투영
@@ -142,8 +142,8 @@ function areWallsOverlapping(wall1: Wall, wall2: Wall, tolerance: number): boole
   const overlaps = 
     (wall2Min < wall1Max - EPSILON && wall2Max > wall1Min + EPSILON);
 
-  console.log('  선분 겹침:', { wall1Min, wall1Max, wall2Min, wall2Max, overlaps });
-  console.log('  → 최종 결과:', overlaps ? '중복!' : '중복 아님');
+  // console.log('  선분 겹침:', { wall1Min, wall1Max, wall2Min, wall2Max, overlaps });
+  // console.log('  → 최종 결과:', overlaps ? '중복!' : '중복 아님');
 
   return overlaps;
 }
@@ -203,7 +203,7 @@ export function mergeWalls(
     result = addWallWithDeduplication(result, newWall, tolerance);
   }
 
-  console.log(`✅ 벽 병합 완료: 기존 ${existingWalls.length}개 + 신규 ${newWalls.length}개 → 최종 ${result.length}개`);
+  // console.log(`✅ 벽 병합 완료: 기존 ${existingWalls.length}개 + 신규 ${newWalls.length}개 → 최종 ${result.length}개`);
   
   return result;
 }

@@ -44,7 +44,14 @@ export default function MemoModal({
       <textarea
         value={currentMemo}
         onChange={(e) => onMemoChange(e.target.value)}
-        placeholder='예: "머리 방향 창문 쪽", "파손 주의"'
+        onKeyDown={(e) => {
+          // Enter만 누르면 저장, Shift+Enter는 줄바꿈
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault(); // 기본 줄바꿈 방지
+            onSave();
+          }
+        }}
+        placeholder='예: "머리 방향 창문 쪽", "파손 주의" (Enter: 저장, Shift+Enter: 줄바꿈)'
         className={`w-full h-32 p-3 ${EDITOR_BORDERS.thick} rounded-xl focus:border-[${EDITOR_COLORS.brand.primary}] focus:outline-none resize-none`}
         style={{ fontFamily: EDITOR_FONTS.primary }}
       />

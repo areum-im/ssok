@@ -147,7 +147,7 @@ export const drawFurniture = (ctx: CanvasRenderingContext2D, furnitureList: Furn
 };
 
 // 벽 그리기
-export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selectedId: string | null, scale: number) => {
+export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selectedId: string | null, scale: number, wallHeight: number = 250) => {
   // 줌 레벨에 따른 벽 투명도 계산
   // scale 1.5 이하: 완전 불투명 (alpha = 1.0)
   // scale 1.5 ~ 3.0: 점진적 투명화 (alpha = 1.0 → 0.2)
@@ -205,12 +205,17 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selected
         ctx.rotate(angle);
 
         // 벽을 "지우는" 효과 (배경색 사각형)
-        // 벽 끝점까지 완전히 덮기 위해 크기를 충분히 크게 설정
         const widthPx = opening.width * 0.5;
-        
+
+        // 문/창문 높이 계산 (문: 80%, 창문: 50%)
+        const openingHeightPx = opening.type === 'door'
+          ? (wallHeight * 0.8) * 0.5
+          : (wallHeight * 0.5) * 0.5;
+        const eraseHeight = Math.max(openingHeightPx, 30 / scale); // 최소 30/scale 보장
+
         ctx.fillStyle = '#f8fafc'; // 배경색과 동일하게
-        // 높이를 더 크게 해서 벽 끝점(반지름 5px)까지 완전히 덮음
-        ctx.fillRect(-widthPx / 2, -15 / scale, widthPx, 30 / scale);
+        // 벽 높이에 맞춰 지우기 영역도 조절
+        ctx.fillRect(-widthPx / 2, -eraseHeight / 2, widthPx, eraseHeight);
 
         // 문/창문 심볼 그리기
         ctx.strokeStyle = '#1e293b';
@@ -220,26 +225,32 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selected
           // 문: 호 + 선
           // 힌지 위치: 왼쪽 (-widthPx / 2, 0)
           // 열림 방향: 위쪽 (-y 방향)
-          
+          // 문 높이는 벽 높이의 80% (1cm = 0.5px)
+          const doorHeightPx = openingHeightPx;
+
           // 문짝 (90도 열린 상태)
           ctx.beginPath();
           ctx.moveTo(-widthPx / 2, 0);
-          ctx.lineTo(-widthPx / 2, -widthPx);
+          ctx.lineTo(-widthPx / 2, -doorHeightPx);
           ctx.stroke();
 
           // 열림 궤적 (호)
           ctx.beginPath();
           // 중심점: 힌지(-widthPx / 2, 0)
-          // 반지름: 문 폭(widthPx)
+          // 반지름: 문 높이
           // 각도: -90도(위) ~ 0도(오른쪽)
-          ctx.arc(-widthPx / 2, 0, widthPx, -Math.PI / 2, 0);
+          ctx.arc(-widthPx / 2, 0, doorHeightPx, -Math.PI / 2, 0);
           ctx.stroke();
         } else if (opening.type === 'window') {
           // 창문: 사각형 + 중간 선
-          ctx.strokeRect(-widthPx / 2, -5 / scale, widthPx, 10 / scale);
+          // 창문 높이는 벽 높이의 50% (1cm = 0.5px)
+          const windowHeightPx = openingHeightPx;
+          const halfHeight = windowHeightPx / 2;
+
+          ctx.strokeRect(-widthPx / 2, -halfHeight, widthPx, windowHeightPx);
           ctx.fillStyle = '#fff';
-          ctx.fillRect(-widthPx / 2, -5 / scale, widthPx, 10 / scale);
-          
+          ctx.fillRect(-widthPx / 2, -halfHeight, widthPx, windowHeightPx);
+
           ctx.beginPath();
           ctx.moveTo(-widthPx / 2, 0);
           ctx.lineTo(widthPx / 2, 0);
@@ -261,7 +272,7 @@ export const drawTempOpening = (ctx: CanvasRenderingContext2D, opening: {
   point: Point2D;
   width: number;
   wallId: string;
-}, walls: Wall[], scale: number) => {
+}, walls: Wall[], scale: number, wallHeight: number = 250) => {
   const wall = walls.find(w => w.id === opening.wallId);
   if (!wall) return;
 
@@ -275,10 +286,16 @@ export const drawTempOpening = (ctx: CanvasRenderingContext2D, opening: {
 
   const widthPx = opening.width * 0.5; // 1cm = 0.5px
 
+  // 문/창문 높이를 벽 높이에 맞춰 계산
+  const heightPx = opening.type === 'door'
+    ? (wallHeight * 0.8) * 0.5  // 문: 벽 높이의 80%
+    : (wallHeight * 0.5) * 0.5; // 창문: 벽 높이의 50%
+  const halfHeight = heightPx / 2;
+
   ctx.globalAlpha = 0.5;
   ctx.fillStyle = opening.type === 'door' ? '#ef4444' : '#3b82f6';
-  ctx.fillRect(-widthPx / 2, -10 / scale, widthPx, 20 / scale);
-  
+  ctx.fillRect(-widthPx / 2, -halfHeight, widthPx, heightPx);
+
   ctx.restore();
 };
 
