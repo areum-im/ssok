@@ -305,8 +305,8 @@ function Furniture3D({ item, readOnly, rooms }: Furniture3DProps) {
   const [isValidPosition, setIsValidPosition] = useState(true);
 
   // 3D 좌표 변환
-  const x = item.position.x * PIXEL_TO_METER;
-  const z = item.position.y * PIXEL_TO_METER;
+  const x = (item.position?.x || 0) * PIXEL_TO_METER;
+  const z = (item.position?.y || 0) * PIXEL_TO_METER;
 
   // Local state for optimistic updates
   const [currentPos, setCurrentPos] = useState({ x, z });
@@ -605,10 +605,12 @@ const Scene = React.forwardRef<Canvas3DHandle, {
 
     // 가구 좌표 포함
     furniture.forEach(item => {
-      minX = Math.min(minX, item.position.x);
-      maxX = Math.max(maxX, item.position.x);
-      minZ = Math.min(minZ, item.position.y);
-      maxZ = Math.max(maxZ, item.position.y);
+      if (item.position) {
+        minX = Math.min(minX, item.position.x);
+        maxX = Math.max(maxX, item.position.x);
+        minZ = Math.min(minZ, item.position.y);
+        maxZ = Math.max(maxZ, item.position.y);
+      }
     });
 
     // 값이 없는 경우 (초기 상태 등) 처리
