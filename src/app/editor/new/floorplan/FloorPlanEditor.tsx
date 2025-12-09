@@ -42,7 +42,8 @@ import {
   Square,
   X, // [추가됨] 모달 닫기 버튼용 아이콘
   FileText,
-  Search, // [추가됨] 모달 아이콘
+  Search,
+  Box, // [추가됨] 모달 아이콘
 } from "lucide-react";
 
 // 분리된 컴포넌트 import
@@ -272,6 +273,63 @@ export default function FloorPlanEditor({
     }
   }, [floorPlan]);
 
+  // 저장된 도면 데이터 불러오기 및 상태 복구
+  React.useEffect(() => {
+    if (floorPlan && floorPlan.layoutData) {
+      try {
+        const parsedData = JSON.parse(floorPlan.layoutData);
+
+        // 버전 2 (inventory 포함) 데이터인 경우
+        if (parsedData.version === 2 && parsedData.store) {
+          console.log("Restoring V2 Layout Data:", parsedData);
+
+          // 1. 에디터 상태(벽, 방, 가구) 복구
+          useEditorStore.getState().loadLayoutData(parsedData.store);
+
+          // 2. Inventory 상태 복구 (Icon 컴포넌트 재연결)
+          if (parsedData.inventory) {
+            const restoredInventory = parsedData.inventory.map((item: any) => {
+              // 기존 라이브러리에서 아이콘 찾기 (이름이나 타입으로 매칭)
+              const originalItem =
+                myFurnitureInventory.find((i) => i.name === item.name) ||
+                furnitureLibrary.find((i) => i.name === item.name);
+
+              return {
+                ...item,
+                icon: originalItem ? originalItem.icon : Box, // 아이콘 복구 또는 기본값
+              };
+            });
+            setInventory(restoredInventory);
+          }
+
+          // 3. 배치된 가구 리스트 복구 (Icon 컴포넌트 재연결)
+          if (parsedData.placedItems) {
+            const restoredPlacedItems = parsedData.placedItems.map(
+              (item: any) => {
+                const originalItem =
+                  myFurnitureInventory.find((i) => i.name === item.name) ||
+                  furnitureLibrary.find((i) => i.name === item.name);
+
+                return {
+                  ...item,
+                  icon: originalItem ? originalItem.icon : Box,
+                };
+              }
+            );
+            setPlacedItems(restoredPlacedItems);
+          }
+        } else {
+          // 기존 데이터 호환성 유지
+          // 기존 로직은 store 데이터만 저장되어 있으므로 그대로 로드
+          // 인벤토리는 초기화되지만, 도면은 보임
+          useEditorStore.getState().loadLayoutData(parsedData);
+        }
+      } catch (e) {
+        console.error("Failed to restore layout data:", e);
+      }
+    }
+  }, [floorPlan]);
+
   // Canvas Drawing Effect (기존 코드 유지)
   React.useEffect(() => {
     const renderCanvas = () => {
@@ -460,11 +518,53 @@ export default function FloorPlanEditor({
     }
   };
 
+  // 새 가구 추가 시 인벤토리에도 등로하여 카운트 증가되도록 변경
   const handleAddNewFurniture = (libItem: any) => {
-    handleAddToCanvas({
+    saveHistory();
+
+    // 1. 화면 중앙 위치 계산 (기존 로직 활용)
+    const viewCenter =
+      viewMode === "3d"
+        ? getLayoutCenter(walls, rooms, canvasFurniture)
+        : getViewCenter();
+    const offsetX = canvasFurniture.length * 50; // 겹치지 않게 약간 이동
+
+    // 2. 캔버스(Store)에 추가할 가구 데이터 생성
+    const canvasId = 'furniture-${Date.now()}';
+    const newFurniture = {
+      id: canvasId,
+      type: libItem.type || libItem.category,
+      name: libItem.name,
+      position: {
+        x: viewCenter.x + offsetX,
+        y: viewCenter.y,
+      },
+      rotation: 0,
+      width: libItem.width || 100,
+      depth: libItem.depth || 60,
+      height: libItem.height || 80,
+    };
+    addFurniture(newFurniture); // 캔버스에 그리기
+
+    // 3. 배치된 아이템 정보 생성(inventory에는 추가 안함)
+    const inventoryId = 'added-${Date.now()}'; // 고유 ID 생성
+    const newItem = {
       ...libItem,
+      id: inventoryId,
       status: "new",
-    });
+      placed: true, // 이미 배치된 상태
+      originalId: inventoryId,
+    };
+
+    // 4. 상태 업데이트 (배치된 아이템 추가)
+    setPlacedItems((prev) => [
+      ...prev,
+      {
+        ...newItem,
+        id: canvasId, // 화면상의 ID
+        originalId: inventoryId, // inventory상의 ID(연결고리)
+      },
+    ]);
   };
 
   const handleUpdateFurniture = (
@@ -487,13 +587,13 @@ export default function FloorPlanEditor({
     }
   };
 
-  // 👇 [추가됨] 헤더의 [저장] 버튼 눌렀을 때 실행될 함수 (모달만 띄움)
+  // 헤더의 [저장] 버튼 눌렀을 때 실행될 함수 (모달만 띄움)
   const handleSaveClick = () => {
     setFloorPlanName(""); // 이름 초기화
     setShowNameModal(true);
   };
 
-  // 👇 [추가됨] 모달에서 이름을 입력하고 [저장하기] 눌렀을 때 실행될 함수
+  // 모달에서 이름을 입력하고 [저장하기] 눌렀을 때 실행될 함수
   const handleNameSubmit = () => {
     if (!floorPlanName.trim()) return;
 
@@ -501,7 +601,7 @@ export default function FloorPlanEditor({
     handleSave(floorPlanName); // 실제 저장 함수 호출
   };
 
-  // 👇 [수정됨] handleSave 함수 선언부 변경 (nameParam?: string 추가)
+  // handleSave 함수 선언부 변경 (nameParam?: string 추가)
   const handleSave = async (nameParam?: string) => {
     if (isSaving) return;
 
@@ -547,9 +647,16 @@ export default function FloorPlanEditor({
         }
       }
 
-      const layoutDataString = JSON.stringify(layoutData);
+      // 저장 데이터 구조 변경(inventory, placedItems 포함)
+      const saveData = {
+        version: 2,
+        store: layoutData,
+        inventory: inventory,
+        placedItems: placedItems,
+      };
+      const layoutDataString = JSON.stringify(saveData);
 
-      // 👇 [수정됨] 레이아웃 이름 설정 로직
+      // 레이아웃 이름 설정 로직
       let layoutName = nameParam;
       if (!layoutName) {
         const now = new Date();
@@ -1518,10 +1625,8 @@ export default function FloorPlanEditor({
                       className="text-blue-600"
                       style={{ fontFamily: "GmarketSans, sans-serif" }}
                     >
-                      {
-                        inventory.filter((i) => i.placed && i.status === "take")
-                          .length
-                      }
+                      {/* placedItems 전체 개수로 변경 */}
+                      {placedItems.length}
                       개
                     </span>
                   </div>
