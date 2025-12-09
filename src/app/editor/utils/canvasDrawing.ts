@@ -160,8 +160,10 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selected
     ctx.lineTo(wall.end.x, wall.end.y);
     ctx.stroke();
 
-    drawPoint(ctx, wall.start, '#3b82f6', scale);
-    drawPoint(ctx, wall.end, '#3b82f6', scale);
+    // 벽 끝점 색상도 선택 상태에 따라 변경
+    const pointColor = isSelected ? '#f97316' : '#64748b';
+    drawPoint(ctx, wall.start, pointColor, scale);
+    drawPoint(ctx, wall.end, pointColor, scale);
 
     const midX = (wall.start.x + wall.end.x) / 2;
     const midY = (wall.start.y + wall.end.y) / 2;
@@ -187,13 +189,13 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selected
         ctx.translate(openingX, openingY);
         ctx.rotate(angle);
 
-        // 벽을 "지우는" 효과 (흰색 사각형)
-        const openingWidthPx = opening.width; // cm = px (scale 1:1 가정? 아니, 50px = 1m 이므로 1cm = 0.5px)
-        // 50px = 100cm -> 1cm = 0.5px
+        // 벽을 "지우는" 효과 (배경색 사각형)
+        // 벽 끝점까지 완전히 덮기 위해 크기를 충분히 크게 설정
         const widthPx = opening.width * 0.5;
         
         ctx.fillStyle = '#f8fafc'; // 배경색과 동일하게
-        ctx.fillRect(-widthPx / 2, -10 / scale, widthPx, 20 / scale);
+        // 높이를 더 크게 해서 벽 끝점(반지름 5px)까지 완전히 덮음
+        ctx.fillRect(-widthPx / 2, -15 / scale, widthPx, 30 / scale);
 
         // 문/창문 심볼 그리기
         ctx.strokeStyle = '#1e293b';

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useEditorStore, Point2D, Wall, Room, Furniture, Opening } from '@/store/editorStore';
 import { toWorld } from '../utils/geometry';
+import { mergeWalls, isSameWall } from '../utils/wallDeduplication';
 
 export const useCanvas2D = (onDelete?: (id: string) => void) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -160,9 +161,10 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
       return;
     }
 
+
     // 벽 그리기 모드일 때 스냅 적용
     if (editMode === 'wall') {
-      const SNAP_THRESHOLD = 15;
+      const SNAP_THRESHOLD = 25; // [수정됨] 15 → 25: 더 강한 자석 효과
       let snapped = false;
 
       // 1. 꼭짓점 스냅 (우선순위 높음)
@@ -203,6 +205,24 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
 
           const updatedOpenings = targetWall.openings ? [...targetWall.openings, newOpening] : [newOpening];
           updateWall(targetWall.id, { openings: updatedOpenings });
+
+          // [추가됨] 같은 위치에 있는 다른 벽들에도 오프닝 추가 (겹친 벽 처리)
+          const overlappingWalls = walls.filter(w => 
+            w.id !== targetWall.id && isSameWall(w, targetWall)
+          );
+
+          overlappingWalls.forEach(wall => {
+            const duplicateOpening: Opening = {
+              id: `opening-${Date.now()}-${wall.id}`,
+              type: tempOpening.type,
+              position: tempOpening.position,
+              width: tempOpening.width,
+            };
+            const wallOpenings = wall.openings ? [...wall.openings, duplicateOpening] : [duplicateOpening];
+            updateWall(wall.id, { openings: wallOpenings });
+          });
+
+          console.log(`✅ 오프닝 추가: 메인 벽 + 겹친 벽 ${overlappingWalls.length}개`);
         }
       }
       return;
@@ -291,6 +311,17 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
           end: point,
           thickness: 15,
         };
+
+        // [추가됨] 중복 벽 체크
+        const isDuplicate = walls.some(existingWall => isSameWall(existingWall, newWall));
+        
+        if (isDuplicate) {
+          console.log('🔄 중복 벽 감지 - 추가하지 않음:', { start: newWall.start, end: newWall.end });
+          alert('이미 같은 위치에 벽이 있습니다!');
+          setTempWallPoint(null);
+          return;
+        }
+
         addWall(newWall);
         setTempWallPoint(null);
       }
@@ -348,18 +379,22 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
             };
             addRoom(newRoom);
 
-            // 벽 생성
-            polygonPoints.forEach((point, index) => {
+            // 벽 생성 (중복 제거 적용)
+            const newWalls: Wall[] = polygonPoints.map((point, index) => {
               const nextPoint = polygonPoints[(index + 1) % polygonPoints.length];
-              const newWall: Wall = {
+              return {
                 id: `wall-${Date.now()}-${index}`,
                 start: point,
                 end: nextPoint,
                 thickness: 15,
                 roomId: newRoom.id, // 벽에 방 ID 연결
               };
-              addWall(newWall);
             });
+
+            // 중복 제거된 벽만 추가
+            const mergedWalls = mergeWalls(walls, newWalls);
+            const wallsToAdd = mergedWalls.slice(walls.length); // 실제로 추가된 벽만 추출
+            wallsToAdd.forEach(wall => addWall(wall));
 
             setPolygonPoints([]);
           } else {
@@ -581,19 +616,23 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
 
         addRoom(newRoom);
 
-        // 벽 생성 (사각형)
+        // 벽 생성 (사각형, 중복 제거 적용)
         const points = newRoom.points;
-        points.forEach((point, index) => {
+        const newWalls: Wall[] = points.map((point, index) => {
           const nextPoint = points[(index + 1) % points.length];
-          const newWall: Wall = {
+          return {
             id: `wall-${Date.now()}-${index}`,
             start: point,
             end: nextPoint,
             thickness: 15,
             roomId: newRoom.id, // 벽에 방 ID 연결
           };
-          addWall(newWall);
         });
+
+        // 중복 제거된 벽만 추가
+        const mergedWalls = mergeWalls(walls, newWalls);
+        const wallsToAdd = mergedWalls.slice(walls.length); // 실제로 추가된 벽만 추출
+        wallsToAdd.forEach(wall => addWall(wall));
       }
 
       // 초기화
