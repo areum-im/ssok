@@ -12,6 +12,7 @@ import {
   ReviewResponse,
   SentQuoteResponse,
   ReviewReplyRequest,
+  SloganOptimizationRequest, // Added SloganOptimizationRequest import
 } from "@/types";
 
 /**
@@ -30,8 +31,12 @@ export async function getVendorDashboard(): Promise<VendorDashboardResponse> {
  * @requires ROLE_VENDOR
  * @returns 역경매(AUCTION) 또는 지정된 직접 요청(DIRECT) 목록
  */
-export async function getVendorEstimates(): Promise<VendorEstimateListResponse[]> {
-  const response = await api.get<VendorEstimateListResponse[]>("/vendors/estimates");
+export async function getVendorEstimates(): Promise<
+  VendorEstimateListResponse[]
+> {
+  const response = await api.get<VendorEstimateListResponse[]>(
+    "/vendors/estimates"
+  );
   return response.data;
 }
 
@@ -40,7 +45,9 @@ export async function getVendorEstimates(): Promise<VendorEstimateListResponse[]
  * POST /api/v1/vendors/quotes
  * @requires ROLE_VENDOR
  */
-export async function submitQuote(quoteRequest: VendorQuoteSubmitRequest): Promise<void> {
+export async function submitQuote(
+  quoteRequest: VendorQuoteSubmitRequest
+): Promise<void> {
   await api.post("/vendors/quotes", quoteRequest);
 }
 
@@ -49,8 +56,13 @@ export async function submitQuote(quoteRequest: VendorQuoteSubmitRequest): Promi
  * POST /api/v1/vendors/portfolios
  * @requires ROLE_VENDOR
  */
-export async function createPortfolio(portfolioRequest: PortfolioSaveRequest): Promise<PortfolioResponse> {
-  const response = await api.post<PortfolioResponse>("/vendors/portfolios", portfolioRequest);
+export async function createPortfolio(
+  portfolioRequest: PortfolioSaveRequest
+): Promise<PortfolioResponse> {
+  const response = await api.post<PortfolioResponse>(
+    "/vendors/portfolios",
+    portfolioRequest
+  );
   return response.data;
 }
 
@@ -59,8 +71,12 @@ export async function createPortfolio(portfolioRequest: PortfolioSaveRequest): P
  * GET /api/v1/vendors/portfolios/{id}
  * @requires ROLE_VENDOR
  */
-export async function getPortfolio(portfolioId: string): Promise<PortfolioResponse> {
-  const response = await api.get<PortfolioResponse>(`/vendors/portfolios/${portfolioId}`);
+export async function getPortfolio(
+  portfolioId: string
+): Promise<PortfolioResponse> {
+  const response = await api.get<PortfolioResponse>(
+    `/vendors/portfolios/${portfolioId}`
+  );
   return response.data;
 }
 
@@ -79,8 +95,14 @@ export async function getMyPortfolios(): Promise<PortfolioResponse[]> {
  * PUT /api/v1/vendors/portfolios/{id}
  * @requires ROLE_VENDOR
  */
-export async function updatePortfolio(portfolioId: string, portfolioRequest: PortfolioSaveRequest): Promise<PortfolioResponse> {
-  const response = await api.put<PortfolioResponse>(`/vendors/portfolios/${portfolioId}`, portfolioRequest);
+export async function updatePortfolio(
+  portfolioId: string,
+  portfolioRequest: PortfolioSaveRequest
+): Promise<PortfolioResponse> {
+  const response = await api.put<PortfolioResponse>(
+    `/vendors/portfolios/${portfolioId}`,
+    portfolioRequest
+  );
   return response.data;
 }
 
@@ -98,8 +120,12 @@ export async function deletePortfolio(portfolioId: string): Promise<void> {
  * GET /api/v1/reviews/vendor/{vendorId}
  * @public 인증 불필요
  */
-export async function getVendorReviews(vendorId: string): Promise<ReviewResponse[]> {
-  const response = await api.get<ReviewResponse[]>(`/reviews/vendor/${vendorId}`);
+export async function getVendorReviews(
+  vendorId: string
+): Promise<ReviewResponse[]> {
+  const response = await api.get<ReviewResponse[]>(
+    `/reviews/vendor/${vendorId}`
+  );
   return response.data;
 }
 
@@ -142,10 +168,10 @@ export interface SentQuote {
   design: string;
   amount: number;
   submitDate: string;
-  status: 'pending' | 'accepted' | 'rejected';
+  status: "pending" | "accepted" | "rejected";
   moveDate: string;
   estimatedDuration?: string;
-  requestType: 'reverse_auction' | 'direct';
+  requestType: "reverse_auction" | "direct";
 }
 
 /**
@@ -163,8 +189,37 @@ export async function getMySentQuotes(): Promise<SentQuoteResponse[]> {
  * POST /api/v1/reviews/{reviewId}/reply
  * @requires ROLE_VENDOR
  */
-export async function replyToReview(reviewId: string, vendorReply: string): Promise<ReviewResponse> {
+export async function replyToReview(
+  reviewId: string,
+  vendorReply: string
+): Promise<ReviewResponse> {
   const request: ReviewReplyRequest = { vendorReply };
-  const response = await api.post<ReviewResponse>(`/reviews/${reviewId}/reply`, request);
+  const response = await api.post<ReviewResponse>(
+    `/reviews/${reviewId}/reply`,
+    request
+  );
   return response.data;
+}
+
+/**
+ * 파트너 슬로건을 Gemini AI를 통해 최적화하고 업데이트합니다. (Spring Boot 경유)
+ * PATCH /api/v1/vendors/slogan/optimize
+ * @param request SloganOptimizationRequest
+ * @returns 최적화된 슬로건 (String)
+ */
+export async function optimizeSlogan(request: SloganOptimizationRequest): Promise<string> {
+  try {
+    console.log("AI API /vendors/slogan/optimize 호출 데이터 (Spring Boot 경유):", request);
+    const response = await api.patch<{ optimizedSlogan: string }>( // Spring Boot returns { optimizedSlogan: string }
+      "/vendors/slogan/optimize",
+      request
+    );
+    console.log("AI API /vendors/slogan/optimize 응답:", response.data);
+    return response.data.optimizedSlogan;
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || "슬로건 최적화 중 오류가 발생했습니다.";
+    console.error("Optimize Slogan Error:", error);
+    throw new Error(message);
+  }
 }

@@ -19,7 +19,7 @@ interface Layout {
 }
 
 interface EnhancedLayout extends Layout {
-  totalWeight: number;
+  totalVolume: number;
   itemCount: number;
 }
 
@@ -37,8 +37,8 @@ interface LayoutSelectModalProps {
 // --- Utility Functions ---
 const calculateLayoutStats = (
   layoutData?: string
-): { totalWeight: number; itemCount: number } => {
-  if (!layoutData) return { totalWeight: 0, itemCount: 0 };
+): { totalVolume: number; itemCount: number } => {
+  if (!layoutData) return { totalVolume: 0, itemCount: 0 };
 
   try {
     const data = JSON.parse(layoutData);
@@ -47,7 +47,7 @@ const calculateLayoutStats = (
       ? data
       : data.furniture || data.items || data.objects || [];
 
-    let totalWeight = 0;
+    let totalVolume = 0;
     items.forEach((item: any) => {
       // New format: direct width, depth, height (cm units)
       if (item.width && item.depth && item.height) {
@@ -56,23 +56,23 @@ const calculateLayoutStats = (
         const height = item.height * 10;
         const depth = item.depth * 10;
         const volume = (width * height * depth) / 1000000000; // mm³ to m³
-        totalWeight += volume;
+        totalVolume += volume;
       }
       // Old format with dimensions object
       else if (item.dimensions) {
         const { width = 0, height = 0, depth = 0 } = item.dimensions;
         const volume = (width * height * depth) / 1000000;
-        totalWeight += volume;
+        totalVolume += volume;
       }
     });
 
     return {
-      totalWeight: parseFloat(totalWeight.toFixed(1)),
+      totalVolume: parseFloat(totalVolume.toFixed(1)),
       itemCount: items.length,
     };
   } catch (error) {
     console.error("Failed to parse layoutData:", error);
-    return { totalWeight: 0, itemCount: 0 };
+    return { totalVolume: 0, itemCount: 0 };
   }
 };
 
@@ -126,7 +126,7 @@ export default function LayoutSelectModal({
       const stats = calculateLayoutStats(layout.layoutData);
       return {
         ...layout,
-        totalWeight: stats.totalWeight,
+        totalVolume: stats.totalVolume,
         itemCount: stats.itemCount,
       };
     });
@@ -313,7 +313,7 @@ export default function LayoutSelectModal({
                                   fontFamily: "GmarketSans, sans-serif",
                                 }}
                               >
-                                {plan.totalWeight} CBM
+                                {plan.totalVolume} CBM
                               </p>
                             </div>
                             <div className="bg-[#F8FAFC] rounded-lg px-2.5 py-1.5">

@@ -9,7 +9,10 @@ import React, {
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { submitEstimateRequest } from "@/app/api/requestService";
+import {
+  submitEstimateRequest,
+  analyzeLogistics,
+} from "@/app/api/requestService";
 import { getAllPartners } from "@/app/api/partnerService";
 import { getLayouts } from "@/app/api/layoutService";
 import { BuildingInfo, EstimateRequest } from "@/types/request";
@@ -261,6 +264,167 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [isAuthenticated, isLoading]);
 
+  // 🚀 FastAPI 물량 분석: layoutId가 변경될 때마다 자동 호출
+  useEffect(() => {
+    const analyzeLayoutVolume = async () => {
+      if (!formData.layoutId || !isAuthenticated) {
+        // layoutId가 없거나 로그인하지 않은 경우 초기화
+        setFormData((prev) => ({
+          ...prev,
+          estimatedTrucks: "",
+          totalVolume: 0,
+        }));
+        return;
+      }
+
+      const selectedLayout = userLayouts.find(
+        (l) => l.id === formData.layoutId
+      );
+      if (!selectedLayout || !selectedLayout.layoutData) {
+        console.log("⚠️ Layout data not found for analysis");
+        return;
+      }
+
+      try {
+        setIsLoadingTrucks(true);
+        console.log("🚀 [FastAPI] 물량 분석 시작:", formData.layoutId);
+
+        // layoutData를 JSON 객체로 파싱
+        const layoutDataObj = JSON.parse(selectedLayout.layoutData);
+
+        // 🚨🚨🚨 최종 수정: 가구 크기 (cm)를 미터(m)로 안전하게 변환하는 유틸리티 함수 🚨🚨🚨
+        const convertCmToMeter = (data: any) => {
+          const transformItems = (items: any[]) => {
+            if (!Array.isArray(items)) return items;
+            return items.map((item: any) => {
+              let newItem = { ...item }; // 사본 생성
+
+              // dims 또는 dimensions 배열이 있는 경우 우선 처리
+              let dimsArray = newItem.dims || newItem.dimensions;
+
+              if (
+                dimsArray &&
+                Array.isArray(dimsArray) &&
+                dimsArray.length === 3
+              ) {
+                const convertedDims = dimsArray.map((dim: any) =>
+                  typeof dim === "number" ? dim / 100 : dim
+                );
+                newItem.dims = convertedDims;
+                newItem.dimensions = convertedDims;
+              } else if (
+                // 개별 width/depth/height 속성 처리
+                typeof newItem.width === "number" &&
+                typeof newItem.depth === "number" &&
+                typeof newItem.height === "number"
+              ) {
+                // ✅ 수정: 값이 10 이상일 경우에만 100으로 나누어 cm를 m로 변환합니다.
+                // 10보다 작은 값(예: 1.5, 2.0, 0.8)은 이미 m 단위로 간주하고 변환하지 않습니다.
+                if (
+                  newItem.width >= 10 ||
+                  newItem.depth >= 10 ||
+                  newItem.height >= 10
+                ) {
+                  newItem.width = newItem.width / 100;
+                  newItem.depth = newItem.depth / 100;
+                  newItem.height = newItem.height / 100;
+                }
+              }
+              return newItem;
+            });
+          };
+
+          // 1. data.store.furniture 필드 변환
+          if (data.store && data.store.furniture) {
+            data.store.furniture = transformItems(data.store.furniture);
+          }
+          // 2. data.placedItems 필드 변환
+          if (data.placedItems) {
+            data.placedItems = transformItems(data.placedItems);
+          }
+          // 3. data.inventory 필드 변환
+          if (data.inventory) {
+            data.inventory = transformItems(data.inventory);
+          }
+          // 4. 최상위 data.furniture 필드 변환
+          if (data.furniture) {
+            data.furniture = transformItems(data.furniture);
+          }
+
+          return data;
+        };
+
+        // 변환된 데이터 생성
+        const processedLayoutData = convertCmToMeter(layoutDataObj);
+
+        // 박스 부피 계산
+        const boxCount = formData.boxCount
+          ? Math.abs(parseInt(formData.boxCount))
+          : 0;
+        const boxVolume = isNaN(boxCount) ? 0 : boxCount * 0.1;
+
+        // 🚀 수정: LogisticsAnalysisRequest 형식에 맞게 요청 데이터 구성
+        const requestPayload = {
+          layoutId: formData.layoutId,
+          rawLayoutData: processedLayoutData, // ✅ 수정: 변환된 데이터 사용
+          additionalVolume: boxVolume,
+        };
+
+        // 🌟🌟🌟 이 로그를 통해 requestPayload의 모든 값이 유효한지 확인하세요. 🌟🌟🌟
+        console.log(
+          "📦 [Final Request Payload]:",
+          JSON.stringify(requestPayload, null, 2)
+        );
+
+        // Spring Boot -> FastAPI 호출
+        const result = await analyzeLogistics(requestPayload);
+
+        // 결과 저장 (FastAPI가 이미 additionalVolume을 포함한 totalVolume을 반환함)
+        setFormData((prev) => ({
+          ...prev,
+          estimatedTrucks: result.estimatedTrucks,
+          totalVolume: result.totalVolume, // 박스 부피 이미 포함됨
+        }));
+      } catch (error: any) {
+        console.error("❌ [FastAPI] 물량 분석 실패:", error);
+        // 실패 시 프론트엔드 계산으로 폴백
+        const selectedLayout = userLayouts.find(
+          (l) => l.id === formData.layoutId
+        );
+        let furnitureVolume = 0;
+        if (selectedLayout && selectedLayout.layoutData) {
+          // 단위 변환 로직이 폴백 계산에도 적용되어야 함. 하지만 calculateLayoutVolume이 원본 JSON을 받으므로...
+          // 임시로 원본 데이터 기반으로 계산합니다. (실제 운영 환경에서는 서버 응답을 기다려야 함)
+          furnitureVolume = calculateLayoutVolume(selectedLayout.layoutData);
+        }
+
+        const boxCount = formData.boxCount
+          ? Math.abs(parseInt(formData.boxCount))
+          : 0;
+        const boxVolume = isNaN(boxCount) ? 0 : boxCount * 0.1;
+        const totalVol = furnitureVolume + boxVolume;
+
+        let truckEstimate = "";
+        if (totalVol <= 0) truckEstimate = "짐 없음";
+        else if (totalVol <= 1.0) truckEstimate = "소형 용달 1대";
+        else if (totalVol <= 6.0) truckEstimate = "1톤 트럭 1대";
+        else if (totalVol <= 15.0) truckEstimate = "2.5톤 트럭 1대";
+        else if (totalVol <= 30.0) truckEstimate = "5톤 트럭 1대";
+        else truckEstimate = `5톤 트럭 ${Math.ceil(totalVol / 30)}대`;
+
+        setFormData((prev) => ({
+          ...prev,
+          estimatedTrucks: truckEstimate,
+          totalVolume: totalVol,
+        }));
+      } finally {
+        setIsLoadingTrucks(false);
+      }
+    };
+
+    analyzeLayoutVolume();
+  }, [formData.layoutId, formData.boxCount, userLayouts, isAuthenticated]);
+
   const validateStep = (step: number): boolean => {
     switch (step) {
       case 1:
@@ -390,7 +554,9 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       : addressDetails;
 
     // 박스 부피 계산 (음수 방지)
-    const boxCountNum = formData.boxCount ? Math.abs(parseInt(formData.boxCount)) : 0;
+    const boxCountNum = formData.boxCount
+      ? Math.abs(parseInt(formData.boxCount))
+      : 0;
     const boxVol = isNaN(boxCountNum) ? 0 : boxCountNum * 0.1;
     let finalTotalVolume = boxVol; // 박스 부피로 초기화
 

@@ -8,7 +8,6 @@ import com.ssok.movequote.ssok.dto.KeywordStatResponse;
 import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.repository.PartnerRepository;
 import com.ssok.movequote.ssok.repository.ReviewRepository;
-import com.ssok.movequote.ssok.service.UserService; // UserService 임포트 추가
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
