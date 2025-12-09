@@ -90,7 +90,7 @@ function Wall3D({ wall }: { wall: any }) {
           position={[localX, wallHeight / 2, 0]}
         >
           <boxGeometry args={[segmentLength, wallHeight, wallThickness]} />
-          <meshStandardMaterial color="#64748b" />
+          <meshStandardMaterial color="#FFFCF5" />
         </mesh>
       );
     }
@@ -114,7 +114,7 @@ function Wall3D({ wall }: { wall: any }) {
             position={[openingLocalX, doorHeight + lintelHeight / 2, 0]}
           >
             <boxGeometry args={[openingWidth, lintelHeight, wallThickness]} />
-            <meshStandardMaterial color="#64748b" />
+            <meshStandardMaterial color="#FFFCF5" />
           </mesh>
         );
       }
@@ -156,7 +156,7 @@ function Wall3D({ wall }: { wall: any }) {
             position={[openingLocalX, windowTop + lintelHeight / 2, 0]}
           >
             <boxGeometry args={[openingWidth, lintelHeight, wallThickness]} />
-            <meshStandardMaterial color="#64748b" />
+            <meshStandardMaterial color="#FFFCF5" />
           </mesh>
         );
       }
@@ -169,7 +169,7 @@ function Wall3D({ wall }: { wall: any }) {
             position={[openingLocalX, windowSill / 2, 0]}
           >
             <boxGeometry args={[openingWidth, windowSill, wallThickness]} />
-            <meshStandardMaterial color="#64748b" />
+            <meshStandardMaterial color="#FFFCF5" />
           </mesh>
         );
       }
@@ -210,7 +210,7 @@ function Wall3D({ wall }: { wall: any }) {
         position={[localX, wallHeight / 2, 0]}
       >
         <boxGeometry args={[segmentLength, wallHeight, wallThickness]} />
-        <meshStandardMaterial color="#64748b" />
+        <meshStandardMaterial color="#FFFCF5" />
       </mesh>
     );
   }
