@@ -148,9 +148,24 @@ export const drawFurniture = (ctx: CanvasRenderingContext2D, furnitureList: Furn
 
 // 벽 그리기
 export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selectedId: string | null, scale: number) => {
+  // 줌 레벨에 따른 벽 투명도 계산
+  // scale 1.5 이하: 완전 불투명 (alpha = 1.0)
+  // scale 1.5 ~ 3.0: 점진적 투명화 (alpha = 1.0 → 0.2)
+  // scale 3.0 이상: 최대 투명 (alpha = 0.2)
+  let wallAlpha = 1.0;
+  if (scale > 1.5) {
+    if (scale >= 3.0) {
+      wallAlpha = 0.2;
+    } else {
+      // 선형 보간: scale 1.5 → 3.0 = alpha 1.0 → 0.2
+      wallAlpha = 1.0 - ((scale - 1.5) / (3.0 - 1.5)) * 0.8;
+    }
+  }
+
   walls.forEach((wall) => {
     const isSelected = wall.id === selectedId;
 
+    ctx.globalAlpha = wallAlpha;
     ctx.strokeStyle = isSelected ? '#f97316' : '#1f2937';
     ctx.lineWidth = (isSelected ? 6 : 4) / scale;
     ctx.lineCap = 'round';
@@ -235,6 +250,9 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selected
       });
     }
   });
+
+  // globalAlpha 리셋 (다른 요소에 영향 안주도록)
+  ctx.globalAlpha = 1.0;
 };
 
 // 임시 오프닝(문/창문) 그리기

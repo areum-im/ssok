@@ -665,7 +665,17 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
       }
 
       // 삭제 (Delete/Backspace)
+      // 단, 입력 필드에 포커스가 있을 때는 무시
       if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
+        // 입력 필드에 포커스가 있으면 삭제 동작 무시
+        const activeElement = document.activeElement;
+        if (activeElement && (
+          activeElement.tagName === 'INPUT' || 
+          activeElement.tagName === 'TEXTAREA'
+        )) {
+          return; // 입력 필드에서는 삭제 단축키 무시
+        }
+
         // 가구 삭제
         const furnitureItem = furniture.find(f => f.id === selectedId);
         if (furnitureItem) {

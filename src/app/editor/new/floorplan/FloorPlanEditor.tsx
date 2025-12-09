@@ -489,15 +489,20 @@ export default function FloorPlanEditor({
       x: viewCenter.x + offsetX,
       y: viewCenter.y,
     };
+
+    // [수정됨] 기본 크기는 furnitureLibrary에서 가져오기 (수정된 크기 무시)
+    const defaultItem = furnitureLibrary.find((lib) => lib.name === item.name);
+
     const newFurniture = {
       id: `furniture-${Date.now()}`,
       type: item.type || item.category,
       name: item.name,
       position: newPosition,
       rotation: 0,
-      width: item.width || 100,
-      depth: item.depth || 60,
-      height: item.height || 80,
+      // 기본 크기 사용 (furnitureLibrary에서 가져오거나 기본값)
+      width: defaultItem?.width || 100,
+      depth: defaultItem?.depth || 60,
+      height: defaultItem?.height || 80,
     };
     addFurniture(newFurniture);
     const newItem = {
@@ -530,7 +535,7 @@ export default function FloorPlanEditor({
     const offsetX = canvasFurniture.length * 50; // 겹치지 않게 약간 이동
 
     // 2. 캔버스(Store)에 추가할 가구 데이터 생성
-    const canvasId = 'furniture-${Date.now()}';
+    const canvasId = `furniture-${Date.now()}`;
     const newFurniture = {
       id: canvasId,
       type: libItem.type || libItem.category,
@@ -547,7 +552,7 @@ export default function FloorPlanEditor({
     addFurniture(newFurniture); // 캔버스에 그리기
 
     // 3. 배치된 아이템 정보 생성(inventory에는 추가 안함)
-    const inventoryId = 'added-${Date.now()}'; // 고유 ID 생성
+    const inventoryId = `added-${Date.now()}`; // 고유 ID 생성
     const newItem = {
       ...libItem,
       id: inventoryId,
@@ -567,26 +572,6 @@ export default function FloorPlanEditor({
     ]);
   };
 
-  const handleUpdateFurniture = (
-    id: string,
-    updates: Partial<FurnitureItem>
-  ) => {
-    updateFurniture(id, updates);
-    const placedItem = placedItems.find((p) => p.id === id);
-    if (placedItem) {
-      setPlacedItems((prev) =>
-        prev.map((p) => (p.id === id ? { ...p, ...updates } : p))
-      );
-      if (placedItem.originalId) {
-        setInventory((prev) =>
-          prev.map((i) =>
-            i.id === placedItem.originalId ? { ...i, ...updates } : i
-          )
-        );
-      }
-    }
-  };
-
   // 헤더의 [저장] 버튼 눌렀을 때 실행될 함수 (모달만 띄움)
   const handleSaveClick = () => {
     setFloorPlanName(""); // 이름 초기화
@@ -599,6 +584,11 @@ export default function FloorPlanEditor({
 
     setShowNameModal(false); // 모달 닫기
     handleSave(floorPlanName); // 실제 저장 함수 호출
+  };
+
+  // 가구 업데이트 핸들러
+  const handleUpdateFurniture = (id: string, updates: Partial<FurnitureItem>) => {
+    updateFurniture(id, updates);
   };
 
   // handleSave 함수 선언부 변경 (nameParam?: string 추가)
@@ -837,7 +827,7 @@ export default function FloorPlanEditor({
               <motion.button
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={() => setScale(Math.min(scale + 0.1, 2))}
+                onClick={() => setScale(Math.min(scale + 0.1, 4))}
                 className="p-2 hover:bg-[#F8FAFC] rounded-xl transition-colors"
               >
                 <ZoomIn className="w-5 h-5 text-[#64748B]" />
@@ -967,6 +957,7 @@ export default function FloorPlanEditor({
                         onClick={() => {
                           setEditMode(tool.id as any);
                           setSelectedTool(tool.id as DrawingTool);
+                          setSelectedId(null); // [추가됨] 도구 변경 시 속성 패널 닫기
                         }}
                         className={`w-full p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${selectedTool === tool.id
                           ? "bg-[#6366F1]/10 border-[#6366F1]"
