@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { SSoKButton } from "@/components/design-system/SSoKButton";
@@ -195,8 +195,10 @@ function QuoteRequestForm() {
 
 export default function QuoteRequestPage() {
   return (
-    <RequestFormProvider>
-      <QuoteRequestForm />
-    </RequestFormProvider>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">로딩 중...</div>}>
+      <RequestFormProvider>
+        <QuoteRequestForm />
+      </RequestFormProvider>
+    </Suspense>
   );
 }

@@ -7,6 +7,7 @@ export interface BuildingInfo {
   isElevatorAvailable: boolean;
   isParkingAvailable: boolean;
   requiredStairsWork: boolean;
+  buildingType?: string; // [추가됨] 건물 유형 (아파트, 빌라/연립, 단독주택, 오피스텔, 기타)
 }
 
 /**

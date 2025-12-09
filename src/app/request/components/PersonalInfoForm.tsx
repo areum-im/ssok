@@ -160,8 +160,8 @@ const BuildingForm: React.FC<BuildingFormProps> = ({
         type === "checkbox"
           ? (e.target as HTMLInputElement).checked
           : name === "floor"
-          ? parseInt(value) || 0
-          : value,
+            ? parseInt(value) || 0
+            : value,
     }));
   };
 
@@ -271,11 +271,11 @@ const PersonalInfoForm: React.FC = () => {
     moveDate: "",
     fromAddress: "",
     toAddress: "",
+    moveType: "studio", // [추가됨] 기본값: 원룸/투룸
     additionalRequests: "",
     volumeInfo: "",
     fromBuildingInfo: initialBuildingState,
     toBuildingInfo: initialBuildingState,
-    
   });
 
   const [partners, setPartners] = useState<Partner[]>(
@@ -332,12 +332,12 @@ const PersonalInfoForm: React.FC = () => {
 
   const handleBuildingInfoChange =
     (key: keyof Pick<EstimateRequest, "fromBuildingInfo" | "toBuildingInfo">) =>
-    (updateFn: (prev: BuildingInfo) => BuildingInfo) => {
-      setFormData((prev) => ({
-        ...prev,
-        [key]: updateFn(prev[key]),
-      }));
-    };
+      (updateFn: (prev: BuildingInfo) => BuildingInfo) => {
+        setFormData((prev) => ({
+          ...prev,
+          [key]: updateFn(prev[key]),
+        }));
+      };
 
   const handleRequestMethodChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { value } = e.target as { value: "AUCTION" | "DIRECT" };
@@ -494,13 +494,12 @@ const PersonalInfoForm: React.FC = () => {
             <div className="flex flex-col items-center relative z-10 w-1/3 sm:w-auto">
               <div
                 className={`w-10 h-10 flex items-center justify-center rounded-full font-bold transition-colors duration-300 shadow-xl
-                                ${
-                                  isActive
-                                    ? "bg-amber-600 text-black ring-4 ring-amber-300"
-                                    : isCompleted
-                                    ? "bg-amber-600 text-black"
-                                    : "bg-gray-700 text-gray-400"
-                                }`}
+                                ${isActive
+                    ? "bg-amber-600 text-black ring-4 ring-amber-300"
+                    : isCompleted
+                      ? "bg-amber-600 text-black"
+                      : "bg-gray-700 text-gray-400"
+                  }`}
               >
                 {isCompleted ? (
                   <svg
@@ -522,9 +521,8 @@ const PersonalInfoForm: React.FC = () => {
                 )}
               </div>
               <p
-                className={`mt-2 text-sm text-center font-medium ${
-                  isActive ? "text-amber-500" : "text-gray-400"
-                }`}
+                className={`mt-2 text-sm text-center font-medium ${isActive ? "text-amber-500" : "text-gray-400"
+                  }`}
               >
                 {step.title}
               </p>
@@ -697,11 +695,10 @@ const PersonalInfoForm: React.FC = () => {
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label
-            className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
-              formData.requestMethod === "AUCTION"
+            className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === "AUCTION"
                 ? "bg-amber-600 border-amber-400 text-black"
                 : "bg-gray-700 border-gray-600 hover:bg-gray-600"
-            }`}
+              }`}
           >
             <input
               type="radio"
@@ -717,11 +714,10 @@ const PersonalInfoForm: React.FC = () => {
             </p>
           </label>
           <label
-            className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
-              formData.requestMethod === "DIRECT"
+            className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === "DIRECT"
                 ? "bg-amber-600 border-amber-400 text-black"
                 : "bg-gray-700 border-gray-600 hover:bg-gray-600"
-            }`}
+              }`}
           >
             <input
               type="radio"
@@ -778,11 +774,10 @@ const PersonalInfoForm: React.FC = () => {
               {filteredPartners.map((partner) => (
                 <label
                   key={partner.id}
-                  className={`flex items-center p-3 rounded-lg cursor-pointer transition-all ${
-                    formData.designatedVendorIds?.includes(partner.id)
+                  className={`flex items-center p-3 rounded-lg cursor-pointer transition-all ${formData.designatedVendorIds?.includes(partner.id)
                       ? "bg-amber-800 border-amber-600"
                       : "bg-gray-700 border-gray-600 hover:bg-gray-600"
-                  }`}
+                    }`}
                 >
                   <input
                     type="checkbox"
@@ -929,11 +924,10 @@ const PersonalInfoForm: React.FC = () => {
             onClick={handlePrev}
             disabled={currentStep === 1}
             className={`px-6 py-3 rounded-xl font-bold transition duration-300
-                            ${
-                              currentStep === 1
-                                ? "bg-gray-700 text-gray-500 cursor-not-allowed"
-                                : "bg-gray-700 text-white hover:bg-gray-600 hover:shadow-md"
-                            }`}
+                            ${currentStep === 1
+                ? "bg-gray-700 text-gray-500 cursor-not-allowed"
+                : "bg-gray-700 text-white hover:bg-gray-600 hover:shadow-md"
+              }`}
           >
             &larr; 이전 단계
           </button>

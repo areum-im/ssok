@@ -126,6 +126,7 @@ export default function FloorPlanEditor({
   const [showNameModal, setShowNameModal] = useState(false); // 모달 표시 여부
   const [floorPlanName, setFloorPlanName] = useState(""); // 입력된 도면 이름
   const [isCompleteModalOpen, setCompleteModalOpen] = useState(false); // [추가됨] CompleteModal 상태
+  const [isEstimateMode, setIsEstimateMode] = useState(false); // [추가됨] 견적 요청 모드 여부
 
   // 최신 상태를 추적하기 위한 Refs 생성 및 동기화 (삭제 오류 해결용)
   const placedItemsRef = useRef(placedItems);
@@ -353,7 +354,7 @@ export default function FloorPlanEditor({
       drawGrid(ctx, startX, startY, endX, endY, scale);
       drawRooms(ctx, rooms, scale);
       drawFurniture(ctx, canvasFurniture, selectedId, scale);
-      drawWalls(ctx, walls, selectedId, scale);
+      drawWalls(ctx, walls, selectedId, scale, wallHeight);
       if (tempWallPoint && editMode === "wall") {
         drawPoint(ctx, tempWallPoint, "#ef4444", scale);
         if (tempWallEnd) {
@@ -367,7 +368,7 @@ export default function FloorPlanEditor({
         drawTempPolygon(ctx, polygonPoints, tempWallPoint, scale);
       }
       if (tempOpening && (editMode === "door" || editMode === "window")) {
-        drawTempOpening(ctx, tempOpening, walls, scale);
+        drawTempOpening(ctx, tempOpening, walls, scale, wallHeight);
       }
       ctx.restore();
     };
@@ -575,6 +576,14 @@ export default function FloorPlanEditor({
   // 헤더의 [저장] 버튼 눌렀을 때 실행될 함수 (모달만 띄움)
   const handleSaveClick = () => {
     setFloorPlanName(""); // 이름 초기화
+    setIsEstimateMode(false); // 일반 저장 모드
+    setShowNameModal(true);
+  };
+
+  // 견적 요청 버튼 클릭 시 실행될 함수
+  const handleEstimateClick = () => {
+    setFloorPlanName(""); // 이름 초기화
+    setIsEstimateMode(true); // 견적 요청 모드
     setShowNameModal(true);
   };
 
@@ -583,7 +592,7 @@ export default function FloorPlanEditor({
     if (!floorPlanName.trim()) return;
 
     setShowNameModal(false); // 모달 닫기
-    handleSave(floorPlanName); // 실제 저장 함수 호출
+    handleSave(floorPlanName, isEstimateMode); // 실제 저장 함수 호출 (견적 요청 모드 전달)
   };
 
   // 가구 업데이트 핸들러
@@ -591,8 +600,8 @@ export default function FloorPlanEditor({
     updateFurniture(id, updates);
   };
 
-  // handleSave 함수 선언부 변경 (nameParam?: string 추가)
-  const handleSave = async (nameParam?: string) => {
+  // handleSave 함수 선언부 변경 (nameParam?: string, redirectToEstimate?: boolean 추가)
+  const handleSave = async (nameParam?: string, redirectToEstimate?: boolean) => {
     if (isSaving) return;
 
     try {
@@ -682,16 +691,23 @@ export default function FloorPlanEditor({
       };
 
       // [수정됨] ID가 있으면 수정, 없으면 생성
+      let savedLayoutId = lastSavedId;
       if (lastSavedId) {
         const response = await updateLayout(lastSavedId, request);
         console.log("Layout updated successfully:", response);
       } else {
         const response = await saveLayout(request);
+        savedLayoutId = response.id;
         setLastSavedId(response.id);
         console.log("Layout saved successfully:", response);
       }
 
-      setCompleteModalOpen(true); // 저장 완료 모달 열기
+      // [수정됨] 견적 요청 모드인 경우 모달 없이 바로 리다이렉트
+      if (redirectToEstimate && savedLayoutId) {
+        router.push(`/request?step=2&layoutId=${savedLayoutId}`);
+      } else {
+        setCompleteModalOpen(true); // 일반 저장 모드만 모달 표시
+      }
     } catch (error) {
       console.error("Error saving layout:", error);
       alert("저장 중 오류가 발생했습니다.");
@@ -705,7 +721,7 @@ export default function FloorPlanEditor({
   // CompleteModal의 확인 버튼 클릭 시 실행될 함수
   const handleCompleteModalConfirm = () => {
     // 저장 성공 후 모달이 닫히면서 마이페이지로 이동
-    router.push("/userMypage");
+    router.push("/userMyPage");
     setCompleteModalOpen(false);
   };
 
@@ -837,7 +853,7 @@ export default function FloorPlanEditor({
                 className="text-[#64748B] min-w-[60px] text-center"
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
-                {Math.round(scale * 100)}%
+                {viewMode === "3d" ? "3D 뷰" : `${Math.round(scale * 100)}%`}
               </span>
               <motion.button
                 whileHover={{ scale: 1.05 }}
@@ -903,7 +919,7 @@ export default function FloorPlanEditor({
       <div className="flex flex-1 overflow-hidden">
         {/* Left Panel */}
         {/* ... (왼쪽 패널 코드는 기존과 동일) ... */}
-        <div className="w-80 bg-white border-r border-[#E2E8F0] flex flex-col">
+        <div className="w-80 bg-white border-r border-[#E2E8F0] flex flex-col overflow-hidden">
           <div className="flex border-b border-[#E2E8F0] p-2 gap-2">
             {showToolsTab && (
               <motion.button
@@ -1258,8 +1274,6 @@ export default function FloorPlanEditor({
                           return (
                             <motion.div
                               key={item.id}
-                              initial={{ opacity: 0, y: 10 }}
-                              animate={{ opacity: 1, y: 0 }}
                               whileHover={{ scale: 1.02 }}
                               onClick={() => {
                                 handleAddNewFurniture(item);
@@ -1643,6 +1657,7 @@ export default function FloorPlanEditor({
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
+                onClick={handleEstimateClick}
                 className="w-full mt-6 py-4 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >

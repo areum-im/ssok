@@ -222,7 +222,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
             updateWall(wall.id, { openings: wallOpenings });
           });
 
-          console.log(`✅ 오프닝 추가: 메인 벽 + 겹친 벽 ${overlappingWalls.length}개`);
+          // console.log(`✅ 오프닝 추가: 메인 벽 + 겹친 벽 ${overlappingWalls.length}개`);
         }
       }
       return;

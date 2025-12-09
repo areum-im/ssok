@@ -18,7 +18,7 @@ import QuoteDetailPanel from '../components/quotes/QuoteDetailPanel';
 
 export default function ResultPage() {
   const params = useParams();
-  const requestId = params.id as string;
+  const requestId = params?.id as string;
 
   // Data states
   const [requestData, setRequestData] = useState<EstimateRequestResponse | null>(null);
