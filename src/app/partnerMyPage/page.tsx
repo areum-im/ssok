@@ -496,6 +496,7 @@ export default function PartnerMyPage() {
                   quoteFilter={quoteFilter}
                   setQuoteFilter={setQuoteFilter}
                   getStatusBadge={getStatusBadge}
+                  onQuotesRefresh={fetchData}
                 />
               )}
               {activeTab === "reviews" && (

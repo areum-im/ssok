@@ -15,6 +15,8 @@ import java.util.List;
 public class DirectQuoteResponse {
 
     private String id; // 견적 ID
+    private String vendorId; // 업체 ID (파트너 ID)
+    private String estimateRequestId; // 견적 요청 ID
     private String designName; // 도면 이름
     private String companyName; // 업체명
     private String createdAt; // 요청일 (ISO Date String)
