@@ -39,13 +39,28 @@ export interface EstimateRequestResponse {
   moveDate: string; // LocalDate -> string
   fromAddress: string;
   toAddress: string;
+  moveType?: string; // 이사 유형
   additionalRequests: string | null;
   volumeInfo: string;
   status: 'REQUESTED' | 'SELECTED' | 'CANCELED' | 'COMPLETED'; // Status Enum -> string literals
   requestedAt: string; // LocalDateTime -> string
   fromBuildingInfo: BuildingInfo;
   toBuildingInfo: BuildingInfo;
-  estimatedTrucks?: string; // 추가: 예상 트럭 정보
+
+  // 요청 방식 및 결과
+  requestMethod?: 'DIRECT' | 'AUCTION';
+  designatedVendorIds?: string[];
+  selectedQuoteId?: string;
+  finalVendorId?: string;
+  contractCompletedDate?: string;
+
+  // AI/API Orchestration 결과 필드
+  totalVolume?: number; // 총 짐 부피 (m³)
+  estimatedTrucks?: string; // 최적 트럭 조합
+  distanceKm?: number; // 이동 거리 (km)
+  estimatedTravelTime?: string; // 예상 이동 시간
+  classifiedTags?: string[]; // 난이도 태그 목록
+  summarizedRequests?: string; // 기타 요청사항 AI 요약
 }
 
 /**
