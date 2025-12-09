@@ -41,10 +41,15 @@ export default function ResultPage() {
         const estimateResponse = await api.get<EstimateRequestResponse>(
           `/estimates/${requestId}`
         );
+        console.log('📦 견적 요청 응답 데이터:', estimateResponse.data);
+        console.log('📦 totalVolume:', estimateResponse.data.totalVolume);
+        console.log('📦 volumeInfo:', estimateResponse.data.volumeInfo);
+        console.log('📦 classifiedTags:', estimateResponse.data.classifiedTags);
         setRequestData(estimateResponse.data);
 
         // 견적 목록 가져오기
         const quotesData = await getQuotesForRequest(requestId);
+        console.log('📋 견적 목록:', quotesData);
         setQuotes(quotesData);
       } catch (err) {
         console.error('데이터를 가져오는 데 실패했습니다.', err);

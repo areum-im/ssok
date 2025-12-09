@@ -58,6 +58,29 @@ export default function EditLayoutPage() {
           }
         }
 
+          // Load data into store
+        if (data.layoutData) {
+          try {
+            const parsedData = JSON.parse(data.layoutData);
+
+            // Reset store first
+            resetStore();
+
+            // Load parsed data
+            loadLayoutData({
+              walls: parsedData.walls || [],
+              rooms: parsedData.rooms || [],
+              furniture: parsedData.furniture || [],
+            });
+
+            // Also set other editor settings if needed
+            // e.g. setWallHeight(parsedData.wallHeight || 240);
+          } catch (e) {
+            console.error("Failed to parse layout data:", e);
+            alert("도면 데이터를 불러오는 중 오류가 발생했습니다.");
+          }
+        }
+
       } catch (error) {
         console.error("Layout fetch error:", error);
         alert("도면을 찾을 수 없습니다.");
