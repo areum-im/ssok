@@ -43,7 +43,9 @@ import {
   X, // [추가됨] 모달 닫기 버튼용 아이콘
   FileText,
   Search,
-  Box, // [추가됨] 모달 아이콘
+  Box,
+  ChevronLeft,
+  ChevronRight, // [추가됨] 모달 아이콘
 } from "lucide-react";
 
 // 분리된 컴포넌트 import
@@ -96,6 +98,7 @@ export default function FloorPlanEditor({
     }
     return myFurnitureInventory;
   });
+  const [inventoryPage, setInventoryPage] = useState(0);
   const [placedItems, setPlacedItems] = useState<FurnitureItem[]>([]);
   const [selectedItem, setSelectedItem] = useState<FurnitureItem | null>(null);
   const [zoom, setZoom] = useState(100);
@@ -456,6 +459,12 @@ export default function FloorPlanEditor({
           useEditorStore.getState().deleteFurniture(item.id);
         }
       });
+
+      // 삭제하는 가구가 선택된 가구라면 선택 해제
+      if (selectedId && itemsToRemove.some(i => i.id === selectedId)) {
+        setSelectedId(null);
+      }
+
       setPlacedItems(placedItems.filter((item) => item.originalId !== id));
       setInventory(
         inventory.map((item) =>
@@ -764,6 +773,7 @@ export default function FloorPlanEditor({
           );
         }
         useEditorStore.getState().deleteFurniture(placedItem.id);
+        if (selectedId === placedItem.id) setSelectedId(null);
       } else {
         const itemsToRemove = placedItems.filter(
           (item) => item.originalId === itemToDelete.id
@@ -771,6 +781,10 @@ export default function FloorPlanEditor({
         itemsToRemove.forEach((item) => {
           useEditorStore.getState().deleteFurniture(item.id);
         });
+
+        if (selectedId && itemsToRemove.some(i => i.id === selectedId)) {
+          setSelectedId(null);
+        }
         setPlacedItems(
           placedItems.filter((item) => item.originalId !== itemToDelete.id)
         );
@@ -919,8 +933,7 @@ export default function FloorPlanEditor({
       {/* Main Content */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left Panel */}
-        {/* ... (왼쪽 패널 코드는 기존과 동일) ... */}
-        <div className="w-80 bg-white border-r border-[#E2E8F0] flex flex-col overflow-hidden">
+        <div className="w-80 shrink-0 bg-white border-r border-[#E2E8F0] flex flex-col overflow-hidden">
           <div className="flex border-b border-[#E2E8F0] p-2 gap-2">
             {showToolsTab && (
               <motion.button
@@ -952,7 +965,7 @@ export default function FloorPlanEditor({
             </motion.button>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-scroll">
             {leftPanelTab === "tools" ? (
               <div className="p-4">
                 <div className="flex items-center justify-between mb-4">
@@ -1089,8 +1102,44 @@ export default function FloorPlanEditor({
                   </h3>
                   <Package className="w-5 h-5 text-[#6366F1]" />
                 </div>
-                <div className="space-y-2">
-                  {inventory.map((item) => {
+
+                {/* Pagination Controls */}
+                {inventory.length > 4 && (
+                  <div className="flex items-center justify-between mb-3 px-1">
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={() => setInventoryPage(Math.max(0, inventoryPage - 1))}
+                      disabled={inventoryPage === 0}
+                      className={`p-2 rounded-lg transition-colors ${inventoryPage === 0
+                        ? 'text-[#E2E8F0] cursor-not-allowed'
+                        : 'text-[#6366F1] hover:bg-[#6366F1]/10'
+                        }`}
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </motion.button>
+
+                    <span className="text-sm text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      {inventoryPage + 1} / {Math.ceil(inventory.length / 4)}
+                    </span>
+
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={() => setInventoryPage(Math.min(Math.ceil(inventory.length / 4) - 1, inventoryPage + 1))}
+                      disabled={inventoryPage >= Math.ceil(inventory.length / 4) - 1}
+                      className={`p-2 rounded-lg transition-colors ${inventoryPage >= Math.ceil(inventory.length / 4) - 1
+                        ? 'text-[#E2E8F0] cursor-not-allowed'
+                        : 'text-[#6366F1] hover:bg-[#6366F1]/10'
+                        }`}
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </motion.button>
+                  </div>
+                )}
+
+                <div className="space-y-2 min-h-[380px]">
+                  {inventory.slice(inventoryPage * 4, inventoryPage * 4 + 4).map((item) => {
                     const Icon = item.icon;
                     return (
                       <div
@@ -1266,71 +1315,75 @@ export default function FloorPlanEditor({
                   </div>
 
                   {/* Search Results */}
-                  {furnitureSearch.trim() ? (
-                    <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
-                      {furnitureLibrary
-                        .filter(item => item.name.toLowerCase().includes(furnitureSearch.toLowerCase()))
-                        .map((item) => {
-                          const Icon = item.icon;
-                          return (
-                            <motion.div
-                              key={item.id}
-                              whileHover={{ scale: 1.02 }}
-                              onClick={() => {
-                                handleAddNewFurniture(item);
-                                setFurnitureSearch(''); // 검색창 초기화
-                              }}
-                              className="p-3 bg-[#6366F1]/5 border-2 border-[#6366F1]/20 rounded-xl cursor-pointer hover:bg-[#6366F1]/10 transition-all"
-                            >
-                              <div className="flex items-center gap-3">
-                                <div
-                                  className="w-10 h-10 rounded-lg flex items-center justify-center"
-                                  style={{ backgroundColor: `${item.color}20` }}
-                                >
-                                  <Icon className="w-5 h-5" style={{ color: item.color }} />
+                  <div className="min-h-[300px]">
+                    {furnitureSearch.trim() ? (
+                      <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                        {furnitureLibrary
+                          .filter(item => item.name.toLowerCase().includes(furnitureSearch.toLowerCase()))
+                          .map((item) => {
+                            const Icon = item.icon;
+                            return (
+                              <motion.div
+                                key={item.id}
+                                whileHover={{ scale: 1.02 }}
+                                onClick={() => {
+                                  handleAddNewFurniture(item);
+                                  setFurnitureSearch(''); // 검색창 초기화
+                                }}
+                                className="p-3 bg-[#6366F1]/5 border-2 border-[#6366F1]/20 rounded-xl cursor-pointer hover:bg-[#6366F1]/10 transition-all"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div
+                                    className="w-10 h-10 rounded-lg flex items-center justify-center"
+                                    style={{ backgroundColor: `${item.color}20` }}
+                                  >
+                                    <Icon className="w-5 h-5" style={{ color: item.color }} />
+                                  </div>
+                                  <div className="flex-1">
+                                    <p className="text-[#1E293B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                      {item.name}
+                                    </p>
+                                    <p className="text-xs text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                      {item.category} • {item.size} CBM
+                                    </p>
+                                  </div>
+                                  <Plus className="w-4 h-4 text-[#6366F1]" />
                                 </div>
-                                <div className="flex-1">
-                                  <p className="text-[#1E293B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                                    {item.name}
-                                  </p>
-                                  <p className="text-xs text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                                    {item.category} • {item.size} CBM
-                                  </p>
-                                </div>
-                                <Plus className="w-4 h-4 text-[#6366F1]" />
-                              </div>
-                            </motion.div>
-                          );
-                        })}
+                              </motion.div>
+                            );
+                          })}
 
-                      {furnitureLibrary.filter(item => item.name.toLowerCase().includes(furnitureSearch.toLowerCase())).length === 0 && (
-                        <div className="text-center py-8 px-4">
-                          <Search className="w-12 h-12 text-[#64748B] mx-auto mb-2 opacity-30" />
-                          <p className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                            "{furnitureSearch}" 결과가 없습니다
-                          </p>
-                          <p className="text-[#64748B] text-xs mt-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                            다른 가구 이름을 검색해보세요
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-center py-8 px-4 bg-[#F8FAFC] rounded-xl border-2 border-dashed border-[#E2E8F0]">
-                      <Search className="w-12 h-12 text-[#6366F1] mx-auto mb-3" />
-                      <p className="text-[#1E293B] text-sm mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                        가구를 검색하세요
-                      </p>
-                      <p className="text-[#64748B] text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                        소파, 침대, 냉장고 등 15개 가구 사용 가능
-                      </p>
-                    </div>
-                  )}
+                        {furnitureLibrary.filter(item => item.name.toLowerCase().includes(furnitureSearch.toLowerCase())).length === 0 && (
+                          <div className="text-center py-8 px-4">
+                            <Search className="w-12 h-12 text-[#64748B] mx-auto mb-2 opacity-30" />
+                            <p className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                              "{furnitureSearch}" 결과가 없습니다
+                            </p>
+                            <p className="text-[#64748B] text-xs mt-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                              다른 가구 이름을 검색해보세요
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-center py-8 px-4 bg-[#F8FAFC] rounded-xl 
+                     border-2 border-dashed border-[#E2E8F0] h-full flex flex-col justify-center">
+                        <Search className="w-12 h-12 text-[#6366F1] mx-auto mb-3" />
+                        <p className="text-[#1E293B] text-sm mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                          가구를 검색하세요
+                        </p>
+                        <p className="text-[#64748B] text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                          소파, 침대, 냉장고 등 15개 가구 사용 가능
+                        </p>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
           </div>
         </div>
+
 
         {/* Center - Canvas */}
         <div className="flex-1 relative overflow-hidden bg-[#F8FAFC]">
@@ -1362,8 +1415,10 @@ export default function FloorPlanEditor({
         </div>
 
         {/* Right Panel - Unified Properties */}
-        <div className="w-80 bg-white border-l border-[#E2E8F0] overflow-y-auto flex flex-col">
-          {selectedId ? (
+        <div className="w-80 shrink-0 bg-white border-l border-[#E2E8F0] overflow-y-auto flex flex-col">
+
+          {/* opening- 으로 시작하는 아이디(문/창문)가 아닐 때만 속성 편집 보여주기 */}
+          {selectedId && !selectedId.startsWith('opening-') ? (
             // --- Selection Mode ---
             <div className="p-4">
               <div className="flex items-center justify-between mb-6 border-b border-[#E2E8F0] pb-4">
