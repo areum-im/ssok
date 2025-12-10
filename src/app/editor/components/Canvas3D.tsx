@@ -11,14 +11,18 @@ import * as THREE from 'three';
 const PIXEL_TO_METER = 1 / 50;
 
 // 가구 타입별 모델 경로 매핑
+// 가구 타입별 모델 경로 매핑
 const MODEL_MAP: Record<string, string> = {
-  'bed': '/models/bed.glb',
-  // 'sofa': '/models/sofa.glb', // 파일 없음 -> 박스로 렌더링
-  'wardrobe': '/models/refrigerator.glb', // 임시 대체
-  'desk': '/models/table.glb',
-  'chair': '/models/chair.glb',
-  'tv': '/models/laptop.glb', // 임시 대체
-  'table': '/models/table.glb',
+  'bed': '/models/bed_double_A.gltf',
+  'sofa': '/models/couch.gltf',
+  'wardrobe': '/models/cabinet_medium.gltf',
+  'desk': '/models/table_medium.gltf',
+  'chair': '/models/chair_A.gltf',
+  'table': '/models/table_medium_long.gltf',
+  'bookshelf': '/models/shelf_B_large.gltf',
+  'refrigerator': '/models/cabinet_medium_decorated.gltf', // 임시 대체
+  'washing_machine': '/models/cabinet_small.gltf', // 임시 대체
+  // 'tv': '/models/tv.gltf', // 파일 없음 -> 박스로 렌더링
 };
 
 // 모델 프리로딩

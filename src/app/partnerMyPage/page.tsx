@@ -351,8 +351,8 @@ export default function PartnerMyPage() {
                           key={tab.id}
                           onClick={() => setActiveTab(tab.id)}
                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === tab.id
-                              ? "bg-primary text-white shadow-lg"
-                              : "hover:bg-accent/50 text-foreground"
+                            ? "bg-primary text-white shadow-lg"
+                            : "hover:bg-accent/50 text-foreground"
                             }`}
                         >
                           <Icon className="w-5 h-5" />
@@ -379,8 +379,8 @@ export default function PartnerMyPage() {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${activeTab === tab.id
-                            ? "bg-primary text-white shadow-lg"
-                            : "bg-card hover:bg-accent/50"
+                          ? "bg-primary text-white shadow-lg"
+                          : "bg-card hover:bg-accent/50"
                           }`}
                       >
                         <Icon className="w-4 h-4" />
