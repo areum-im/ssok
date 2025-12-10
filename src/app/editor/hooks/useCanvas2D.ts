@@ -48,7 +48,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
   const getViewCenter = () => {
     const canvas = canvasRef.current;
     if (!canvas) return { x: 0, y: 0 };
-    
+
     // 캔버스 크기 가져오기 (부모 요소 기준)
     const parent = canvas.parentElement;
     const width = parent ? parent.offsetWidth : canvas.width;
@@ -206,8 +206,8 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
           const updatedOpenings = targetWall.openings ? [...targetWall.openings, newOpening] : [newOpening];
           updateWall(targetWall.id, { openings: updatedOpenings });
 
-          // [추가됨] 같은 위치에 있는 다른 벽들에도 오프닝 추가 (겹친 벽 처리)
-          const overlappingWalls = walls.filter(w => 
+          // 같은 위치에 있는 다른 벽들에도 오프닝 추가 (겹친 벽 처리)
+          const overlappingWalls = walls.filter(w =>
             w.id !== targetWall.id && isSameWall(w, targetWall)
           );
 
@@ -255,6 +255,36 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
           y: y - clickedFurniture.position.y
         });
         return;
+      }
+
+      // 1.5 문/창문 선택(벽보다 우선순위 높음)
+      let clickedOpeningId: string | null = null;
+
+      // 모든 벽을 돌면서 문/창문이 클릭되었는지 확인
+      for (const wall of walls) {
+        if (!wall.openings) continue;
+
+        for (const opening of wall.openings) {
+          const dx = wall.end.x - wall.start.x;
+          const dy = wall.end.y - wall.start.y;
+          const openingX = wall.start.x + dx * opening.position;
+          const openingY = wall.start.y + dy * opening.position;
+
+          // 클릭한 위치와 문/창문 중심 사이의 거리 
+          const dist = Math.sqrt(Math.pow(x - openingX, 2) + Math.pow(y - openingY, 2));
+
+          // 25px 이내면 선택된 것으로 간주
+          if (dist < 25) {
+            clickedOpeningId = opening.id;
+            break;
+          }
+        }
+        if (clickedOpeningId) break;
+      }
+
+      if (clickedOpeningId) {
+        setSelectedId(clickedOpeningId);
+        return; // 문/창문을 선택했으면 여기서 끝
       }
 
       // 2. 벽 선택 (가구가 선택되지 않았을 때)
@@ -314,7 +344,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
 
         // [추가됨] 중복 벽 체크
         const isDuplicate = walls.some(existingWall => isSameWall(existingWall, newWall));
-        
+
         if (isDuplicate) {
           console.log('🔄 중복 벽 감지 - 추가하지 않음:', { start: newWall.start, end: newWall.end });
           alert('이미 같은 위치에 벽이 있습니다!');
@@ -457,7 +487,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
         if (Math.abs(x - tempWallPoint.x) < SNAP_THRESHOLD) x = tempWallPoint.x;
         if (Math.abs(y - tempWallPoint.y) < SNAP_THRESHOLD) y = tempWallPoint.y;
       }
-      
+
       // 현재 마우스 위치 업데이트 (벽 끝점 미리보기용)
       setTempWallEnd({ x, y });
     } else {
@@ -670,7 +700,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
         // 입력 필드에 포커스가 있으면 삭제 동작 무시
         const activeElement = document.activeElement;
         if (activeElement && (
-          activeElement.tagName === 'INPUT' || 
+          activeElement.tagName === 'INPUT' ||
           activeElement.tagName === 'TEXTAREA'
         )) {
           return; // 입력 필드에서는 삭제 단축키 무시
@@ -685,12 +715,27 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
           return;
         }
 
+        // 문/창문 삭제 코드 추가
+        if (selectedId && selectedId.startsWith('opening-')) {
+          // 모든 벽을 뒤져서 해당 오프닝이 있는 벽 찾기
+          walls.forEach(wall => {
+            if (wall.openings && wall.openings.some(o => o.id === selectedId)) {
+
+              // 그 벽에서 해당 오프닝만 쏙 빼기
+              const newOpenings = wall.openings.filter(o => o.id !== selectedId);
+              updateWall(wall.id, { openings: newOpenings });
+            }
+          });
+          setSelectedId(null);
+          return;
+        }
+
         // 벽 삭제
         const wallItem = walls.find(w => w.id === selectedId);
         if (wallItem) {
           // 이 벽이 방에 속해있는지 확인
           if (wallItem.roomId) {
-            const { roomId} = wallItem;
+            const { roomId } = wallItem;
             // 이 방에 속한 다른 벽이 있는지 확인
             const otherWallsInRoom = walls.filter(w => w.roomId === roomId && w.id !== wallItem.id);
 
