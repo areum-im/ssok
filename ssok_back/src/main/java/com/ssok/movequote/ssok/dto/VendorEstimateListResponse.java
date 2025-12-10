@@ -19,6 +19,7 @@ public class VendorEstimateListResponse {
   private String pdfUrl; // 도면 PDF URL
   private String imageUrl; // 도면 이미지 URL
   private String customerName; // 고객 이름
+  private String customerPhone; // 💡 고객 전화번호
 
   // 이사 정보
   private LocalDate moveDate;

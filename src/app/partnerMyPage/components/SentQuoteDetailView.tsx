@@ -298,7 +298,8 @@ export default function SentQuoteDetailView({
       {/* 하단 액션 버튼 */}
       <div className="p-4 border-t border-border/30 bg-card sticky bottom-0 z-10 safe-area-bottom">
         <div className="flex gap-3">
-          {quote.status === 'SELECTED' && (
+          {/* 수락됨(SELECTED/accepted) 상태일 때만 이사 완료 버튼 표시 */}
+          {(quote.status === 'SELECTED' || quote.status === 'accepted') && (
             <SSoKButton
               variant="primary"
               className="flex-1 py-3 text-base"
@@ -306,12 +307,47 @@ export default function SentQuoteDetailView({
               disabled={isCompleting}
             >
               <CheckCircle2 className="w-5 h-5 mr-2" />
-              {isCompleting ? '처리 중...' : '이사 완료'}
+              {isCompleting ? '처리 중...' : '이사 완료 처리'}
             </SSoKButton>
           )}
+
+          {/* 완료됨(COMPLETED) 상태일 때는 완료 메시지 표시 */}
+          {quote.status === 'COMPLETED' && (
+            <div className="flex-1 py-3 px-4 text-base rounded-lg bg-success/10 border border-success/20 text-success flex items-center justify-center gap-2">
+              <CheckCircle className="w-5 h-5" />
+              <span className="font-medium">이사 완료됨</span>
+            </div>
+          )}
+
+          {/* 대기중(pending/REQUESTED) 상태 */}
+          {(quote.status === 'pending' || quote.status === 'REQUESTED') && (
+            <div className="flex-1 py-3 px-4 text-base rounded-lg bg-warning/10 border border-warning/20 text-warning flex items-center justify-center gap-2">
+              <Clock className="w-5 h-5" />
+              <span className="font-medium">고객 선택 대기중</span>
+            </div>
+          )}
+
+          {/* 거절됨(rejected/CANCELED) 상태 */}
+          {(quote.status === 'rejected' || quote.status === 'CANCELED') && (
+            <div className="flex-1 py-3 px-4 text-base rounded-lg bg-error/10 border border-error/20 text-error flex items-center justify-center gap-2">
+              <X className="w-5 h-5" />
+              <span className="font-medium">견적 거절됨</span>
+            </div>
+          )}
+
           <SSoKButton
             variant="outline"
-            className={`${quote.status === 'SELECTED' ? 'flex-1' : 'w-full'} py-3 text-base`}
+            className={`${
+              quote.status === 'SELECTED' ||
+              quote.status === 'accepted' ||
+              quote.status === 'COMPLETED' ||
+              quote.status === 'pending' ||
+              quote.status === 'REQUESTED' ||
+              quote.status === 'rejected' ||
+              quote.status === 'CANCELED'
+                ? 'flex-1'
+                : 'w-full'
+            } py-3 text-base`}
             onClick={onClose}
             disabled={isCompleting}
           >

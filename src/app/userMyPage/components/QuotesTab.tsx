@@ -687,9 +687,16 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           <div className="flex-1 space-y-4 overflow-y-auto pr-2">
             {reverseAuctions
               .sort((a, b) => {
-                // 날짜를 비교 (최신순)
-                const dateA = new Date(a.createdAt); // createdAt으로 변경
-                const dateB = new Date(b.createdAt); // createdAt으로 변경
+                // 💡 [1단계] COMPLETED 상태를 최우선으로 정렬
+                const aCompleted = a.status === 'COMPLETED';
+                const bCompleted = b.status === 'COMPLETED';
+
+                if (aCompleted && !bCompleted) return -1;
+                if (!aCompleted && bCompleted) return 1;
+
+                // 같은 상태끼리는 최신순 정렬
+                const dateA = new Date(a.createdAt);
+                const dateB = new Date(b.createdAt);
                 return dateB.getTime() - dateA.getTime();
               })
               .map((auction) => (
@@ -786,7 +793,21 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
         {/* 직접 선택 목록 */}
         {quoteType === "direct" && (
           <div className="flex-1 space-y-4 overflow-y-auto pr-2">
-            {directQuotes.map((quote) => (
+            {directQuotes
+              .sort((a, b) => {
+                // 💡 [1단계] COMPLETED 상태를 최우선으로 정렬
+                const aCompleted = a.status === 'COMPLETED';
+                const bCompleted = b.status === 'COMPLETED';
+
+                if (aCompleted && !bCompleted) return -1;
+                if (!aCompleted && bCompleted) return 1;
+
+                // 같은 상태끼리는 최신순 정렬
+                const dateA = new Date(a.createdAt);
+                const dateB = new Date(b.createdAt);
+                return dateB.getTime() - dateA.getTime();
+              })
+              .map((quote) => (
               <SSoKCard
                 key={quote.id}
                 className={`p-5 transition-all cursor-pointer ${

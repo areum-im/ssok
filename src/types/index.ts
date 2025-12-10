@@ -309,7 +309,7 @@ export interface PortfolioSummaryResponse {
 /** 리뷰 요약 정보 타입 (백엔드 ReviewSummaryResponse와 일치) */
 export interface ReviewSummaryResponse {
   reviewId: string;
-  reviewerName: string;
+  reviewerName: string; // 💡 [4단계] 리뷰 작성자 닉네임 (닉네임이 없으면 이름)
   createdAt: string;
   content: string;
   rating: number;
@@ -518,7 +518,7 @@ export interface ReviewSaveRequest {
 /** [응답] 리뷰 정보 */
 export interface ReviewResponse {
   reviewId: string;
-  reviewerName: string;
+  reviewerName: string; // 💡 [4단계] 리뷰 작성자 닉네임 (닉네임이 없으면 이름)
   createdAt: string; // ISO Date String
   projectName: string | null; // 프로젝트명 (nullable)
   content: string;
@@ -566,24 +566,25 @@ export interface VendorDashboardResponse {
 
 /** [응답] GET /api/v1/vendors/estimates - 벤더용 견적 요청 목록 */
 export interface VendorEstimateListResponse {
-  id: string; // EstimateRequest ID
-  layoutId?: string; // 연결된 3D 배치도 ID
-  customerName: string; // 고객 이름
-  layoutName: string; // 도면 이름
-  pdfUrl?: string; // 도면 PDF URL
-  imageUrl?: string; // 도면 이미지 URL
-  moveType: string; // 이사 타입 (원룸, 투룸 등)
-  fromAddress: string; // 출발지
-  toAddress: string; // 도착지
-  moveDate: string; // 이사 날짜 (ISO Date String)
-  requestedAt: string; // 요청 날짜 (ISO Date String)
-  requestMethod: "DIRECT" | "AUCTION"; // 요청 방식
-  status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "SELECTED" | "CANCELED";
-  quotesReceived?: number; // 받은 견적 수 (역경매인 경우)
-  fromBuildingInfo: BuildingInfo; // 출발지 건물 정보
-  toBuildingInfo: BuildingInfo; // 도착지 건물 정보
-  volumeInfo?: string; // 부피 정보
-  additionalRequests?: string; // 추가 요청사항
+  id: string;                      // EstimateRequest ID
+  layoutId?: string;               // 연결된 3D 배치도 ID
+  customerName: string;            // 고객 이름
+  customerPhone?: string;          // 💡 고객 전화번호
+  layoutName: string;              // 도면 이름
+  pdfUrl?: string;                 // 도면 PDF URL
+  imageUrl?: string;               // 도면 이미지 URL
+  moveType: string;                // 이사 타입 (원룸, 투룸 등)
+  fromAddress: string;             // 출발지
+  toAddress: string;               // 도착지
+  moveDate: string;                // 이사 날짜 (ISO Date String)
+  requestedAt: string;             // 요청 날짜 (ISO Date String)
+  requestMethod: 'DIRECT' | 'AUCTION';  // 요청 방식
+  status: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'CANCELED';
+  quotesReceived?: number;         // 받은 견적 수 (역경매인 경우)
+  fromBuildingInfo: BuildingInfo;  // 출발지 건물 정보
+  toBuildingInfo: BuildingInfo;    // 도착지 건물 정보
+  volumeInfo?: string;             // 부피 정보
+  additionalRequests?: string;     // 추가 요청사항
 }
 
 /** 건물 정보 */
