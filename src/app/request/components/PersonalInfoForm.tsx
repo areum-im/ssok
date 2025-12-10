@@ -205,7 +205,6 @@ const BuildingForm: React.FC<BuildingFormProps> = ({
           <select
             id={`${title}-buildingType`}
             name="buildingType"
-            value={info.buildingType}
             onChange={handleChange}
             className="p-3 border border-gray-600 rounded-lg bg-gray-700 text-white focus:ring-2 focus:ring-amber-500 transition duration-150"
             required
@@ -255,7 +254,6 @@ const BuildingForm: React.FC<BuildingFormProps> = ({
 const initialBuildingState: BuildingInfo = {
   floor: 1,
   isElevatorAvailable: false,
-  buildingType: BUILDING_TYPES[0],
   isParkingAvailable: false,
   requiredStairsWork: false,
 };
@@ -271,7 +269,7 @@ const PersonalInfoForm: React.FC = () => {
     moveDate: "",
     fromAddress: "",
     toAddress: "",
-    moveType: "studio", // [추가됨] 기본값: 원룸/투룸
+    moveType: "",
     additionalRequests: "",
     volumeInfo: "",
     fromBuildingInfo: initialBuildingState,
@@ -696,8 +694,8 @@ const PersonalInfoForm: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label
             className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === "AUCTION"
-                ? "bg-amber-600 border-amber-400 text-black"
-                : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+              ? "bg-amber-600 border-amber-400 text-black"
+              : "bg-gray-700 border-gray-600 hover:bg-gray-600"
               }`}
           >
             <input
@@ -715,8 +713,8 @@ const PersonalInfoForm: React.FC = () => {
           </label>
           <label
             className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === "DIRECT"
-                ? "bg-amber-600 border-amber-400 text-black"
-                : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+              ? "bg-amber-600 border-amber-400 text-black"
+              : "bg-gray-700 border-gray-600 hover:bg-gray-600"
               }`}
           >
             <input
@@ -775,8 +773,8 @@ const PersonalInfoForm: React.FC = () => {
                 <label
                   key={partner.id}
                   className={`flex items-center p-3 rounded-lg cursor-pointer transition-all ${formData.designatedVendorIds?.includes(partner.id)
-                      ? "bg-amber-800 border-amber-600"
-                      : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+                    ? "bg-amber-800 border-amber-600"
+                    : "bg-gray-700 border-gray-600 hover:bg-gray-600"
                     }`}
                 >
                   <input

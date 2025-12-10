@@ -4,6 +4,7 @@ export interface LayoutItem {
   category: string;
   size: string;
   status: string;
+  memo?: string;
 }
 
 // Model dimensions in mm (width, height, depth)
@@ -56,54 +57,134 @@ export const MODEL_DIMENSIONS: {
 export const parseLayoutItems = (layoutData: string): LayoutItem[] => {
   try {
     const data = JSON.parse(layoutData);
-    // layoutData can be: array, object with items/objects, or object with furniture
-    const items = Array.isArray(data)
-      ? data
-      : data.furniture || data.items || data.objects || [];
+
+    // 1. Improved extraction logic (same as RequestFormContext)
+    // 1. Improved extraction logic (Merge Active & Disposed)
+    // - Active items are in 'store.furniture' (or 'placedItems')
+    // - Disposed items are removed from canvas, so they ONLY exist in 'inventory' with status='disposed'
+
+    let activeItems: any[] = [];
+    if (Array.isArray(data)) {
+      activeItems = data;
+    } else {
+      activeItems =
+        data.store?.furniture ||
+        data.furniture ||
+        data.placedItems ||
+        data.items ||
+        data.objects ||
+        [];
+    }
+
+    // Extract disposed items from inventory if available
+    let disposedInventoryItems: any[] = [];
+    if (data.inventory && Array.isArray(data.inventory)) {
+      disposedInventoryItems = data.inventory.filter((item: any) =>
+        item.status === 'disposed' ||
+        item.status === 'dispose' ||
+        item.disposed === true ||
+        item.isDisposed === true
+      );
+    }
+
+    // Merge lists (Active + Disposed)
+    // Use Set to avoid potential duplicates if an item is somehow in both lists (though unlikely if logic is correct)
+    const allItems = [...activeItems];
+    const activeIds = new Set(activeItems.map((i: any) => i.id));
+
+    disposedInventoryItems.forEach((item) => {
+      if (item.id && !activeIds.has(item.id)) {
+        allItems.push(item);
+      }
+    });
+
+    // Process the merged list
+    const items = allItems;
 
     return items.map((item: any, index: number) => {
       let volume = 0;
       let name = "가구";
       let category = "기타";
 
-      // New format: direct width, depth, height (cm units)
-      if (item.width && item.depth && item.height) {
-        const width = item.width * 10; // cm to mm
-        const height = item.height * 10;
-        const depth = item.depth * 10;
-        volume = (width * height * depth) / 1000000000; // mm³ to m³
+      // 2. Smart unit normalization
+      const normalizeToMeters = (val: number) => {
+        if (typeof val !== 'number') return 0;
+        if (val > 500) return val / 1000; // Assume mm
+        if (val >= 10) return val / 100;  // Assume cm
+        return val; // Assume m
+      };
+
+      // Handle dims/dimensions array
+      const dimsArray = item.dims || item.dimensions;
+      if (dimsArray && Array.isArray(dimsArray) && dimsArray.length === 3) {
+        const w = normalizeToMeters(dimsArray[0]);
+        const h = normalizeToMeters(dimsArray[1]);
+        const d = normalizeToMeters(dimsArray[2]);
+        volume = w * h * d;
         name = item.name || item.type || "가구";
 
-        // Get category from type if available
+        // Try to deduce category
         if (item.type && MODEL_DIMENSIONS[item.type]) {
           category = MODEL_DIMENSIONS[item.type].category;
         } else {
           category = item.category || "기타";
         }
       }
-      // Old format with dimensions object
-      else if (item.dimensions) {
-        volume =
-          (item.dimensions.width *
-            item.dimensions.height *
-            item.dimensions.depth) /
-          1000000;
+      // Handle individual properties
+      else if (
+        typeof item.width === 'number' &&
+        typeof item.depth === 'number' &&
+        typeof item.height === 'number'
+      ) {
+        const w = normalizeToMeters(item.width);
+        const h = normalizeToMeters(item.height);
+        const d = normalizeToMeters(item.depth);
+        volume = w * h * d;
+        name = item.name || item.type || "가구";
+
+        if (item.type && MODEL_DIMENSIONS[item.type]) {
+          category = MODEL_DIMENSIONS[item.type].category;
+        } else {
+          category = item.category || "기타";
+        }
+      }
+      // Fallback: use dimensions object
+      else if (item.dimensions && !Array.isArray(item.dimensions)) {
+        const w = normalizeToMeters(item.dimensions.width || 0);
+        const h = normalizeToMeters(item.dimensions.height || 0);
+        const d = normalizeToMeters(item.dimensions.depth || 0);
+        volume = w * h * d;
         name = item.name || item.type || "가구";
         category = item.category || item.room || "기타";
       }
-      // Fallback to MODEL_DIMENSIONS with scale
+      // Fallback: Model ID
       else if (
         (item.modelId || item.type) &&
         MODEL_DIMENSIONS[item.modelId || item.type]
       ) {
         const baseDimensions = MODEL_DIMENSIONS[item.modelId || item.type];
         const scale = item.scale?.x || 1;
-        const width = baseDimensions.width * scale;
-        const height = baseDimensions.height * scale;
-        const depth = baseDimensions.depth * scale;
-        volume = (width * height * depth) / 1000000;
+        const width = baseDimensions.width * scale / 1000; // convert mm consts to m
+        const height = baseDimensions.height * scale / 1000;
+        const depth = baseDimensions.depth * scale / 1000;
+        volume = width * height * depth;
         name = baseDimensions.name;
         category = baseDimensions.category;
+      }
+
+      // 3. Determine status (take vs disposed vs new)
+      let status = "take"; // Default
+
+      // Check for explicit status strings or boolean flags
+      if (
+        item.status === "disposed" ||
+        item.status === "dispose" || // Handle 'dispose' verb
+        item.disposed === true ||
+        item.isDisposed === true
+      ) {
+        status = "disposed";
+      } else if (item.status === "new" || item.isNew === true) {
+        status = "new";
       }
 
       return {
@@ -111,20 +192,20 @@ export const parseLayoutItems = (layoutData: string): LayoutItem[] => {
         name,
         category,
         size: volume.toFixed(2),
-        status: item.status || "take",
+        status,
+        memo: item.memo, // Include memo field
       };
     });
   } catch (error) {
-    console.error("Failed to parse layoutData:", error);
+    console.error("Failed to parse layoutItems:", error);
     return [];
   }
 };
 
 export const calculateLayoutVolume = (layoutData: string): number => {
   const items = parseLayoutItems(layoutData);
-  // Only count items that have status 'take' (default is 'take' if undefined)
-  // Logic in Step3Details was to filter by status 'take'.
-  // Ensuring we follow the same logic.
+  // Only count items that have status 'take'
+  // 'disposed' and 'new' items are excluded from volume calculation
   const takingItems = items.filter((item) => item.status === "take");
   return takingItems.reduce((sum, item) => sum + parseFloat(item.size), 0);
 };

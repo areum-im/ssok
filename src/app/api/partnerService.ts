@@ -1,6 +1,6 @@
 // src/app/api/partnerService.ts
 import { api } from "./authConfig";
-import { PartnerDetail, PartnerResponse, PartnerPageResponse } from "@/types";
+import { PartnerDetail, PartnerResponse, PartnerListResponse } from "@/types";
 
 /**
  * [GET /api/v1/partners/{id}] 특정 파트너의 상세 정보 조회
@@ -28,13 +28,18 @@ export async function getFilteredPartners(params: {
   region?: string;
   search?: string;
   sortKey?: string;
-  sortDirection?: 'asc' | 'desc';
+  sortDirection?: "asc" | "desc";
   page?: number;
   size?: number;
-}): Promise<PartnerPageResponse> {
+}): Promise<PartnerListResponse> {
   try {
-    console.log(`[백엔드 연동] 필터링/정렬된 파트너 목록 조회 요청:`, JSON.stringify(params, null, 2));
-    const response = await api.get<PartnerPageResponse>("/partners", { params });
+    console.log(
+      `[백엔드 연동] 필터링/정렬된 파트너 목록 조회 요청:`,
+      JSON.stringify(params, null, 2)
+    );
+    const response = await api.get<PartnerListResponse>("/partners", {
+      params,
+    });
     console.log(`✅ 필터링/정렬된 파트너 목록 응답:`, response.data);
     return response.data;
   } catch (error: any) {

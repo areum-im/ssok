@@ -162,4 +162,26 @@ public class FastApiClientImpl implements FastApiClient {
       throw new RuntimeException("레이아웃 분석 서버 통신 실패", e);
     }
   }
+
+  // ===================================================================
+  // 6. [레이아웃 조회] getLayout (/layout/{id})
+  // ===================================================================
+  @Override
+  public FastApiLayoutInferResponse getLayout(String id) {
+    try {
+      return webClient.get()
+          .uri("/api/layout/{id}", id)
+          .retrieve()
+          .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(), response -> {
+            log.error("FastAPI HTTP Error for getLayout: Status={}, Body={}", response.statusCode(),
+                response.bodyToMono(String.class).block());
+            return Mono.error(new RuntimeException("레이아웃 정보 조회 서버 통신 실패 (HTTP Error)"));
+          })
+          .bodyToMono(FastApiLayoutInferResponse.class)
+          .block();
+    } catch (Exception e) {
+      log.error("Error during getLayout communication with FastAPI", e);
+      throw new RuntimeException("레이아웃 정보 조회 서버 통신 실패", e);
+    }
+  }
 }

@@ -5,7 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useCanvas2D } from "../../hooks/useCanvas2D";
 import { useEditorStore } from "@/store/editorStore";
 import Canvas3D, { Canvas3DHandle } from "../../components/Canvas3D";
-import { saveLayout, updateLayout, analyzeLayout } from "@/app/api/layoutService";
+import {
+  saveLayout,
+  updateLayout,
+  analyzeLayout,
+} from "@/app/api/layoutService";
 import type { LayoutSaveRequest } from "@/types";
 import {
   drawGrid,
@@ -112,7 +116,9 @@ export default function FloorPlanEditor({
   const [isSaving, setIsSaving] = useState(false);
 
   // [수정됨] 초기 ID가 있으면 그것을 사용, 없으면 null
-  const [lastSavedId, setLastSavedId] = useState<string | null>(initialLayoutId || null);
+  const [lastSavedId, setLastSavedId] = useState<string | null>(
+    initialLayoutId || null
+  );
 
   const [volumeAnalysis, setVolumeAnalysis] = useState<{
     totalVolume: number;
@@ -149,27 +155,30 @@ export default function FloorPlanEditor({
   }, [initialLayoutId]);
 
   // 캔버스에서 Delete 키로 삭제 시 호출되는 함수 (Ref 사용으로 버그 해결)
-  const onCanvasDelete = useCallback((id: string) => {
-    // placedItems에서 삭제
-    setPlacedItems((prevPlacedItems) => {
-      const targetItem = prevPlacedItems.find((item) => item.id === id);
+  const onCanvasDelete = useCallback(
+    (id: string) => {
+      // placedItems에서 삭제
+      setPlacedItems((prevPlacedItems) => {
+        const targetItem = prevPlacedItems.find((item) => item.id === id);
 
-      // 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
-      if (targetItem?.originalId) {
-        // Inventory 상태 업데이트: 해당 아이템의 배치 상태(placed)를 false로 되돌립니다.
-        setInventory((prevInventory) =>
-          prevInventory.map((invItem) =>
-            invItem.id === targetItem.originalId
-              ? { ...invItem, placed: false, memo: undefined } // 다시 배치 버튼이 뜨도록 변경
-              : invItem
-          )
-        );
-      }
+        // 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
+        if (targetItem?.originalId) {
+          // Inventory 상태 업데이트: 해당 아이템의 배치 상태(placed)를 false로 되돌립니다.
+          setInventory((prevInventory) =>
+            prevInventory.map((invItem) =>
+              invItem.id === targetItem.originalId
+                ? { ...invItem, placed: false, memo: undefined } // 다시 배치 버튼이 뜨도록 변경
+                : invItem
+            )
+          );
+        }
 
-      // placedItems에서 제거
-      return prevPlacedItems.filter((item) => item.id !== id);
-    });
-  }, [setInventory]);
+        // placedItems에서 제거
+        return prevPlacedItems.filter((item) => item.id !== id);
+      });
+    },
+    [setInventory]
+  );
 
   // Canvas2D Hook
   const {
@@ -500,10 +509,10 @@ export default function FloorPlanEditor({
       name: item.name,
       position: newPosition,
       rotation: 0,
-      // 기본 크기 사용 (furnitureLibrary에서 가져오거나 기본값)
-      width: defaultItem?.width || 100,
-      depth: defaultItem?.depth || 60,
-      height: defaultItem?.height || 80,
+      // Use existing item dimensions if available, otherwise fallback to library or defaults
+      width: item.width || defaultItem?.width || 100,
+      depth: item.depth || defaultItem?.depth || 60,
+      height: item.height || defaultItem?.height || 80,
     };
     addFurniture(newFurniture);
     const newItem = {
@@ -641,19 +650,51 @@ export default function FloorPlanEditor({
           setVolumeAnalysis(volumeResult);
           console.log("부피 분석 결과:", volumeResult);
         } catch (error) {
-          console.warn("⚠️ 부피 분석을 건너뜁니다 (FastAPI 서버 연결 실패). 저장은 정상 완료되었습니다.");
+          console.warn(
+            "⚠️ 부피 분석을 건너뜁니다 (FastAPI 서버 연결 실패). 저장은 정상 완료되었습니다."
+          );
           // 에러를 무시하고 계속 진행 - 부피 분석은 선택적 기능
         }
       }
 
       // 저장 데이터 구조 변경(inventory, placedItems 포함)
+      // Ensure 'status' is preserved in saved items AND propagated to store.furniture
+
+      // 1. Create maps for current status and memo from placedItems
+      const statusMap = new Map();
+      const memoMap = new Map();
+      placedItems.forEach(item => {
+        if (item.id) {
+          statusMap.set(item.id, item.status || 'take');
+          if (item.memo) memoMap.set(item.id, item.memo);
+        }
+      });
+
+      // 2. Inject status AND memo into layoutData.furniture (store.furniture)
+      const updatedStoreFurniture = layoutData.furniture.map((item: any) => ({
+        ...item,
+        status: statusMap.get(item.id) || 'take', // Default to take if not found
+        memo: memoMap.get(item.id) || undefined
+      }));
+
+      // 3. Construct save data
       const saveData = {
         version: 2,
-        store: layoutData,
+        store: {
+          ...layoutData,
+          furniture: updatedStoreFurniture
+        },
         inventory: inventory,
-        placedItems: placedItems,
-        furniture: placedItems,
-
+        placedItems: placedItems.map(item => ({
+          ...item,
+          status: item.status || 'take',
+          memo: item.memo
+        })),
+        furniture: placedItems.map(item => ({
+          ...item,
+          status: item.status || 'take',
+          memo: item.memo
+        })),
       };
       const layoutDataString = JSON.stringify(saveData);
 
@@ -1243,11 +1284,16 @@ export default function FloorPlanEditor({
                 {/* 새 가구 추가 */}
                 <div className="mt-6 pt-6 border-t border-[#E2E8F0]">
                   <div className="mb-3">
-                    <h4 className="text-[#1E293B] mb-2 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                      <Plus className="w-4 h-4 text-[#6366F1]" />
-                      새 가구 추가
+                    <h4
+                      className="text-[#1E293B] mb-2 flex items-center gap-2"
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
+                      <Plus className="w-4 h-4 text-[#6366F1]" />새 가구 추가
                     </h4>
-                    <p className="text-xs text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    <p
+                      className="text-xs text-[#64748B]"
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
                       필요한 가구를 검색하여 추가하세요
                     </p>
                   </div>
@@ -1261,7 +1307,7 @@ export default function FloorPlanEditor({
                       onChange={(e) => setFurnitureSearch(e.target.value)}
                       placeholder="가구 검색... (예: 세탁기, 냉장고)"
                       className="w-full pl-10 pr-4 py-2.5 border-2 border-[#E2E8F0] focus:border-[#6366F1] rounded-xl focus:outline-none transition-all text-sm"
-                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
                     />
                   </div>
 
@@ -1269,7 +1315,11 @@ export default function FloorPlanEditor({
                   {furnitureSearch.trim() ? (
                     <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
                       {furnitureLibrary
-                        .filter(item => item.name.toLowerCase().includes(furnitureSearch.toLowerCase()))
+                        .filter((item) =>
+                          item.name
+                            .toLowerCase()
+                            .includes(furnitureSearch.toLowerCase())
+                        )
                         .map((item) => {
                           const Icon = item.icon;
                           return (
@@ -1278,7 +1328,7 @@ export default function FloorPlanEditor({
                               whileHover={{ scale: 1.02 }}
                               onClick={() => {
                                 handleAddNewFurniture(item);
-                                setFurnitureSearch(''); // 검색창 초기화
+                                setFurnitureSearch(""); // 검색창 초기화
                               }}
                               className="p-3 bg-[#6366F1]/5 border-2 border-[#6366F1]/20 rounded-xl cursor-pointer hover:bg-[#6366F1]/10 transition-all"
                             >
@@ -1287,13 +1337,26 @@ export default function FloorPlanEditor({
                                   className="w-10 h-10 rounded-lg flex items-center justify-center"
                                   style={{ backgroundColor: `${item.color}20` }}
                                 >
-                                  <Icon className="w-5 h-5" style={{ color: item.color }} />
+                                  <Icon
+                                    className="w-5 h-5"
+                                    style={{ color: item.color }}
+                                  />
                                 </div>
                                 <div className="flex-1">
-                                  <p className="text-[#1E293B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                  <p
+                                    className="text-[#1E293B] text-sm"
+                                    style={{
+                                      fontFamily: "GmarketSans, sans-serif",
+                                    }}
+                                  >
                                     {item.name}
                                   </p>
-                                  <p className="text-xs text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                  <p
+                                    className="text-xs text-[#64748B]"
+                                    style={{
+                                      fontFamily: "GmarketSans, sans-serif",
+                                    }}
+                                  >
                                     {item.category} • {item.size} CBM
                                   </p>
                                 </div>
@@ -1303,25 +1366,41 @@ export default function FloorPlanEditor({
                           );
                         })}
 
-                      {furnitureLibrary.filter(item => item.name.toLowerCase().includes(furnitureSearch.toLowerCase())).length === 0 && (
-                        <div className="text-center py-8 px-4">
-                          <Search className="w-12 h-12 text-[#64748B] mx-auto mb-2 opacity-30" />
-                          <p className="text-[#64748B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                            "{furnitureSearch}" 결과가 없습니다
-                          </p>
-                          <p className="text-[#64748B] text-xs mt-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                            다른 가구 이름을 검색해보세요
-                          </p>
-                        </div>
-                      )}
+                      {furnitureLibrary.filter((item) =>
+                        item.name
+                          .toLowerCase()
+                          .includes(furnitureSearch.toLowerCase())
+                      ).length === 0 && (
+                          <div className="text-center py-8 px-4">
+                            <Search className="w-12 h-12 text-[#64748B] mx-auto mb-2 opacity-30" />
+                            <p
+                              className="text-[#64748B] text-sm"
+                              style={{ fontFamily: "GmarketSans, sans-serif" }}
+                            >
+                              "{furnitureSearch}" 결과가 없습니다
+                            </p>
+                            <p
+                              className="text-[#64748B] text-xs mt-1"
+                              style={{ fontFamily: "GmarketSans, sans-serif" }}
+                            >
+                              다른 가구 이름을 검색해보세요
+                            </p>
+                          </div>
+                        )}
                     </div>
                   ) : (
                     <div className="text-center py-8 px-4 bg-[#F8FAFC] rounded-xl border-2 border-dashed border-[#E2E8F0]">
                       <Search className="w-12 h-12 text-[#6366F1] mx-auto mb-3" />
-                      <p className="text-[#1E293B] text-sm mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      <p
+                        className="text-[#1E293B] text-sm mb-1"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
                         가구를 검색하세요
                       </p>
-                      <p className="text-[#64748B] text-xs" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                      <p
+                        className="text-[#64748B] text-xs"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
                         소파, 침대, 냉장고 등 15개 가구 사용 가능
                       </p>
                     </div>
@@ -1633,8 +1712,7 @@ export default function FloorPlanEditor({
                       style={{ fontFamily: "GmarketSans, sans-serif" }}
                     >
                       {/* placedItems 전체 개수로 변경 */}
-                      {placedItems.length}
-                      개
+                      {placedItems.length}개
                     </span>
                   </div>
                 </div>

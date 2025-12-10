@@ -18,27 +18,45 @@ export async function POST(request: NextRequest) {
 
     console.log(`[API] 파일 수신: ${file.name}, 크기: ${file.size}`);
 
-    // FastAPI로 전달할 FormData 생성
-    const fastApiFormData = new FormData();
-    fastApiFormData.append("file", file);
-    fastApiFormData.append("user_id", "temp_user_001"); // TODO: 실제 user_id로 교체
-    fastApiFormData.append("description", "AI 파노라마 자동 생성");
+    // Spring Boot로 전달할 FormData 생성
+    const springBootFormData = new FormData();
+    springBootFormData.append("file", file);
 
-    // FastAPI /api/infer-single 호출
-    const fastApiUrl = `${API_BASE_URL}/api/infer-single`;
-    console.log(`[API] FastAPI 호출 시도: ${fastApiUrl}`);
+    // TODO: 실제 userId를 인증 시스템에서 가져와야 합니다.
+    // 현재는 임시 사용자 ID를 사용하거나, Spring Boot의 @AuthenticationPrincipal이 처리하도록 합니다.
+    // LayoutSaveRequest의 metadata 부분에 필요한 정보를 담습니다.
+    const layoutSaveRequestMetadata = {
+      name: file.name, // 파일 이름을 레이아웃 이름으로 사용
+      description: "AI 파노라마 자동 생성", // 기본 설명
+      roomLayoutId: null, // 필요에 따라 클라이언트에서 전달받거나 유추
+    };
+
+    // metadata를 JSON 문자열로 변환하여 FormData에 추가
+    springBootFormData.append("metadata", JSON.stringify(layoutSaveRequestMetadata));
+
+    // Spring Boot /api/v1/layouts/upload 호출
+    const springBootUrl = `${API_BASE_URL.replace(":8000", ":8080")}/api/v1/layouts/upload`; // Spring Boot URL로 변경
+    console.log(`[API] Spring Boot 호출 시도: ${springBootUrl}`);
     
     // 10분(600초) 타임아웃 설정
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 600000);
 
     try {
+      // JWT 토큰을 Next.js API 라우트에서 Spring Boot로 전달 (인증 필요 시)
+      const authToken = request.headers.get('Authorization'); // 클라이언트에서 전달받은 토큰
+      const headers: HeadersInit = {};
+      if (authToken) {
+        headers['Authorization'] = authToken;
+      }
+
       // @ts-ignore - Undici custom dispatcher for extended timeout
-      const response = await fetch(fastApiUrl, {
+      const response = await fetch(springBootUrl, {
         method: "POST",
-        body: fastApiFormData,
+        body: springBootFormData,
         signal: controller.signal,
         cache: 'no-store',
+        headers: headers, // 인증 헤더 추가
         // @ts-ignore
         dispatcher: new (require('undici').Agent)({
           bodyTimeout: 600000,
@@ -48,31 +66,24 @@ export async function POST(request: NextRequest) {
       });
       clearTimeout(timeoutId);
 
-      console.log(`[API] FastAPI 응답 상태: ${response.status}`);
+      console.log(`[API] Spring Boot 응답 상태: ${response.status}`);
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ detail: "알 수 없는 오류" }));
-        console.error("[API] FastAPI 에러:", errorData);
+        const errorData = await response.json().catch(() => ({ message: "알 수 없는 오류" }));
+        console.error("[API] Spring Boot 에러:", errorData);
         return NextResponse.json(
-          { message: errorData.detail || "HorizonNet 처리 실패" },
+          { message: errorData.message || "레이아웃 업로드 및 처리 실패" },
           { status: response.status }
         );
       }
 
       const data = await response.json();
-      console.log("[API] FastAPI 데이터 수신 완료 (키):", Object.keys(data));
+      console.log("[API] Spring Boot 데이터 수신 완료 (키):", Object.keys(data));
 
-      // layoutData 필드를 반환 (z0, z1, uv 포함)
-      if (data.layoutData) {
-        console.log("[API] layoutData 반환 성공");
-        return NextResponse.json(data.layoutData);
-      } else {
-        console.error("[API] layoutData 없음. 전체 데이터:", JSON.stringify(data).substring(0, 200) + "...");
-        return NextResponse.json(
-          { message: "레이아웃 데이터가 응답에 포함되지 않았습니다." },
-          { status: 500 }
-        );
-      }
+      // Spring Boot의 LayoutResponse 구조를 반환
+      // 이 응답은 이미 { id, userId, name, layoutData, thumbnailImage, ... } 형태
+      console.log("[API] LayoutResponse 반환 성공");
+      return NextResponse.json(data);
     } catch (fetchError: any) {
       clearTimeout(timeoutId);
       if (fetchError.name === 'AbortError') {
@@ -89,3 +100,4 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
