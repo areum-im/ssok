@@ -92,3 +92,46 @@ export interface QuoteResponse {
   responseTime: string; // "15분 전", "1시간 전" 등
   isNew: boolean; // 24시간 이내 견적 여부
 }
+
+// ===========================================
+// AI 분석 관련 타입 (Gemini AI 연동)
+// ===========================================
+
+/**
+ * [요청] 물량 분석 요청 (FastAPI /optimize-logistics)
+ * 짐 부피를 계산하고 최적 트럭 조합을 제안하기 위한 요청 데이터
+ */
+export interface LogisticsAnalysisRequest {
+  layoutId: string;
+  rawLayoutData: Record<string, any>; // 3D 씬 JSON 데이터
+  additionalVolume?: number; // 추가 짐 부피 (박스 등)
+}
+
+/**
+ * [응답] 물량 분석 결과 (FastAPI /optimize-logistics)
+ * 3D 레이아웃 데이터를 분석하여 총 부피와 예상 트럭 수를 반환합니다.
+ */
+export interface LayoutAnalysisResult {
+  totalVolume: number; // 총 부피 (CBM)
+  estimatedTrucks: string; // 예상 트럭 조합 (예: "2.5톤 1대")
+}
+
+/**
+ * [요청] 난이도 분석 요청 (FastAPI /analyze-request-complexity)
+ * 고객의 요청 내용과 건물 조건을 분석하여 작업 난이도를 평가합니다.
+ */
+export interface ComplexityAnalysisRequest {
+  additionalRequests: string; // 추가 요청사항
+  volumeInfo: string; // 부피 정보
+  fromBuildingInfo: BuildingInfo; // 출발지 건물 정보
+  toBuildingInfo: BuildingInfo; // 도착지 건물 정보
+}
+
+/**
+ * [응답] 난이도 분석 결과 (FastAPI /analyze-request-complexity)
+ * AI가 분석한 작업 난이도 태그와 요약 정보를 반환합니다.
+ */
+export interface GeminiRequestAnalysisResult {
+  classifiedTags: string[]; // 난이도 태그 (예: ["고층", "엘리베이터 없음", "대형 가구"])
+  summarizedRequests: string; // 요청사항 요약
+}

@@ -75,7 +75,8 @@ async def infer_single_endpoint(
     # 5. 응답
     return JSONResponse(content={
         "id": inserted_id, 
-        "layoutData": layout_json
+        "layoutData": layout_json,
+        "thumbnailImage": thumbnail
     })
 
 

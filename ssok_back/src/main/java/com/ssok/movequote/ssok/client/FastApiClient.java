@@ -28,4 +28,7 @@ public interface FastApiClient {
 
   // 5. [HorizonNet 연동] 파노라마 이미지로 레이아웃 분석 및 MongoDB 저장 (/infer-single)
   FastApiLayoutInferResponse inferLayoutWithFile(byte[] fileContent, String filename, FastApiLayoutInferRequest request);
+
+  // 6. [레이아웃 조회] 레이아웃 ID로 정보 조회 (/layout/{id})
+  FastApiLayoutInferResponse getLayout(String id);
 }

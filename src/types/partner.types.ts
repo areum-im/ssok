@@ -121,7 +121,7 @@ export interface ExtendedQuote {
   layout3D: Layout3DData; // 3D 배치도
 
   // 자동 계산 필드
-  totalWeight: number; // 총 무게 (kg)
+
   totalVolume: number; // 총 부피 (m³)
   recommendedTruckSize: string; // 추천 트럭 크기 (예: "1톤", "2.5톤")
 
