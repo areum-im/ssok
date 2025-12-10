@@ -57,6 +57,8 @@ const MOVE_TYPE_OPTIONS = [
   { value: '빌라', label: '빌라' },
 ];
 
+import { BuildingInfo } from '@/types';
+
 interface RequestDetails {
   fromElevator: boolean;
   toElevator: boolean;
@@ -80,6 +82,16 @@ interface RequestData {
   quotesReceived?: number;
   status: string;
   details: RequestDetails;
+  fromBuildingInfo?: BuildingInfo;
+  toBuildingInfo?: BuildingInfo;
+  volumeInfo?: string;
+  totalVolume?: number;
+  estimatedTrucks?: string;
+  additionalRequests?: string;
+  distanceKm?: number;
+  estimatedTravelTime?: string;
+  classifiedTags?: string[];
+  summarizedRequests?: string;
 }
 
 interface PartnerRequestsProps {
