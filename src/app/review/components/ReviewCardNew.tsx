@@ -217,18 +217,16 @@ export function ReviewCardNew({
       {/* 카드 하단: 도움됨 */}
       <div className="mt-auto p-4 pt-3 flex items-center justify-between border-t border-border/30">
         <button
-          className={`flex items-center gap-1.5 transition-colors text-sm group/btn ${
-            isHelpfulClicked ? 'text-primary' : 'text-muted hover:text-primary'
-          }`}
+          className={`flex items-center gap-1.5 transition-colors text-sm group/btn ${isHelpfulClicked ? 'text-primary' : 'text-muted hover:text-primary'
+            }`}
           onClick={(e) => {
             e.stopPropagation();
             onHelpfulClick();
           }}
         >
           <ThumbsUp
-            className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${
-              isHelpfulClicked ? 'fill-primary' : ''
-            }`}
+            className={`w-4 h-4 group-hover/btn:scale-110 transition-transform ${isHelpfulClicked ? 'fill-primary' : ''
+              }`}
           />
           <span className="text-xs">도움돼요 {review.helpfulCount || 0}</span>
         </button>

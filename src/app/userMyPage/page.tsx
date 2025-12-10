@@ -154,7 +154,7 @@ export default function UserMyPage() {
         <div className="flex gap-6">
           {/* 사이드바 (데스크톱) */}
           {!isMobile && (
-            <aside className="w-64 flex-shrink-0">
+            <aside className="w-64 flex-shrink-0 border-r border-border/30 pr-6">
               <div className="sticky top-24">
                 <SSoKCard className="p-4">
                   <nav className="space-y-1">
@@ -165,8 +165,8 @@ export default function UserMyPage() {
                           key={tab.id}
                           onClick={() => setActiveTab(tab.id)}
                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === tab.id
-                              ? 'bg-primary text-white shadow-lg'
-                              : 'hover:bg-accent/50 text-foreground'
+                            ? 'bg-primary text-white shadow-lg'
+                            : 'hover:bg-accent/50 text-foreground'
                             }`}
                         >
                           <Icon className="w-5 h-5" />
@@ -181,7 +181,7 @@ export default function UserMyPage() {
           )}
 
           {/* 메인 콘텐츠 */}
-          <main className="flex-1 min-w-0">
+          <main className="flex-1 min-w-0 pl-2">
             {/* 모바일 탭 */}
             {isMobile && (
               <div className="mb-6 overflow-x-auto">
@@ -193,8 +193,8 @@ export default function UserMyPage() {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${activeTab === tab.id
-                            ? 'bg-primary text-white shadow-lg'
-                            : 'bg-card hover:bg-accent/50'
+                          ? 'bg-primary text-white shadow-lg'
+                          : 'bg-card hover:bg-accent/50'
                           }`}
                       >
                         <Icon className="w-4 h-4" />

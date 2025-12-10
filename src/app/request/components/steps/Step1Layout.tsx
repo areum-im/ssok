@@ -18,27 +18,6 @@ interface EnhancedLayout extends LayoutResponse {
   itemCount: number;
 }
 
-const MOCK_3D_LAYOUTS = [
-  {
-    id: "1",
-    name: "신림동 원룸",
-    type: "원룸",
-    area: "20평",
-    createdAt: "2025.01.15",
-    thumbnail:
-      "https://images.unsplash.com/photo-1524758631624-e2822e304c36?w=400&h=300&fit=crop",
-  },
-  {
-    id: "2",
-    name: "강남 투룸 이사 계획",
-    type: "투룸",
-    area: "30평",
-    createdAt: "2025.01.10",
-    thumbnail:
-      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=400&h=300&fit=crop",
-  },
-];
-
 // Model dimensions in mm (width, height, depth)
 const MODEL_DIMENSIONS: {
   [key: string]: {
@@ -171,8 +150,7 @@ const calculateLayoutStats = (
         const depth = baseDimensions.depth * scale;
         const volume = (width * height * depth) / 1000000;
         console.log(
-          `      → Model found! ${
-            baseDimensions.name
+          `      → Model found! ${baseDimensions.name
           }, scale ${scale}, volume: ${volume.toFixed(4)} CBM`
         );
         totalVolume += volume;
@@ -198,10 +176,6 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
   // Transform LayoutResponse to EnhancedLayout
   const enhancedLayouts: EnhancedLayout[] = useMemo(() => {
     return userLayouts.map((layout) => {
-      // console.log("=== Layout Data Debug ===");
-      // console.log("Layout ID:", layout.id);
-      // console.log("Layout Name:", layout.name);
-      // console.log("Layout Data (raw):", layout.layoutData);
 
       const stats = calculateLayoutStats(layout.layoutData);
       // console.log("✅ Calculated Stats:");
@@ -217,15 +191,14 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
     });
   }, [userLayouts]);
 
-  const layouts = isAuthenticated ? enhancedLayouts : MOCK_3D_LAYOUTS;
+  const layouts = enhancedLayouts;
   const selectedLayout = layouts.find(
-    (layout) => String(layout.id) === formData.layoutId
+    (layout: EnhancedLayout) => String(layout.id) === formData.layoutId
   );
 
   // Log selected layout for debugging
   if (formData.layoutId) {
-    // console.log("🎯 Current Selected Layout ID:", formData.layoutId);
-    // console.log("🎯 Selected Layout Found:", selectedLayout);
+
     if (selectedLayout) {
       // console.log(
       //   "   - Name:",
@@ -240,11 +213,6 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
       // console.log("   - Raw layoutData:");
       try {
         const parsedData = JSON.parse((selectedLayout as any).layoutData);
-        // console.log("   - Parsed layoutData:", parsedData);
-        // console.log("   - Has walls?", !!parsedData.walls);
-        // console.log("   - Has objects?", !!parsedData.objects);
-        // console.log("   - Has items?", !!parsedData.items);
-        // console.log("   - Has furniture?", !!parsedData.furniture);
       } catch (e) {
         console.log("   - Failed to parse layoutData");
       }
@@ -360,9 +328,21 @@ export default function Step1Layout({ onOpenLayoutModal }: Step1LayoutProps) {
 
               {/* 썸네일 */}
               <div className="h-48 overflow-hidden bg-[#F8FAFC] relative">
-                <div className="w-full h-full bg-gradient-to-br from-[#6366F1]/20 to-[#818CF8]/10 flex items-center justify-center">
-                  <Layout className="w-20 h-20 text-[#6366F1]/40" />
-                </div>
+                {selectedLayout.thumbnailImage || selectedLayout.imageUrl ? (
+                  <img
+                    src={
+                      selectedLayout.thumbnailImage ||
+                      selectedLayout.imageUrl ||
+                      ""
+                    }
+                    alt={selectedLayout.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-[#6366F1]/20 to-[#818CF8]/10 flex items-center justify-center">
+                    <Layout className="w-20 h-20 text-[#6366F1]/40" />
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
               </div>
             </div>
