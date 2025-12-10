@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Search, PenTool, Camera, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Search, PenTool, Camera, Sparkles, X } from 'lucide-react';
 import { useRouter } from "next/navigation";
 import EditorModal from '@/app/editor/components/common/EditorModal';
 import EditorText from '@/app/editor/components/common/EditorText';
@@ -68,79 +68,117 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
       </div>
 
       {/* 3-Way Modal */}
-      <EditorModal
-        show={showModal}
-        onClose={() => setShowModal(false)}
-        size="xl"
-        headerGradient={true}
-        headerIcon={<Sparkles className="w-12 h-12" />}
-        title="이사 갈 집의 도면을 찾아볼까요?"
-        subtitle="원하시는 방법으로 시작하세요"
-      >
-        <div className="grid md:grid-cols-3 gap-5">
-          {options.map((option, index) => (
+      <AnimatePresence>
+        {showModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          >
             <motion.div
-              key={option.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 * index }}
-              {...CARD_HOVER}
-              onClick={() => {
-                setShowModal(false);
-                onSelectOption(option.id as any);
-              }}
-              className="relative bg-gradient-to-br from-[#F8FAFC] to-white border-2 border-[#E2E8F0] rounded-xl p-6 cursor-pointer hover:border-[#6366F1] hover:shadow-xl transition-all group"
+              initial={{ scale: 0.9, y: 30 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 30 }}
+              className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden"
             >
-              {/* Badge */}
-              {option.badge && (
-                <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs text-white ${option.badge === 'AI 추천'
-                    ? 'bg-gradient-to-r from-purple-500 to-pink-500'
-                    : 'bg-gradient-to-r from-blue-500 to-indigo-500'
-                  }`}
-                >
-                  <EditorText variant="caption" as="span" className="text-white">
-                    {option.badge}
-                  </EditorText>
-                </div>
-              )}
 
-              {/* Icon */}
-              <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${option.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                <option.icon className="w-8 h-8 text-white" />
+              {/* Modal Header */}
+              <div className="relative bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] p-8 text-white">
+                <motion.button
+                  whileHover={{ scale: 1.1, rotate: 90 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setShowModal(false)}
+                  className="absolute top-4 right-4 p-2 hover:bg-white/20 rounded-xl transition-colors"
+                >
+                  <X className="w-6 h-6" />
+                </motion.button>
+
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                  className="text-center"
+                >
+                  <Sparkles className="w-12 h-12 mx-auto mb-4" />
+                  <h2
+                    className="text-3xl mb-3"
+                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  >
+                    이사 갈 집의 도면을 찾아볼까요?
+                  </h2>
+                  <p
+                    className="text-white/90"
+                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  >
+                    원하시는 방법으로 시작하세요
+                  </p>
+                </motion.div>
               </div>
 
-              {/* Title */}
-              <EditorText variant="h3" color="primary" className="mb-2 group-hover:text-[#6366F1] transition-colors">
-                {option.title}
-              </EditorText>
+              {/* Modal Content */}
+              <div className="p-8 overflow-y-auto max-h-[calc(90vh-200px)]">
+                <div className="grid md:grid-cols-3 gap-5">
+                  {options.map((option, index) => (
+                    <motion.div
+                      key={option.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.1 * index }}
+                      whileHover={{ y: -4, scale: 1.02 }}
+                      onClick={() => {
+                        setShowModal(false);
+                        onSelectOption(option.id as any);
+                      }}
+                      className="relative bg-gradient-to-br from-[#F8FAFC] to-white border-2 border-[#E2E8F0] rounded-xl p-6 cursor-pointer hover:border-[#6366F1] hover:shadow-xl transition-all group"
+                    >
+                      {/* Badge */}
+                      {option.badge && (
+                        <div className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs text-white ${option.badge === 'AI 추천'
+                          ? 'bg-gradient-to-r from-purple-500 to-pink-500'
+                          : 'bg-gradient-to-r from-blue-500 to-indigo-500'
+                          }`}
+                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                        >
+                          {option.badge}
+                        </div>
+                      )}
 
-              {/* Description */}
-              <EditorText variant="caption" color="secondary" className="mb-3">
-                {option.description}
-              </EditorText>
+                      {/* Icon */}
+                      <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${option.gradient} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
+                        <option.icon className="w-8 h-8 text-white" />
+                      </div>
 
-              {/* Example */}
-              <div className="flex items-center gap-2 text-xs text-[#6366F1] bg-[#6366F1]/10 px-3 py-1.5 rounded-lg w-fit">
-                <EditorText variant="caption" as="span" className="text-[#6366F1]">
-                  {option.example}
-                </EditorText>
+                      {/* Title */}
+                      <h3
+                        className="text-[#1E293B] mb-2 group-hover:text-[#6366F1] transition-colors"
+                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      >
+                        {option.title}
+                      </h3>
+
+                      {/* Description */}
+                      <p
+                        className="text-[#64748B] text-sm mb-3"
+                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      >
+                        {option.description}
+                      </p>
+
+                      {/* Example */}
+                      <div className="flex items-center gap-2 text-xs text-[#6366F1] bg-[#6366F1]/10 px-3 py-1.5 rounded-lg w-fit">
+                        <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                          {option.example}
+                        </span>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
               </div>
             </motion.div>
-          ))}
-        </div>
-
-        {/* Helper Text */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          className="mt-6 p-4 bg-[#6366F1]/5 border border-[#6366F1]/20 rounded-xl"
-        >
-          <EditorText variant="caption" color="secondary" className="text-center">
-            💡 <strong>AI 파노라마 스캔</strong>을 추천합니다! 사진만 찍으면 자동으로 도면이 생성됩니다.
-          </EditorText>
-        </motion.div>
-      </EditorModal>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Background Content (visible when modal is closed) */}
       {!showModal && (
@@ -151,13 +189,13 @@ export default function FloorPlanStart({ onSelectOption }: FloorPlanStartProps) 
             transition={{ duration: 0.6 }}
             className="text-center"
           >
-            <EditorButton
-              variant="primary"
-              size="large"
+            <button
               onClick={() => setShowModal(true)}
+              className="px-6 py-3 bg-[#6366F1] text-white rounded-xl hover:bg-[#5558E3] transition-all shadow-lg"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
             >
               다시 선택하기
-            </EditorButton>
+            </button>
           </motion.div>
         </div>
       )}

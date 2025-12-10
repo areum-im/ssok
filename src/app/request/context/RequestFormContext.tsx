@@ -262,7 +262,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       };
       fetchUserLayouts();
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, currentStep, searchParams]);
 
   // 🚀 FastAPI 물량 분석: layoutId가 변경될 때마다 자동 호출
   useEffect(() => {
@@ -292,70 +292,90 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
         // layoutData를 JSON 객체로 파싱
         const layoutDataObj = JSON.parse(selectedLayout.layoutData);
 
-        // 🚨🚨🚨 최종 수정: 가구 크기 (cm)를 미터(m)로 안전하게 변환하는 유틸리티 함수 🚨🚨🚨
-        const convertCmToMeter = (data: any) => {
-          const transformItems = (items: any[]) => {
-            if (!Array.isArray(items)) return items;
-            return items.map((item: any) => {
-              let newItem = { ...item }; // 사본 생성
-
-              // dims 또는 dimensions 배열이 있는 경우 우선 처리
-              let dimsArray = newItem.dims || newItem.dimensions;
-
-              if (
-                dimsArray &&
-                Array.isArray(dimsArray) &&
-                dimsArray.length === 3
-              ) {
-                const convertedDims = dimsArray.map((dim: any) =>
-                  typeof dim === "number" ? dim / 100 : dim
-                );
-                newItem.dims = convertedDims;
-                newItem.dimensions = convertedDims;
-              } else if (
-                // 개별 width/depth/height 속성 처리
-                typeof newItem.width === "number" &&
-                typeof newItem.depth === "number" &&
-                typeof newItem.height === "number"
-              ) {
-                // ✅ 수정: 값이 10 이상일 경우에만 100으로 나누어 cm를 m로 변환합니다.
-                // 10보다 작은 값(예: 1.5, 2.0, 0.8)은 이미 m 단위로 간주하고 변환하지 않습니다.
-                if (
-                  newItem.width >= 10 ||
-                  newItem.depth >= 10 ||
-                  newItem.height >= 10
-                ) {
-                  newItem.width = newItem.width / 100;
-                  newItem.depth = newItem.depth / 100;
-                  newItem.height = newItem.height / 100;
-                }
-              }
-              return newItem;
-            });
-          };
-
-          // 1. data.store.furniture 필드 변환
-          if (data.store && data.store.furniture) {
-            data.store.furniture = transformItems(data.store.furniture);
-          }
-          // 2. data.placedItems 필드 변환
-          if (data.placedItems) {
-            data.placedItems = transformItems(data.placedItems);
-          }
-          // 3. data.inventory 필드 변환
-          if (data.inventory) {
-            data.inventory = transformItems(data.inventory);
-          }
-          // 4. 최상위 data.furniture 필드 변환
-          if (data.furniture) {
-            data.furniture = transformItems(data.furniture);
+        // 🚨🚨🚨 최종 수정: 가구 크기 (cm)를 미터(m)로 안전하게 변환 및 중복 데이터 제거 🚨🚨🚨
+        const extractAndNormalizeItems = (data: any) => {
+          // 1. 데이터 소스 우선순위 결정 (중복 방지)
+          // Step1Layout.tsx와 동일한 로직으로 하나의 소스만 선택
+          let items: any[] = [];
+          if (Array.isArray(data)) {
+            items = data;
+          } else {
+            // 여러 경로 중 데이터가 존재하는 첫 번째 경로만 선택 (OR 연산자 활용)
+            items =
+              data.store?.furniture ||
+              data.furniture ||
+              data.placedItems ||
+              data.items ||
+              data.objects ||
+              [];
           }
 
-          return data;
+          // 2. 아이템 변환 (단위 정규화) AND Filter (only take)
+          return items.map((item: any) => {
+            let newItem = { ...item }; // 사본 생성
+
+            // dims 또는 dimensions 배열이 있는 경우 우선 처리
+            let dimsArray = newItem.dims || newItem.dimensions;
+
+            if (
+              dimsArray &&
+              Array.isArray(dimsArray) &&
+              dimsArray.length === 3
+            ) {
+              // Helper to normalize units to meters
+              const normalizeToMeters = (val: number) => {
+                if (val > 500) return val / 1000; // Assume mm
+                if (val >= 10) return val / 100;  // Assume cm
+                return val; // Assume m
+              };
+
+              const convertedDims = dimsArray.map((dim: any) =>
+                typeof dim === "number" ? normalizeToMeters(dim) : dim
+              );
+              newItem.dims = convertedDims;
+              newItem.dimensions = convertedDims;
+            } else if (
+              // 개별 width/depth/height 속성 처리
+              typeof newItem.width === "number" &&
+              typeof newItem.depth === "number" &&
+              typeof newItem.height === "number"
+            ) {
+              // Helper to normalize units to meters
+              const normalizeToMeters = (val: number) => {
+                if (val > 500) return val / 1000; // Assume mm (e.g. 2000 => 2.0m)
+                if (val >= 10) return val / 100;  // Assume cm (e.g. 200 => 2.0m)
+                return val; // Assume m
+              };
+
+              newItem.width = normalizeToMeters(newItem.width);
+              newItem.depth = normalizeToMeters(newItem.depth);
+              newItem.height = normalizeToMeters(newItem.height);
+              // Backend ai_service.py only looks for 'dims' or 'dimensions' array.
+              // We must synthesize it from individual properties.
+              newItem.dimensions = [newItem.width, newItem.height, newItem.depth];
+            }
+            return newItem;
+          }).filter((item: any) => {
+            // 3. Status Filtering: Exclude disposed or new items
+            // Logic must match layoutUtils.ts
+            const isDisposed =
+              item.status === "disposed" ||
+              item.status === "dispose" ||
+              item.disposed === true ||
+              item.isDisposed === true;
+
+            const isNew =
+              item.status === "new" ||
+              item.isNew === true; // Assuming 'new' status means 'do not move'
+
+            // We only want items that are NOT disposed and NOT new (unless new implies moving?)
+            // User said: "new furniture (excluded from moving)"
+            return !isDisposed && !isNew;
+          });
         };
 
-        // 변환된 데이터 생성
-        const processedLayoutData = convertCmToMeter(layoutDataObj);
+        // 변환된 데이터 생성 (배열 형태)
+        const processedItems = extractAndNormalizeItems(layoutDataObj);
 
         // 박스 부피 계산
         const boxCount = formData.boxCount
@@ -364,9 +384,14 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
         const boxVolume = isNaN(boxCount) ? 0 : boxCount * 0.1;
 
         // 🚀 수정: LogisticsAnalysisRequest 형식에 맞게 요청 데이터 구성
+        // Backend DTO expects a wrapper object if it's looking for specific keys, 
+        // or we just send { items: [...] } so the backend 'traverse' finds them easily.
+        // processedItems is always an array of normalized items.
+        const safeLayoutData = { items: processedItems };
+
         const requestPayload = {
           layoutId: formData.layoutId,
-          rawLayoutData: processedLayoutData, // ✅ 수정: 변환된 데이터 사용
+          rawLayoutData: safeLayoutData,
           additionalVolume: boxVolume,
         };
 

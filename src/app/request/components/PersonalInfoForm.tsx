@@ -694,8 +694,8 @@ const PersonalInfoForm: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label
             className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === "AUCTION"
-                ? "bg-amber-600 border-amber-400 text-black"
-                : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+              ? "bg-amber-600 border-amber-400 text-black"
+              : "bg-gray-700 border-gray-600 hover:bg-gray-600"
               }`}
           >
             <input
@@ -713,8 +713,8 @@ const PersonalInfoForm: React.FC = () => {
           </label>
           <label
             className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${formData.requestMethod === "DIRECT"
-                ? "bg-amber-600 border-amber-400 text-black"
-                : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+              ? "bg-amber-600 border-amber-400 text-black"
+              : "bg-gray-700 border-gray-600 hover:bg-gray-600"
               }`}
           >
             <input
@@ -773,8 +773,8 @@ const PersonalInfoForm: React.FC = () => {
                 <label
                   key={partner.id}
                   className={`flex items-center p-3 rounded-lg cursor-pointer transition-all ${formData.designatedVendorIds?.includes(partner.id)
-                      ? "bg-amber-800 border-amber-600"
-                      : "bg-gray-700 border-gray-600 hover:bg-gray-600"
+                    ? "bg-amber-800 border-amber-600"
+                    : "bg-gray-700 border-gray-600 hover:bg-gray-600"
                     }`}
                 >
                   <input

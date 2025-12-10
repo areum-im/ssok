@@ -39,7 +39,8 @@ export const analyzeLogistics = async (
   try {
     console.log("AI API /optimize-logistics 호출 데이터:", layoutData);
     const response = await api.post<LayoutAnalysisResult>(
-      "/estimates/analyze-logistics"
+      "/estimates/analyze-logistics",
+      layoutData
     ); // FastAPI 직접 호출
     console.log("AI API /optimize-logistics 응답:", response.data);
     return response.data;
