@@ -100,6 +100,7 @@ public class VendorService {
           Layout layout = layoutMap.get(request.getLayoutId()); // layoutId가 null일 수 있음
 
           String customerName = (customer != null) ? customer.getName() : "고객 정보 없음";
+          String customerPhone = (customer != null) ? customer.getContact() : null; // 💡 고객 전화번호 추가
 
           String layoutName = (layout != null) ? layout.getName() : "도면 정보 없음";
 
@@ -114,6 +115,7 @@ public class VendorService {
               .pdfUrl(layout != null ? layout.getPdfUrl() : null)
               .imageUrl(layout != null ? layout.getImageUrl() : null)
               .customerName(customerName)
+              .customerPhone(customerPhone) // 💡 고객 전화번호 추가
               .moveDate(request.getMoveDate())
               .fromAddress(request.getFromAddress())
               .toAddress(request.getToAddress())

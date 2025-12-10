@@ -22,14 +22,13 @@ import com.ssok.movequote.ssok.client.dto.GeminiRequestAnalysisResult;
 import com.ssok.movequote.ssok.client.dto.LayoutAnalysisResult;
 import com.ssok.movequote.ssok.client.dto.LogisticsAnalysisRequest;
 import com.ssok.movequote.ssok.client.dto.MapAnalysisResult;
-import com.ssok.movequote.ssok.client.dto.PriceAnalysisRequest;
 import com.ssok.movequote.ssok.client.dto.MapValidatedAddress;
+import com.ssok.movequote.ssok.client.dto.PriceAnalysisRequest;
 import com.ssok.movequote.ssok.domain.EstimateRequest;
 import com.ssok.movequote.ssok.domain.Layout;
 import com.ssok.movequote.ssok.domain.Notification;
 import com.ssok.movequote.ssok.domain.Partner;
 import com.ssok.movequote.ssok.domain.Quote;
-
 import com.ssok.movequote.ssok.dto.DirectQuoteResponse;
 import com.ssok.movequote.ssok.dto.EstimateRequestResponse;
 import com.ssok.movequote.ssok.dto.EstimateRequestSaveRequest;
@@ -81,11 +80,11 @@ public class EstimateRequestService {
         if (hasLayout) {
             layoutFuture = CompletableFuture
                     .supplyAsync(() -> fastApiClient.analyzeLayout(LogisticsAnalysisRequest.builder()
-                            .layoutId(request.getLayoutId())
-                            .rawLayoutData(layoutDataForApi)
-                            // 💡 [수정] 프론트엔드에서 계산된 박스 부피 전달
-                            .additionalVolume(request.getTotalVolume() != null ? request.getTotalVolume() : 0.0)
-                            .build()));
+                    .layoutId(request.getLayoutId())
+                    .rawLayoutData(layoutDataForApi)
+                    // 💡 [수정] 프론트엔드에서 계산된 박스 부피 전달
+                    .additionalVolume(request.getTotalVolume() != null ? request.getTotalVolume() : 0.0)
+                    .build()));
         }
 
         // 2.1. 주소 지오코딩 (출발지)
@@ -104,12 +103,12 @@ public class EstimateRequestService {
 
         CompletableFuture<GeminiRequestAnalysisResult> analysisFuture = CompletableFuture
                 .supplyAsync(() -> fastApiClient.analyzeRequestComplexity(ComplexityAnalysisRequest.builder()
-                        .additionalRequests(request.getAdditionalRequests())
-                        .volumeInfo(request.getVolumeInfo())
-                        .moveType(request.getMoveType()) // 이사 유형 전달
-                        .fromBuildingInfo(request.getFromBuildingInfo())
-                        .toBuildingInfo(request.getToBuildingInfo())
-                        .build()));
+                .additionalRequests(request.getAdditionalRequests())
+                .volumeInfo(request.getVolumeInfo())
+                .moveType(request.getMoveType()) // 이사 유형 전달
+                .fromBuildingInfo(request.getFromBuildingInfo())
+                .toBuildingInfo(request.getToBuildingInfo())
+                .build()));
 
         try {
             // 3. 결과 추출 및 EstimateRequest 객체 업데이트
@@ -122,9 +121,9 @@ public class EstimateRequestService {
                 if (volumeResult.getTotalVolume() != null && volumeResult.getTotalVolume() > 0.001) {
                     request.setTotalVolume(volumeResult.getTotalVolume());
                 }
-                
+
                 if (volumeResult.getEstimatedTrucks() != null && !volumeResult.getEstimatedTrucks().isEmpty() && !volumeResult.getEstimatedTrucks().equals("짐 없음")) {
-                     request.setEstimatedTrucks(volumeResult.getEstimatedTrucks());
+                    request.setEstimatedTrucks(volumeResult.getEstimatedTrucks());
                 }
             } else {
                 // 레이아웃이 없는 경우: 프론트엔드에서 계산된 estimatedTrucks 값을 유지합니다.
@@ -151,9 +150,8 @@ public class EstimateRequestService {
             request.setClassifiedTags(analysisResult.getClassifiedTags());
             request.setSummarizedRequests(analysisResult.getSummarizedRequests());
 
-        } catch (InterruptedException |
-
-                ExecutionException e) {
+        } catch (InterruptedException
+                | ExecutionException e) {
             // ... (기존 예외 처리 로직 유지)
             throw new RuntimeException("병렬 API 분석 결과 추출 중 오류가 발생했습니다.", e);
         }
@@ -252,7 +250,7 @@ public class EstimateRequestService {
      * 파트너가 제시한 견적 금액의 적정성을 Gemini AI를 통해 분석합니다.
      *
      * @param quoteId 분석할 견적 ID
-     * @param userId   요청한 사용자 ID (권한 검증용)
+     * @param userId  요청한 사용자 ID (권한 검증용)
      * @return Gemini AI가 생성한 적정성 분석 코멘트 (String)
      */
     @Transactional(readOnly = true)
@@ -410,7 +408,7 @@ public class EstimateRequestService {
      * 조합하여 QuoteResponse 리스트로 반환합니다.
      *
      * @param requestId 견적 요청 ID
-     * @param userId       요청한 사용자 ID (권한 검증용)
+     * @param userId    요청한 사용자 ID (권한 검증용)
      * @return QuoteResponse 리스트
      */
     @Transactional(readOnly = true)
@@ -448,6 +446,18 @@ public class EstimateRequestService {
     public List<ReverseAuctionResponse> getReverseAuctionsForUser(String userId) {
         List<EstimateRequest> auctionRequests = estimateRequestRepository.findAllByUserIdAndRequestMethod(userId,
                 EstimateRequest.RequestMethod.AUCTION);
+
+        // 💡 [1단계] COMPLETED 상태를 최우선으로 정렬 (COMPLETED 최신순 -> 나머지 최신순)
+        auctionRequests.sort((a, b) -> {
+            boolean aCompleted = a.getStatus() == EstimateRequest.Status.COMPLETED;
+            boolean bCompleted = b.getStatus() == EstimateRequest.Status.COMPLETED;
+
+            if (aCompleted && !bCompleted) return -1;
+            if (!aCompleted && bCompleted) return 1;
+
+            // 같은 상태끼리는 최신순 정렬
+            return b.getRequestedAt().compareTo(a.getRequestedAt());
+        });
 
         return auctionRequests.stream().map(request -> {
             List<Quote> quotes = quoteRepository.findAllByEstimateRequestId(request.getId());
@@ -506,6 +516,18 @@ public class EstimateRequestService {
     public List<DirectQuoteResponse> getDirectQuotesForUser(String userId) {
         List<EstimateRequest> directRequests = estimateRequestRepository.findAllByUserIdAndRequestMethod(userId,
                 EstimateRequest.RequestMethod.DIRECT);
+
+        // 💡 [1단계] COMPLETED 상태를 최우선으로 정렬 (COMPLETED 최신순 -> 나머지 최신순)
+        directRequests.sort((a, b) -> {
+            boolean aCompleted = a.getStatus() == EstimateRequest.Status.COMPLETED;
+            boolean bCompleted = b.getStatus() == EstimateRequest.Status.COMPLETED;
+
+            if (aCompleted && !bCompleted) return -1;
+            if (!aCompleted && bCompleted) return 1;
+
+            // 같은 상태끼리는 최신순 정렬
+            return b.getRequestedAt().compareTo(a.getRequestedAt());
+        });
 
         // 직접 선택은 요청 하나당 견적도 하나(또는 0개)인 경우가 많음
         return directRequests.stream().flatMap(request -> {
@@ -570,5 +592,18 @@ public class EstimateRequestService {
             });
         }).collect(Collectors.toList());
 
+    }
+
+    public LayoutAnalysisResult analyzeLogistics(LogisticsAnalysisRequest request) {
+        return fastApiClient.analyzeLayout(request);
+    }
+
+    /**
+     * 견적 요청 난이도 분석을 위해 FastAPI의 /analyze-request-complexity 엔드포인트를 호출합니다.
+     * @param request 난이도 분석 요청 DTO
+     * @return Gemini AI 분석 결과 (태그, 요약)
+     */
+    public GeminiRequestAnalysisResult analyzeRequestComplexity(ComplexityAnalysisRequest request) {
+        return fastApiClient.analyzeRequestComplexity(request);
     }
 }

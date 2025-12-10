@@ -5,7 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useCanvas2D } from "../../hooks/useCanvas2D";
 import { useEditorStore } from "@/store/editorStore";
 import Canvas3D, { Canvas3DHandle } from "../../components/Canvas3D";
-import { saveLayout, updateLayout, analyzeLayout } from "@/app/api/layoutService";
+import {
+  saveLayout,
+  updateLayout,
+  analyzeLayout,
+} from "@/app/api/layoutService";
 import type { LayoutSaveRequest } from "@/types";
 import {
   drawGrid,
@@ -115,7 +119,9 @@ export default function FloorPlanEditor({
   const [isSaving, setIsSaving] = useState(false);
 
   // [수정됨] 초기 ID가 있으면 그것을 사용, 없으면 null
-  const [lastSavedId, setLastSavedId] = useState<string | null>(initialLayoutId || null);
+  const [lastSavedId, setLastSavedId] = useState<string | null>(
+    initialLayoutId || null
+  );
 
   const [volumeAnalysis, setVolumeAnalysis] = useState<{
     totalVolume: number;
@@ -152,27 +158,30 @@ export default function FloorPlanEditor({
   }, [initialLayoutId]);
 
   // 캔버스에서 Delete 키로 삭제 시 호출되는 함수 (Ref 사용으로 버그 해결)
-  const onCanvasDelete = useCallback((id: string) => {
-    // placedItems에서 삭제
-    setPlacedItems((prevPlacedItems) => {
-      const targetItem = prevPlacedItems.find((item) => item.id === id);
+  const onCanvasDelete = useCallback(
+    (id: string) => {
+      // placedItems에서 삭제
+      setPlacedItems((prevPlacedItems) => {
+        const targetItem = prevPlacedItems.find((item) => item.id === id);
 
-      // 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
-      if (targetItem?.originalId) {
-        // Inventory 상태 업데이트: 해당 아이템의 배치 상태(placed)를 false로 되돌립니다.
-        setInventory((prevInventory) =>
-          prevInventory.map((invItem) =>
-            invItem.id === targetItem.originalId
-              ? { ...invItem, placed: false, memo: undefined } // 다시 배치 버튼이 뜨도록 변경
-              : invItem
-          )
-        );
-      }
+        // 삭제될 아이템이 존재하고, '내 이삿짐'에서 온 아이템이라면 (originalId가 존재)
+        if (targetItem?.originalId) {
+          // Inventory 상태 업데이트: 해당 아이템의 배치 상태(placed)를 false로 되돌립니다.
+          setInventory((prevInventory) =>
+            prevInventory.map((invItem) =>
+              invItem.id === targetItem.originalId
+                ? { ...invItem, placed: false, memo: undefined } // 다시 배치 버튼이 뜨도록 변경
+                : invItem
+            )
+          );
+        }
 
-      // placedItems에서 제거
-      return prevPlacedItems.filter((item) => item.id !== id);
-    });
-  }, [setInventory]);
+        // placedItems에서 제거
+        return prevPlacedItems.filter((item) => item.id !== id);
+      });
+    },
+    [setInventory]
+  );
 
   // Canvas2D Hook
   const {
@@ -509,10 +518,10 @@ export default function FloorPlanEditor({
       name: item.name,
       position: newPosition,
       rotation: 0,
-      // 기본 크기 사용 (furnitureLibrary에서 가져오거나 기본값)
-      width: defaultItem?.width || 100,
-      depth: defaultItem?.depth || 60,
-      height: defaultItem?.height || 80,
+      // Use existing item dimensions if available, otherwise fallback to library or defaults
+      width: item.width || defaultItem?.width || 100,
+      depth: item.depth || defaultItem?.depth || 60,
+      height: item.height || defaultItem?.height || 80,
     };
     addFurniture(newFurniture);
     const newItem = {
@@ -650,19 +659,51 @@ export default function FloorPlanEditor({
           setVolumeAnalysis(volumeResult);
           console.log("부피 분석 결과:", volumeResult);
         } catch (error) {
-          console.warn("⚠️ 부피 분석을 건너뜁니다 (FastAPI 서버 연결 실패). 저장은 정상 완료되었습니다.");
+          console.warn(
+            "⚠️ 부피 분석을 건너뜁니다 (FastAPI 서버 연결 실패). 저장은 정상 완료되었습니다."
+          );
           // 에러를 무시하고 계속 진행 - 부피 분석은 선택적 기능
         }
       }
 
       // 저장 데이터 구조 변경(inventory, placedItems 포함)
+      // Ensure 'status' is preserved in saved items AND propagated to store.furniture
+
+      // 1. Create maps for current status and memo from placedItems
+      const statusMap = new Map();
+      const memoMap = new Map();
+      placedItems.forEach(item => {
+        if (item.id) {
+          statusMap.set(item.id, item.status || 'take');
+          if (item.memo) memoMap.set(item.id, item.memo);
+        }
+      });
+
+      // 2. Inject status AND memo into layoutData.furniture (store.furniture)
+      const updatedStoreFurniture = layoutData.furniture.map((item: any) => ({
+        ...item,
+        status: statusMap.get(item.id) || 'take', // Default to take if not found
+        memo: memoMap.get(item.id) || undefined
+      }));
+
+      // 3. Construct save data
       const saveData = {
         version: 2,
-        store: layoutData,
+        store: {
+          ...layoutData,
+          furniture: updatedStoreFurniture
+        },
         inventory: inventory,
-        placedItems: placedItems,
-        furniture: placedItems,
-
+        placedItems: placedItems.map(item => ({
+          ...item,
+          status: item.status || 'take',
+          memo: item.memo
+        })),
+        furniture: placedItems.map(item => ({
+          ...item,
+          status: item.status || 'take',
+          memo: item.memo
+        })),
       };
       const layoutDataString = JSON.stringify(saveData);
 
@@ -1292,11 +1333,16 @@ export default function FloorPlanEditor({
                 {/* 새 가구 추가 */}
                 <div className="mt-6 pt-6 border-t border-[#E2E8F0]">
                   <div className="mb-3">
-                    <h4 className="text-[#1E293B] mb-2 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                      <Plus className="w-4 h-4 text-[#6366F1]" />
-                      새 가구 추가
+                    <h4
+                      className="text-[#1E293B] mb-2 flex items-center gap-2"
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
+                      <Plus className="w-4 h-4 text-[#6366F1]" />새 가구 추가
                     </h4>
-                    <p className="text-xs text-[#64748B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    <p
+                      className="text-xs text-[#64748B]"
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
                       필요한 가구를 검색하여 추가하세요
                     </p>
                   </div>
@@ -1310,7 +1356,7 @@ export default function FloorPlanEditor({
                       onChange={(e) => setFurnitureSearch(e.target.value)}
                       placeholder="가구 검색... (예: 세탁기, 냉장고)"
                       className="w-full pl-10 pr-4 py-2.5 border-2 border-[#E2E8F0] focus:border-[#6366F1] rounded-xl focus:outline-none transition-all text-sm"
-                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
                     />
                   </div>
 
@@ -1366,8 +1412,7 @@ export default function FloorPlanEditor({
                         )}
                       </div>
                     ) : (
-                      <div className="text-center py-8 px-4 bg-[#F8FAFC] rounded-xl 
-                     border-2 border-dashed border-[#E2E8F0] h-full flex flex-col justify-center">
+                      <div className="text-center py-8 px-4 bg-[#F8FAFC] rounded-xl border-2 border-dashed border-[#E2E8F0]">
                         <Search className="w-12 h-12 text-[#6366F1] mx-auto mb-3" />
                         <p className="text-[#1E293B] text-sm mb-1" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                           가구를 검색하세요
@@ -1377,536 +1422,536 @@ export default function FloorPlanEditor({
                         </p>
                       </div>
                     )}
+
                   </div>
                 </div>
+            )}
+              </div>
+        </div>
+
+
+
+          {/* Center - Canvas */}
+          <div className="flex-1 relative overflow-hidden bg-[#F8FAFC]">
+            {viewMode === "2d" ? (
+              <>
+                <canvas
+                  ref={canvasRef}
+                  className="w-full h-full block touch-none"
+                  onMouseDown={handleMouseDown}
+                  onMouseMove={handleMouseMove}
+                  onMouseUp={handleMouseUp}
+                  onDrop={handleDrop}
+                  onDragOver={handleDragOver}
+                  style={{
+                    cursor:
+                      isPanning || isSpacePressed
+                        ? "grab"
+                        : editMode === "select"
+                          ? isDraggingFurniture
+                            ? "grabbing"
+                            : "grab"
+                          : "crosshair",
+                  }}
+                />
+              </>
+            ) : (
+              <Canvas3D ref={canvas3DRef} />
+            )}
+          </div>
+
+          {/* Right Panel - Unified Properties */}
+          <div className="w-80 shrink-0 bg-white border-l border-[#E2E8F0] overflow-y-auto flex flex-col">
+
+            {/* opening- 으로 시작하는 아이디(문/창문)가 아닐 때만 속성 편집 보여주기 */}
+            {selectedId && !selectedId.startsWith('opening-') ? (
+              // --- Selection Mode ---
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-6 border-b border-[#E2E8F0] pb-4">
+                  <h3
+                    className="text-[#1E293B] font-bold"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    속성 편집
+                  </h3>
+                  <button
+                    onClick={() => setSelectedId(null)}
+                    className="p-1 hover:bg-[#F8FAFC] rounded-lg transition-colors"
+                  >
+                    <span className="text-[#64748B]">×</span>
+                  </button>
+                </div>
+                {canvasFurniture.find((f) => f.id === selectedId) &&
+                  (() => {
+                    const item = canvasFurniture.find(
+                      (f) => f.id === selectedId
+                    )!;
+                    return (
+                      <div className="space-y-6">
+                        <div>
+                          <label className="block text-xs font-medium text-[#64748B] mb-1">
+                            이름
+                          </label>
+                          <div className="text-[#1E293B] font-medium">
+                            {item.name}
+                          </div>
+                        </div>
+                        <div className="space-y-3">
+                          <label className="block text-xs font-medium text-[#64748B]">
+                            크기 (cm)
+                          </label>
+                          <div className="grid grid-cols-3 gap-2">
+                            <div>
+                              <label className="block text-[10px] text-[#94A3B8] mb-1">
+                                가로 (W)
+                              </label>
+                              <input
+                                type="number"
+                                value={item.width}
+                                onChange={(e) =>
+                                  handleUpdateFurniture(item.id, {
+                                    width: Number(e.target.value),
+                                  })
+                                }
+                                className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#94A3B8] mb-1">
+                                높이 (H)
+                              </label>
+                              <input
+                                type="number"
+                                value={item.height}
+                                onChange={(e) =>
+                                  handleUpdateFurniture(item.id, {
+                                    height: Number(e.target.value),
+                                  })
+                                }
+                                className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[10px] text-[#94A3B8] mb-1">
+                                깊이 (D)
+                              </label>
+                              <input
+                                type="number"
+                                value={item.depth}
+                                onChange={(e) =>
+                                  handleUpdateFurniture(item.id, {
+                                    depth: Number(e.target.value),
+                                  })
+                                }
+                                className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-[#64748B] mb-2">
+                            회전
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="range"
+                              min="0"
+                              max="360"
+                              value={item.rotation}
+                              onChange={(e) =>
+                                handleUpdateFurniture(item.id, {
+                                  rotation: Number(e.target.value),
+                                })
+                              }
+                              className="flex-1 accent-[#6366F1]"
+                            />
+                            <span className="text-xs w-8 text-right">
+                              {Math.round(item.rotation)}°
+                            </span>
+                          </div>
+                          <button
+                            onClick={handleRotateFurniture}
+                            className="mt-2 w-full py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-sm text-[#64748B] hover:bg-[#F1F5F9] flex items-center justify-center gap-2"
+                          >
+                            <RotateCw className="w-4 h-4" />
+                            90도 회전
+                          </button>
+                        </div>
+                        <div className="pt-4 border-t border-[#E2E8F0]">
+                          <button
+                            onClick={() => {
+                              const placedItem = placedItems.find(
+                                (p) => p.id === item.id
+                              );
+                              deleteFurniture(item.id);
+                              setPlacedItems(
+                                placedItems.filter((p) => p.id !== item.id)
+                              );
+                              if (placedItem && placedItem.originalId) {
+                                setInventory(
+                                  inventory.map((inv) =>
+                                    inv.id === placedItem.originalId
+                                      ? { ...inv, placed: false }
+                                      : inv
+                                  )
+                                );
+                              }
+                              setSelectedId(null);
+                            }}
+                            className="w-full py-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            삭제하기
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+              </div>
+            ) : (
+              // --- Default Mode (Summary & Global Settings) ---
+              <div className="p-4">
+                <div className="flex items-center justify-between mb-6">
+                  <h3
+                    className="text-[#1E293B]"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    프로젝트 설정
+                  </h3>
+                  <Settings className="w-5 h-5 text-[#64748B]" />
+                </div>
+                <div className="mb-6 p-4 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                  <h4 className="text-sm font-medium text-[#1E293B] mb-3">
+                    기본 설정
+                  </h4>
+                  <div>
+                    <label className="block text-xs text-[#64748B] mb-1">
+                      벽 높이 (cm)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        value={wallHeight}
+                        onChange={(e) => setWallHeight(Number(e.target.value))}
+                        className="flex-1 px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="w-full h-px bg-[#E2E8F0] mb-6" />
+                <div className="flex items-center justify-between mb-4">
+                  <h3
+                    className="text-[#1E293B]"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    예상 물량
+                  </h3>
+                  <Truck className="w-5 h-5 text-[#6366F1]" />
+                </div>
+                <div className="bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl p-6 text-white mb-4">
+                  <p
+                    className="text-sm opacity-90 mb-2"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    총 물량
+                  </p>
+                  <h2
+                    className="text-3xl mb-1"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    {volumeAnalysis
+                      ? `${volumeAnalysis.totalVolume} m³`
+                      : `${calculateTotalCBM(inventory)} CBM`}
+                  </h2>
+                  <p
+                    className="text-sm opacity-90"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    {volumeAnalysis
+                      ? volumeAnalysis.estimatedTrucks
+                      : getTruckSize(parseFloat(calculateTotalCBM(inventory)))}
+                  </p>
+                  {volumeAnalysis && (
+                    <div className="mt-3 pt-3 border-t border-white/20">
+                      <p
+                        className="text-xs opacity-75"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        ⚡ AI가 계산한 최적 조합
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <div className="space-y-3">
+                  <div className="p-3 bg-[#F8FAFC] rounded-xl">
+                    <div className="flex justify-between mb-1">
+                      <span
+                        className="text-[#64748B] text-sm"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        가져갈 가구
+                      </span>
+                      <span
+                        className="text-[#1E293B]"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        {inventory.filter((i) => i.status === "take").length}개
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-3 bg-red-50 rounded-xl">
+                    <div className="flex justify-between mb-1">
+                      <span
+                        className="text-red-600 text-sm"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        폐기할 가구
+                      </span>
+                      <span
+                        className="text-red-600"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        {
+                          inventory.filter(
+                            (i) =>
+                              i.status === "dispose" || i.status === "disposed"
+                          ).length
+                        }
+                        개
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-3 bg-blue-50 rounded-xl">
+                    <div className="flex justify-between mb-1">
+                      <span
+                        className="text-blue-600 text-sm"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        배치된 가구
+                      </span>
+                      <span
+                        className="text-blue-600"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        {/* placedItems 전체 개수로 변경 */}
+                        {placedItems.length}개
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-3 bg-green-50 rounded-xl">
+                    <div className="flex justify-between mb-1">
+                      <span
+                        className="text-green-600 text-sm"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        새 가구 (운반 제외)
+                      </span>
+                      <span
+                        className="text-green-600"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        {placedItems.filter((i) => i.status === "new").length}개
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={handleEstimateClick}
+                  className="w-full mt-6 py-4 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
+                >
+                  견적 요청하기
+                </motion.button>
               </div>
             )}
           </div>
         </div>
 
+        {/* Memo Modal */}
+        <MemoModal
+          show={showMemoModal}
+          selectedItem={selectedItem}
+          currentMemo={currentMemo}
+          onClose={() => setShowMemoModal(false)}
+          onMemoChange={setCurrentMemo}
+          onSave={handleAddMemo}
+        />
 
-        {/* Center - Canvas */}
-        <div className="flex-1 relative overflow-hidden bg-[#F8FAFC]">
-          {viewMode === "2d" ? (
-            <>
-              <canvas
-                ref={canvasRef}
-                className="w-full h-full block touch-none"
-                onMouseDown={handleMouseDown}
-                onMouseMove={handleMouseMove}
-                onMouseUp={handleMouseUp}
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                style={{
-                  cursor:
-                    isPanning || isSpacePressed
-                      ? "grab"
-                      : editMode === "select"
-                        ? isDraggingFurniture
-                          ? "grabbing"
-                          : "grab"
-                        : "crosshair",
-                }}
-              />
-            </>
-          ) : (
-            <Canvas3D ref={canvas3DRef} />
-          )}
-        </div>
+        {/* Delete Modal */}
+        <DeleteModal
+          show={showDeleteModal}
+          itemToDelete={itemToDelete}
+          onClose={() => setShowDeleteModal(false)}
+          onConfirm={handleDeleteItem}
+        />
 
-        {/* Right Panel - Unified Properties */}
-        <div className="w-80 shrink-0 bg-white border-l border-[#E2E8F0] overflow-y-auto flex flex-col">
-
-          {/* opening- 으로 시작하는 아이디(문/창문)가 아닐 때만 속성 편집 보여주기 */}
-          {selectedId && !selectedId.startsWith('opening-') ? (
-            // --- Selection Mode ---
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-6 border-b border-[#E2E8F0] pb-4">
-                <h3
-                  className="text-[#1E293B] font-bold"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  속성 편집
-                </h3>
-                <button
-                  onClick={() => setSelectedId(null)}
-                  className="p-1 hover:bg-[#F8FAFC] rounded-lg transition-colors"
-                >
-                  <span className="text-[#64748B]">×</span>
-                </button>
-              </div>
-              {canvasFurniture.find((f) => f.id === selectedId) &&
-                (() => {
-                  const item = canvasFurniture.find(
-                    (f) => f.id === selectedId
-                  )!;
-                  return (
-                    <div className="space-y-6">
-                      <div>
-                        <label className="block text-xs font-medium text-[#64748B] mb-1">
-                          이름
-                        </label>
-                        <div className="text-[#1E293B] font-medium">
-                          {item.name}
-                        </div>
-                      </div>
-                      <div className="space-y-3">
-                        <label className="block text-xs font-medium text-[#64748B]">
-                          크기 (cm)
-                        </label>
-                        <div className="grid grid-cols-3 gap-2">
-                          <div>
-                            <label className="block text-[10px] text-[#94A3B8] mb-1">
-                              가로 (W)
-                            </label>
-                            <input
-                              type="number"
-                              value={item.width}
-                              onChange={(e) =>
-                                handleUpdateFurniture(item.id, {
-                                  width: Number(e.target.value),
-                                })
-                              }
-                              className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[10px] text-[#94A3B8] mb-1">
-                              높이 (H)
-                            </label>
-                            <input
-                              type="number"
-                              value={item.height}
-                              onChange={(e) =>
-                                handleUpdateFurniture(item.id, {
-                                  height: Number(e.target.value),
-                                })
-                              }
-                              className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-[10px] text-[#94A3B8] mb-1">
-                              깊이 (D)
-                            </label>
-                            <input
-                              type="number"
-                              value={item.depth}
-                              onChange={(e) =>
-                                handleUpdateFurniture(item.id, {
-                                  depth: Number(e.target.value),
-                                })
-                              }
-                              className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-[#64748B] mb-2">
-                          회전
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="range"
-                            min="0"
-                            max="360"
-                            value={item.rotation}
-                            onChange={(e) =>
-                              handleUpdateFurniture(item.id, {
-                                rotation: Number(e.target.value),
-                              })
-                            }
-                            className="flex-1 accent-[#6366F1]"
-                          />
-                          <span className="text-xs w-8 text-right">
-                            {Math.round(item.rotation)}°
-                          </span>
-                        </div>
-                        <button
-                          onClick={handleRotateFurniture}
-                          className="mt-2 w-full py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-sm text-[#64748B] hover:bg-[#F1F5F9] flex items-center justify-center gap-2"
-                        >
-                          <RotateCw className="w-4 h-4" />
-                          90도 회전
-                        </button>
-                      </div>
-                      <div className="pt-4 border-t border-[#E2E8F0]">
-                        <button
-                          onClick={() => {
-                            const placedItem = placedItems.find(
-                              (p) => p.id === item.id
-                            );
-                            deleteFurniture(item.id);
-                            setPlacedItems(
-                              placedItems.filter((p) => p.id !== item.id)
-                            );
-                            if (placedItem && placedItem.originalId) {
-                              setInventory(
-                                inventory.map((inv) =>
-                                  inv.id === placedItem.originalId
-                                    ? { ...inv, placed: false }
-                                    : inv
-                                )
-                              );
-                            }
-                            setSelectedId(null);
-                          }}
-                          className="w-full py-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                          삭제하기
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })()}
-            </div>
-          ) : (
-            // --- Default Mode (Summary & Global Settings) ---
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-6">
-                <h3
-                  className="text-[#1E293B]"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  프로젝트 설정
-                </h3>
-                <Settings className="w-5 h-5 text-[#64748B]" />
-              </div>
-              <div className="mb-6 p-4 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
-                <h4 className="text-sm font-medium text-[#1E293B] mb-3">
-                  기본 설정
-                </h4>
-                <div>
-                  <label className="block text-xs text-[#64748B] mb-1">
-                    벽 높이 (cm)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      value={wallHeight}
-                      onChange={(e) => setWallHeight(Number(e.target.value))}
-                      className="flex-1 px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="w-full h-px bg-[#E2E8F0] mb-6" />
-              <div className="flex items-center justify-between mb-4">
-                <h3
-                  className="text-[#1E293B]"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  예상 물량
-                </h3>
-                <Truck className="w-5 h-5 text-[#6366F1]" />
-              </div>
-              <div className="bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl p-6 text-white mb-4">
-                <p
-                  className="text-sm opacity-90 mb-2"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  총 물량
-                </p>
-                <h2
-                  className="text-3xl mb-1"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  {volumeAnalysis
-                    ? `${volumeAnalysis.totalVolume} m³`
-                    : `${calculateTotalCBM(inventory)} CBM`}
-                </h2>
-                <p
-                  className="text-sm opacity-90"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  {volumeAnalysis
-                    ? volumeAnalysis.estimatedTrucks
-                    : getTruckSize(parseFloat(calculateTotalCBM(inventory)))}
-                </p>
-                {volumeAnalysis && (
-                  <div className="mt-3 pt-3 border-t border-white/20">
-                    <p
-                      className="text-xs opacity-75"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      ⚡ AI가 계산한 최적 조합
-                    </p>
-                  </div>
-                )}
-              </div>
-              <div className="space-y-3">
-                <div className="p-3 bg-[#F8FAFC] rounded-xl">
-                  <div className="flex justify-between mb-1">
-                    <span
-                      className="text-[#64748B] text-sm"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      가져갈 가구
-                    </span>
-                    <span
-                      className="text-[#1E293B]"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      {inventory.filter((i) => i.status === "take").length}개
-                    </span>
-                  </div>
-                </div>
-                <div className="p-3 bg-red-50 rounded-xl">
-                  <div className="flex justify-between mb-1">
-                    <span
-                      className="text-red-600 text-sm"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      폐기할 가구
-                    </span>
-                    <span
-                      className="text-red-600"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      {
-                        inventory.filter(
-                          (i) =>
-                            i.status === "dispose" || i.status === "disposed"
-                        ).length
-                      }
-                      개
-                    </span>
-                  </div>
-                </div>
-                <div className="p-3 bg-blue-50 rounded-xl">
-                  <div className="flex justify-between mb-1">
-                    <span
-                      className="text-blue-600 text-sm"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      배치된 가구
-                    </span>
-                    <span
-                      className="text-blue-600"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      {/* placedItems 전체 개수로 변경 */}
-                      {placedItems.length}
-                      개
-                    </span>
-                  </div>
-                </div>
-                <div className="p-3 bg-green-50 rounded-xl">
-                  <div className="flex justify-between mb-1">
-                    <span
-                      className="text-green-600 text-sm"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      새 가구 (운반 제외)
-                    </span>
-                    <span
-                      className="text-green-600"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      {placedItems.filter((i) => i.status === "new").length}개
-                    </span>
-                  </div>
-                </div>
-              </div>
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={handleEstimateClick}
-                className="w-full mt-6 py-4 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
-                style={{ fontFamily: "GmarketSans, sans-serif" }}
-              >
-                견적 요청하기
-              </motion.button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Memo Modal */}
-      <MemoModal
-        show={showMemoModal}
-        selectedItem={selectedItem}
-        currentMemo={currentMemo}
-        onClose={() => setShowMemoModal(false)}
-        onMemoChange={setCurrentMemo}
-        onSave={handleAddMemo}
-      />
-
-      {/* Delete Modal */}
-      <DeleteModal
-        show={showDeleteModal}
-        itemToDelete={itemToDelete}
-        onClose={() => setShowDeleteModal(false)}
-        onConfirm={handleDeleteItem}
-      />
-
-      {/* 👇 [추가됨] 이름 입력 모달 */}
-      <AnimatePresence>
-        {showNameModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-          >
+        {/* 👇 [추가됨] 이름 입력 모달 */}
+        <AnimatePresence>
+          {showNameModal && (
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white rounded-3xl shadow-2xl w-[400px] overflow-hidden relative"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
             >
-              {/* 닫기 버튼 */}
-              <button
-                onClick={() => setShowNameModal(false)}
-                className="absolute top-4 right-4 z-10 p-2 hover:bg-white/20 rounded-full transition-colors text-white"
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                className="bg-white rounded-3xl shadow-2xl w-[400px] overflow-hidden relative"
               >
-                <X className="w-5 h-5" />
-              </button>
-
-              {/* 헤더 */}
-              <div className="relative bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] p-8 pb-6">
-                {/* 배경 애니메이션 요소들 */}
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: [0, 1.2, 1] }}
-                  transition={{ duration: 0.6, times: [0, 0.6, 1] }}
-                  className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-white/10 rounded-full"
-                />
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: [0, 1.4, 1.2] }}
-                  transition={{ duration: 0.6, times: [0, 0.6, 1], delay: 0.1 }}
-                  className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-white/5 rounded-full"
-                />
-
-                {/* 아이콘 */}
-                <motion.div
-                  initial={{ scale: 0, rotate: -180 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{
-                    type: "spring",
-                    damping: 15,
-                    stiffness: 200,
-                    delay: 0.2,
-                  }}
-                  className="relative w-20 h-20 mx-auto mb-4 bg-white rounded-full flex items-center justify-center shadow-xl"
+                {/* 닫기 버튼 */}
+                <button
+                  onClick={() => setShowNameModal(false)}
+                  className="absolute top-4 right-4 z-10 p-2 hover:bg-white/20 rounded-full transition-colors text-white"
                 >
+                  <X className="w-5 h-5" />
+                </button>
+
+                {/* 헤더 */}
+                <div className="relative bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] p-8 pb-6">
+                  {/* 배경 애니메이션 요소들 */}
                   <motion.div
                     initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.4 }}
+                    animate={{ scale: [0, 1.2, 1] }}
+                    transition={{ duration: 0.6, times: [0, 0.6, 1] }}
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-white/10 rounded-full"
+                  />
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: [0, 1.4, 1.2] }}
+                    transition={{ duration: 0.6, times: [0, 0.6, 1], delay: 0.1 }}
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-white/5 rounded-full"
+                  />
+
+                  {/* 아이콘 */}
+                  <motion.div
+                    initial={{ scale: 0, rotate: -180 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{
+                      type: "spring",
+                      damping: 15,
+                      stiffness: 200,
+                      delay: 0.2,
+                    }}
+                    className="relative w-20 h-20 mx-auto mb-4 bg-white rounded-full flex items-center justify-center shadow-xl"
                   >
-                    <FileText className="w-10 h-10 text-[#6366F1]" />
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.4 }}
+                    >
+                      <FileText className="w-10 h-10 text-[#6366F1]" />
+                    </motion.div>
                   </motion.div>
-                </motion.div>
 
-                <motion.h2
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.3 }}
-                  className="text-2xl text-white text-center mb-2"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  도면 저장하기
-                </motion.h2>
-
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                  className="text-white/90 text-center"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  도면 이름을 입력해주세요
-                </motion.p>
-              </div>
-
-              {/* 컨텐츠 (Input + Button) */}
-              <div className="p-6">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 }}
-                  className="mb-6"
-                >
-                  <div className="relative">
-                    <input
-                      type="text"
-                      value={floorPlanName}
-                      onChange={(e) => setFloorPlanName(e.target.value)}
-                      onKeyPress={(e) => {
-                        if (e.key === "Enter" && floorPlanName.trim()) {
-                          handleNameSubmit(); // 엔터키 누르면 저장 실행
-                        }
-                      }}
-                      placeholder="예: 서울 강남구 신축 아파트"
-                      autoFocus
-                      maxLength={50}
-                      className="w-full px-4 py-4 border-2 border-[#E2E8F0] focus:border-[#6366F1] rounded-xl focus:outline-none transition-all"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    />
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-sm">
-                      {floorPlanName.length}/50
-                    </div>
-                  </div>
-                </motion.div>
-
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.6 }}
-                >
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={handleNameSubmit} // 저장 버튼 누르면 실행
-                    disabled={!floorPlanName.trim()}
-                    className={`w-full py-4 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 ${floorPlanName.trim()
-                      ? "bg-[#6366F1] text-white hover:bg-[#5558E3]"
-                      : "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
-                      }`}
+                  <motion.h2
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.3 }}
+                    className="text-2xl text-white text-center mb-2"
                     style={{ fontFamily: "GmarketSans, sans-serif" }}
                   >
-                    <FileText className="w-5 h-5" />
-                    저장하기
-                  </motion.button>
-                </motion.div>
-              </div>
+                    도면 저장하기
+                  </motion.h2>
+
+                  <motion.p
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 }}
+                    className="text-white/90 text-center"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    도면 이름을 입력해주세요
+                  </motion.p>
+                </div>
+
+                {/* 컨텐츠 (Input + Button) */}
+                <div className="p-6">
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.5 }}
+                    className="mb-6"
+                  >
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={floorPlanName}
+                        onChange={(e) => setFloorPlanName(e.target.value)}
+                        onKeyPress={(e) => {
+                          if (e.key === "Enter" && floorPlanName.trim()) {
+                            handleNameSubmit(); // 엔터키 누르면 저장 실행
+                          }
+                        }}
+                        placeholder="예: 서울 강남구 신축 아파트"
+                        autoFocus
+                        maxLength={50}
+                        className="w-full px-4 py-4 border-2 border-[#E2E8F0] focus:border-[#6366F1] rounded-xl focus:outline-none transition-all"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      />
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] text-sm">
+                        {floorPlanName.length}/50
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.6 }}
+                  >
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={handleNameSubmit} // 저장 버튼 누르면 실행
+                      disabled={!floorPlanName.trim()}
+                      className={`w-full py-4 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 ${floorPlanName.trim()
+                        ? "bg-[#6366F1] text-white hover:bg-[#5558E3]"
+                        : "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
+                        }`}
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
+                      <FileText className="w-5 h-5" />
+                      저장하기
+                    </motion.button>
+                  </motion.div>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </AnimatePresence>
 
-      {/* CompleteModal 렌더링 */}
-      <CompleteModal
-        isOpen={isCompleteModalOpen}
-        onClose={() => setCompleteModalOpen(false)}
-      >
-        {/* 제목 */}
-        <h2 className="text-2xl text-center font-bold text-gray-900 mb-2">
-          저장이 완료되었습니다!
-        </h2>
-
-        {/* 설명 텍스트 */}
-        <p className="text-gray-500 text-center text-sm mb-8 leading-relaxed">
-          도면이 성공적으로 저장되었습니다.
-          <br />
-          마이페이지에서 언제든지 확인하고 수정할 수 있습니다.
-        </p>
-
-        {/* 확인 버튼 */}
-        <motion.button
-          onClick={() => router.push("/userMyPage")}
-          whileHover={{ scale: 1.02 }} // 호버시 약간 확대
-          whileTap={{ scale: 0.95 }} // 클릭하는 순간 0.95배 축소
-          transition={{ type: "spring", stiffness: 400, damping: 17 }}
-          className="w-full py-3.5 px-4 bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white rounded-xl font-semibold shadow-md"
+        {/* CompleteModal 렌더링 */}
+        <CompleteModal
+          isOpen={isCompleteModalOpen}
+          onClose={() => setCompleteModalOpen(false)}
         >
-          마이페이지로 이동
-        </motion.button>
-      </CompleteModal>
-    </div>
-  );
+          {/* 제목 */}
+          <h2 className="text-2xl text-center font-bold text-gray-900 mb-2">
+            저장이 완료되었습니다!
+          </h2>
+
+          {/* 설명 텍스트 */}
+          <p className="text-gray-500 text-center text-sm mb-8 leading-relaxed">
+            도면이 성공적으로 저장되었습니다.
+            <br />
+            마이페이지에서 언제든지 확인하고 수정할 수 있습니다.
+          </p>
+
+          {/* 확인 버튼 */}
+          <motion.button
+            onClick={() => router.push("/userMyPage")}
+            whileHover={{ scale: 1.02 }} // 호버시 약간 확대
+            whileTap={{ scale: 0.95 }} // 클릭하는 순간 0.95배 축소
+            transition={{ type: "spring", stiffness: 400, damping: 17 }}
+            className="w-full py-3.5 px-4 bg-gradient-to-r from-[#6366F1] to-[#8B5CF6] text-white rounded-xl font-semibold shadow-md"
+          >
+            마이페이지로 이동
+          </motion.button>
+        </CompleteModal>
+      </div>
+      );
 }
