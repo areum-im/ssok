@@ -13,7 +13,9 @@ import {
   Send,
   MessageCircle,
   CheckCircle,
-  Clock
+  Clock,
+  Truck,
+  Brain
 } from 'lucide-react';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
@@ -165,44 +167,161 @@ export default function RequestDetailView({
         </div>
 
         {/* 상세 정보 */}
+        {/* 입지 및 물량 정보 */}
         <div>
-          <h4 className="text-lg mb-4 font-semibold">상세 정보</h4>
-          <div className="grid grid-cols-2 gap-3">
-            <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.fromElevator
-              ? 'bg-success/10 border-success/30'
-              : 'bg-error/10 border-error/30'
-              }`}>
-              <CheckCircle2 className={`w-4 h-4 ${selectedRequest.details.fromElevator ? 'text-success' : 'text-error'
-                }`} />
-              <span className="text-sm">출발지 엘리베이터</span>
+          <h4 className="text-lg mb-4 font-semibold">입지 및 물량 정보</h4>
+
+          {/* 건물 정보 Grid */}
+          <div className="grid md:grid-cols-2 gap-4 mb-4">
+            {/* 출발지 정보 */}
+            <div className="p-4 rounded-xl bg-white border border-border/50 shadow-sm space-y-3">
+              <h5 className="font-medium flex items-center gap-2 text-primary">
+                <MapPin className="w-4 h-4" /> 출발지 상세
+              </h5>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted">층수</span>
+                  <span className="font-medium">{selectedRequest.fromBuildingInfo?.floor ? `${selectedRequest.fromBuildingInfo.floor}층` : '-'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">엘리베이터</span>
+                  <span className={selectedRequest.fromBuildingInfo?.isElevatorAvailable ? "text-success" : "text-error"}>
+                    {selectedRequest.fromBuildingInfo?.isElevatorAvailable ? "있음" : "없음"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">주차 가능</span>
+                  <span className={selectedRequest.fromBuildingInfo?.isParkingAvailable ? "text-success" : "text-muted"}>
+                    {selectedRequest.fromBuildingInfo?.isParkingAvailable ? "가능" : "불가"}
+                  </span>
+                </div>
+                {selectedRequest.fromBuildingInfo?.requiredStairsWork && (
+                  <div className="flex justify-between">
+                    <span className="text-muted">계단 작업</span>
+                    <span className="text-warning">필요</span>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.toElevator
-              ? 'bg-success/10 border-success/30'
-              : 'bg-error/10 border-error/30'
-              }`}>
-              <CheckCircle2 className={`w-4 h-4 ${selectedRequest.details.toElevator ? 'text-success' : 'text-error'
-                }`} />
-              <span className="text-sm">도착지 엘리베이터</span>
-            </div>
-            <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.hasLargeFurniture
-              ? 'bg-warning/10 border-warning/30'
-              : 'bg-accent/30 border-border/30'
-              }`}>
-              <Package className="w-4 h-4 text-warning" />
-              <span className="text-sm">대형 가구</span>
-            </div>
-            <div className={`flex items-center gap-3 p-3 rounded-lg border ${selectedRequest.details.needsPacking
-              ? 'bg-warning/10 border-warning/30'
-              : 'bg-accent/30 border-border/30'
-              }`}>
-              <Package className="w-4 h-4 text-warning" />
-              <span className="text-sm">포장 필요</span>
+
+            {/* 도착지 정보 */}
+            <div className="p-4 rounded-xl bg-white border border-border/50 shadow-sm space-y-3">
+              <h5 className="font-medium flex items-center gap-2 text-primary">
+                <Home className="w-4 h-4" /> 도착지 상세
+              </h5>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted">층수</span>
+                  <span className="font-medium">{selectedRequest.toBuildingInfo?.floor ? `${selectedRequest.toBuildingInfo.floor}층` : '-'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">엘리베이터</span>
+                  <span className={selectedRequest.toBuildingInfo?.isElevatorAvailable ? "text-success" : "text-error"}>
+                    {selectedRequest.toBuildingInfo?.isElevatorAvailable ? "있음" : "없음"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">주차 가능</span>
+                  <span className={selectedRequest.toBuildingInfo?.isParkingAvailable ? "text-success" : "text-muted"}>
+                    {selectedRequest.toBuildingInfo?.isParkingAvailable ? "가능" : "불가"}
+                  </span>
+                </div>
+                {selectedRequest.toBuildingInfo?.requiredStairsWork && (
+                  <div className="flex justify-between">
+                    <span className="text-muted">계단 작업</span>
+                    <span className="text-warning">필요</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-          <div className="mt-3 p-4 rounded-xl bg-accent/20">
-            <p className="text-sm text-muted mb-1">박스 수량</p>
-            <p className="text-base font-medium">{selectedRequest.details.boxCount}개</p>
+
+          {/* AI 분석 리포트 (작업 난이도 & 요약) */}
+          {(selectedRequest.classifiedTags?.length > 0 || selectedRequest.summarizedRequests) && (
+            <div className="mb-4 p-4 rounded-xl bg-violet-50 border border-violet-100 shadow-sm">
+              <h5 className="font-bold text-violet-700 flex items-center gap-2 mb-3">
+                <Brain className="w-5 h-5" /> AI 작업 난이도 분석 및 요약
+              </h5>
+
+              {selectedRequest.classifiedTags?.length > 0 && (
+                <div className="mb-3">
+                  <span className="text-xs font-semibold text-violet-600 mb-1.5 block">난이도 / 특이사항 태그</span>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedRequest.classifiedTags.map((tag: string, index: number) => (
+                      <span key={index} className="px-3 py-1.5 rounded-lg bg-white text-violet-700 text-xs font-bold border border-violet-200 shadow-sm">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedRequest.summarizedRequests && (
+                <div className="bg-white/60 p-3 rounded-lg border border-violet-200/50">
+                  <span className="text-xs font-semibold text-violet-600 mb-1 block">요청사항 요약</span>
+                  <p className="text-sm text-foreground leading-relaxed">
+                    {selectedRequest.summarizedRequests}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="col-span-2 p-4 rounded-xl bg-accent/20 space-y-3 mb-4">
+            <div className="flex flex-wrap gap-4 border-b border-border/20 pb-4 mb-2">
+              <div className="flex-1 min-w-[140px]">
+                <p className="text-sm text-muted mb-1">주거 형태</p>
+                <div className="flex items-baseline gap-1">
+                  <Home className="w-5 h-5 text-primary self-center mr-1" />
+                  <span className="text-xl font-bold text-primary">{selectedRequest.moveType}</span>
+                </div>
+              </div>
+              <div className="flex-1 min-w-[140px]">
+                <p className="text-sm text-muted mb-1">총 물량</p>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-xl font-bold text-primary">{selectedRequest.totalVolume ? `${selectedRequest.totalVolume}톤` : '정보 없음'}</span>
+                </div>
+              </div>
+              <div className="flex-1 min-w-[140px]">
+                <p className="text-sm text-muted mb-1">예상 트럭 수</p>
+                <div className="flex items-baseline gap-1">
+                  <Truck className="w-5 h-5 text-primary self-center mr-1" />
+                  <span className="text-xl font-bold text-primary">{selectedRequest.estimatedTrucks || '정보 없음'}</span>
+                </div>
+              </div>
+              <div className="flex-1 min-w-[140px]">
+                <p className="text-sm text-muted mb-1">이동 거리 / 시간</p>
+                <div className="flex items-baseline gap-1">
+                  <Clock className="w-5 h-5 text-primary self-center mr-1" />
+                  <span className="text-base font-bold text-foreground">
+                    {selectedRequest.distanceKm ? `${selectedRequest.distanceKm}km` : ''}
+                    {selectedRequest.distanceKm && selectedRequest.estimatedTravelTime ? ' / ' : ''}
+                    {selectedRequest.estimatedTravelTime || ''}
+                    {!selectedRequest.distanceKm && !selectedRequest.estimatedTravelTime && '정보 없음'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm text-muted mb-2">상세 품목/물량 정보</p>
+              <div className="bg-white/50 p-3 rounded-lg border border-border/10">
+                <p className="text-base whitespace-pre-wrap leading-relaxed">{selectedRequest.volumeInfo || "입력된 상세 물량 정보가 없습니다."}</p>
+              </div>
+            </div>
           </div>
+
+          {selectedRequest.additionalRequests && (
+            <div className="p-4 rounded-xl bg-white border border-border/50 shadow-sm">
+              <h5 className="font-medium mb-2 flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-primary" />
+                추가 요청사항
+              </h5>
+              <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                {selectedRequest.additionalRequests}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* 도면 */}

@@ -450,6 +450,16 @@ export default function PartnerMyPage() {
                         needsPacking: false,
                         boxCount: boxCount,
                       },
+                      fromBuildingInfo: req.fromBuildingInfo,
+                      toBuildingInfo: req.toBuildingInfo,
+                      volumeInfo: req.volumeInfo,
+                      totalVolume: req.totalVolume,
+                      estimatedTrucks: req.estimatedTrucks,
+                      additionalRequests: req.additionalRequests,
+                      distanceKm: req.distanceKm,
+                      estimatedTravelTime: req.estimatedTravelTime,
+                      classifiedTags: req.classifiedTags,
+                      summarizedRequests: req.summarizedRequests,
                     };
                   })}
                   directRequests={directRequests.map(req => {
@@ -482,6 +492,16 @@ export default function PartnerMyPage() {
                         needsPacking: false,
                         boxCount: boxCount,
                       },
+                      fromBuildingInfo: req.fromBuildingInfo,
+                      toBuildingInfo: req.toBuildingInfo,
+                      volumeInfo: req.volumeInfo,
+                      totalVolume: req.totalVolume,
+                      estimatedTrucks: req.estimatedTrucks,
+                      additionalRequests: req.additionalRequests,
+                      distanceKm: req.distanceKm,
+                      estimatedTravelTime: req.estimatedTravelTime,
+                      classifiedTags: req.classifiedTags,
+                      summarizedRequests: req.summarizedRequests,
                     };
                   })}
                   selectedRequestId={selectedRequestId}

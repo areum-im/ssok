@@ -582,8 +582,16 @@ export interface VendorEstimateListResponse {
   quotesReceived?: number; // 받은 견적 수 (역경매인 경우)
   fromBuildingInfo: BuildingInfo; // 출발지 건물 정보
   toBuildingInfo: BuildingInfo; // 도착지 건물 정보
-  volumeInfo?: string; // 부피 정보
+  volumeInfo?: string; // 부피 정보 (deprecated, totalVolume 사용 권장)
+  totalVolume?: number; // 총 물량 (톤)
+  estimatedTrucks?: string; // 예상 트럭 수 (톤) -> 문자열로 변경 ("1톤 트럭 2대")
   additionalRequests?: string; // 추가 요청사항
+
+  // MongoDB 스키마 기반 추가 필드
+  distanceKm?: number; // 이동 거리 (km)
+  estimatedTravelTime?: string; // 예상 이동 시간
+  classifiedTags?: string[]; // 분석 태그
+  summarizedRequests?: string; // 요약된 요청사항
 }
 
 /** 건물 정보 */
