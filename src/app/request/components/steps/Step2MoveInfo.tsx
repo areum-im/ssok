@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
   Home,
@@ -60,6 +61,41 @@ export default function Step2MoveInfo() {
       setFormData((prev) => ({ ...prev, toAddress: address }));
     }
   };
+
+  const [showTimePicker, setShowTimePicker] = React.useState(false);
+
+  // Helper to parse time string "HH:mm" to state
+  const parseTime = (timeStr?: string) => {
+    if (!timeStr) return { ampm: "오전", hour: 9, min: 0 };
+    const [h, m] = timeStr.split(":").map(Number);
+    const ampm = h < 12 ? "오전" : "오후";
+    const hour = h % 12 || 12;
+    const min = m;
+    return { ampm, hour, min };
+  };
+
+  const [tempTime, setTempTime] = React.useState(parseTime(formData.preferredTime));
+
+  const handleTimeClick = () => {
+    setTempTime(parseTime(formData.preferredTime));
+    setShowTimePicker(true);
+  };
+
+  const handleTimeConfirm = () => {
+    let { ampm, hour, min } = tempTime;
+    let h = hour;
+    if (ampm === "오후" && h < 12) h += 12;
+    if (ampm === "오전" && h === 12) h = 0;
+
+    const formattedTime = `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+    setFormData((prev) => ({ ...prev, preferredTime: formattedTime }));
+    setShowTimePicker(false);
+  };
+
+  // Generate options
+  const hours = Array.from({ length: 12 }, (_, i) => i + 1);
+  const minutes = [0, 10, 20, 30, 40, 50];
+  const ampms = ["오전", "오후"];
 
   return (
     <div className="space-y-6">
@@ -126,11 +162,10 @@ export default function Step2MoveInfo() {
               onClick={() =>
                 setFormData((prev) => ({ ...prev, moveType: type }))
               }
-              className={`py-4 px-6 rounded-xl border-2 transition-all ${
-                formData.moveType === type
-                  ? "bg-[#6366F1] border-[#6366F1] text-white"
-                  : "bg-white border-[#E2E8F0] text-[#1E293B] hover:border-[#6366F1]"
-              }`}
+              className={`py-4 px-6 rounded-xl border-2 transition-all ${formData.moveType === type
+                ? "bg-[#6366F1] border-[#6366F1] text-white"
+                : "bg-white border-[#E2E8F0] text-[#1E293B] hover:border-[#6366F1]"
+                }`}
               style={{ fontFamily: "GmarketSans, sans-serif" }}
             >
               {type}
@@ -204,18 +239,16 @@ export default function Step2MoveInfo() {
                   !formData.fromBuildingInfo.isElevatorAvailable
                 )
               }
-              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${
-                formData.fromBuildingInfo.isElevatorAvailable
-                  ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
-                  : "bg-white border-[#E2E8F0] text-[#64748B]"
-              }`}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.fromBuildingInfo.isElevatorAvailable
+                ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
+                : "bg-white border-[#E2E8F0] text-[#64748B]"
+                }`}
             >
               <div
-                className={`w-6 h-6 rounded-full border flex items-center justify-center ${
-                  formData.fromBuildingInfo.isElevatorAvailable
-                    ? "bg-[#6366F1] border-[#6366F1]"
-                    : "border-[#CBD5E1]"
-                }`}
+                className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.fromBuildingInfo.isElevatorAvailable
+                  ? "bg-[#6366F1] border-[#6366F1]"
+                  : "border-[#CBD5E1]"
+                  }`}
               >
                 {formData.fromBuildingInfo.isElevatorAvailable && (
                   <Check className="w-3.5 h-3.5 text-white" />
@@ -237,18 +270,16 @@ export default function Step2MoveInfo() {
                   !formData.fromBuildingInfo.isParkingAvailable
                 )
               }
-              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${
-                formData.fromBuildingInfo.isParkingAvailable
-                  ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
-                  : "bg-white border-[#E2E8F0] text-[#64748B]"
-              }`}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.fromBuildingInfo.isParkingAvailable
+                ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
+                : "bg-white border-[#E2E8F0] text-[#64748B]"
+                }`}
             >
               <div
-                className={`w-6 h-6 rounded-full border flex items-center justify-center ${
-                  formData.fromBuildingInfo.isParkingAvailable
-                    ? "bg-[#6366F1] border-[#6366F1]"
-                    : "border-[#CBD5E1]"
-                }`}
+                className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.fromBuildingInfo.isParkingAvailable
+                  ? "bg-[#6366F1] border-[#6366F1]"
+                  : "border-[#CBD5E1]"
+                  }`}
               >
                 {formData.fromBuildingInfo.isParkingAvailable && (
                   <Check className="w-3.5 h-3.5 text-white" />
@@ -270,18 +301,16 @@ export default function Step2MoveInfo() {
                   !formData.fromBuildingInfo.requiredStairsWork
                 )
               }
-              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${
-                formData.fromBuildingInfo.requiredStairsWork
-                  ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
-                  : "bg-white border-[#E2E8F0] text-[#64748B]"
-              }`}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.fromBuildingInfo.requiredStairsWork
+                ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
+                : "bg-white border-[#E2E8F0] text-[#64748B]"
+                }`}
             >
               <div
-                className={`w-6 h-6 rounded-full border flex items-center justify-center ${
-                  formData.fromBuildingInfo.requiredStairsWork
-                    ? "bg-[#6366F1] border-[#6366F1]"
-                    : "border-[#CBD5E1]"
-                }`}
+                className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.fromBuildingInfo.requiredStairsWork
+                  ? "bg-[#6366F1] border-[#6366F1]"
+                  : "border-[#CBD5E1]"
+                  }`}
               >
                 {formData.fromBuildingInfo.requiredStairsWork && (
                   <Check className="w-3.5 h-3.5 text-white" />
@@ -363,18 +392,16 @@ export default function Step2MoveInfo() {
                   !formData.toBuildingInfo.isElevatorAvailable
                 )
               }
-              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${
-                formData.toBuildingInfo.isElevatorAvailable
-                  ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
-                  : "bg-white border-[#E2E8F0] text-[#64748B]"
-              }`}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.toBuildingInfo.isElevatorAvailable
+                ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
+                : "bg-white border-[#E2E8F0] text-[#64748B]"
+                }`}
             >
               <div
-                className={`w-6 h-6 rounded-full border flex items-center justify-center ${
-                  formData.toBuildingInfo.isElevatorAvailable
-                    ? "bg-[#6366F1] border-[#6366F1]"
-                    : "border-[#CBD5E1]"
-                }`}
+                className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.toBuildingInfo.isElevatorAvailable
+                  ? "bg-[#6366F1] border-[#6366F1]"
+                  : "border-[#CBD5E1]"
+                  }`}
               >
                 {formData.toBuildingInfo.isElevatorAvailable && (
                   <Check className="w-3.5 h-3.5 text-white" />
@@ -396,18 +423,16 @@ export default function Step2MoveInfo() {
                   !formData.toBuildingInfo.isParkingAvailable
                 )
               }
-              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${
-                formData.toBuildingInfo.isParkingAvailable
-                  ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
-                  : "bg-white border-[#E2E8F0] text-[#64748B]"
-              }`}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.toBuildingInfo.isParkingAvailable
+                ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
+                : "bg-white border-[#E2E8F0] text-[#64748B]"
+                }`}
             >
               <div
-                className={`w-6 h-6 rounded-full border flex items-center justify-center ${
-                  formData.toBuildingInfo.isParkingAvailable
-                    ? "bg-[#6366F1] border-[#6366F1]"
-                    : "border-[#CBD5E1]"
-                }`}
+                className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.toBuildingInfo.isParkingAvailable
+                  ? "bg-[#6366F1] border-[#6366F1]"
+                  : "border-[#CBD5E1]"
+                  }`}
               >
                 {formData.toBuildingInfo.isParkingAvailable && (
                   <Check className="w-3.5 h-3.5 text-white" />
@@ -429,18 +454,16 @@ export default function Step2MoveInfo() {
                   !formData.toBuildingInfo.requiredStairsWork
                 )
               }
-              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${
-                formData.toBuildingInfo.requiredStairsWork
-                  ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
-                  : "bg-white border-[#E2E8F0] text-[#64748B]"
-              }`}
+              className={`flex-1 py-3 px-2 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-all h-[84px] ${formData.toBuildingInfo.requiredStairsWork
+                ? "bg-[#F0F9FF] border-[#6366F1] text-[#6366F1]"
+                : "bg-white border-[#E2E8F0] text-[#64748B]"
+                }`}
             >
               <div
-                className={`w-6 h-6 rounded-full border flex items-center justify-center ${
-                  formData.toBuildingInfo.requiredStairsWork
-                    ? "bg-[#6366F1] border-[#6366F1]"
-                    : "border-[#CBD5E1]"
-                }`}
+                className={`w-6 h-6 rounded-full border flex items-center justify-center ${formData.toBuildingInfo.requiredStairsWork
+                  ? "bg-[#6366F1] border-[#6366F1]"
+                  : "border-[#CBD5E1]"
+                  }`}
               >
                 {formData.toBuildingInfo.requiredStairsWork && (
                   <Check className="w-3.5 h-3.5 text-white" />
@@ -476,15 +499,21 @@ export default function Step2MoveInfo() {
             className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
             style={{ fontFamily: "GmarketSans, sans-serif" }}
           />
-          <input
-            type="text"
-            placeholder="예: 오전 9시"
-            name="preferredTime"
-            value={formData.preferredTime || ""}
-            onChange={handleInputChange}
-            className="px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors"
-            style={{ fontFamily: "GmarketSans, sans-serif" }}
-          />
+
+          <div className="relative">
+            <input
+              type="text"
+              readOnly
+              placeholder="시간 선택"
+              value={formData.preferredTime ? (() => {
+                const { ampm, hour, min } = parseTime(formData.preferredTime);
+                return `${ampm} ${hour}시 ${min > 0 ? min + '분' : ''}`;
+              })() : ""}
+              onClick={handleTimeClick}
+              className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors caret-transparent cursor-pointer bg-white"
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
+            />
+          </div>
         </div>
       </div>
 
@@ -550,6 +579,96 @@ export default function Step2MoveInfo() {
         onClose={() => setIsAddressModalOpen(false)}
         onComplete={handleAddressComplete}
       />
+
+      {/* Time Picker Modal */}
+      <AnimatePresence>
+        {showTimePicker && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowTimePicker(false)}
+              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60]"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, x: "-50%", y: "-50%" }}
+              animate={{ opacity: 1, scale: 1, x: "-50%", y: "-50%" }}
+              exit={{ opacity: 0, scale: 0.9, x: "-50%", y: "-50%" }}
+              transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
+              className="fixed top-1/2 left-1/2 bg-white rounded-3xl z-[70] p-6 w-[90%] max-w-sm shadow-2xl"
+            >
+              <div className="flex justify-between items-center mb-6">
+                <h3 className="text-xl font-bold text-[#1E293B]" style={{ fontFamily: "GmarketSans, sans-serif" }}>희망 시간 선택</h3>
+                <button
+                  onClick={handleTimeConfirm}
+                  className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl font-medium hover:bg-[#5558E3] transition-colors"
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
+                >
+                  확인
+                </button>
+              </div>
+
+              <div className="relative h-64 flex justify-center items-center overflow-hidden bg-[#F8FAFC] rounded-2xl">
+                {/* Selection Highlight */}
+                <div className="absolute inset-x-4 h-12 bg-white rounded-xl shadow-sm border border-[#6366F1]/20 pointer-events-none z-0" />
+
+                {/* Columns */}
+                <div className="flex w-full justify-around text-center z-10 relative h-full">
+                  {/* AM/PM */}
+                  <div className="flex-1 h-full overflow-y-auto snap-y snap-mandatory scrollbar-hide py-[104px]">
+                    {ampms.map((item) => (
+                      <div
+                        key={item}
+                        onClick={() => setTempTime(prev => ({ ...prev, ampm: item }))}
+                        className={`h-12 flex items-center justify-center snap-center cursor-pointer transition-all ${tempTime.ampm === item
+                          ? "text-[#6366F1] font-bold text-xl scale-110"
+                          : "text-[#94A3B8] text-lg hover:text-[#64748B]"
+                          }`}
+                      >
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Hour */}
+                  <div className="flex-1 h-full overflow-y-auto snap-y snap-mandatory scrollbar-hide py-[104px]">
+                    {hours.map((item) => (
+                      <div
+                        key={item}
+                        onClick={() => setTempTime(prev => ({ ...prev, hour: item }))}
+                        className={`h-12 flex items-center justify-center snap-center cursor-pointer transition-all ${tempTime.hour === item
+                          ? "text-[#6366F1] font-bold text-xl scale-110"
+                          : "text-[#94A3B8] text-lg hover:text-[#64748B]"
+                          }`}
+                      >
+                        {item}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Minute */}
+                  <div className="flex-1 h-full overflow-y-auto snap-y snap-mandatory scrollbar-hide py-[104px]">
+                    {minutes.map((item) => (
+                      <div
+                        key={item}
+                        onClick={() => setTempTime(prev => ({ ...prev, min: item }))}
+                        className={`h-12 flex items-center justify-center snap-center cursor-pointer transition-all ${tempTime.min === item
+                          ? "text-[#6366F1] font-bold text-xl scale-110"
+                          : "text-[#94A3B8] text-lg hover:text-[#64748B]"
+                          }`}
+                      >
+                        {String(item).padStart(2, '0')}
+                        <span className="text-sm ml-1 font-normal">분</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

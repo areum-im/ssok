@@ -42,33 +42,97 @@ const calculateLayoutStats = (
 
   try {
     const data = JSON.parse(layoutData);
-    // layoutData can be: array, object with items/objects, or object with furniture
-    const items = Array.isArray(data)
-      ? data
-      : data.furniture || data.items || data.objects || [];
+    // 1. Improved extraction logic (Merge Active & Disposed)
+    // - Active items are in 'store.furniture' (or 'placedItems')
+    // - Disposed items are removed from canvas, so they ONLY exist in 'inventory' with status='disposed'
+
+    let activeItems: any[] = [];
+    if (Array.isArray(data)) {
+      activeItems = data;
+    } else {
+      activeItems =
+        data.store?.furniture ||
+        data.furniture ||
+        data.placedItems ||
+        data.items ||
+        data.objects ||
+        [];
+    }
+
+    // Extract disposed items from inventory if available
+    let disposedInventoryItems: any[] = [];
+    if (data.inventory && Array.isArray(data.inventory)) {
+      disposedInventoryItems = data.inventory.filter((item: any) =>
+        item.status === 'disposed' ||
+        item.status === 'dispose' ||
+        item.disposed === true ||
+        item.isDisposed === true
+      );
+    }
+
+    // Merge lists (Active + Disposed)
+    const allItems = [...activeItems];
+    const activeIds = new Set(activeItems.map((i: any) => i.id));
+
+    disposedInventoryItems.forEach((item) => {
+      if (item.id && !activeIds.has(item.id)) {
+        allItems.push(item);
+      }
+    });
 
     let totalVolume = 0;
-    items.forEach((item: any) => {
+
+    // Filter items to take (exclude disposed and new)
+    const itemsToTake = allItems.filter((item: any) => {
+      const isDisposed =
+        item.status === "disposed" ||
+        item.status === "dispose" ||
+        item.disposed === true ||
+        item.isDisposed === true;
+
+      const isNew =
+        item.status === "new" ||
+        item.isNew === true;
+
+      return !isDisposed && !isNew;
+    });
+
+    itemsToTake.forEach((item: any) => {
+      // Helper to normalize units to meters
+      const normalizeToMeters = (val: number) => {
+        if (val > 500) return val / 1000; // Assume mm
+        if (val >= 10) return val / 100;  // Assume cm
+        return val; // Assume m
+      };
+
+      let volume = 0;
       // New format: direct width, depth, height (cm units)
-      if (item.width && item.depth && item.height) {
-        // Convert cm to mm, then to CBM
-        const width = item.width * 10; // cm to mm
-        const height = item.height * 10;
-        const depth = item.depth * 10;
-        const volume = (width * height * depth) / 1000000000; // mm³ to m³
-        totalVolume += volume;
+      if (typeof item.width === 'number' && typeof item.depth === 'number' && typeof item.height === 'number') {
+        const width = normalizeToMeters(item.width);
+        const height = normalizeToMeters(item.height);
+        const depth = normalizeToMeters(item.depth);
+        volume = (width * height * depth);
       }
       // Old format with dimensions object
       else if (item.dimensions) {
-        const { width = 0, height = 0, depth = 0 } = item.dimensions;
-        const volume = (width * height * depth) / 1000000;
-        totalVolume += volume;
+        let w = 0, h = 0, d = 0;
+        if (Array.isArray(item.dimensions)) {
+          w = item.dimensions[0]; h = item.dimensions[1]; d = item.dimensions[2];
+        } else {
+          w = item.dimensions.width; h = item.dimensions.height; d = item.dimensions.depth;
+        }
+        w = normalizeToMeters(w);
+        h = normalizeToMeters(h);
+        d = normalizeToMeters(d);
+        volume = w * h * d;
       }
+
+      totalVolume += volume;
     });
 
     return {
       totalVolume: parseFloat(totalVolume.toFixed(1)),
-      itemCount: items.length,
+      itemCount: itemsToTake.length,
     };
   } catch (error) {
     console.error("Failed to parse layoutData:", error);
@@ -243,11 +307,10 @@ export default function LayoutSelectModal({
                         key={plan.id}
                         onClick={() => handleCardClick(plan.id)}
                         whileHover={{ y: -4 }}
-                        className={`group relative bg-white rounded-xl border-2 overflow-hidden transition-all text-left h-[320px] flex flex-col ${
-                          tempSelectedId === plan.id
+                        className={`group relative bg-white rounded-xl border-2 overflow-hidden transition-all text-left h-[320px] flex flex-col ${tempSelectedId === plan.id
                             ? "border-[#6366F1] ring-2 ring-[#6366F1]/20"
                             : "border-[#E2E8F0] hover:border-[#6366F1]/50"
-                        }`}
+                          }`}
                       >
                         {/* 선택 표시 */}
                         {tempSelectedId === plan.id && (
@@ -376,11 +439,10 @@ export default function LayoutSelectModal({
                   <button
                     onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                     disabled={currentPage === 1}
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                      currentPage === 1
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${currentPage === 1
                         ? "text-[#CBD5E1] cursor-not-allowed"
                         : "text-[#64748B] hover:bg-[#F8FAFC]"
-                    }`}
+                      }`}
                   >
                     ‹
                   </button>
@@ -395,11 +457,10 @@ export default function LayoutSelectModal({
                       setCurrentPage(Math.min(totalPages, currentPage + 1))
                     }
                     disabled={currentPage === totalPages || totalPages === 0}
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                      currentPage === totalPages || totalPages === 0
+                    className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${currentPage === totalPages || totalPages === 0
                         ? "text-[#CBD5E1] cursor-not-allowed"
                         : "text-[#64748B] hover:bg-[#F8FAFC]"
-                    }`}
+                      }`}
                   >
                     ›
                   </button>
@@ -408,11 +469,10 @@ export default function LayoutSelectModal({
                 <button
                   onClick={handleConfirm}
                   disabled={!tempSelectedId}
-                  className={`px-8 py-3 rounded-xl transition-all ${
-                    tempSelectedId
+                  className={`px-8 py-3 rounded-xl transition-all ${tempSelectedId
                       ? "bg-[#6366F1] text-white hover:bg-[#5558E3]"
                       : "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
-                  }`}
+                    }`}
                   style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   선택 완료

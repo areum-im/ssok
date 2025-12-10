@@ -509,10 +509,10 @@ export default function FloorPlanEditor({
       name: item.name,
       position: newPosition,
       rotation: 0,
-      // 기본 크기 사용 (furnitureLibrary에서 가져오거나 기본값)
-      width: defaultItem?.width || 100,
-      depth: defaultItem?.depth || 60,
-      height: defaultItem?.height || 80,
+      // Use existing item dimensions if available, otherwise fallback to library or defaults
+      width: item.width || defaultItem?.width || 100,
+      depth: item.depth || defaultItem?.depth || 60,
+      height: item.height || defaultItem?.height || 80,
     };
     addFurniture(newFurniture);
     const newItem = {
@@ -658,13 +658,43 @@ export default function FloorPlanEditor({
       }
 
       // 저장 데이터 구조 변경(inventory, placedItems 포함)
+      // Ensure 'status' is preserved in saved items AND propagated to store.furniture
+
+      // 1. Create maps for current status and memo from placedItems
+      const statusMap = new Map();
+      const memoMap = new Map();
+      placedItems.forEach(item => {
+        if (item.id) {
+          statusMap.set(item.id, item.status || 'take');
+          if (item.memo) memoMap.set(item.id, item.memo);
+        }
+      });
+
+      // 2. Inject status AND memo into layoutData.furniture (store.furniture)
+      const updatedStoreFurniture = layoutData.furniture.map((item: any) => ({
+        ...item,
+        status: statusMap.get(item.id) || 'take', // Default to take if not found
+        memo: memoMap.get(item.id) || undefined
+      }));
+
+      // 3. Construct save data
       const saveData = {
         version: 2,
-        store: layoutData,
+        store: {
+          ...layoutData,
+          furniture: updatedStoreFurniture
+        },
         inventory: inventory,
-        placedItems: placedItems,
-        furniture: placedItems,
-
+        placedItems: placedItems.map(item => ({
+          ...item,
+          status: item.status || 'take',
+          memo: item.memo
+        })),
+        furniture: placedItems.map(item => ({
+          ...item,
+          status: item.status || 'take',
+          memo: item.memo
+        })),
       };
       const layoutDataString = JSON.stringify(saveData);
 
@@ -879,8 +909,8 @@ export default function FloorPlanEditor({
               <button
                 onClick={() => setViewMode(viewMode === "2d" ? "3d" : "2d")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${viewMode === "3d"
-                    ? "bg-[#6366F1] text-white"
-                    : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
+                  ? "bg-[#6366F1] text-white"
+                  : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
                   }`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
@@ -910,8 +940,8 @@ export default function FloorPlanEditor({
                 onClick={handleSaveClick}
                 disabled={isSaving}
                 className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 ${isSaving
-                    ? "bg-[#94A3B8] cursor-not-allowed"
-                    : "bg-[#6366F1] hover:bg-[#5558E3]"
+                  ? "bg-[#94A3B8] cursor-not-allowed"
+                  : "bg-[#6366F1] hover:bg-[#5558E3]"
                   } text-white`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
@@ -939,8 +969,8 @@ export default function FloorPlanEditor({
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setLeftPanelTab("tools")}
                 className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${leftPanelTab === "tools"
-                    ? "bg-[#6366F1] text-white shadow-md"
-                    : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
+                  ? "bg-[#6366F1] text-white shadow-md"
+                  : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
                   }`}
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
@@ -953,8 +983,8 @@ export default function FloorPlanEditor({
               whileTap={{ scale: 0.98 }}
               onClick={() => setLeftPanelTab("furniture")}
               className={`flex-1 px-4 py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 ${leftPanelTab === "furniture"
-                  ? "bg-[#6366F1] text-white shadow-md"
-                  : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
+                ? "bg-[#6366F1] text-white shadow-md"
+                : "bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]"
                 }`}
               style={{ fontFamily: "GmarketSans, sans-serif" }}
             >
@@ -989,8 +1019,8 @@ export default function FloorPlanEditor({
                           setSelectedId(null); // [추가됨] 도구 변경 시 속성 패널 닫기
                         }}
                         className={`w-full p-4 rounded-xl border-2 transition-all flex items-center gap-3 ${selectedTool === tool.id
-                            ? "bg-[#6366F1]/10 border-[#6366F1]"
-                            : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]/50"
+                          ? "bg-[#6366F1]/10 border-[#6366F1]"
+                          : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]/50"
                           }`}
                       >
                         <div
@@ -1009,8 +1039,8 @@ export default function FloorPlanEditor({
                         </div>
                         <span
                           className={`${selectedTool === tool.id
-                              ? "text-[#6366F1]"
-                              : "text-[#1E293B]"
+                            ? "text-[#6366F1]"
+                            : "text-[#1E293B]"
                             } `}
                           style={{ fontFamily: "GmarketSans, sans-serif" }}
                         >
@@ -1035,8 +1065,8 @@ export default function FloorPlanEditor({
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setIsPolygonMode(false)}
                         className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${!isPolygonMode
-                            ? "bg-[#6366F1] text-white border-[#6366F1]"
-                            : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
+                          ? "bg-[#6366F1] text-white border-[#6366F1]"
+                          : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
                           }`}
                       >
                         <Square className="w-5 h-5" />
@@ -1052,8 +1082,8 @@ export default function FloorPlanEditor({
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setIsPolygonMode(true)}
                         className={`flex-1 p-3 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${isPolygonMode
-                            ? "bg-[#6366F1] text-white border-[#6366F1]"
-                            : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
+                          ? "bg-[#6366F1] text-white border-[#6366F1]"
+                          : "bg-white text-[#64748B] border-[#E2E8F0] hover:border-[#6366F1]/50"
                           }`}
                       >
                         <Pentagon className="w-5 h-5" />
@@ -1107,12 +1137,12 @@ export default function FloorPlanEditor({
                       <div
                         key={item.id}
                         className={`p-3 rounded-xl border-2 transition-all ${item.status === "disposed"
-                            ? "bg-gray-100 border-gray-300 opacity-50"
-                            : item.status === "dispose"
-                              ? "bg-red-50 border-red-200 opacity-60"
-                              : item.placed
-                                ? "bg-green-50 border-green-200"
-                                : "bg-[#F8FAFC] border-[#E2E8F0]"
+                          ? "bg-gray-100 border-gray-300 opacity-50"
+                          : item.status === "dispose"
+                            ? "bg-red-50 border-red-200 opacity-60"
+                            : item.placed
+                              ? "bg-green-50 border-green-200"
+                              : "bg-[#F8FAFC] border-[#E2E8F0]"
                           }`}
                       >
                         <div className="flex items-start gap-3">
@@ -1147,8 +1177,8 @@ export default function FloorPlanEditor({
                                 >
                                   <StickyNote
                                     className={`w-3.5 h-3.5 ${item.memo
-                                        ? "text-[#6366F1]"
-                                        : "text-[#94A3B8]"
+                                      ? "text-[#6366F1]"
+                                      : "text-[#94A3B8]"
                                       }`}
                                   />
                                 </button>
@@ -1195,8 +1225,8 @@ export default function FloorPlanEditor({
                                       handleStatusChange(item.id, "take")
                                     }
                                     className={`px-2 py-1 text-xs rounded-lg ${item.status === "take"
-                                        ? "bg-[#6366F1] text-white"
-                                        : "bg-[#E2E8F0] text-[#64748B]"
+                                      ? "bg-[#6366F1] text-white"
+                                      : "bg-[#E2E8F0] text-[#64748B]"
                                       }`}
                                     style={{
                                       fontFamily: "GmarketSans, sans-serif",
@@ -1857,8 +1887,8 @@ export default function FloorPlanEditor({
                     onClick={handleNameSubmit} // 저장 버튼 누르면 실행
                     disabled={!floorPlanName.trim()}
                     className={`w-full py-4 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 ${floorPlanName.trim()
-                        ? "bg-[#6366F1] text-white hover:bg-[#5558E3]"
-                        : "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
+                      ? "bg-[#6366F1] text-white hover:bg-[#5558E3]"
+                      : "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
                       }`}
                     style={{ fontFamily: "GmarketSans, sans-serif" }}
                   >

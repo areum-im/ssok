@@ -262,7 +262,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
       };
       fetchUserLayouts();
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, currentStep, searchParams]);
 
   // 🚀 FastAPI 물량 분석: layoutId가 변경될 때마다 자동 호출
   useEffect(() => {
@@ -310,7 +310,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
               [];
           }
 
-          // 2. 아이템 변환 (단위 정규화)
+          // 2. 아이템 변환 (단위 정규화) AND Filter (only take)
           return items.map((item: any) => {
             let newItem = { ...item }; // 사본 생성
 
@@ -355,6 +355,22 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
               newItem.dimensions = [newItem.width, newItem.height, newItem.depth];
             }
             return newItem;
+          }).filter((item: any) => {
+            // 3. Status Filtering: Exclude disposed or new items
+            // Logic must match layoutUtils.ts
+            const isDisposed =
+              item.status === "disposed" ||
+              item.status === "dispose" ||
+              item.disposed === true ||
+              item.isDisposed === true;
+
+            const isNew =
+              item.status === "new" ||
+              item.isNew === true; // Assuming 'new' status means 'do not move'
+
+            // We only want items that are NOT disposed and NOT new (unless new implies moving?)
+            // User said: "new furniture (excluded from moving)"
+            return !isDisposed && !isNew;
           });
         };
 

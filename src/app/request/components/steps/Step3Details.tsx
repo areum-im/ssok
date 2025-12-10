@@ -49,6 +49,7 @@ export default function Step3Details() {
   const { isAuthenticated } = useAuth();
   const [showTakingItems, setShowTakingItems] = useState(true);
   const [showDisposedItems, setShowDisposedItems] = useState(false);
+  const [showNewItems, setShowNewItems] = useState(false);
 
   // Get items from selected layout
   const items = useMemo(() => {
@@ -68,6 +69,7 @@ export default function Step3Details() {
 
   const takingItems = items.filter((item) => item.status === "take");
   const disposedItems = items.filter((item) => item.status === "disposed");
+  const newItems = items.filter((item) => item.status === "new");
 
   const boxCountNum = formData.boxCount
     ? Math.abs(parseInt(formData.boxCount))
@@ -179,6 +181,20 @@ export default function Step3Details() {
               {disposedItems.length}개
             </p>
           </div>
+          <div>
+            <p
+              className="text-white/80 text-sm mb-1"
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
+            >
+              새 가구
+            </p>
+            <p
+              className="text-2xl"
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
+            >
+              {newItems.length}개
+            </p>
+          </div>
           {boxCountNum > 0 && (
             <div>
               <p
@@ -256,6 +272,14 @@ export default function Step3Details() {
                   >
                     {item.size} CBM
                   </p>
+                  {item.memo && (
+                    <div className="flex items-center justify-end gap-1 mt-1 text-[#F59E0B]">
+                      <div className="w-4 h-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z" /><path d="M15 3v5h5" /></svg>
+                      </div>
+                      <span className="text-xs">{item.memo}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
@@ -321,6 +345,76 @@ export default function Step3Details() {
                       style={{ fontFamily: "GmarketSans, sans-serif" }}
                     >
                       폐기
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          )}
+        </div>
+      )}
+
+      {/* 새 가구 (운반 제외) 목록 */}
+      {newItems.length > 0 && (
+        <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+          <button
+            onClick={() => setShowNewItems(!showNewItems)}
+            className="w-full flex items-center justify-between mb-4"
+          >
+            <h2
+              className="text-[#1E293B] flex items-center gap-2"
+              style={{ fontFamily: "GmarketSans, sans-serif" }}
+            >
+              <Package className="w-6 h-6 text-[#10B981]" />
+              새 가구 ({newItems.length}개){" "}
+              <span className="text-sm text-[#64748B] font-normal">
+                (운반 제외)
+              </span>
+            </h2>
+            {showNewItems ? (
+              <ChevronUp className="w-5 h-5 text-[#64748B]" />
+            ) : (
+              <ChevronDown className="w-5 h-5 text-[#64748B]" />
+            )}
+          </button>
+
+          {showNewItems && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="space-y-3"
+            >
+              {newItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between p-4 rounded-xl bg-[#ECFDF5] border border-[#10B981]/20"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-[#10B981]/10 border-2 border-[#10B981] flex items-center justify-center">
+                      <Package className="w-6 h-6 text-[#10B981]" />
+                    </div>
+                    <div>
+                      <p
+                        className="text-[#1E293B]"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        {item.name}
+                      </p>
+                      <p
+                        className="text-[#059669] text-sm"
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
+                      >
+                        {item.category}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-3 py-1 bg-[#10B981]/10 rounded-lg">
+                    <p
+                      className="text-[#059669] text-sm"
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
+                      구매 예정
                     </p>
                   </div>
                 </div>
