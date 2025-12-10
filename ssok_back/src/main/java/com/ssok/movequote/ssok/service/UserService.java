@@ -228,16 +228,20 @@ public class UserService {
       }
     
       /**
-       * 사용자 ID로 사용자 이름을 조회합니다.
+       * 💡 [4단계] 사용자 ID로 사용자 닉네임을 조회합니다.
+       * 리뷰 작성자 표시용으로 닉네임을 사용합니다.
        * @param userId 사용자 ID
-       * @return 사용자 이름
+       * @return 사용자 닉네임 (닉네임이 없으면 이름 반환)
        * @throws IllegalArgumentException 사용자를 찾을 수 없을 경우
        */
       @Transactional(readOnly = true)
       public String getUserNameById(String userId) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
-        return user.getName();
+        // 닉네임이 있으면 닉네임, 없으면 이름 반환
+        return (user.getNickname() != null && !user.getNickname().isBlank())
+            ? user.getNickname()
+            : user.getName();
       }
 
       /**

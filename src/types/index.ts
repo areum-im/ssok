@@ -298,7 +298,7 @@ export interface PortfolioSummaryResponse {
 /** 리뷰 요약 정보 타입 (백엔드 ReviewSummaryResponse와 일치) */
 export interface ReviewSummaryResponse {
   reviewId: string;
-  reviewerName: string;
+  reviewerName: string; // 💡 [4단계] 리뷰 작성자 닉네임 (닉네임이 없으면 이름)
   createdAt: string;
   content: string;
   rating: number;
@@ -507,7 +507,7 @@ export interface ReviewSaveRequest {
 /** [응답] 리뷰 정보 */
 export interface ReviewResponse {
   reviewId: string;
-  reviewerName: string;
+  reviewerName: string; // 💡 [4단계] 리뷰 작성자 닉네임 (닉네임이 없으면 이름)
   createdAt: string; // ISO Date String
   projectName: string | null; // 프로젝트명 (nullable)
   content: string;
@@ -558,6 +558,7 @@ export interface VendorEstimateListResponse {
   id: string;                      // EstimateRequest ID
   layoutId?: string;               // 연결된 3D 배치도 ID
   customerName: string;            // 고객 이름
+  customerPhone?: string;          // 💡 고객 전화번호
   layoutName: string;              // 도면 이름
   pdfUrl?: string;                 // 도면 PDF URL
   imageUrl?: string;               // 도면 이미지 URL
