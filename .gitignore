@@ -67,3 +67,43 @@ fastapi-server/outputs/
 
 # FastAPI 환경 변수
 fastapi-server/.env
+
+# Flutter/Dart 관련 (ssok_app)
+ssok_app/.dart_tool/
+ssok_app/.flutter-plugins
+ssok_app/.flutter-plugins-dependencies
+ssok_app/.pub-cache/
+ssok_app/.pub/
+ssok_app/build/
+ssok_app/coverage/
+
+# Flutter 빌드 결과물
+ssok_app/android/app/debug/
+ssok_app/android/app/profile/
+ssok_app/android/app/release/
+ssok_app/android/.gradle/
+ssok_app/android/gradle/
+ssok_app/android/gradlew
+ssok_app/android/gradlew.bat
+ssok_app/android/local.properties
+
+# iOS 빌드 (macOS에서 작업할 때)
+ssok_app/ios/Pods/
+ssok_app/ios/.symlinks/
+ssok_app/ios/Flutter/
+ssok_app/ios/Runner.xcworkspace/
+
+# Windows 빌드
+ssok_app/windows/flutter/
+ssok_app/windows/.vs/
+
+# macOS 빌드
+ssok_app/macos/Flutter/
+ssok_app/macos/Pods/
+
+# Linux 빌드
+ssok_app/linux/flutter/
+
+# Web 빌드
+ssok_app/web/.dart_tool/
+

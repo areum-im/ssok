@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../core/theme/app_colors.dart';
+import 'ssok_logo.dart';
+
+/// 공통 Drawer (햄버거 메뉴)
+///
+/// 웹: src/components/Header.tsx의 모바일 메뉴와 동일한 기능
+class SSoKDrawer extends StatelessWidget {
+  const SSoKDrawer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final isAuthenticated = authProvider.isAuthenticated;
+    final user = authProvider.user;
+
+    return Drawer(
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          // 헤더
+          DrawerHeader(
+            decoration: const BoxDecoration(color: AppColors.primary),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.home, color: Colors.white, size: 40),
+                const SizedBox(height: 8),
+                const Text(
+                  'SSoK',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (isAuthenticated && user != null)
+                  Text(
+                    '${user.name}님',
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+              ],
+            ),
+          ),
+
+          // 메뉴 항목들
+          ListTile(
+            leading: const Icon(Icons.view_in_ar),
+            title: const Text('배치도 만들기'),
+            onTap: () {
+              Navigator.pop(context);
+              // [TODO] 에디터로 이동
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.request_quote),
+            title: const Text('이사 견적 받기'),
+            onTap: () {
+              Navigator.pop(context);
+              // [TODO] 견적 요청으로 이동
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.business),
+            title: const Text('파트너 업체'),
+            onTap: () {
+              Navigator.pop(context);
+              // [TODO] 파트너 목록으로 이동
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.rate_review),
+            title: const Text('이용후기'),
+            onTap: () {
+              Navigator.pop(context);
+              // [TODO] 후기로 이동
+            },
+          ),
+
+          const Divider(),
+
+          // 로그인 상태에 따른 메뉴
+          if (isAuthenticated && user != null) ...[
+            ListTile(
+              leading: const Icon(Icons.person),
+              title: const Text('마이페이지'),
+              onTap: () {
+                Navigator.pop(context);
+                // [TODO] 마이페이지로 이동
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.red),
+              title: const Text('로그아웃', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                authProvider.logout();
+                Navigator.pop(context);
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  '/',
+                  (route) => false,
+                );
+              },
+            ),
+          ] else ...[
+            ListTile(
+              leading: const Icon(Icons.login),
+              title: const Text('로그인'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.pushNamed(context, '/login');
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
