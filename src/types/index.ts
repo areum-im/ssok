@@ -253,6 +253,7 @@ export interface Partner {
   region: string;
   name: string;
   rating: number;
+  averageRating?: number; // 💡 백엔드 PartnerDetailResponse의 averageRating 필드 대응
   reviewCount: number;
   services: string[];
   description: string;

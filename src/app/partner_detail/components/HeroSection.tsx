@@ -92,26 +92,30 @@ export default function HeroSection({ partner }: HeroSectionProps) {
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
                   <span className="text-3xl font-black text-primary">
-                    {partner.rating}
+                    {/* 💡 averageRating이 있으면 사용, 없으면 rating 사용 */}
+                    {partner.averageRating !== undefined ? partner.averageRating.toFixed(1) : partner.rating}
                   </span>
                   <div className="flex">
-                    {[...Array(5)].map((_, i) => (
-                      <Star
-                        key={i}
-                        size={18}
-                        fill={
-                          i < Math.floor(partner.rating)
-                            ? primaryColorVar
-                            : "none"
-                        }
-                        strokeWidth={i < Math.floor(partner.rating) ? 0 : 2}
-                        className={`transition-colors ${
-                          i < Math.floor(partner.rating)
-                            ? "text-primary"
-                            : "text-gray-700"
-                        }`}
-                      />
-                    ))}
+                    {[...Array(5)].map((_, i) => {
+                      const displayRating = partner.averageRating !== undefined ? partner.averageRating : partner.rating;
+                      return (
+                        <Star
+                          key={i}
+                          size={18}
+                          fill={
+                            i < Math.floor(displayRating)
+                              ? primaryColorVar
+                              : "none"
+                          }
+                          strokeWidth={i < Math.floor(displayRating) ? 0 : 2}
+                          className={`transition-colors ${
+                            i < Math.floor(displayRating)
+                              ? "text-primary"
+                              : "text-gray-700"
+                          }`}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
                 <div className="w-px h-6 bg-gray-700"></div>
