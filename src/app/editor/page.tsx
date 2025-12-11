@@ -99,10 +99,34 @@ export default function EditorPage() {
   };
 
   // When a floor plan is selected from FloorPlanSearch
-  const handleFloorPlanSelect = (floorPlan: any) => {
-    setSelectedFloorPlan(floorPlan);
-    setCurrentFlowStep("furnitureSelection"); // floorplanEditor로 바로 이동하는 대신 furnitureSelection으로 이동
-    setInitialEditorMode("search"); // Set mode explicitly for editor
+  const handleFloorPlanSelect = (data: { place: any; type: "floorplan" | "ai" | "draw" }) => {
+    console.log("📥 도면 선택 데이터 수신:", data);
+
+    if (data.type === "floorplan" && data.place?.floorPlanData) {
+      // 도면 데이터가 있는 경우
+      const floorPlanData = data.place.floorPlanData;
+
+      console.log("✅ 도면 데이터 처리:", {
+        layoutId: floorPlanData.layoutId,
+        imageUrl: floorPlanData.floorPlanImageUrl,
+        buildingName: floorPlanData.buildingName,
+      });
+
+      // layoutId가 있으면 해당 Layout을 사용, 없으면 이미지만 사용
+      setSelectedFloorPlan({
+        ...floorPlanData,
+        // 에디터에서 사용할 수 있는 형식으로 변환
+        place: data.place,
+      });
+
+      setInitialEditorMode("search");
+    } else {
+      // 도면 데이터가 없는 경우 (AI 스캔 또는 직접 그리기)
+      setSelectedFloorPlan(data.place);
+      setInitialEditorMode(data.type === "ai" ? "ai-scan" : "draw");
+    }
+
+    setCurrentFlowStep("furnitureSelection");
   };
 
   return (
@@ -127,7 +151,9 @@ export default function EditorPage() {
               floorPlan={
                 initialEditorMode === "ai-scan"
                   ? aiGeneratedLayout // AI 생성 레이아웃
-                  : selectedFloorPlan // 검색으로 선택한 레이아웃
+                  : initialEditorMode === "search" && selectedFloorPlan?.layoutData
+                    ? selectedFloorPlan.layoutData // 검색으로 선택한 도면의 실제 데이터
+                    : selectedFloorPlan // 기타
               }
               mode={initialEditorMode}
               onBack={handleBack}
