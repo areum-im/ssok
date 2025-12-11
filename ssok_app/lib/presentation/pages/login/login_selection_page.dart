@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../widgets/ssok_app_bar.dart';
+import '../../widgets/ssok_drawer.dart';
 
 /// 로그인 선택 화면 (개인/업체 선택) - 스와이프 버전
 ///
@@ -29,10 +31,12 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
+      appBar: const SSoKAppBar(),
+      endDrawer: const SSoKDrawer(),
       body: SafeArea(
         child: Column(
           children: [
-            const SizedBox(height: 40),
+            const SizedBox(height: 20),
 
             // 헤더
             Container(
@@ -126,7 +130,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
           ],
         ),
       ),

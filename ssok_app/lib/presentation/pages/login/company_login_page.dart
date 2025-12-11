@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../../../data/models/user.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../widgets/ssok_app_bar.dart';
+import '../../widgets/ssok_drawer.dart';
 
 /// 업체회원 로그인 화면
 ///
@@ -118,11 +120,8 @@ class _CompanyLoginPageState extends State<CompanyLoginPage> {
     return Scaffold(
       // 웹: min-h-screen bg-gradient-to-br from-[#F8FAFC] via-[#EEF2FF] to-[#F1F5F9]
       backgroundColor: AppColors.backgroundLight,
-      appBar: AppBar(
-        title: const Text('업체회원 로그인'),
-        backgroundColor: Colors.white,
-        elevation: 0,
-      ),
+      appBar: const SSoKAppBar(),
+      endDrawer: const SSoKDrawer(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(

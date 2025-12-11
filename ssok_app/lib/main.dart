@@ -7,6 +7,7 @@ import 'providers/auth_provider.dart';
 import 'presentation/pages/login/login_page.dart';
 import 'presentation/pages/login/login_selection_page.dart';
 import 'presentation/pages/login/company_login_page.dart';
+import 'presentation/pages/home/home_page.dart';
 
 void main() {
   // Provider 설정과 함께 앱 실행
@@ -41,7 +42,7 @@ class MyApp extends StatelessWidget {
       // 라우팅 설정
       initialRoute: '/',
       routes: {
-        '/': (context) => const MyHomePage(title: '쏙 앱'),
+        '/': (context) => const HomePage(), // 홈 (랜딩 페이지)
         '/login': (context) => const LoginSelectionPage(), // 선택 화면
         '/login/personal': (context) => const LoginPage(), // 개인 로그인
         '/login/company': (context) => const CompanyLoginPage(), // 업체 로그인
