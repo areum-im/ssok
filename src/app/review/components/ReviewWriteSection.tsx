@@ -2,8 +2,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { createReview, uploadReviewImage, getAllPartners, PartnerListItem } from '@/app/api/reviewService';
-import { ReviewSaveRequest } from '@/types';
+import { createReview, uploadReviewImage } from '@/app/api/reviewService';
+import { getAllPartners } from '@/app/api/partnerService';
+import { ReviewSaveRequest, PartnerResponse } from '@/types';
 
 interface ReviewWriteSectionProps {
   vendorId?: string;
@@ -17,7 +18,7 @@ export default function ReviewWriteSection({
   onReviewCreated,
 }: ReviewWriteSectionProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [partners, setPartners] = useState<PartnerListItem[]>([]);
+  const [partners, setPartners] = useState<PartnerResponse[]>([]);
   const [selectedPartnerId, setSelectedPartnerId] = useState(vendorId || '');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
@@ -37,11 +38,11 @@ export default function ReviewWriteSection({
     try {
       setIsLoadingPartners(true);
       const data = await getAllPartners();
-      
+
       console.log('🔍 받아온 파트너 데이터:', data);
       console.log('🔍 데이터 타입:', typeof data);
       console.log('🔍 배열인가?', Array.isArray(data));
-      
+
       // ✅ 배열인지 확인하고 설정
       if (Array.isArray(data)) {
         setPartners(data);
@@ -145,9 +146,8 @@ export default function ReviewWriteSection({
         key={star}
         type="button"
         onClick={() => setRating(star)}
-        className={`text-3xl transition-colors ${
-          star <= rating ? 'text-primary' : 'text-subtle-light dark:text-subtle-dark'
-        }`}
+        className={`text-3xl transition-colors ${star <= rating ? 'text-primary' : 'text-subtle-light dark:text-subtle-dark'
+          }`}
       >
         ★
       </button>
@@ -256,7 +256,7 @@ export default function ReviewWriteSection({
               (선택, 최대 5개)
             </span>
           </label>
-          
+
           {imageUrls.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
               {imageUrls.map((url, index) => (
@@ -279,7 +279,7 @@ export default function ReviewWriteSection({
               ))}
             </div>
           )}
-          
+
           {imageUrls.length < 5 && (
             <div>
               <input
@@ -292,9 +292,8 @@ export default function ReviewWriteSection({
               />
               <label
                 htmlFor="image-upload"
-                className={`inline-block cursor-pointer rounded-lg bg-surface-dark/10 px-4 py-2 text-text-light ring-1 ring-inset ring-surface-dark/10 hover:bg-surface-dark/20 dark:bg-surface-light/10 dark:text-text-dark dark:ring-surface-light/10 dark:hover:bg-surface-light/20 ${
-                  isUploading ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
+                className={`inline-block cursor-pointer rounded-lg bg-surface-dark/10 px-4 py-2 text-text-light ring-1 ring-inset ring-surface-dark/10 hover:bg-surface-dark/20 dark:bg-surface-light/10 dark:text-text-dark dark:ring-surface-light/10 dark:hover:bg-surface-light/20 ${isUploading ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}
               >
                 {isUploading ? '업로드 중...' : '+ 이미지 추가'}
               </label>
