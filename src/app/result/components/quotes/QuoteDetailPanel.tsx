@@ -24,6 +24,8 @@ export default function QuoteDetailPanel({ quote, onClose, estimateId, onVendorS
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [isSelecting, setIsSelecting] = useState(false);
 
+  console.log('QuoteDetailPanel received quote:', quote); // Debug log
+
   if (!quote) return null;
 
   const handleSelectClick = () => {
@@ -57,9 +59,8 @@ export default function QuoteDetailPanel({ quote, onClose, estimateId, onVendorS
     <>
       {/* 우측 패널 */}
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:w-[500px] bg-white border-l border-[#A3B3C1]/30 shadow-2xl transform transition-transform duration-500 ease-in-out z-50 ${
-          quote ? 'translate-x-0' : 'translate-x-full'
-        }`}
+        className={`fixed top-0 right-0 h-full w-full sm:w-[500px] bg-white border-l border-[#A3B3C1]/30 shadow-2xl transform transition-transform duration-500 ease-in-out z-50 ${quote ? 'translate-x-0' : 'translate-x-full'
+          }`}
       >
         <div className="h-full flex flex-col">
           {/* 패널 헤더 */}

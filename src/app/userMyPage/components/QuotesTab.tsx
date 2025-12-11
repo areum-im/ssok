@@ -162,12 +162,12 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
       {
         label: string;
         variant:
-          | "default"
-          | "primary"
-          | "success"
-          | "warning"
-          | "error"
-          | "info";
+        | "default"
+        | "primary"
+        | "success"
+        | "warning"
+        | "error"
+        | "info";
       }
     > = {
       WAITING: { label: "견적 확인중", variant: "info" }, // ReverseAuction 초기 상태
@@ -200,9 +200,8 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
       <div className="space-y-6 animate-fadeIn">
         {toastMessage && (
           <div
-            className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white ${
-              toastMessage.type === "success" ? "bg-green-500" : "bg-red-500"
-            }`}
+            className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white ${toastMessage.type === "success" ? "bg-green-500" : "bg-red-500"
+              }`}
           >
             {toastMessage.message}
           </div>
@@ -274,11 +273,10 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                 .map((quote, index) => (
                   <SSoKCard
                     key={quote.id}
-                    className={`p-3 transition-all cursor-pointer ${
-                      selectedCompanyId === quote.id
-                        ? "shadow-xl border-2 border-primary bg-primary/5"
-                        : "hover:shadow-lg border-2 border-transparent"
-                    } ${index === 0 ? "border-success/50" : ""}`}
+                    className={`p-3 transition-all cursor-pointer ${selectedCompanyId === quote.id
+                      ? "shadow-xl border-2 border-primary bg-primary/5"
+                      : "hover:shadow-lg border-2 border-transparent"
+                      } ${index === 0 ? "border-success/50" : ""}`}
                     onClick={() => setSelectedCompanyId(quote.id)}
                   >
                     <div className="flex flex-col gap-2">
@@ -325,6 +323,10 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                   (q) => q.id === selectedCompanyId
                 );
                 if (!selectedQuote) return null;
+
+                // 💡 Debug Logs
+                console.log("QuotesTab selectedQuote:", selectedQuote);
+                console.log("QuotesTab companyInfo:", selectedQuote.companyInfo);
 
                 return (
                   <div
@@ -656,11 +658,10 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
               setSelectedQuoteId(null);
               setSelectedAuctionId(null);
             }}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${
-              quoteType === "reverse"
-                ? "bg-card shadow-md text-primary"
-                : "hover:bg-card/50 text-muted-foreground"
-            }`}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${quoteType === "reverse"
+              ? "bg-card shadow-md text-primary"
+              : "hover:bg-card/50 text-muted-foreground"
+              }`}
           >
             <Layers className="w-4 h-4" />
             <span className="text-sm">역경매</span>
@@ -671,11 +672,10 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
               setSelectedQuoteId(null);
               setSelectedAuctionId(null);
             }}
-            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${
-              quoteType === "direct"
-                ? "bg-card shadow-md text-primary"
-                : "hover:bg-card/50 text-muted-foreground"
-            }`}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg transition-all ${quoteType === "direct"
+              ? "bg-card shadow-md text-primary"
+              : "hover:bg-card/50 text-muted-foreground"
+              }`}
           >
             <UserCheck className="w-4 h-4" />
             <span className="text-sm">직접 선택</span>
@@ -702,11 +702,10 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
               .map((auction) => (
                 <SSoKCard
                   key={auction.id}
-                  className={`p-5 transition-all cursor-pointer ${
-                    selectedAuctionId === auction.id
-                      ? "shadow-xl border-2 border-primary bg-primary/5"
-                      : "hover:shadow-lg border-2 border-transparent hover:border-primary/30"
-                  }`}
+                  className={`p-5 transition-all cursor-pointer ${selectedAuctionId === auction.id
+                    ? "shadow-xl border-2 border-primary bg-primary/5"
+                    : "hover:shadow-lg border-2 border-transparent hover:border-primary/30"
+                    }`}
                   onClick={() => {
                     // 같은 견적을 다시 클릭하면 토글
                     if (
@@ -808,58 +807,57 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                 return dateB.getTime() - dateA.getTime();
               })
               .map((quote) => (
-              <SSoKCard
-                key={quote.id}
-                className={`p-5 transition-all cursor-pointer ${
-                  selectedQuoteId === quote.id
+                <SSoKCard
+                  key={quote.id}
+                  className={`p-5 transition-all cursor-pointer ${selectedQuoteId === quote.id
                     ? "shadow-xl border-2 border-primary bg-primary/5"
                     : "hover:shadow-lg border-2 border-transparent"
-                }`}
-                onClick={() => {
-                  // 같은 견적을 다시 클릭하면 토글
-                  if (selectedQuoteId === quote.id) {
-                    setSelectedQuoteId(null);
-                  } else {
-                    setSelectedQuoteId(quote.id);
-                    setSelectedAuctionId(null);
-                  }
-                }}
-              >
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base">{quote.companyName}</h3>{" "}
-                    {/* company -> companyName */}
-                    {getStatusBadge(quote.status)}
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      도면: {quote.designName}
-                    </p>{" "}
-                    {/* design -> designName */}
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
-                      {new Date(quote.createdAt).toLocaleDateString()}{" "}
-                      {/* date -> createdAt */}
-                    </p>
-                  </div>
-                  {quote.amount && (
-                    <div className="pt-3 border-t border-border/30">
-                      <p className="text-xl text-primary">
-                        {quote.amount.toLocaleString()}원
+                    }`}
+                  onClick={() => {
+                    // 같은 견적을 다시 클릭하면 토글
+                    if (selectedQuoteId === quote.id) {
+                      setSelectedQuoteId(null);
+                    } else {
+                      setSelectedQuoteId(quote.id);
+                      setSelectedAuctionId(null);
+                    }
+                  }}
+                >
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-base">{quote.companyName}</h3>{" "}
+                      {/* company -> companyName */}
+                      {getStatusBadge(quote.status)}
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground mb-2">
+                        도면: {quote.designName}
+                      </p>{" "}
+                      {/* design -> designName */}
+                      <p className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {new Date(quote.createdAt).toLocaleDateString()}{" "}
+                        {/* date -> createdAt */}
                       </p>
                     </div>
-                  )}
-                  {!quote.amount &&
-                    quote.status === "PENDING" && ( // PENDING으로 변경
+                    {quote.amount && (
                       <div className="pt-3 border-t border-border/30">
-                        <p className="text-sm text-muted-foreground">
-                          응답 대기중...
+                        <p className="text-xl text-primary">
+                          {quote.amount.toLocaleString()}원
                         </p>
                       </div>
                     )}
-                </div>
-              </SSoKCard>
-            ))}
+                    {!quote.amount &&
+                      quote.status === "PENDING" && ( // PENDING으로 변경
+                        <div className="pt-3 border-t border-border/30">
+                          <p className="text-sm text-muted-foreground">
+                            응답 대기중...
+                          </p>
+                        </div>
+                      )}
+                  </div>
+                </SSoKCard>
+              ))}
           </div>
         )}
       </div>
@@ -933,11 +931,10 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                       .map((quote, index) => (
                         <SSoKCard
                           key={quote.id}
-                          className={`p-5 hover:shadow-lg transition-all cursor-pointer ${
-                            index === 0
-                              ? "border-2 border-success bg-success/5"
-                              : ""
-                          }`}
+                          className={`p-5 hover:shadow-lg transition-all cursor-pointer ${index === 0
+                            ? "border-2 border-success bg-success/5"
+                            : ""
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-4">
                             <div className="flex-1">
@@ -1326,7 +1323,12 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                           variant="primary"
                           className="w-full py-3"
                           onClick={() =>
-                            handleSelectQuote(selectedQuote.id, selectedQuote.estimateRequestId!)
+                            handleSelectQuoteClick(
+                              selectedQuote.id,
+                              selectedQuote.estimateRequestId,
+                              selectedQuote.companyName,
+                              selectedQuote.amount || 0
+                            )
                           }
                         >
                           <CheckCircle2 className="w-4 h-4 mr-1.5" />이 견적
