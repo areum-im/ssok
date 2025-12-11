@@ -147,7 +147,7 @@ export function ReviewCardNew({
       {review.imageUrls && review.imageUrls.length > 0 && (
         <div className="px-4 pb-3">
           {review.imageUrls.length === 1 && (
-            <div className="aspect-[4/3] bg-gradient-to-br from-accent to-accent/50 rounded-lg overflow-hidden">
+            <div className="aspect-video bg-gradient-to-br from-accent to-accent/50 rounded-lg overflow-hidden">
               <img
                 src={review.imageUrls[0]}
                 alt="리뷰 이미지"
@@ -161,7 +161,7 @@ export function ReviewCardNew({
               {review.imageUrls.map((url, idx) => (
                 <div
                   key={idx}
-                  className="aspect-[4/3] bg-gradient-to-br from-accent to-accent/50 rounded-lg overflow-hidden"
+                  className="aspect-video bg-gradient-to-br from-accent to-accent/50 rounded-lg overflow-hidden"
                 >
                   <img
                     src={url}
@@ -176,7 +176,7 @@ export function ReviewCardNew({
           {review.imageUrls.length >= 3 && (
             <div className="grid grid-cols-3 gap-2">
               {/* 메인 이미지 (왼쪽, 2칸 차지) */}
-              <div className="col-span-2 aspect-[4/3] bg-gradient-to-br from-accent to-accent/50 rounded-lg overflow-hidden">
+              <div className="col-span-2 aspect-video bg-gradient-to-br from-accent to-accent/50 rounded-lg overflow-hidden">
                 <img
                   src={review.imageUrls[0]}
                   alt="리뷰 이미지 1"

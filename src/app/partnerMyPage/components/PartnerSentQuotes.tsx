@@ -70,6 +70,13 @@ export default function PartnerSentQuotes({
             대기중
           </SSoKButton>
           <SSoKButton
+            variant={quoteFilter === 'rejected' ? 'primary' : 'ghost'}
+            onClick={() => setQuoteFilter('rejected')}
+            size="sm"
+          >
+            거절됨
+          </SSoKButton>
+          <SSoKButton
             variant={quoteFilter === 'accepted' ? 'primary' : 'ghost'}
             onClick={() => setQuoteFilter('accepted')}
             size="sm"
@@ -82,13 +89,6 @@ export default function PartnerSentQuotes({
             size="sm"
           >
             완료됨
-          </SSoKButton>
-          <SSoKButton
-            variant={quoteFilter === 'rejected' ? 'primary' : 'ghost'}
-            onClick={() => setQuoteFilter('rejected')}
-            size="sm"
-          >
-            거절됨
           </SSoKButton>
         </div>
       </div>

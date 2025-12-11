@@ -312,10 +312,32 @@ export default function PartnerDetailPage() {
           {/* 오른쪽: 요약 정보 카드 */}
           <aside className="lg:col-span-1">
             <div className="sticky top-24">
-              {/* 리뷰 평점 분포 */}
+              {/* 최신 리뷰 */}
               <div className="bg-card p-6 rounded-xl shadow mb-6">
-                <h3 className="text-xl font-bold text-foreground mb-4">리뷰 평점</h3>
-                <RatingDistributionChart distribution={partner.ratingDistribution} onBarClick={setRatingFilter} />
+                <h3 className="text-xl font-bold text-foreground mb-4">최신 리뷰</h3>
+                {reviews.length > 0 ? (
+                  <div className="space-y-4">
+                    {reviews.slice(0, 3).map((review) => (
+                      <div key={review.reviewId} className="border-b border-border pb-4 last:border-0 last:pb-0">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-semibold text-sm text-foreground">{review.reviewerName}</span>
+                          <div className="flex items-center gap-1">
+                            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                            <span className="text-sm font-medium text-foreground">{review.rating}</span>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground line-clamp-2">{review.content}</p>
+                        <span className="text-xs text-muted-foreground mt-1 block">
+                          {new Date(review.createdAt).toLocaleDateString('ko-KR')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center text-sm text-muted-foreground py-4">
+                    아직 작성된 리뷰가 없습니다.
+                  </div>
+                )}
               </div>
               <div className="bg-card p-6 rounded-xl shadow">
                 <h3 className="text-xl font-bold text-foreground mb-4">서비스 정보</h3>
