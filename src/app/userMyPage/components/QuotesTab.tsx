@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   FileText,
   Receipt,
@@ -51,6 +52,7 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
   onRefresh,
   onSelectQuote,
 }) => {
+  const router = useRouter();
   const [quoteType, setQuoteType] = useState<"reverse" | "direct">("reverse");
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null); // string으로 변경
   const [selectedAuctionId, setSelectedAuctionId] = useState<string | null>(
@@ -707,19 +709,14 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                     : "hover:shadow-lg border-2 border-transparent hover:border-primary/30"
                     }`}
                   onClick={() => {
-                    // 같은 견적을 다시 클릭하면 토글
-                    if (
-                      selectedAuctionId === auction.id &&
-                      isAuctionDetailView
-                    ) {
-                      setIsAuctionDetailView(false);
+                    // 리스트 카드 클릭 시 선택만 하고 전체 화면 전환은 하지 않음
+                    if (selectedAuctionId === auction.id) {
                       setSelectedAuctionId(null);
                       setSelectedCompanyId(null);
                     } else {
                       setSelectedAuctionId(auction.id);
                       setSelectedQuoteId(null);
                       setSelectedCompanyId(null);
-                      setIsAuctionDetailView(true);
                     }
                   }}
                 >
@@ -871,119 +868,242 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           >
             <SSoKCard className="h-full flex flex-col">
               <div className="p-6 border-b border-border/30 flex-shrink-0">
-                <div>
-                  <h3 className="text-xl mb-2">
-                    {
-                      reverseAuctions.find((a) => a.id === selectedAuctionId)
-                        ?.designName
-                    }
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    총{" "}
-                    {
-                      reverseAuctions.find((a) => a.id === selectedAuctionId)
-                        ?.quotesReceived
-                    }
-                    개의 견적이 도착했습니다
-                  </p>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h3 className="text-xl mb-2">
+                      {
+                        reverseAuctions.find((a) => a.id === selectedAuctionId)
+                          ?.designName
+                      }
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      총{" "}
+                      {
+                        reverseAuctions.find((a) => a.id === selectedAuctionId)
+                          ?.quotesReceived
+                      }
+                      개의 견적이 도착했습니다
+                    </p>
+                  </div>
+                  {/* 견적 상세보기 버튼 - 항상 표시 */}
+                  <SSoKButton
+                    variant="primary"
+                    onClick={() => {
+                      const selectedAuction = reverseAuctions.find(
+                        (a) => a.id === selectedAuctionId
+                      );
+                      // 선택된 견적이 없으면 첫 번째 견적(최저가)을 자동 선택
+                      if (!selectedCompanyId && selectedAuction?.quotes && selectedAuction.quotes.length > 0) {
+                        const sortedQuotes = [...selectedAuction.quotes].sort((a, b) => a.amount - b.amount);
+                        setSelectedCompanyId(sortedQuotes[0].id);
+                      }
+                      setIsAuctionDetailView(true);
+                    }}
+                    className="flex-shrink-0"
+                  >
+                    <ChevronRight className="w-4 h-4 mr-1.5" />
+                    견적 상세보기
+                  </SSoKButton>
                 </div>
               </div>
 
-              {/* 받은 견적 목록 - 스크롤 가능 */}
+              {/* 받은 견적 목록 또는 리뷰 작성 패널 */}
               <div className="flex-1 overflow-y-auto p-6">
-                <div className="space-y-4">
-                  {(() => {
-                    const selectedAuction = reverseAuctions.find(
-                      (a) => a.id === selectedAuctionId
+                {(() => {
+                  const selectedAuction = reverseAuctions.find(
+                    (a) => a.id === selectedAuctionId
+                  );
+
+                  // 완료 상태인 경우 리뷰 작성 패널 표시
+                  if (selectedAuction?.status === 'COMPLETED') {
+                    const completedQuote = selectedAuction.quotes.find(
+                      (q) => q.status === 'COMPLETED'
                     );
-                    if (
-                      !selectedAuction?.quotes ||
-                      selectedAuction.quotes.length === 0
-                    ) {
+
+                    if (completedQuote) {
                       return (
                         <div className="h-full flex items-center justify-center">
-                          <div className="text-center p-8">
-                            <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-                              <Receipt className="w-10 h-10 text-primary" />
+                          <SSoKCard className="max-w-md w-full p-8">
+                            <div className="text-center">
+                              <div className="w-20 h-20 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-6">
+                                <CheckCircle2 className="w-10 h-10 text-success" />
+                              </div>
+                              <h3 className="text-2xl mb-3">이사가 완료되었습니다!</h3>
+                              <p className="text-muted-foreground mb-6">
+                                {completedQuote.companyName}와(과) 함께한 이사는 어떠셨나요?
+                                <br />
+                                소중한 후기를 남겨주세요.
+                              </p>
+
+                              {/* 업체 정보 요약 */}
+                              <div className="bg-accent/30 rounded-xl p-5 mb-6 text-left">
+                                <div className="flex items-center gap-3 mb-3">
+                                  <Building className="w-5 h-5 text-primary" />
+                                  <h4 className="text-lg">{completedQuote.companyName}</h4>
+                                </div>
+                                <div className="space-y-2 text-sm">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">이사 날짜</span>
+                                    <span>
+                                      {completedQuote.moveDate &&
+                                        new Date(completedQuote.moveDate).toLocaleDateString()}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-muted-foreground">견적 금액</span>
+                                    <span className="text-primary font-medium">
+                                      {completedQuote.amount.toLocaleString()}원
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* 리뷰 작성 버튼 */}
+                              <SSoKButton
+                                variant="primary"
+                                className="w-full py-3 mb-3"
+                                onClick={() =>
+                                  handleReviewClick(
+                                    selectedAuction.id,
+                                    completedQuote.vendorId,
+                                    completedQuote.companyName
+                                  )
+                                }
+                              >
+                                <Star className="w-4 h-4 mr-2" />
+                                리뷰 작성하기
+                              </SSoKButton>
+
+                              {/* 파트너 상세보기 버튼 */}
+                              <SSoKButton
+                                variant="outline"
+                                className="w-full"
+                                onClick={() => router.push(`/partner_detail/${completedQuote.vendorId}`)}
+                              >
+                                업체 정보 보기
+                              </SSoKButton>
                             </div>
-                            <h3 className="text-xl mb-2">
-                              아직 견적이 도착하지 않았습니다
-                            </h3>
-                            <p className="text-sm text-muted-foreground mb-6">
-                              업체들이 견적을 검토 중입니다.
-                              <br />곧 견적이 도착할 예정이에요!
-                            </p>
-                            <SSoKButton
-                              variant="outline"
-                              onClick={() =>
-                                alert("알림 설정 기능은 준비중입니다.")
-                              }
-                            >
-                              알림 설정하기
-                            </SSoKButton>
-                          </div>
+                          </SSoKCard>
                         </div>
                       );
                     }
+                  }
 
-                    return selectedAuction.quotes
-                      .sort((a, b) => a.amount - b.amount)
-                      .map((quote, index) => (
-                        <SSoKCard
-                          key={quote.id}
-                          className={`p-5 hover:shadow-lg transition-all cursor-pointer ${index === 0
-                            ? "border-2 border-success bg-success/5"
-                            : ""
-                            }`}
-                        >
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-3">
-                                {index === 0 && (
-                                  <SSoKBadge variant="success">
-                                    최저가
-                                  </SSoKBadge>
-                                )}
-                                <h4 className="text-base">
-                                  {quote.companyName}
-                                </h4>
-                              </div>
-                              <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
-                                <Calendar className="w-3 h-3" />
-                                {new Date(quote.createdAt).toLocaleDateString()}
-                              </p>
-                              <p className="text-2xl text-primary mb-4">
-                                {quote.amount.toLocaleString()}원
-                              </p>
-                              <div className="flex gap-2">
-                                {/* [백엔드 연동] TODO: 이 업체 선택 API 필요 */}
-                                <SSoKButton
-                                  variant="primary"
-                                  size="sm"
-                                  className="flex-1"
-                                  onClick={() =>
-                                    alert("이 업체 선택 기능은 준비중입니다.")
-                                  }
-                                >
-                                  이 업체 선택
-                                </SSoKButton>
-                                {/* [백엔드 연동] TODO: 견적 상세 보기 API 필요 (현재는 모달 등으로 처리) */}
-                                <SSoKButton
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() =>
-                                    alert("견적 상세 보기 기능은 준비중입니다.")
-                                  }
-                                >
-                                  상세보기
-                                </SSoKButton>
+                  // 견적이 없는 경우
+                  if (
+                    !selectedAuction?.quotes ||
+                    selectedAuction.quotes.length === 0
+                  ) {
+                    return (
+                      <div className="h-full flex items-center justify-center">
+                        <div className="text-center p-8">
+                          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                            <Receipt className="w-10 h-10 text-primary" />
+                          </div>
+                          <h3 className="text-xl mb-2">
+                            아직 견적이 도착하지 않았습니다
+                          </h3>
+                          <p className="text-sm text-muted-foreground mb-6">
+                            업체들이 견적을 검토 중입니다.
+                            <br />곧 견적이 도착할 예정이에요!
+                          </p>
+                          <SSoKButton
+                            variant="outline"
+                            onClick={() =>
+                              alert("알림 설정 기능은 준비중입니다.")
+                            }
+                          >
+                            알림 설정하기
+                          </SSoKButton>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // 일반 견적 리스트 표시
+                  return (
+                    <div className="space-y-4">
+                      {selectedAuction.quotes
+                        .sort((a, b) => a.amount - b.amount)
+                        .map((quote, index) => (
+                          <SSoKCard
+                            key={quote.id}
+                            className={`p-5 hover:shadow-lg transition-all cursor-pointer ${selectedCompanyId === quote.id
+                              ? "border-2 border-primary bg-primary/5"
+                              : index === 0
+                                ? "border-2 border-success bg-success/5"
+                                : "border-2 border-transparent"
+                              }`}
+                            onClick={() => {
+                              // 카드 클릭 시 선택 상태 변경
+                              if (selectedCompanyId === quote.id) {
+                                setSelectedCompanyId(null);
+                              } else {
+                                setSelectedCompanyId(quote.id);
+                              }
+                            }}
+                          >
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-3">
+                                  {index === 0 && (
+                                    <SSoKBadge variant="success">
+                                      최저가
+                                    </SSoKBadge>
+                                  )}
+                                  {selectedCompanyId === quote.id && (
+                                    <SSoKBadge variant="primary">
+                                      선택됨
+                                    </SSoKBadge>
+                                  )}
+                                  <h4 className="text-base">
+                                    {quote.companyName}
+                                  </h4>
+                                </div>
+                                <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
+                                  <Calendar className="w-3 h-3" />
+                                  {new Date(quote.createdAt).toLocaleDateString()}
+                                </p>
+                                <p className="text-2xl text-primary mb-4">
+                                  {quote.amount.toLocaleString()}원
+                                </p>
+                                <div className="flex gap-2">
+                                  {/* 이 업체 선택하기 버튼 */}
+                                  <SSoKButton
+                                    variant="primary"
+                                    size="sm"
+                                    className="flex-1"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleSelectQuoteClick(
+                                        quote.id,
+                                        selectedAuction.id,
+                                        quote.companyName,
+                                        quote.amount
+                                      );
+                                    }}
+                                  >
+                                    이 업체 선택하기
+                                  </SSoKButton>
+                                  {/* 파트너 상세 페이지로 이동 */}
+                                  <SSoKButton
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      router.push(`/partner_detail/${quote.vendorId}`);
+                                    }}
+                                  >
+                                    상세보기
+                                  </SSoKButton>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </SSoKCard>
-                      ));
-                  })()}
-                </div>
+                          </SSoKCard>
+                        ))}
+                    </div>
+                  );
+                })()}
               </div>
             </SSoKCard>
           </div>
