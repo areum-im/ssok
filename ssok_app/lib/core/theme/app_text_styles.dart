@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 class AppTextStyles {
   // 기본 폰트 패밀리 (웹: GmarketSans, Space Grotesk)
   // Flutter에서는 기본 system font 사용
-  // TODO: GmarketSans 폰트 파일 추가 필요
+  // GmarketSans 폰트는 나중에 추가 예정
   static const String fontFamily = 'Pretendard'; // 한글 대체 폰트
 
   // Heading 스타일

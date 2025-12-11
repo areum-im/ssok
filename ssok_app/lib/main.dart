@@ -1,8 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
+import 'core/network/dio_client.dart';
+import 'data/repositories/auth_service.dart';
+import 'providers/auth_provider.dart';
+import 'presentation/pages/login/login_page.dart';
+import 'presentation/pages/login/login_selection_page.dart';
+import 'presentation/pages/login/company_login_page.dart';
 
 void main() {
-  runApp(const MyApp());
+  // Provider 설정과 함께 앱 실행
+  runApp(
+    MultiProvider(
+      providers: [
+        // AuthProvider 설정 (웹의 AuthContext.Provider와 동일)
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(AuthService(DioClient())),
+        ),
+        // 나중에 다른 Provider 추가 가능
+        // ChangeNotifierProvider(create: (_) => LayoutProvider(...)),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -18,8 +38,14 @@ class MyApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light, // 기본은 라이트 모드
-
-      home: const MyHomePage(title: '쏙 앱'),
+      // 라우팅 설정
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const MyHomePage(title: '쏙 앱'),
+        '/login': (context) => const LoginSelectionPage(), // 선택 화면
+        '/login/personal': (context) => const LoginPage(), // 개인 로그인
+        '/login/company': (context) => const CompanyLoginPage(), // 업체 로그인
+      },
     );
   }
 }
@@ -37,14 +63,25 @@ class _MyHomePageState extends State<MyHomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title),
-      ),
+      appBar: AppBar(title: Text(widget.title)),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // 로그인 버튼
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/login');
+                },
+                icon: const Icon(Icons.login),
+                label: const Text('로그인 화면으로 이동'),
+              ),
+            ),
+            const SizedBox(height: 32),
+
             // 타이틀
             Text(
               '디자인 시스템 테스트',
@@ -54,16 +91,15 @@ class _MyHomePageState extends State<MyHomePage> {
             Text(
               '웹과 동일한 색상, 폰트, 스타일이 적용되었습니다',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
             ),
             const SizedBox(height: 32),
 
             // 버튼 테스트
-            Text(
-              '버튼 스타일',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text('버튼 스타일', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
@@ -81,17 +117,11 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
             ),
             const SizedBox(height: 12),
-            TextButton(
-              onPressed: () {},
-              child: const Text('Text 버튼'),
-            ),
+            TextButton(onPressed: () {}, child: const Text('Text 버튼')),
             const SizedBox(height: 32),
 
             // 입력 필드 테스트
-            Text(
-              '입력 필드',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text('입력 필드', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 16),
             const TextField(
               decoration: InputDecoration(
@@ -110,10 +140,7 @@ class _MyHomePageState extends State<MyHomePage> {
             const SizedBox(height: 32),
 
             // 카드 테스트
-            Text(
-              '카드 스타일',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            Text('카드 스타일', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 16),
             Card(
               child: Padding(
@@ -129,8 +156,10 @@ class _MyHomePageState extends State<MyHomePage> {
                     Text(
                       '2025년 12월 11일 생성',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                          ),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withValues(alpha: 0.6),
+                      ),
                     ),
                   ],
                 ),
