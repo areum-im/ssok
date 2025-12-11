@@ -441,7 +441,15 @@ public class VendorService {
     List<Review> reviews = reviewRepository.findAllByVendorIdOrderByCreatedAtDesc(vendorId);
     List<Review> recentReviews = reviews.stream().limit(5).collect(Collectors.toList());
 
+    // 💡 디버깅: 리뷰 데이터 확인
+    System.out.println("📊 [getPartnerDetail] vendorId: " + vendorId);
+    System.out.println("📊 [getPartnerDetail] reviews 개수: " + reviews.size());
+    reviews.forEach(r -> System.out.println("  - Review ID: " + r.getId() + ", vendorId: " + r.getVendorId() + ", rating: " + r.getRating()));
+
     Map<Integer, Long> ratingDistribution = reviewRepository.getRatingDistributionByVendorId(vendorId);
+
+    // 💡 디버깅: ratingDistribution 확인
+    System.out.println("📊 [getPartnerDetail] ratingDistribution: " + ratingDistribution);
 
     ratingDistribution.remove(null);
 
