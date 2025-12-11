@@ -40,9 +40,11 @@ import com.ssok.movequote.ssok.repository.QuoteRepository;
 import com.ssok.movequote.ssok.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class EstimateRequestService {
 
     private final EstimateRequestRepository estimateRequestRepository;
@@ -54,6 +56,7 @@ public class EstimateRequestService {
     private final FastApiClient fastApiClient;
     private final MapApiClient mapApiClient;
     private final ObjectMapper objectMapper;
+    private final FloorPlanService floorPlanService; // 도면 저장용
 
     private void performAnalysis(EstimateRequest request) {
         // 0. Layout ID 유효성 검사
@@ -212,8 +215,122 @@ public class EstimateRequestService {
                     requestId));
         }
 
+        // 6.5. 💡 [NEW] 도면 데이터 자동 저장 (크라우드소싱)
+        try {
+            saveFloorPlanFromRequest(savedRequest, userId);
+        } catch (Exception e) {
+            // 도면 저장 실패해도 견적 요청은 정상 처리
+            System.err.println("도면 자동 저장 실패 (무시): " + e.getMessage());
+            e.printStackTrace();
+        }
+
         // 7. 응답 DTO 반환
         return EstimateRequestResponse.of(savedRequest);
+    }
+
+    /**
+     * 💡 [NEW] 견적 요청으로부터 도면 데이터를 추출하여 자동 저장
+     */
+    private void saveFloorPlanFromRequest(EstimateRequest request, String userId) {
+        // Layout이 없으면 저장하지 않음
+        if (request.getLayoutId() == null || request.getLayoutId().trim().isEmpty()) {
+            log.info("Layout ID가 없어 도면 저장을 건너뜁니다.");
+            return;
+        }
+
+        // 도착지 주소가 없으면 저장하지 않음
+        if (request.getToAddress() == null || request.getToAddress().trim().isEmpty()) {
+            log.info("도착지 주소가 없어 도면 저장을 건너뜁니다.");
+            return;
+        }
+
+        // 좌표 정보가 없으면 저장하지 않음
+        if (request.getToValidatedAddress() == null) {
+            log.info("좌표 정보가 없어 도면 저장을 건너뜁니다.");
+            return;
+        }
+
+        try {
+            // Layout 조회
+            Layout layout = layoutRepository.findById(request.getLayoutId()).orElse(null);
+            if (layout == null) {
+                log.warn("Layout을 찾을 수 없습니다: {}", request.getLayoutId());
+                return;
+            }
+
+            // 건물명 추출 (도착지 주소에서)
+            String buildingName = extractBuildingName(request.getToAddress());
+
+            // FloorPlanSaveRequest 생성
+            com.ssok.movequote.ssok.dto.FloorPlanSaveRequest floorPlanRequest = com.ssok.movequote.ssok.dto.FloorPlanSaveRequest
+                    .builder()
+                    .buildingName(buildingName)
+                    .roadAddress(request.getToAddress())
+                    .jibunAddress(null) // MapValidatedAddress에 jibunAddress 없음
+                    .floorPlanImageUrl(layout.getImageUrl()) // Layout의 이미지 URL
+                    .structure(null) // 구조 정보는 나중에 추가 가능
+                    .layoutId(request.getLayoutId())
+                    .floor(request.getToBuildingInfo() != null ? request.getToBuildingInfo().getFloor() : null)
+                    .area(request.getTotalVolume()) // 부피를 면적 대용으로 사용
+                    .buildingType(extractBuildingType(request.getToAddress()))
+                    .roomType(request.getMoveType()) // 이사 유형을 방 타입 대용으로
+                    .latitude(request.getToValidatedAddress().getLatitude())
+                    .longitude(request.getToValidatedAddress().getLongitude())
+                    .estimateRequestId(request.getId())
+                    .build();
+
+            // 도면 저장 (중복 체크 포함)
+            floorPlanService.saveFloorPlan(floorPlanRequest, userId);
+            log.info("✅ 도면 자동 저장 성공: buildingName={}, address={}", buildingName, request.getToAddress());
+
+        } catch (Exception e) {
+            log.error("도면 자동 저장 중 오류: {}", e.getMessage());
+            throw e;
+        }
+    }
+
+    /**
+     * 주소에서 건물명 추출 (간단한 로직)
+     */
+    private String extractBuildingName(String address) {
+        if (address == null)
+            return "알 수 없는 건물";
+
+        // 아파트, 빌라, 오피스텔 등의 키워드 찾기
+        String[] keywords = { "아파트", "빌라", "오피스텔", "주택", "타운", "하우스", "맨션" };
+        for (String keyword : keywords) {
+            int index = address.indexOf(keyword);
+            if (index > 0) {
+                // 키워드 앞의 단어 추출 (예: "래미안아파트" -> "래미안")
+                String[] parts = address.substring(0, index + keyword.length()).split(" ");
+                if (parts.length > 0) {
+                    return parts[parts.length - 1];
+                }
+            }
+        }
+
+        // 키워드가 없으면 마지막 단어 사용
+        String[] parts = address.split(" ");
+        return parts.length > 0 ? parts[parts.length - 1] : "알 수 없는 건물";
+    }
+
+    /**
+     * 주소에서 건물 타입 추출
+     */
+    private String extractBuildingType(String address) {
+        if (address == null)
+            return null;
+
+        if (address.contains("아파트"))
+            return "아파트";
+        if (address.contains("빌라"))
+            return "빌라";
+        if (address.contains("오피스텔"))
+            return "오피스텔";
+        if (address.contains("주택"))
+            return "주택";
+
+        return null;
     }
 
     /**

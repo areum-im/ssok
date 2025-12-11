@@ -16,6 +16,7 @@ import {
   FileImage // 파일 아이콘 추가
 } from "lucide-react";
 import Script from "next/script";
+import { getNearbyFloorPlans, FloorPlanResponse } from "@/app/api/floorPlanService";
 
 declare global {
   interface Window {
@@ -32,14 +33,6 @@ interface FloorPlanSearchProps {
   onBack: () => void;
 }
 
-// 1. [가짜 데이터] 도면이 있는 아파트 리스트 (테스트용)
-// 실제로는 백엔드 API에서 받아오겠지만, 지금은 하드코딩합니다.
-const MOCK_FLOOR_PLANS: Record<string, string> = {
-  그린빌:
-    "https://i.pinimg.com/736x/89/65/d6/8965d642345634d2874a1cb27ba8415c.jpg", // 테스트용 도면 이미지 URL
-  자이: "https://i.pinimg.com/736x/89/65/d6/8965d642345634d2874a1cb27ba8415c.jpg",
-};
-
 export default function FloorPlanSearch({
   onSelectFloorPlan,
   onBack,
@@ -50,8 +43,9 @@ export default function FloorPlanSearch({
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [selectedPlace, setSelectedPlace] = useState<any>(null); // 선택된 장소
 
-  // 선택된 건물의 도면 이미지 URL 상태
-  const [floorPlanImage, setFloorPlanImage] = useState<string | null>(null);
+  // 선택된 건물의 도면 데이터 상태
+  const [floorPlanData, setFloorPlanData] = useState<FloorPlanResponse | null>(null);
+  const [isLoadingFloorPlan, setIsLoadingFloorPlan] = useState(false);
 
   // 지도, 변환기, 마커 객체를 담아둘 저장소 생성
   const mapRef = useRef<any>(null);
@@ -109,8 +103,8 @@ export default function FloorPlanSearch({
     });
   };
 
-  // 3. 목록에서 항목 클릭 시 지도 이동 함수
-  const handleItemClick = (place: any) => {
+  // 3. 목록에서 항목 클릭 시 지도 이동 및 도면 검색 함수
+  const handleItemClick = async (place: any) => {
     const map = mapRef.current;
     if (!map) {
       alert("지도가 아직 로딩 중입니다. 잠시 후 다시 시도해주세요.");
@@ -132,23 +126,149 @@ export default function FloorPlanSearch({
     // 선택된 장소 상태 업데이트 (상세 정보 보여주기 위해)
     setSelectedPlace(place);
 
-    // 2. 가짜 데이터 확인: 건물 이름에 '그린빌'이나 '자이'가 포함되어 있는지 체크
-    const hasMockPlan = Object.keys(MOCK_FLOOR_PLANS).find((key) =>
-      place.place_name.includes(key)
-    );
+    // 🔥 실제 API 호출: 근처 도면 검색
+    setIsLoadingFloorPlan(true);
+    setFloorPlanData(null);
 
-    if (hasMockPlan) {
-      setFloorPlanImage(MOCK_FLOOR_PLANS[hasMockPlan]); // 도면 있음
-    } else {
-      setFloorPlanImage(null); // 도면 없음
+    try {
+      const latitude = parseFloat(place.y);
+      const longitude = parseFloat(place.x);
+      const radiusMeters = 1000; // 반경 1km로 확대
+
+      console.log("🔍 도면 검색 시작:", {
+        placeName: place.place_name,
+        address: place.address_name,
+        latitude,
+        longitude,
+        radiusMeters,
+      });
+
+      const nearbyFloorPlans = await getNearbyFloorPlans(
+        latitude,
+        longitude,
+        radiusMeters
+      );
+
+      console.log(`📊 검색 결과: ${nearbyFloorPlans.length}개 도면 발견`, nearbyFloorPlans);
+
+      if (nearbyFloorPlans.length > 0) {
+        // 가장 많이 사용된 도면 선택
+        const mostUsed = nearbyFloorPlans.sort((a, b) => b.usageCount - a.usageCount)[0];
+        setFloorPlanData(mostUsed);
+        console.log("✅ 도면 선택:", {
+          buildingName: mostUsed.buildingName,
+          address: mostUsed.roadAddress,
+          usageCount: mostUsed.usageCount,
+          distance: calculateDistance(latitude, longitude, mostUsed.latitude, mostUsed.longitude),
+        });
+      } else {
+        setFloorPlanData(null);
+        console.log("ℹ️ 해당 위치에 도면 없음 (반경 1km 내)");
+      }
+    } catch (error) {
+      console.error("❌ 도면 검색 실패:", error);
+      setFloorPlanData(null);
+    } finally {
+      setIsLoadingFloorPlan(false);
     }
   };
 
+  // 두 좌표 간 거리 계산 (미터)
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+    const R = 6371e3; // 지구 반경 (미터)
+    const φ1 = (lat1 * Math.PI) / 180;
+    const φ2 = (lat2 * Math.PI) / 180;
+    const Δφ = ((lat2 - lat1) * Math.PI) / 180;
+    const Δλ = ((lon2 - lon1) * Math.PI) / 180;
+
+    const a =
+      Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+      Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    return Math.round(R * c); // 미터 단위
+  };
+
   // 3. 버튼 클릭 시 부모에게 타입과 데이터 전달
-  const handleFinalSelect = (type: "floorplan" | "ai" | "draw") => {
-    // 도면이 있는 경우 해당 이미지 URL도 같이 넘겨줄 수 있도록 데이터를 확장하면 좋습니다.
-    const placeData = { ...selectedPlace, floorPlanUrl: floorPlanImage };
-    onSelectFloorPlan({ place: placeData, type });
+  const handleFinalSelect = async (type: "floorplan" | "ai" | "draw") => {
+    console.log("🎯 도면 선택:", { type, floorPlanData });
+
+    if (type === "floorplan" && floorPlanData) {
+      try {
+        let layoutData = null;
+
+        // layoutId가 있으면 실제 Layout 데이터 불러오기
+        if (floorPlanData.layoutId) {
+          console.log("📥 Layout 데이터 불러오는 중...", floorPlanData.layoutId);
+
+          const { getLayoutById } = await import("@/app/api/layoutService");
+          const layout = await getLayoutById(floorPlanData.layoutId);
+
+          if (layout && layout.layoutData) {
+            // layoutData는 JSON 문자열이므로 파싱
+            layoutData = typeof layout.layoutData === 'string'
+              ? JSON.parse(layout.layoutData)
+              : layout.layoutData;
+
+            console.log("✅ Layout 데이터 로드 성공:", {
+              layoutId: layout.id,
+              name: layout.name,
+              hasData: !!layoutData,
+            });
+          }
+        }
+
+        // 도면 데이터 구성
+        const placeData = {
+          ...selectedPlace,
+          floorPlanData: {
+            id: floorPlanData.id,
+            buildingName: floorPlanData.buildingName,
+            roadAddress: floorPlanData.roadAddress,
+            floorPlanImageUrl: floorPlanData.floorPlanImageUrl,
+            layoutId: floorPlanData.layoutId,
+            layoutData: layoutData, // 실제 도면 구조 데이터
+            structure: floorPlanData.structure,
+            area: floorPlanData.area,
+            floor: floorPlanData.floor,
+          },
+        };
+
+        console.log("✅ 도면 데이터 전달:", {
+          ...placeData.floorPlanData,
+          layoutData: layoutData ? "로드됨" : "없음",
+        });
+
+        onSelectFloorPlan({ place: placeData, type });
+      } catch (error) {
+        console.error("❌ Layout 데이터 로드 실패:", error);
+
+        // 에러가 나도 이미지만으로라도 진행
+        const placeData = {
+          ...selectedPlace,
+          floorPlanData: {
+            id: floorPlanData.id,
+            buildingName: floorPlanData.buildingName,
+            roadAddress: floorPlanData.roadAddress,
+            floorPlanImageUrl: floorPlanData.floorPlanImageUrl,
+            layoutId: floorPlanData.layoutId,
+            layoutData: null,
+            structure: floorPlanData.structure,
+            area: floorPlanData.area,
+            floor: floorPlanData.floor,
+          },
+        };
+
+        onSelectFloorPlan({ place: placeData, type });
+      }
+    } else {
+      // 도면이 없거나 다른 타입인 경우
+      const placeData = {
+        ...selectedPlace,
+        floorPlanData: null,
+      };
+      onSelectFloorPlan({ place: placeData, type });
+    }
   };
 
   return (
@@ -227,17 +347,29 @@ export default function FloorPlanSearch({
                 <div>
                   <h3 className="text-[#1E293B] font-bold mb-3">도면 정보</h3>
 
-                  {floorPlanImage ? (
+                  {isLoadingFloorPlan ? (
+                    // 로딩 중
+                    <div className="bg-gray-100 rounded-xl h-32 flex flex-col items-center justify-center">
+                      <p className="text-sm text-gray-500">도면 검색 중...</p>
+                    </div>
+                  ) : floorPlanData ? (
                     // CASE A: 도면이 있는 경우
                     <div className="space-y-4">
                       <div className="border-2 border-indigo-100 rounded-xl overflow-hidden bg-white h-48 flex items-center justify-center relative">
-                        <img
-                          src={floorPlanImage}
-                          alt="도면 미리보기"
-                          className="object-contain w-full h-full"
-                        />
+                        {floorPlanData.floorPlanImageUrl ? (
+                          <img
+                            src={floorPlanData.floorPlanImageUrl}
+                            alt="도면 미리보기"
+                            className="object-contain w-full h-full"
+                          />
+                        ) : (
+                          <div className="text-center text-gray-500">
+                            <p className="text-sm">도면 이미지 없음</p>
+                            <p className="text-xs mt-1">JSON 데이터만 존재</p>
+                          </div>
+                        )}
                         <span className="absolute bottom-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded">
-                          Sample Plan
+                          사용 {floorPlanData.usageCount}회
                         </span>
                       </div>
                       <button
@@ -252,6 +384,7 @@ export default function FloorPlanSearch({
                     <div className="space-y-4">
                       <div className="bg-gray-100 rounded-xl h-32 flex flex-col items-center justify-center text-gray-500 border-2 border-dashed border-gray-300">
                         <Building2 className="w-8 h-8 mb-2 opacity-50" />
+
                         <p className="text-sm font-medium">
                           해당 건물의 도면 데이터가 없습니다.
                         </p>
