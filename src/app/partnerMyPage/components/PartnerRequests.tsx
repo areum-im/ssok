@@ -71,6 +71,7 @@ interface RequestData {
   id: string;
   layoutId?: string;
   customerName: string;
+  customerPhone?: string; // 💡 고객 전화번호 추가
   design: string;
   pdfUrl?: string;
   imageUrl?: string;
@@ -118,6 +119,7 @@ export default function PartnerRequests({
   // 필터 상태
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
   const [selectedMoveType, setSelectedMoveType] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>(''); // 검색 쿼리 추가
   const [is3DModalOpen, setIs3DModalOpen] = useState(false);
 
   // 기본 요청 목록
@@ -134,7 +136,14 @@ export default function PartnerRequests({
     const moveTypeMatch = selectedMoveType === 'all' ||
       request.moveType === selectedMoveType;
 
-    return regionMatch && moveTypeMatch;
+    // 검색 필터 (고객명, 주소, 도면명)
+    const searchMatch = searchQuery === '' ||
+      request.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      request.fromAddress.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      request.toAddress.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      request.design.toLowerCase().includes(searchQuery.toLowerCase());
+
+    return regionMatch && moveTypeMatch && searchMatch;
   });
 
   const allRequests = filteredRequests;
@@ -258,6 +267,32 @@ export default function PartnerRequests({
         {/* 필터 섹션 */}
         <SSoKCard className="p-3">
           <div className="space-y-3">
+            {/* 검색 필드 */}
+            <div>
+              <label htmlFor="search-filter" className="block text-xs text-muted mb-1.5">
+                검색
+              </label>
+              <div className="relative">
+                <input
+                  id="search-filter"
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="고객명, 주소, 도면명 검색..."
+                  className="w-full pl-9 pr-3 py-2 text-sm border border-border rounded-lg bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all placeholder:text-muted/50"
+                />
+                <Package className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted/50" />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted/50 hover:text-muted transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
             {/* 지역 필터 */}
             <div>
               <label htmlFor="region-filter" className="block text-xs text-muted mb-1.5">

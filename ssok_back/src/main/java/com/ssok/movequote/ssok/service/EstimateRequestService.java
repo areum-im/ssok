@@ -447,6 +447,18 @@ public class EstimateRequestService {
         List<EstimateRequest> auctionRequests = estimateRequestRepository.findAllByUserIdAndRequestMethod(userId,
                 EstimateRequest.RequestMethod.AUCTION);
 
+        // 💡 [1단계] COMPLETED 상태를 최우선으로 정렬 (COMPLETED 최신순 -> 나머지 최신순)
+        auctionRequests.sort((a, b) -> {
+            boolean aCompleted = a.getStatus() == EstimateRequest.Status.COMPLETED;
+            boolean bCompleted = b.getStatus() == EstimateRequest.Status.COMPLETED;
+
+            if (aCompleted && !bCompleted) return -1;
+            if (!aCompleted && bCompleted) return 1;
+
+            // 같은 상태끼리는 최신순 정렬
+            return b.getRequestedAt().compareTo(a.getRequestedAt());
+        });
+
         return auctionRequests.stream().map(request -> {
             List<Quote> quotes = quoteRepository.findAllByEstimateRequestId(request.getId());
             List<ReverseAuctionResponse.QuoteDetail> quoteDetails = quotes.stream().map(quote -> {
@@ -504,6 +516,18 @@ public class EstimateRequestService {
     public List<DirectQuoteResponse> getDirectQuotesForUser(String userId) {
         List<EstimateRequest> directRequests = estimateRequestRepository.findAllByUserIdAndRequestMethod(userId,
                 EstimateRequest.RequestMethod.DIRECT);
+
+        // 💡 [1단계] COMPLETED 상태를 최우선으로 정렬 (COMPLETED 최신순 -> 나머지 최신순)
+        directRequests.sort((a, b) -> {
+            boolean aCompleted = a.getStatus() == EstimateRequest.Status.COMPLETED;
+            boolean bCompleted = b.getStatus() == EstimateRequest.Status.COMPLETED;
+
+            if (aCompleted && !bCompleted) return -1;
+            if (!aCompleted && bCompleted) return 1;
+
+            // 같은 상태끼리는 최신순 정렬
+            return b.getRequestedAt().compareTo(a.getRequestedAt());
+        });
 
         // 직접 선택은 요청 하나당 견적도 하나(또는 0개)인 경우가 많음
         return directRequests.stream().flatMap(request -> {

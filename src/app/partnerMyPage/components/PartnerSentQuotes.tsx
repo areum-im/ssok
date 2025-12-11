@@ -10,8 +10,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 interface PartnerSentQuotesProps {
   quotes: SentQuoteResponse[];
-  quoteFilter: 'all' | 'pending' | 'accepted' | 'rejected';
-  setQuoteFilter: (filter: 'all' | 'pending' | 'accepted' | 'rejected') => void;
+  quoteFilter: 'all' | 'pending' | 'accepted' | 'rejected' | 'completed';
+  setQuoteFilter: (filter: 'all' | 'pending' | 'accepted' | 'rejected' | 'completed') => void;
   getStatusBadge: (status: string) => React.ReactNode;
   onQuotesRefresh?: () => void;
 }
@@ -25,9 +25,22 @@ export default function PartnerSentQuotes({
 }: PartnerSentQuotesProps) {
   const [is3DModalOpen, setIs3DModalOpen] = useState(false);
 
+  // 필터링 로직 개선 - 백엔드 상태값과 필터 값을 매핑
   const filteredQuotes = quoteFilter === 'all'
     ? quotes
-    : quotes.filter(q => q.status === quoteFilter);
+    : quotes.filter(q => {
+        const status = q.status?.toUpperCase();
+        if (quoteFilter === 'pending') {
+          return status === 'PENDING' || status === 'REQUESTED';
+        } else if (quoteFilter === 'accepted') {
+          return status === 'ACCEPTED' || status === 'SELECTED';
+        } else if (quoteFilter === 'rejected') {
+          return status === 'REJECTED' || status === 'CANCELED';
+        } else if (quoteFilter === 'completed') {
+          return status === 'COMPLETED';
+        }
+        return false;
+      });
 
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
 
@@ -62,6 +75,13 @@ export default function PartnerSentQuotes({
             size="sm"
           >
             수락됨
+          </SSoKButton>
+          <SSoKButton
+            variant={quoteFilter === 'completed' ? 'primary' : 'ghost'}
+            onClick={() => setQuoteFilter('completed')}
+            size="sm"
+          >
+            완료됨
           </SSoKButton>
           <SSoKButton
             variant={quoteFilter === 'rejected' ? 'primary' : 'ghost'}
@@ -134,9 +154,14 @@ export default function PartnerSentQuotes({
             <Send className="w-10 h-10 text-muted" />
           </div>
           <h3 className="mb-2">
-            {quoteFilter === 'all' ? '보낸 견적이 없습니다' : `${quoteFilter === 'pending' ? '대기중인' :
-                quoteFilter === 'accepted' ? '수락된' : '거절된'
-              } 견적이 없습니다`}
+            {quoteFilter === 'all'
+              ? '보낸 견적이 없습니다'
+              : `${
+                  quoteFilter === 'pending' ? '대기중인' :
+                  quoteFilter === 'accepted' ? '수락된' :
+                  quoteFilter === 'completed' ? '완료된' :
+                  '거절된'
+                } 견적이 없습니다`}
           </h3>
           <p className="text-muted text-sm">
             견적 요청을 확인하고 견적을 제출해보세요

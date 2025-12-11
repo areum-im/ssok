@@ -8,6 +8,7 @@ import com.ssok.movequote.ssok.dto.ReviewSaveRequest;
 import com.ssok.movequote.ssok.dto.HelpfulToggleResponse;
 import com.ssok.movequote.ssok.dto.KeywordStatResponse;
 import com.ssok.movequote.ssok.service.ReviewService;
+import com.ssok.movequote.ssok.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,36 @@ import java.util.UUID;
 public class ReviewController {
 
     private final ReviewService reviewService;
+    private final UserService userService; // 💡 [4단계] 닉네임 조회를 위해 추가
+
+    /**
+     * 💡 [4단계] Review 엔티티를 ReviewResponse로 변환하는 헬퍼 메서드
+     * DB에 저장된 reviewerName 대신 실시간으로 닉네임을 조회합니다.
+     */
+    private ReviewResponse toReviewResponse(Review review) {
+        // userId로 실시간 닉네임 조회
+        String nickname = review.getUserId() != null
+            ? userService.getUserNameById(review.getUserId())
+            : review.getReviewerName(); // userId가 없으면 기존 값 사용
+
+        return ReviewResponse.builder()
+            .reviewId(review.getId())
+            .reviewerName(nickname) // 💡 닉네임 사용
+            .createdAt(review.getCreatedAt())
+            .projectName(review.getProjectName())
+            .content(review.getContent())
+            .rating(review.getRating())
+            .imageUrls(review.getImageUrls())
+            .partnerName(review.getPartnerName())
+            .vendorId(review.getVendorId())
+            .region(review.getRegion())
+            .serviceType(review.getServiceType())
+            .keywords(review.getKeywords())
+            .helpfulCount(review.getHelpfulCount())
+            .vendorReply(review.getVendorReply())
+            .repliedAt(review.getRepliedAt())
+            .build();
+    }
 
     /**
      * POST /api/v1/reviews : 새로운 리뷰 생성
@@ -46,24 +77,7 @@ public class ReviewController {
         }
 
         Review createdReview = reviewService.createReview(request, user.getId());
-
-        ReviewResponse response = ReviewResponse.builder()
-            .reviewId(createdReview.getId())
-            .reviewerName(createdReview.getReviewerName())
-            .createdAt(createdReview.getCreatedAt())
-            .projectName(createdReview.getProjectName())
-            .content(createdReview.getContent())
-            .rating(createdReview.getRating())
-            .imageUrls(createdReview.getImageUrls())
-            .partnerName(createdReview.getPartnerName())
-            .vendorId(createdReview.getVendorId())
-            .region(createdReview.getRegion())
-            .serviceType(createdReview.getServiceType())
-            .keywords(createdReview.getKeywords())
-            .helpfulCount(createdReview.getHelpfulCount())
-            .build();
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(toReviewResponse(createdReview));
     }
 
     /**
@@ -74,25 +88,9 @@ public class ReviewController {
         @PathVariable String vendorId) {
 
         List<Review> reviews = reviewService.getReviewsByVendor(vendorId);
-
         List<ReviewResponse> reviewResponses = reviews.stream()
-            .map(review -> ReviewResponse.builder()
-                .reviewId(review.getId())
-                .reviewerName(review.getReviewerName())
-                .createdAt(review.getCreatedAt())
-                .projectName(review.getProjectName())
-                .content(review.getContent())
-                .rating(review.getRating())
-                .imageUrls(review.getImageUrls())
-                .partnerName(review.getPartnerName())
-                .vendorId(review.getVendorId())
-                .region(review.getRegion())
-                .serviceType(review.getServiceType())
-                .keywords(review.getKeywords())
-                .helpfulCount(review.getHelpfulCount())
-                .build())
+            .map(this::toReviewResponse)
             .toList();
-
         return ResponseEntity.ok(reviewResponses);
     }
 
@@ -107,25 +105,9 @@ public class ReviewController {
     public ResponseEntity<List<ReviewResponse>> getAllReviews() {
 
         List<Review> reviews = reviewService.getAllReviews();
-
         List<ReviewResponse> reviewResponses = reviews.stream()
-            .map(review -> ReviewResponse.builder()
-                .reviewId(review.getId())
-                .reviewerName(review.getReviewerName())
-                .createdAt(review.getCreatedAt())
-                .projectName(review.getProjectName())
-                .content(review.getContent())
-                .rating(review.getRating())
-                .imageUrls(review.getImageUrls())
-                .partnerName(review.getPartnerName())
-                .vendorId(review.getVendorId())
-                .region(review.getRegion())
-                .serviceType(review.getServiceType())
-                .keywords(review.getKeywords())
-                .helpfulCount(review.getHelpfulCount())
-                .build())
+            .map(this::toReviewResponse)
             .toList();
-
         return ResponseEntity.ok(reviewResponses);
     }
 
@@ -146,25 +128,9 @@ public class ReviewController {
         }
 
         List<Review> reviews = reviewService.getReviewsByUser(user.getId());
-
         List<ReviewResponse> reviewResponses = reviews.stream()
-            .map(review -> ReviewResponse.builder()
-                .reviewId(review.getId())
-                .reviewerName(review.getReviewerName())
-                .createdAt(review.getCreatedAt())
-                .projectName(review.getProjectName())
-                .content(review.getContent())
-                .rating(review.getRating())
-                .imageUrls(review.getImageUrls())
-                .partnerName(review.getPartnerName())
-                .vendorId(review.getVendorId())
-                .region(review.getRegion())
-                .serviceType(review.getServiceType())
-                .keywords(review.getKeywords())
-                .helpfulCount(review.getHelpfulCount())
-                .build())
+            .map(this::toReviewResponse)
             .toList();
-
         return ResponseEntity.ok(reviewResponses);
     }
 
@@ -248,24 +214,7 @@ public class ReviewController {
         }
 
         Review updatedReview = reviewService.updateReview(reviewId, request, user.getId());
-
-        ReviewResponse response = ReviewResponse.builder()
-            .reviewId(updatedReview.getId())
-            .reviewerName(updatedReview.getReviewerName())
-            .createdAt(updatedReview.getCreatedAt())
-            .projectName(updatedReview.getProjectName())
-            .content(updatedReview.getContent())
-            .rating(updatedReview.getRating())
-            .imageUrls(updatedReview.getImageUrls())
-            .partnerName(updatedReview.getPartnerName())
-            .vendorId(updatedReview.getVendorId())
-            .region(updatedReview.getRegion())
-            .serviceType(updatedReview.getServiceType())
-            .keywords(updatedReview.getKeywords())
-            .helpfulCount(updatedReview.getHelpfulCount())
-            .build();
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(toReviewResponse(updatedReview));
     }
 
     /**
@@ -319,25 +268,6 @@ public class ReviewController {
             request.getVendorReply(),
             vendor.getId()
         );
-
-        ReviewResponse response = ReviewResponse.builder()
-            .reviewId(updatedReview.getId())
-            .reviewerName(updatedReview.getReviewerName())
-            .createdAt(updatedReview.getCreatedAt())
-            .projectName(updatedReview.getProjectName())
-            .content(updatedReview.getContent())
-            .rating(updatedReview.getRating())
-            .imageUrls(updatedReview.getImageUrls())
-            .partnerName(updatedReview.getPartnerName())
-            .vendorId(updatedReview.getVendorId())
-            .region(updatedReview.getRegion())
-            .serviceType(updatedReview.getServiceType())
-            .keywords(updatedReview.getKeywords())
-            .helpfulCount(updatedReview.getHelpfulCount())
-            .vendorReply(updatedReview.getVendorReply())
-            .repliedAt(updatedReview.getRepliedAt())
-            .build();
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(toReviewResponse(updatedReview));
     }
 }

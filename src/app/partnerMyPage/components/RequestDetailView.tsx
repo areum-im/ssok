@@ -15,7 +15,8 @@ import {
   CheckCircle,
   Clock,
   Truck,
-  Brain
+  Brain,
+  Phone
 } from 'lucide-react';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
@@ -125,6 +126,12 @@ export default function RequestDetailView({
               <User className="w-5 h-5 text-muted flex-shrink-0" />
               <span className="text-base font-medium">{selectedRequest.customerName}</span>
             </div>
+            {selectedRequest.customerPhone && (
+              <div className="flex items-center gap-3 p-4 rounded-xl bg-white border border-border/50 shadow-sm">
+                <Phone className="w-5 h-5 text-muted flex-shrink-0" />
+                <span className="text-base font-medium">{selectedRequest.customerPhone}</span>
+              </div>
+            )}
             <div className="flex items-center gap-3 p-4 rounded-xl bg-white border border-border/50 shadow-sm">
               <Calendar className="w-5 h-5 text-muted flex-shrink-0" />
               <div>

@@ -33,7 +33,7 @@ export default function PartnerMyPage() {
   // UI 상태
   const [requestType, setRequestType] = useState<"reverse" | "direct">("reverse");
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  const [quoteFilter, setQuoteFilter] = useState<"all" | "pending" | "accepted" | "rejected">("all");
+  const [quoteFilter, setQuoteFilter] = useState<"all" | "pending" | "accepted" | "rejected" | "completed">("all");
 
   // 리뷰 필터
   const [reviewRatingFilter, setReviewRatingFilter] = useState<"all" | 5 | 4 | 3 | 2 | 1>("all");
@@ -254,7 +254,7 @@ export default function PartnerMyPage() {
       IN_PROGRESS: { label: "진행중", variant: "primary" },
       accepted: { label: "수락됨", variant: "success" },
       COMPLETED: { label: "완료됨", variant: "success" },
-      SELECTED: { label: "선택됨", variant: "success" },
+      SELECTED: { label: "수락됨", variant: "success" }, // 💡 "선택됨" → "수락됨" 변경
       rejected: { label: "거절됨", variant: "error" },
       CANCELED: { label: "취소됨", variant: "error" },
       expired: { label: "마감", variant: "default" },
@@ -433,6 +433,7 @@ export default function PartnerMyPage() {
                       id: req.id,
                       layoutId: req.layoutId,
                       customerName: req.customerName,
+                      customerPhone: req.customerPhone, // 💡 고객 전화번호 추가
                       design: req.layoutName,
                       pdfUrl: req.pdfUrl,
                       imageUrl: req.imageUrl,
@@ -476,6 +477,7 @@ export default function PartnerMyPage() {
                       id: req.id,
                       layoutId: req.layoutId,
                       customerName: req.customerName,
+                      customerPhone: req.customerPhone, // 💡 고객 전화번호 추가
                       design: req.layoutName,
                       pdfUrl: req.pdfUrl,
                       imageUrl: req.imageUrl,
