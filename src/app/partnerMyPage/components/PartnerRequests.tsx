@@ -57,37 +57,15 @@ const MOVE_TYPE_OPTIONS = [
   { value: '빌라', label: '빌라' },
 ];
 
-interface RequestDetails {
-  fromElevator: boolean;
-  toElevator: boolean;
-  hasLargeFurniture: boolean;
-  needsPacking: boolean;
-  boxCount: number;
-}
+import { BuildingInfo, PartnerEstimateDisplayData } from '@/types';
 
-interface RequestData {
-  id: string;
-  layoutId?: string;
-  customerName: string;
-  customerPhone?: string; // 💡 고객 전화번호 추가
-  design: string;
-  pdfUrl?: string;
-  imageUrl?: string;
-  moveType: string;
-  fromAddress: string;
-  toAddress: string;
-  moveDate: string;
-  requestDate: string;
-  quotesReceived?: number;
-  status: string;
-  details: RequestDetails;
-}
+
 
 interface PartnerRequestsProps {
   requestType: 'reverse' | 'direct';
   setRequestType: (type: 'reverse' | 'direct') => void;
-  reverseRequests: RequestData[];
-  directRequests: RequestData[];
+  reverseRequests: PartnerEstimateDisplayData[];
+  directRequests: PartnerEstimateDisplayData[];
   selectedRequestId: string | null;
   setSelectedRequestId: (id: string | null) => void;
   getStatusBadge: (status: string) => React.ReactNode;

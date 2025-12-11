@@ -351,8 +351,8 @@ export default function PartnerMyPage() {
                           key={tab.id}
                           onClick={() => setActiveTab(tab.id)}
                           className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${activeTab === tab.id
-                              ? "bg-primary text-white shadow-lg"
-                              : "hover:bg-accent/50 text-foreground"
+                            ? "bg-primary text-white shadow-lg"
+                            : "hover:bg-accent/50 text-foreground"
                             }`}
                         >
                           <Icon className="w-5 h-5" />
@@ -379,8 +379,8 @@ export default function PartnerMyPage() {
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl whitespace-nowrap transition-all ${activeTab === tab.id
-                            ? "bg-primary text-white shadow-lg"
-                            : "bg-card hover:bg-accent/50"
+                          ? "bg-primary text-white shadow-lg"
+                          : "bg-card hover:bg-accent/50"
                           }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -433,7 +433,7 @@ export default function PartnerMyPage() {
                       id: req.id,
                       layoutId: req.layoutId,
                       customerName: req.customerName,
-                      customerPhone: req.customerPhone, // 💡 고객 전화번호 추가
+                      customerPhone: req.customerPhone || "", // 💡 고객 전화번호 추가 (undefined 방지)
                       design: req.layoutName,
                       pdfUrl: req.pdfUrl,
                       imageUrl: req.imageUrl,
@@ -450,7 +450,18 @@ export default function PartnerMyPage() {
                         hasLargeFurniture: false,
                         needsPacking: false,
                         boxCount: boxCount,
+                        customerPhone: req.customerPhone || "", // 💡 details에도 고객 전화번호 추가
                       },
+                      fromBuildingInfo: req.fromBuildingInfo,
+                      toBuildingInfo: req.toBuildingInfo,
+                      volumeInfo: req.volumeInfo,
+                      totalVolume: req.totalVolume,
+                      estimatedTrucks: req.estimatedTrucks,
+                      additionalRequests: req.additionalRequests,
+                      distanceKm: req.distanceKm,
+                      estimatedTravelTime: req.estimatedTravelTime,
+                      classifiedTags: req.classifiedTags,
+                      summarizedRequests: req.summarizedRequests,
                     };
                   })}
                   directRequests={directRequests.map(req => {
@@ -467,7 +478,7 @@ export default function PartnerMyPage() {
                       id: req.id,
                       layoutId: req.layoutId,
                       customerName: req.customerName,
-                      customerPhone: req.customerPhone, // 💡 고객 전화번호 추가
+                      customerPhone: req.customerPhone || "", // 💡 고객 전화번호 추가 (undefined 방지)
                       design: req.layoutName,
                       pdfUrl: req.pdfUrl,
                       imageUrl: req.imageUrl,
@@ -483,7 +494,18 @@ export default function PartnerMyPage() {
                         hasLargeFurniture: false,
                         needsPacking: false,
                         boxCount: boxCount,
+                        customerPhone: req.customerPhone || "", // 💡 details에도 고객 전화번호 추가
                       },
+                      fromBuildingInfo: req.fromBuildingInfo,
+                      toBuildingInfo: req.toBuildingInfo,
+                      volumeInfo: req.volumeInfo,
+                      totalVolume: req.totalVolume,
+                      estimatedTrucks: req.estimatedTrucks,
+                      additionalRequests: req.additionalRequests,
+                      distanceKm: req.distanceKm,
+                      estimatedTravelTime: req.estimatedTravelTime,
+                      classifiedTags: req.classifiedTags,
+                      summarizedRequests: req.summarizedRequests,
                     };
                   })}
                   selectedRequestId={selectedRequestId}
