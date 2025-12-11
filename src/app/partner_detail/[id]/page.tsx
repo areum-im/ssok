@@ -52,6 +52,14 @@ export default function PartnerDetailPage() {
 
         // 🔍 디버깅: 포트폴리오 데이터 확인
         console.log('📊 Partner Data:', partnerData);
+        console.log('⭐ Rating 확인:');
+        console.log('  - rating:', partnerData.rating);
+        console.log('  - averageRating:', partnerData.averageRating);
+        console.log('  - reviewCount:', partnerData.reviewCount);
+        console.log('  - ratingDistribution:', partnerData.ratingDistribution);
+        console.log('📝 Reviews 확인:');
+        console.log('  - reviews 개수:', reviewsData.length);
+        console.log('  - reviews 데이터:', reviewsData);
         console.log('📸 Portfolios Count:', partnerData.portfolios?.length);
         console.log('📸 Portfolios Detail:', partnerData.portfolios);
         partnerData.portfolios?.forEach((p, idx) => {
@@ -131,7 +139,14 @@ export default function PartnerDetailPage() {
               <div className="mt-4 flex items-center gap-4 text-sm">
                 <div className="flex items-center gap-1.5 text-foreground">
                   <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
-                  <span className="font-bold">{partner.rating ? partner.rating.toFixed(1) : 'N/A'}</span>
+                  {/* 💡 averageRating 우선 사용, 없으면 rating, 둘 다 없으면 N/A */}
+                  <span className="font-bold">
+                    {partner.averageRating !== undefined
+                      ? partner.averageRating.toFixed(1)
+                      : partner.rating
+                        ? partner.rating.toFixed(1)
+                        : 'N/A'}
+                  </span>
                   <span className="text-muted-foreground">({partner.reviewCount}개 리뷰)</span>
                 </div>
                 <span className="text-muted-foreground">|</span>
@@ -297,10 +312,32 @@ export default function PartnerDetailPage() {
           {/* 오른쪽: 요약 정보 카드 */}
           <aside className="lg:col-span-1">
             <div className="sticky top-24">
-              {/* 리뷰 평점 분포 */}
+              {/* 최신 리뷰 */}
               <div className="bg-card p-6 rounded-xl shadow mb-6">
-                <h3 className="text-xl font-bold text-foreground mb-4">리뷰 평점</h3>
-                <RatingDistributionChart distribution={partner.ratingDistribution} onBarClick={setRatingFilter} />
+                <h3 className="text-xl font-bold text-foreground mb-4">최신 리뷰</h3>
+                {reviews.length > 0 ? (
+                  <div className="space-y-4">
+                    {reviews.slice(0, 3).map((review) => (
+                      <div key={review.reviewId} className="border-b border-border pb-4 last:border-0 last:pb-0">
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-semibold text-sm text-foreground">{review.reviewerName}</span>
+                          <div className="flex items-center gap-1">
+                            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                            <span className="text-sm font-medium text-foreground">{review.rating}</span>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground line-clamp-2">{review.content}</p>
+                        <span className="text-xs text-muted-foreground mt-1 block">
+                          {new Date(review.createdAt).toLocaleDateString('ko-KR')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center text-sm text-muted-foreground py-4">
+                    아직 작성된 리뷰가 없습니다.
+                  </div>
+                )}
               </div>
               <div className="bg-card p-6 rounded-xl shadow">
                 <h3 className="text-xl font-bold text-foreground mb-4">서비스 정보</h3>

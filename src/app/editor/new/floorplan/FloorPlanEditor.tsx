@@ -364,7 +364,7 @@ export default function FloorPlanEditor({
       const endX = (canvas.width - offset.x) / scale;
       const endY = (canvas.height - offset.y) / scale;
       drawGrid(ctx, startX, startY, endX, endY, scale);
-      drawRooms(ctx, rooms, scale);
+      drawRooms(ctx, rooms, selectedId, scale);
       drawFurniture(ctx, canvasFurniture, selectedId, scale);
       drawWalls(ctx, walls, selectedId, scale, wallHeight);
       if (tempWallPoint && editMode === "wall") {

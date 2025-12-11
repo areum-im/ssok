@@ -60,12 +60,19 @@ export const drawLabel = (ctx: CanvasRenderingContext2D, text: string, x: number
 };
 
 // 방 그리기
-export const drawRooms = (ctx: CanvasRenderingContext2D, rooms: Room[], scale: number) => {
+export const drawRooms = (ctx: CanvasRenderingContext2D, rooms: Room[],
+  selectedId: string | null, scale: number) => {
   rooms.forEach((room) => {
     if (room.points.length < 3) return;
 
-    // 다각형 채우기
-    ctx.fillStyle = room.color || 'rgba(96, 165, 250, 0.2)';
+    // 2. 선택 여부 확인
+    const isSelected = room.id === selectedId;
+
+    // 3. 선택된 경우 처리
+    ctx.fillStyle = isSelected
+      ? 'rgba(249, 115, 22, 0.4)'
+      : (room.color || 'rgba(96, 165, 250, 0.2)');
+
     ctx.beginPath();
     ctx.moveTo(room.points[0].x, room.points[0].y);
     for (let i = 1; i < room.points.length; i++) {
@@ -147,7 +154,8 @@ export const drawFurniture = (ctx: CanvasRenderingContext2D, furnitureList: Furn
 };
 
 // 벽 그리기
-export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selectedId: string | null, scale: number, wallHeight: number = 250) => {
+export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[],
+  selectedId: string | null, scale: number, wallHeight: number = 250) => {
   // 줌 레벨에 따른 벽 투명도 계산
   // scale 1.5 이하: 완전 불투명 (alpha = 1.0)
   // scale 1.5 ~ 3.0: 점진적 투명화 (alpha = 1.0 → 0.2)
@@ -163,7 +171,8 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[], selected
   }
 
   walls.forEach((wall) => {
-    const isSelected = wall.id === selectedId;
+    const isSelected = wall.id === selectedId || (wall.roomId &&
+      wall.roomId === selectedId);
 
     ctx.globalAlpha = wallAlpha;
     ctx.strokeStyle = isSelected ? '#f97316' : '#1f2937';
@@ -322,7 +331,6 @@ export const drawTempRectangle = (ctx: CanvasRenderingContext2D, start: Point2D,
   drawLabel(ctx, `${heightM.toFixed(1)}m`, Math.min(start.x, end.x) - 25 / scale, (start.y + end.y) / 2, scale);
 };
 
-// 임시 다각형 그리기
 // 임시 다각형 그리기
 export const drawTempPolygon = (ctx: CanvasRenderingContext2D, points: Point2D[], currentMouse: Point2D | null, scale: number) => {
   if (points.length === 0) return;
