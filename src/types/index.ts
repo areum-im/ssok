@@ -132,6 +132,7 @@ export interface SceneObject {
     depth: number;
     height: number;
   };
+  memo?: string; // [추가] 가구별 메모
 }
 
 /** [요청] POST /api/v1/layouts - 레이아웃 저장 요청 */
@@ -672,6 +673,15 @@ export interface SentQuoteResponse {
   imageUrl?: string;
   volumeInfo?: string;
   additionalRequests?: string;
+
+  // AI 및 상세 분석 데이터
+  totalVolume?: number;
+  estimatedTrucks?: string;
+  distanceKm?: number;
+  estimatedTravelTime?: string;
+  classifiedTags?: string[];
+  summarizedRequests?: string;
+
   fromBuildingInfo?: BuildingInfo;
   toBuildingInfo?: BuildingInfo;
 }
@@ -682,4 +692,47 @@ export interface SentQuoteResponse {
 
 export interface ReviewReplyRequest {
   vendorReply: string;
+}
+
+/**
+ * 파트너 페이지에서 견적 요청을 표시하기 위한 가공된 데이터 타입
+ * VendorEstimateListResponse를 기반으로 UI 전용 필드(details 등)가 추가됨
+ */
+export interface PartnerEstimateDisplayData {
+  id: string;
+  layoutId?: string;
+  customerName: string;
+  design: string;
+  pdfUrl?: string;
+  imageUrl?: string;
+  moveType: string;
+  fromAddress: string;
+  toAddress: string;
+  moveDate: string;
+  requestDate: string;
+  quotesReceived?: number;
+  status: string;
+  customerPhone: string;
+
+  // UI 편의를 위한 상세 불리언/수치 객체
+  details?: {
+    fromElevator: boolean;
+    toElevator: boolean;
+    hasLargeFurniture: boolean;
+    needsPacking: boolean;
+    boxCount: number;
+    customerPhone: string;
+  };
+
+  // 원본 데이터 필드들
+  fromBuildingInfo?: BuildingInfo;
+  toBuildingInfo?: BuildingInfo;
+  volumeInfo?: string;
+  totalVolume?: number;
+  estimatedTrucks?: string;
+  additionalRequests?: string;
+  distanceKm?: number;
+  estimatedTravelTime?: string;
+  classifiedTags?: string[];
+  summarizedRequests?: string;
 }

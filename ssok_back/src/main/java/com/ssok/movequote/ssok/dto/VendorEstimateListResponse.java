@@ -8,13 +8,14 @@ import lombok.Data;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Builder
 public class VendorEstimateListResponse {
 
   private String id; // 견적 요청 ID
-  private String layoutId;  // 연결된 3D 배치도 ID
+  private String layoutId; // 연결된 3D 배치도 ID
   private String layoutName; // 도면 이름
   private String pdfUrl; // 도면 PDF URL
   private String imageUrl; // 도면 이미지 URL
@@ -41,6 +42,16 @@ public class VendorEstimateListResponse {
 
   // 해당 요청의 고객이 파트너에게 노출한 정보 (예: 짐량 정보)
   private String volumeInfo;
+  private String additionalRequests; // 추가 요청사항
 
-  // The 'of' method is removed from here and will be implemented in the service layer.
+  // AI 분석 및 상세 정보 (Frontend VendorEstimateListResponse 타입과 일치)
+  private Double totalVolume;
+  private String estimatedTrucks;
+  private Double distanceKm;
+  private String estimatedTravelTime;
+  private List<String> classifiedTags;
+  private String summarizedRequests;
+
+  // The 'of' method is removed from here and will be implemented in the service
+  // layer.
 }
