@@ -779,16 +779,42 @@ export default function FloorPlanEditor({
   const handleAddMemo = () => {
     if (selectedItem) {
       const memoValue = currentMemo.trim() || undefined;
-      setPlacedItems(
-        placedItems.map((item) =>
-          item.id === selectedItem.id ? { ...item, memo: memoValue } : item
-        )
+
+      // 1. placedItems에서 해당 아이템 찾기 (originalId로 매칭)
+      const placedItem = placedItems.find(
+        p => p.originalId === selectedItem.id || p.id === selectedItem.id
       );
+
+
+      // 2. placedItems 업데이트
+      setPlacedItems(
+        placedItems.map((item) => {
+          // originalId 또는 id가 일치하면 메모 업데이트
+          if (item.originalId === selectedItem.id || item.id ===
+            selectedItem.id) {
+            return {
+              ...item,
+              memo: memoValue
+            };
+          }
+          return item;
+        })
+      );
+
+      // 3. inventory 업데이트
       setInventory(
         inventory.map((item) =>
           item.id === selectedItem.id ? { ...item, memo: memoValue } : item
         )
       );
+
+      // 4. 에디터 스토어의 furniture도 업데이트
+      // placedItem이 있고, 그것의 id(캔버스 ID)가 있으면 스토어 업데이트
+      if (placedItem && placedItem.id) {
+        updateFurniture(placedItem.id, { memo: memoValue });
+        console.log('메모 저장:', placedItem.id, memoValue); // 디버깅용
+      }
+
       setShowMemoModal(false);
       setCurrentMemo("");
       setSelectedItem(null);
@@ -947,7 +973,7 @@ export default function FloorPlanEditor({
               >
                 <Download className="w-5 h-5 text-[#64748B]" />
               </motion.button>
-              {/* 👇 [수정됨] 저장 버튼 핸들러 변경 (handleSave -> handleSaveClick) */}
+              {/* 저장 버튼 핸들러 변경 (handleSave -> handleSaveClick) */}
               <motion.button
                 whileHover={{ scale: isSaving ? 1 : 1.05 }}
                 whileTap={{ scale: isSaving ? 1 : 0.95 }}
