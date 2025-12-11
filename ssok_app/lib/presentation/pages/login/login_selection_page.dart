@@ -95,6 +95,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                     icon: Icons.home_outlined,
                     features: ['3D 가구 배치 저장', '여러 업체 견적 비교', '2D 도면 자동 생성'],
                     cta: '개인회원으로 로그인',
+                    signupRoute: '/signup/personal',
                     onTap: () {
                       Navigator.pushNamed(context, '/login/personal');
                     },
@@ -108,6 +109,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                     icon: Icons.trending_up_outlined,
                     features: ['2D 도면 PDF 확인', '견적 요청 실시간 알림', '고객 매칭 시스템'],
                     cta: '업체회원으로 로그인',
+                    signupRoute: '/signup/company',
                     onTap: () {
                       Navigator.pushNamed(context, '/login/company');
                     },
@@ -158,6 +160,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
     required IconData icon,
     required List<String> features,
     required String cta,
+    required String signupRoute,
     required VoidCallback onTap,
   }) {
     return Padding(
@@ -282,6 +285,34 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                     Icon(Icons.arrow_forward, color: Colors.white, size: 20),
                   ],
                 ),
+              ),
+              const SizedBox(height: 16),
+
+              // 회원가입 링크
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text(
+                    '계정이 없으신가요? ',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pushNamed(context, signupRoute);
+                    },
+                    child: const Text(
+                      '회원가입',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

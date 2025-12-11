@@ -7,6 +7,8 @@ import 'providers/auth_provider.dart';
 import 'presentation/pages/login/login_page.dart';
 import 'presentation/pages/login/login_selection_page.dart';
 import 'presentation/pages/login/company_login_page.dart';
+import 'presentation/pages/signup/signup_page.dart';
+import 'presentation/pages/signup/company_signup_page.dart';
 import 'presentation/pages/home/home_page.dart';
 
 void main() {
@@ -46,6 +48,9 @@ class MyApp extends StatelessWidget {
         '/login': (context) => const LoginSelectionPage(), // 선택 화면
         '/login/personal': (context) => const LoginPage(), // 개인 로그인
         '/login/company': (context) => const CompanyLoginPage(), // 업체 로그인
+        '/signup': (context) => const SignUpPage(), // 기존 호환성 유지
+        '/signup/personal': (context) => const SignUpPage(), // 개인 회원가입
+        '/signup/company': (context) => const CompanySignUpPage(), // 업체 회원가입
       },
     );
   }

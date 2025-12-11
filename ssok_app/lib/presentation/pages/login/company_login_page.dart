@@ -68,27 +68,16 @@ class _CompanyLoginPageState extends State<CompanyLoginPage> {
 
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-      // [백엔드 연동] [TODO] 실제 AuthService 사용
-      // final dioClient = DioClient();
-      // final authService = AuthService(dioClient);
-      // final loginRequest = UserLoginRequest(email: email, password: password);
-      // final user = await authService.login(loginRequest);
+      // 실제 AuthService 사용
+      final loginRequest = UserLoginRequest(email: email, password: password);
+      final user = await authProvider.loginWithCredentials(loginRequest);
 
-      // 웹: role이 VENDOR가 아니면 에러
-      // if (user.role != 'VENDOR') {
-      //   throw Exception('업체회원 계정만 로그인할 수 있습니다.');
-      // }
+      // role이 VENDOR가 아니면 에러
+      if (user.role != 'VENDOR') {
+        throw Exception('업체회원 계정만 로그인할 수 있습니다.');
+      }
 
-      // 임시: 테스트용 사용자 객체
-      final user = UserResponse(
-        id: 'test-vendor-id',
-        email: email,
-        name: '테스트 업체',
-        role: 'VENDOR',
-      );
-
-      // AuthProvider에 로그인 상태 저장 (웹: authLogin(response))
-      authProvider.login(user);
+      // 이미 authProvider.loginWithCredentials()에서 상태 저장됨
 
       if (!mounted) return;
 
@@ -260,6 +249,30 @@ class _CompanyLoginPageState extends State<CompanyLoginPage> {
                     ),
                     const SizedBox(height: 24),
 
+                    // 회원가입 링크
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          '계정이 없으신가요? ',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.pushNamed(context, '/signup/company');
+                          },
+                          child: const Text(
+                            '회원가입',
+                            style: TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
                     // 입점 신청 영역 (웹: 파트너 입점 신청)
                     Container(
                       padding: const EdgeInsets.all(20),
@@ -308,7 +321,7 @@ class _CompanyLoginPageState extends State<CompanyLoginPage> {
                           const SizedBox(height: 16),
                           OutlinedButton(
                             onPressed: () {
-                              // [TODO] 파트너 입점 신청 페이지로 이동
+                              Navigator.pushNamed(context, '/signup/company');
                             },
                             style: OutlinedButton.styleFrom(
                               foregroundColor: AppColors.primary,

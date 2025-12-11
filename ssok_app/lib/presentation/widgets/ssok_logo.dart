@@ -74,7 +74,7 @@ class _LogoPainter extends CustomPainter {
       ..lineTo(centerX, midY)
       ..close();
 
-    canvas.drawPath(leftPath, paint..color = color.withOpacity(0.7));
+    canvas.drawPath(leftPath, paint..color = color.withValues(alpha: 0.7));
 
     // 오른쪽 면 (메인 색상)
     final rightPath = Path()
@@ -85,7 +85,7 @@ class _LogoPainter extends CustomPainter {
       ..lineTo(centerX, midY)
       ..close();
 
-    canvas.drawPath(rightPath, paint..color = color.withOpacity(0.95));
+    canvas.drawPath(rightPath, paint..color = color.withValues(alpha: 0.95));
 
     // 윗면
     final topPath = Path()

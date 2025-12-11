@@ -30,6 +30,7 @@ class AuthProvider with ChangeNotifier {
   bool get isAuthenticated => _isAuthenticated;
   UserResponse? get user => _user;
   bool get isLoading => _isLoading;
+  AuthService get authService => _authService;
 
   /// 앱 시작 시 인증 상태 초기화
   /// 
@@ -64,12 +65,29 @@ class AuthProvider with ChangeNotifier {
     }
   }
 
-  /// 로그인 함수
-  /// 
+  /// 로그인 함수 (이메일/비밀번호로)
+  ///
+  /// 웹: authService.login() + AuthContext.login()를 합친 기능
+  ///
+  /// @param loginRequest 로그인 요청 (이메일, 비밀번호)
+  /// @returns 로그인한 사용자 정보
+  Future<UserResponse> loginWithCredentials(UserLoginRequest loginRequest) async {
+    final user = await _authService.login(loginRequest);
+
+    _saveUserToStorage(user);
+    _user = user;
+    _isAuthenticated = true;
+    notifyListeners();
+
+    return user;
+  }
+
+  /// 로그인 함수 (이미 가져온 사용자 객체로)
+  ///
   /// 웹: AuthContext의 login() 함수와 동일
-  /// 
+  ///
   /// API 서비스에서 가져온 완전한 사용자 객체를 상태와 SharedPreferences에 저장
-  /// 
+  ///
   /// @param loggedInUser 로그인한 사용자 정보 (AuthService.login()의 반환값)
   void login(UserResponse loggedInUser) {
     _saveUserToStorage(loggedInUser);

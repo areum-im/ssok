@@ -68,22 +68,11 @@ class _LoginPageState extends State<LoginPage> {
 
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
-      // [백엔드 연동] [TODO] 실제 AuthService 사용
-      // final dioClient = DioClient();
-      // final authService = AuthService(dioClient);
-      // final loginRequest = UserLoginRequest(email: email, password: password);
-      // final user = await authService.login(loginRequest);
+      // 실제 AuthService 사용
+      final loginRequest = UserLoginRequest(email: email, password: password);
+      final user = await authProvider.loginWithCredentials(loginRequest);
 
-      // 임시: 테스트용 사용자 객체
-      final user = UserResponse(
-        id: 'test-id',
-        email: email,
-        name: '테스트 사용자',
-        role: 'USER',
-      );
-
-      // AuthProvider에 로그인 상태 저장 (웹: authLogin(response))
-      authProvider.login(user);
+      // 이미 authProvider.loginWithCredentials()에서 상태 저장됨
 
       if (!mounted) return;
 
@@ -268,7 +257,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         TextButton(
                           onPressed: () {
-                            // [TODO] 회원가입 페이지로 이동
+                            Navigator.pushNamed(context, '/signup');
                           },
                           child: const Text(
                             '회원가입',
