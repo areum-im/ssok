@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useEditorStore, Point2D, Wall, Room, Furniture, Opening } from '@/store/editorStore';
-import { toWorld } from '../utils/geometry';
+import { toWorld, isPointInPolygon } from '../utils/geometry';
 import { mergeWalls, isSameWall } from '../utils/wallDeduplication';
 
 export const useCanvas2D = (onDelete?: (id: string) => void) => {
@@ -137,30 +137,31 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
     let { x, y } = toWorld(screenX, screenY, scale, offset);
 
     // 0. 가구 선택 우선 처리 (스마트 선택)
-    // 그리기 모드여도 가구를 클릭하면 가구 선택/이동 모드로 자동 전환
-    const clickedFurniture = furniture.slice().reverse().find(item => {
-      const halfWidth = item.width / 2;
-      const halfDepth = item.depth / 2;
-      return (
-        x >= item.position.x - halfWidth &&
-        x <= item.position.x + halfWidth &&
-        y >= item.position.y - halfDepth &&
-        y <= item.position.y + halfDepth
-      );
-    });
-
-    if (clickedFurniture) {
-      // 가구를 클릭했다면 무조건 선택 모드로 전환하고 드래그 시작
-      setEditMode('select');
-      setSelectedId(clickedFurniture.id);
-      setIsDraggingFurniture(true);
-      setDragOffset({
-        x: x - clickedFurniture.position.x,
-        y: y - clickedFurniture.position.y
+    // 문이나 창문 모드가 아닐 때만 실행되도록 조건 추가
+    if (editMode !== 'door' && editMode !== 'window') {
+      const clickedFurniture = furniture.slice().reverse().find(item => {
+        const halfWidth = item.width / 2;
+        const halfDepth = item.depth / 2;
+        return (
+          x >= item.position.x - halfWidth &&
+          x <= item.position.x + halfWidth &&
+          y >= item.position.y - halfDepth &&
+          y <= item.position.y + halfDepth
+        );
       });
-      return;
-    }
 
+      if (clickedFurniture) {
+        // 가구를 클릭했다면 무조건 선택 모드로 전환하고 드래그 시작
+        setEditMode('select');
+        setSelectedId(clickedFurniture.id);
+        setIsDraggingFurniture(true);
+        setDragOffset({
+          x: x - clickedFurniture.position.x,
+          y: y - clickedFurniture.position.y
+        });
+        return;
+      }
+    }
 
     // 벽 그리기 모드일 때 스냅 적용
     if (editMode === 'wall') {
@@ -326,7 +327,16 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
       if (clickedWall) {
         setSelectedId(clickedWall.id);
       } else {
-        setSelectedId(null);
+        // 3. 방 선택 (벽도 선택되지 않았을 때)
+        const clickedRoom = rooms.find(room =>
+          isPointInPolygon({ x, y }, room.points)
+        );
+
+        if (clickedRoom) {
+          setSelectedId(clickedRoom.id);
+        } else {
+          setSelectedId(null);
+        }
       }
     }
 
@@ -493,8 +503,6 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
     } else {
       setTempWallEnd(null);
     }
-
-    // 문/창문 그리기 모드 (미리보기)
 
     // 문/창문 그리기 모드 (미리보기)
     if (editMode === 'door' || editMode === 'window') {
@@ -715,7 +723,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
           return;
         }
 
-        // 문/창문 삭제 코드 추가
+        // 문/창문 삭제 코드 
         if (selectedId && selectedId.startsWith('opening-')) {
           // 모든 벽을 뒤져서 해당 오프닝이 있는 벽 찾기
           walls.forEach(wall => {
@@ -726,6 +734,36 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
               updateWall(wall.id, { openings: newOpenings });
             }
           });
+          setSelectedId(null);
+          return;
+        }
+
+        // 방 삭제 (방이 선택된 경우)
+        const selectedRoom = rooms.find(r => r.id === selectedId);
+        if (selectedRoom) {
+          // 1. 해당 방에 속한 모든 벽 삭제
+          const roomWalls = walls.filter(w => w.roomId === selectedRoom.id);
+          roomWalls.forEach(w => deleteWall(w.id));
+
+          // 방 안에 있는 가구들 찾아서 삭제하가
+          // 가구의 위치(items.position)가 방의 다각형(selectedRoom.points) 안에 있는지 확인
+          const furnitureInRoom = furniture.filter(item =>
+            isPointInPolygon(item.position, selectedRoom.points)
+          );
+
+          furnitureInRoom.forEach(item => {
+            deleteFurniture(item.id); // 스토어에서 삭제
+
+            // 인벤토리 복구 등을 위해 삭제 콜백도 호출해줘야 함 
+            if (onDeleteRef.current) {
+              onDeleteRef.current(item.id);
+            }
+          });
+
+          // 2. 방 삭제 
+          deleteRoom(selectedRoom.id);
+
+          if (onDeleteRef.current) onDeleteRef.current(selectedId);
           setSelectedId(null);
           return;
         }
