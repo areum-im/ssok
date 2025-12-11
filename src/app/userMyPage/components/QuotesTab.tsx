@@ -82,6 +82,7 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     estimateRequestId: string;
     partnerId: string;
     partnerName: string;
+    region?: string; // 도착지 지역
   } | null>(null);
 
   // 업체 선택 버튼 클릭 시 결제 모달 열기
@@ -121,8 +122,13 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
   };
 
   // 리뷰 작성 버튼 클릭 시
-  const handleReviewClick = (estimateRequestId: string, partnerId: string, partnerName: string) => {
-    setReviewTarget({ estimateRequestId, partnerId, partnerName });
+  const handleReviewClick = (
+    estimateRequestId: string,
+    partnerId: string,
+    partnerName: string,
+    region?: string
+  ) => {
+    setReviewTarget({ estimateRequestId, partnerId, partnerName, region });
     setShowReviewModal(true);
   };
 
@@ -966,7 +972,8 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                                   handleReviewClick(
                                     selectedAuction.id,
                                     completedQuote.vendorId,
-                                    completedQuote.companyName
+                                    completedQuote.companyName,
+                                    selectedAuction.toAddress // 도착지 주소
                                   )
                                 }
                               >
@@ -1537,6 +1544,9 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           setReviewTarget(null);
         }}
         onSubmit={handleReviewSubmit}
+        initialPartnerId={reviewTarget?.partnerId}
+        initialPartnerName={reviewTarget?.partnerName}
+        initialRegion={reviewTarget?.region}
       />
     </div>
   );

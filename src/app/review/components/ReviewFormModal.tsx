@@ -2,21 +2,31 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Star, Image as ImageIcon } from 'lucide-react';
-import { ReviewSaveRequest } from '@/types';
-import { getAllPartners, PartnerListItem } from '@/app/api/partnerService';
+import { ReviewSaveRequest, PartnerResponse } from '@/types';
+import { getAllPartners } from '@/app/api/partnerService';
 import { uploadReviewImage } from '@/app/api/reviewService';
 
 interface ReviewFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (reviewData: ReviewSaveRequest) => void;
+  initialPartnerId?: string; // 초기 파트너 ID
+  initialPartnerName?: string; // 초기 파트너 이름 (표시용)
+  initialRegion?: string; // 초기 지역
 }
 
-export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalProps) {
+export function ReviewFormModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  initialPartnerId,
+  initialPartnerName,
+  initialRegion
+}: ReviewFormModalProps) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [partnerId, setPartnerId] = useState('');
-  const [partners, setPartners] = useState<PartnerListItem[]>([]);
+  const [partners, setPartners] = useState<PartnerResponse[]>([]);
   const [isLoadingPartners, setIsLoadingPartners] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
@@ -49,15 +59,16 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
       // Reset form state when modal opens
       setRating(0);
       setComment('');
-      setPartnerId('');
-      setRegion('');
+      // 초기값이 있으면 설정, 없으면 빈 문자열
+      setPartnerId(initialPartnerId || '');
+      setRegion(initialRegion || '');
       setServiceType('');
       setSelectedKeywords([]);
       setImageFiles([]);
       setImagePreviews([]);
       setErrors({});
     }
-  }, [isOpen]);
+  }, [isOpen, initialPartnerId, initialRegion]);
 
   const validate = () => {
     const newErrors: { [key: string]: string } = {};
@@ -75,7 +86,7 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
     if (selectedKeywords.length === 0) {
       newErrors.keywords = '키워드를 1개 이상 선택해주세요.';
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -104,7 +115,7 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
         keywords: selectedKeywords.length > 0 ? selectedKeywords : undefined,
         imageUrls: uploadedImageUrls.length > 0 ? uploadedImageUrls : undefined,
       });
-      
+
       onClose(); // Close modal on successful submission
 
     } catch (error) {
@@ -199,7 +210,7 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
       className="fixed inset-0 bg-black/60 z-[9999] flex items-center justify-center"
       onClick={onClose}
     >
-      <div 
+      <div
         className="bg-card rounded-2xl shadow-2xl w-full max-w-lg mx-4 p-6"
         onClick={(e) => e.stopPropagation()}
       >
@@ -221,8 +232,8 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
               id="partner"
               value={partnerId}
               onChange={handlePartnerChange}
-              disabled={isLoadingPartners}
-              className={`w-full px-4 py-2 bg-background border rounded-lg appearance-none ${errors.partnerId ? 'border-red-500' : 'border-border/30'}`}
+              disabled={isLoadingPartners || !!initialPartnerId} // 초기값이 있으면 비활성화
+              className={`w-full px-4 py-2 bg-background border rounded-lg appearance-none ${errors.partnerId ? 'border-red-500' : 'border-border/30'} ${initialPartnerId ? 'opacity-75 cursor-not-allowed' : ''}`}
             >
               <option value="" disabled>
                 {isLoadingPartners ? '파트너 목록 로딩 중...' : '리뷰할 파트너를 선택하세요'}
@@ -234,6 +245,11 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
               ))}
             </select>
             {errors.partnerId && <p className="text-red-500 text-xs mt-1">{errors.partnerId}</p>}
+            {initialPartnerId && initialPartnerName && (
+              <p className="text-xs text-muted-foreground mt-1">
+                * 완료된 이사 업체가 자동으로 선택되었습니다.
+              </p>
+            )}
           </div>
 
           {/* 별점 */}
@@ -243,9 +259,8 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
               {[1, 2, 3, 4, 5].map((star) => (
                 <Star
                   key={star}
-                  className={`w-8 h-8 cursor-pointer transition-colors ${
-                    star <= rating ? 'text-yellow-500 fill-yellow-500' : 'text-muted hover:text-yellow-400'
-                  }`}
+                  className={`w-8 h-8 cursor-pointer transition-colors ${star <= rating ? 'text-yellow-500 fill-yellow-500' : 'text-muted hover:text-yellow-400'
+                    }`}
                   onClick={() => handleRatingChange(star)}
                 />
               ))}
@@ -315,11 +330,10 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
                   key={keyword}
                   type="button"
                   onClick={() => handleKeywordToggle(keyword)}
-                  className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
-                    selectedKeywords.includes(keyword)
-                      ? 'bg-primary text-white'
-                      : 'bg-accent text-foreground hover:bg-primary/20'
-                  } ${selectedKeywords.length >= 3 && !selectedKeywords.includes(keyword) ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${selectedKeywords.includes(keyword)
+                    ? 'bg-primary text-white'
+                    : 'bg-accent text-foreground hover:bg-primary/20'
+                    } ${selectedKeywords.length >= 3 && !selectedKeywords.includes(keyword) ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   {keyword}
                 </button>
@@ -327,7 +341,7 @@ export function ReviewFormModal({ isOpen, onClose, onSubmit }: ReviewFormModalPr
             </div>
             {errors.keywords && <p className="text-red-500 text-xs mt-1">{errors.keywords}</p>}
           </div>
-          
+
           {/* 이미지 업로드 */}
           <div className="mb-6">
             <label className="block text-sm font-medium text-foreground mb-2">
