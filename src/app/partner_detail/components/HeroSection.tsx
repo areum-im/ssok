@@ -92,7 +92,8 @@ export default function HeroSection({ partner }: HeroSectionProps) {
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-2">
                   <span className="text-3xl font-black text-primary">
-                    {partner.rating}
+                    {/* 💡 averageRating이 있으면 사용, 없으면 rating 사용 */}
+                    {partner.averageRating !== undefined ? partner.averageRating.toFixed(1) : partner.rating}
                   </span>
                   <div className="flex">
                     {[...Array(5)].map((_, i) => {
