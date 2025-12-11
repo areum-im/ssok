@@ -84,6 +84,18 @@ export default function FloorPlanEditor({
   initialInventory,
   initialLayoutId,
 }: FloorPlanEditorProps) {
+  // 🔍 디버깅: floorPlan prop 확인
+  React.useEffect(() => {
+    console.log("🎨 FloorPlanEditor 초기화:", {
+      mode,
+      hasFloorPlan: !!floorPlan,
+      floorPlanKeys: floorPlan ? Object.keys(floorPlan) : [],
+      hasLayoutData: !!(floorPlan?.layoutData),
+      hasUV: !!(floorPlan?.uv),
+      floorPlan: floorPlan,
+    });
+  }, [floorPlan, mode]);
+
   const [inventory, setInventory] = useState<FurnitureItem[]>(() => {
     if (initialInventory && initialInventory.length > 0) {
       return initialInventory.map((item) => ({
@@ -288,14 +300,46 @@ export default function FloorPlanEditor({
 
   // 저장된 도면 데이터 불러오기 및 상태 복구
   React.useEffect(() => {
-    if (floorPlan && floorPlan.layoutData) {
-      try {
-        const parsedData = JSON.parse(floorPlan.layoutData);
+    if (!floorPlan) return;
 
-        // 버전 2 (inventory 포함) 데이터인 경우
-        if (parsedData.version === 2 && parsedData.store) {
-          console.log("Restoring V2 Layout Data:", parsedData);
+    try {
+      let parsedData;
 
+      // 🔧 floorPlan이 이미 파싱된 객체인지, JSON 문자열인지 확인
+      if (floorPlan.layoutData) {
+        // layoutData가 있는 경우: JSON 문자열로 저장된 경우
+        parsedData = typeof floorPlan.layoutData === 'string'
+          ? JSON.parse(floorPlan.layoutData)
+          : floorPlan.layoutData;
+      } else if (floorPlan.version && floorPlan.store) {
+        // 이미 파싱된 객체인 경우 (검색에서 온 경우)
+        parsedData = floorPlan;
+        console.log("✅ 이미 파싱된 도면 데이터 사용:", parsedData);
+      } else {
+        // 기존 형식 (store만 있는 경우)
+        parsedData = floorPlan;
+      }
+
+      // 버전 2 (inventory 포함) 데이터인 경우
+      if (parsedData.version === 2 && parsedData.store) {
+        console.log("🎨 V2 도면 데이터 복원 중:", parsedData);
+
+        // 🔧 검색 모드인 경우: 벽과 방만 로드 (가구/인벤토리 제외)
+        if (mode === "search") {
+          const structureOnlyData = {
+            walls: parsedData.store.walls || [],
+            rooms: parsedData.store.rooms || [],
+            furniture: [], // ❌ 가구는 제외
+          };
+
+          useEditorStore.getState().loadLayoutData(structureOnlyData);
+          console.log("🏠 구조만 로드 완료! 벽:", structureOnlyData.walls.length, "방:", structureOnlyData.rooms.length);
+          console.log("ℹ️ 가구와 인벤토리는 제외되었습니다 (다른 사용자의 데이터)");
+
+          // 인벤토리와 배치된 가구는 초기화 (기본값 사용)
+          // setInventory와 setPlacedItems는 이미 초기값으로 설정됨
+        } else {
+          // 일반 모드 (내 도면 수정): 모든 데이터 복구
           // 1. 에디터 상태(벽, 방, 가구) 복구
           useEditorStore.getState().loadLayoutData(parsedData.store);
 
@@ -313,6 +357,7 @@ export default function FloorPlanEditor({
               };
             });
             setInventory(restoredInventory);
+            console.log("✅ Inventory 복원 완료:", restoredInventory.length, "개");
           }
 
           // 3. 배치된 가구 리스트 복구 (Icon 컴포넌트 재연결)
@@ -330,18 +375,22 @@ export default function FloorPlanEditor({
               }
             );
             setPlacedItems(restoredPlacedItems);
+            console.log("✅ 배치된 가구 복원 완료:", restoredPlacedItems.length, "개");
           }
-        } else {
-          // 기존 데이터 호환성 유지
-          // 기존 로직은 store 데이터만 저장되어 있으므로 그대로 로드
-          // 인벤토리는 초기화되지만, 도면은 보임
-          useEditorStore.getState().loadLayoutData(parsedData);
+
+          console.log("🎉 도면 복원 완료! 벽:", parsedData.store.walls?.length, "방:", parsedData.store.rooms?.length, "가구:", parsedData.store.furniture?.length);
         }
-      } catch (e) {
-        console.error("Failed to restore layout data:", e);
+      } else {
+        // 기존 데이터 호환성 유지
+        // 기존 로직은 store 데이터만 저장되어 있으므로 그대로 로드
+        // 인벤토리는 초기화되지만, 도면은 보임
+        useEditorStore.getState().loadLayoutData(parsedData);
+        console.log("✅ 기존 형식 도면 데이터 로드 완료");
       }
+    } catch (e) {
+      console.error("❌ 도면 데이터 복원 실패:", e);
     }
-  }, [floorPlan]);
+  }, [floorPlan, mode]);
 
   // Canvas Drawing Effect (기존 코드 유지)
   React.useEffect(() => {
