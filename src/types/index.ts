@@ -570,6 +570,7 @@ export interface VendorEstimateListResponse {
   id: string; // EstimateRequest ID
   layoutId?: string; // 연결된 3D 배치도 ID
   customerName: string; // 고객 이름
+  customerPhone?: string; // 고객 전화번호
   layoutName: string; // 도면 이름
   pdfUrl?: string; // 도면 PDF URL
   imageUrl?: string; // 도면 이미지 URL

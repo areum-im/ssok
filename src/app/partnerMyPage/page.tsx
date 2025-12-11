@@ -433,7 +433,7 @@ export default function PartnerMyPage() {
                       id: req.id,
                       layoutId: req.layoutId,
                       customerName: req.customerName,
-                      customerPhone: req.customerPhone, // 💡 고객 전화번호 추가
+                      customerPhone: req.customerPhone || "", // 💡 고객 전화번호 추가 (undefined 방지)
                       design: req.layoutName,
                       pdfUrl: req.pdfUrl,
                       imageUrl: req.imageUrl,
@@ -450,6 +450,7 @@ export default function PartnerMyPage() {
                         hasLargeFurniture: false,
                         needsPacking: false,
                         boxCount: boxCount,
+                        customerPhone: req.customerPhone || "", // 💡 details에도 고객 전화번호 추가
                       },
                       fromBuildingInfo: req.fromBuildingInfo,
                       toBuildingInfo: req.toBuildingInfo,
@@ -477,7 +478,7 @@ export default function PartnerMyPage() {
                       id: req.id,
                       layoutId: req.layoutId,
                       customerName: req.customerName,
-                      customerPhone: req.customerPhone, // 💡 고객 전화번호 추가
+                      customerPhone: req.customerPhone || "", // 💡 고객 전화번호 추가 (undefined 방지)
                       design: req.layoutName,
                       pdfUrl: req.pdfUrl,
                       imageUrl: req.imageUrl,
@@ -493,6 +494,7 @@ export default function PartnerMyPage() {
                         hasLargeFurniture: false,
                         needsPacking: false,
                         boxCount: boxCount,
+                        customerPhone: req.customerPhone || "", // 💡 details에도 고객 전화번호 추가
                       },
                       fromBuildingInfo: req.fromBuildingInfo,
                       toBuildingInfo: req.toBuildingInfo,
