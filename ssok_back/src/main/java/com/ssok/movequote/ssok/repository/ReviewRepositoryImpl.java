@@ -35,6 +35,9 @@ public class ReviewRepositoryImpl implements ReviewRepositoryCustom {
   @Override
   public Map<Integer, Long> getRatingDistributionByVendorId(String vendorId) {
 
+    // 💡 디버깅: 입력 vendorId 확인
+    System.out.println("📊 [getRatingDistributionByVendorId] vendorId: " + vendorId);
+
     // 1. Match: 특정 vendorId를 가진 리뷰만 필터링
     MatchOperation match = Aggregation.match(Criteria.where("vendorId").is(vendorId));
 
@@ -51,13 +54,24 @@ public class ReviewRepositoryImpl implements ReviewRepositoryCustom {
         RatingCount.class // 결과를 RatingCount DTO로 매핑
     );
 
+    // 💡 디버깅: Aggregation 결과 확인
+    System.out.println("📊 [getRatingDistributionByVendorId] results.getMappedResults(): " + results.getMappedResults());
+    results.getMappedResults().forEach(rc ->
+        System.out.println("  - RatingCount: rating=" + rc.getRating() + ", count=" + rc.getCount())
+    );
+
     // 5. 결과를 Map<Integer, Long>으로 변환
-    return results.getMappedResults().stream()
+    Map<Integer, Long> distribution = results.getMappedResults().stream()
         .filter(rc -> rc.getRating() != null) // null 키 결과 제거
         .collect(Collectors.toMap(
             RatingCount::getRating,
             RatingCount::getCount,
             Long::sum // 중복 키 발생 시 값을 합산
         ));
+
+    // 💡 디버깅: 최종 결과 확인
+    System.out.println("📊 [getRatingDistributionByVendorId] 최종 distribution: " + distribution);
+
+    return distribution;
   }
 }

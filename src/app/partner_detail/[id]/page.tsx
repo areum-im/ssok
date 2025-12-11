@@ -52,6 +52,14 @@ export default function PartnerDetailPage() {
 
         // 🔍 디버깅: 포트폴리오 데이터 확인
         console.log('📊 Partner Data:', partnerData);
+        console.log('⭐ Rating 확인:');
+        console.log('  - rating:', partnerData.rating);
+        console.log('  - averageRating:', partnerData.averageRating);
+        console.log('  - reviewCount:', partnerData.reviewCount);
+        console.log('  - ratingDistribution:', partnerData.ratingDistribution);
+        console.log('📝 Reviews 확인:');
+        console.log('  - reviews 개수:', reviewsData.length);
+        console.log('  - reviews 데이터:', reviewsData);
         console.log('📸 Portfolios Count:', partnerData.portfolios?.length);
         console.log('📸 Portfolios Detail:', partnerData.portfolios);
         partnerData.portfolios?.forEach((p, idx) => {
@@ -131,7 +139,14 @@ export default function PartnerDetailPage() {
               <div className="mt-4 flex items-center gap-4 text-sm">
                 <div className="flex items-center gap-1.5 text-foreground">
                   <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
-                  <span className="font-bold">{partner.rating ? partner.rating.toFixed(1) : 'N/A'}</span>
+                  {/* 💡 averageRating 우선 사용, 없으면 rating, 둘 다 없으면 N/A */}
+                  <span className="font-bold">
+                    {partner.averageRating !== undefined
+                      ? partner.averageRating.toFixed(1)
+                      : partner.rating
+                        ? partner.rating.toFixed(1)
+                        : 'N/A'}
+                  </span>
                   <span className="text-muted-foreground">({partner.reviewCount}개 리뷰)</span>
                 </div>
                 <span className="text-muted-foreground">|</span>
