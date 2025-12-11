@@ -573,10 +573,8 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
     }
 
     // 🚀 수정: 상세 주소는 별도로 additionalRequests에 포함하여 지오코딩 실패 방지
-    const addressDetails = `[출발지 상세] ${formData.fromAddressDetail} [도착지 상세] ${formData.toAddressDetail}`;
+
     const finalAdditionalRequests = formData.additionalRequests
-      ? `${addressDetails}\n\n${formData.additionalRequests}`
-      : addressDetails;
 
     // 박스 부피 계산 (음수 방지)
     const boxCountNum = formData.boxCount

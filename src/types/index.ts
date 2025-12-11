@@ -132,6 +132,7 @@ export interface SceneObject {
     depth: number;
     height: number;
   };
+  memo?: string; // [추가] 가구별 메모
 }
 
 /** [요청] POST /api/v1/layouts - 레이아웃 저장 요청 */
@@ -567,25 +568,33 @@ export interface VendorDashboardResponse {
 
 /** [응답] GET /api/v1/vendors/estimates - 벤더용 견적 요청 목록 */
 export interface VendorEstimateListResponse {
-  id: string;                      // EstimateRequest ID
-  layoutId?: string;               // 연결된 3D 배치도 ID
-  customerName: string;            // 고객 이름
-  customerPhone?: string;          // 💡 고객 전화번호
-  layoutName: string;              // 도면 이름
-  pdfUrl?: string;                 // 도면 PDF URL
-  imageUrl?: string;               // 도면 이미지 URL
-  moveType: string;                // 이사 타입 (원룸, 투룸 등)
-  fromAddress: string;             // 출발지
-  toAddress: string;               // 도착지
-  moveDate: string;                // 이사 날짜 (ISO Date String)
-  requestedAt: string;             // 요청 날짜 (ISO Date String)
-  requestMethod: 'DIRECT' | 'AUCTION';  // 요청 방식
-  status: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'CANCELED';
-  quotesReceived?: number;         // 받은 견적 수 (역경매인 경우)
-  fromBuildingInfo: BuildingInfo;  // 출발지 건물 정보
-  toBuildingInfo: BuildingInfo;    // 도착지 건물 정보
-  volumeInfo?: string;             // 부피 정보
-  additionalRequests?: string;     // 추가 요청사항
+  id: string; // EstimateRequest ID
+  layoutId?: string; // 연결된 3D 배치도 ID
+  customerName: string; // 고객 이름
+  customerPhone?: string; // 고객 전화번호
+  layoutName: string; // 도면 이름
+  pdfUrl?: string; // 도면 PDF URL
+  imageUrl?: string; // 도면 이미지 URL
+  moveType: string; // 이사 타입 (원룸, 투룸 등)
+  fromAddress: string; // 출발지
+  toAddress: string; // 도착지
+  moveDate: string; // 이사 날짜 (ISO Date String)
+  requestedAt: string; // 요청 날짜 (ISO Date String)
+  requestMethod: "DIRECT" | "AUCTION"; // 요청 방식
+  status: "REQUESTED" | "IN_PROGRESS" | "COMPLETED" | "SELECTED" | "CANCELED";
+  quotesReceived?: number; // 받은 견적 수 (역경매인 경우)
+  fromBuildingInfo: BuildingInfo; // 출발지 건물 정보
+  toBuildingInfo: BuildingInfo; // 도착지 건물 정보
+  volumeInfo?: string; // 부피 정보 (deprecated, totalVolume 사용 권장)
+  totalVolume?: number; // 총 물량 (톤)
+  estimatedTrucks?: string; // 예상 트럭 수 (톤) -> 문자열로 변경 ("1톤 트럭 2대")
+  additionalRequests?: string; // 추가 요청사항
+
+  // MongoDB 스키마 기반 추가 필드
+  distanceKm?: number; // 이동 거리 (km)
+  estimatedTravelTime?: string; // 예상 이동 시간
+  classifiedTags?: string[]; // 분석 태그
+  summarizedRequests?: string; // 요약된 요청사항
 }
 
 /** 건물 정보 */
@@ -666,6 +675,15 @@ export interface SentQuoteResponse {
   imageUrl?: string;
   volumeInfo?: string;
   additionalRequests?: string;
+
+  // AI 및 상세 분석 데이터
+  totalVolume?: number;
+  estimatedTrucks?: string;
+  distanceKm?: number;
+  estimatedTravelTime?: string;
+  classifiedTags?: string[];
+  summarizedRequests?: string;
+
   fromBuildingInfo?: BuildingInfo;
   toBuildingInfo?: BuildingInfo;
 }
@@ -676,4 +694,47 @@ export interface SentQuoteResponse {
 
 export interface ReviewReplyRequest {
   vendorReply: string;
+}
+
+/**
+ * 파트너 페이지에서 견적 요청을 표시하기 위한 가공된 데이터 타입
+ * VendorEstimateListResponse를 기반으로 UI 전용 필드(details 등)가 추가됨
+ */
+export interface PartnerEstimateDisplayData {
+  id: string;
+  layoutId?: string;
+  customerName: string;
+  design: string;
+  pdfUrl?: string;
+  imageUrl?: string;
+  moveType: string;
+  fromAddress: string;
+  toAddress: string;
+  moveDate: string;
+  requestDate: string;
+  quotesReceived?: number;
+  status: string;
+  customerPhone: string;
+
+  // UI 편의를 위한 상세 불리언/수치 객체
+  details?: {
+    fromElevator: boolean;
+    toElevator: boolean;
+    hasLargeFurniture: boolean;
+    needsPacking: boolean;
+    boxCount: number;
+    customerPhone: string;
+  };
+
+  // 원본 데이터 필드들
+  fromBuildingInfo?: BuildingInfo;
+  toBuildingInfo?: BuildingInfo;
+  volumeInfo?: string;
+  totalVolume?: number;
+  estimatedTrucks?: string;
+  additionalRequests?: string;
+  distanceKm?: number;
+  estimatedTravelTime?: string;
+  classifiedTags?: string[];
+  summarizedRequests?: string;
 }

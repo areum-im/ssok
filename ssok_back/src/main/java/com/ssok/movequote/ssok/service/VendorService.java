@@ -28,7 +28,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-
 @Service
 @RequiredArgsConstructor
 public class VendorService {
@@ -83,13 +82,13 @@ public class VendorService {
 
     // 💡 (N+1 해결) 이미 제출된 견적을 한 번에 조회하여 Map으로 저장 (중복 제출 필터링용)
     // Map<EstimateRequestId, Optional<Quote>> 구조로 구성
-    Map<String, Quote> submittedQuoteMap = quoteRepository.findAllByEstimateRequestIdInAndVendorId(requestIds, vendorId).stream()
+    Map<String, Quote> submittedQuoteMap = quoteRepository.findAllByEstimateRequestIdInAndVendorId(requestIds, vendorId)
+        .stream()
         .collect(Collectors.toMap(Quote::getEstimateRequestId, Function.identity()));
 
     // 💡 (N+1 해결) 받은 견적 수 (quotesReceived)를 한 번에 조회 (Repository에 커스텀 메서드가 필요하다고 가정)
     // ⚠️ 경고: 이 메서드가 Repository에 구현되어 있어야 합니다. (예: JpaRepository는 기본 제공 안함)
     Map<String, Long> quotesCountMap = quoteRepository.countAllByEstimateRequestIdIn(requestIds);
-
 
     // 3. 스트림 처리 및 DTO 변환 (Map을 사용하여 O(1) 조회)
     return requests.stream()
@@ -107,7 +106,6 @@ public class VendorService {
           // Map에서 견적 수 조회 (O(1))
           int quotesReceived = quotesCountMap.getOrDefault(request.getId(), 0L).intValue();
 
-
           return VendorEstimateListResponse.builder()
               .id(request.getId())
               .layoutId(request.getLayoutId())
@@ -117,6 +115,7 @@ public class VendorService {
               .customerName(customerName)
               .customerPhone(customerPhone) // 💡 고객 전화번호 추가
               .moveDate(request.getMoveDate())
+              .moveType(request.getMoveType())
               .fromAddress(request.getFromAddress())
               .toAddress(request.getToAddress())
               .fromBuildingInfo(request.getFromBuildingInfo())
@@ -124,6 +123,13 @@ public class VendorService {
               .status(request.getStatus())
               .requestedAt(request.getRequestedAt())
               .volumeInfo(request.getVolumeInfo())
+              .additionalRequests(request.getAdditionalRequests())
+              .totalVolume(request.getTotalVolume())
+              .estimatedTrucks(request.getEstimatedTrucks())
+              .distanceKm(request.getDistanceKm())
+              .estimatedTravelTime(request.getEstimatedTravelTime())
+              .classifiedTags(request.getClassifiedTags())
+              .summarizedRequests(request.getSummarizedRequests())
               .requestMethod(request.getRequestMethod())
               .quotesReceived(quotesReceived)
               .build();
@@ -133,7 +139,8 @@ public class VendorService {
 
   /**
    * 파트너가 특정 견적 요청에 견적을 제출합니다.
-   * @param request 견적 제출 DTO
+   * 
+   * @param request  견적 제출 DTO
    * @param vendorId 현재 인증된 파트너 ID
    */
   @Transactional
@@ -175,8 +182,7 @@ public class VendorService {
         Notification.RecipientRole.USER,
         Notification.NotificationType.NEW_QUOTE_ARRIVED,
         message,
-        estimateRequest.getId()
-    );
+        estimateRequest.getId());
   }
 
   // --------------------------------------------------------------------------
@@ -186,7 +192,7 @@ public class VendorService {
   /**
    * [완성] 새로운 포트폴리오를 저장합니다.
    *
-   * @param request 포트폴리오 저장 요청 DTO
+   * @param request  포트폴리오 저장 요청 DTO
    * @param vendorId 현재 인증된 파트너 ID
    * @return 저장된 포트폴리오의 응답 DTO
    */
@@ -237,9 +243,10 @@ public class VendorService {
 
   /**
    * 포트폴리오 수정
+   * 
    * @param portfolioId 수정할 포트폴리오 ID
-   * @param request 수정 요청 DTO
-   * @param vendorId 현재 로그인한 파트너 ID
+   * @param request     수정 요청 DTO
+   * @param vendorId    현재 로그인한 파트너 ID
    * @return 수정된 포트폴리오 응답 DTO
    */
   @Transactional
@@ -268,8 +275,9 @@ public class VendorService {
 
   /**
    * 포트폴리오 삭제
+   * 
    * @param portfolioId 삭제할 포트폴리오 ID
-   * @param vendorId 현재 로그인한 파트너 ID
+   * @param vendorId    현재 로그인한 파트너 ID
    */
   @Transactional
   public void deletePortfolio(String portfolioId, String vendorId) {
@@ -331,8 +339,7 @@ public class VendorService {
     // 3. 견적 관련 건수 조회 (변경 없음)
     int openEstimateCount = (int) estimateRequestRepository.countByFinalVendorIdAndStatus(
         vendorId,
-        EstimateRequest.Status.REQUESTED
-    );
+        EstimateRequest.Status.REQUESTED);
 
     int submittedQuoteCount = (int) quoteRepository.countAllByVendorId(vendorId);
 
@@ -358,7 +365,8 @@ public class VendorService {
     for (Quote quote : myQuotes) {
       EstimateRequest request = requestMap.get(quote.getEstimateRequestId());
       // request가 존재하고, 상태가 완료(COMPLETED)이며, 최종 낙찰자가 나(vendorId)인 경우
-      if (request != null && request.getStatus() == EstimateRequest.Status.COMPLETED && vendorId.equals(request.getFinalVendorId())) {
+      if (request != null && request.getStatus() == EstimateRequest.Status.COMPLETED
+          && vendorId.equals(request.getFinalVendorId())) {
         acceptedQuotes++;
         monthlyRevenue += quote.getQuotePrice();
       }
@@ -534,9 +542,9 @@ public class VendorService {
   /**
    * 파트너의 슬로건과 설명을 Gemini AI를 통해 최적화합니다.
    *
-   * @param vendorId     파트너 ID
+   * @param vendorId       파트너 ID
    * @param originalSlogan 현재 슬로건
-   * @param description  파트너 상세 설명
+   * @param description    파트너 상세 설명
    * @return Gemini AI가 생성한 최적화된 슬로건 (String)
    */
   @Transactional

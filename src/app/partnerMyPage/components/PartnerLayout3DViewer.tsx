@@ -85,11 +85,14 @@ export default function PartnerLayout3DViewer({ layoutId }: PartnerLayout3DViewe
     );
   }
 
+  // layoutData 구조 확인 (V2 vs V1)
+  const sourceData = layoutData.store || layoutData;
+
   // layoutData를 Canvas3D의 initialData 형식으로 변환
   const initialData = {
-    walls: layoutData.walls || [],
-    rooms: layoutData.rooms || [],
-    furniture: layoutData.furniture || []
+    walls: sourceData.walls || [],
+    rooms: sourceData.rooms || [],
+    furniture: sourceData.furniture || []
   };
 
   return (

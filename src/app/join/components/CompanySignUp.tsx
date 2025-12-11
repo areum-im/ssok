@@ -30,8 +30,14 @@ interface CompanySignUpProps {
   onBack?: () => void;
 }
 
+import AddressSearchModal from '@/app/request/components/modals/AddressSearchModal';
+
+
 export default function CompanySignUp({ onBack }: CompanySignUpProps) {
   const router = useRouter();
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+
+
   const [companyForm, setCompanyForm] = useState<CompanyFormData>({
     companyName: '',
     businessNumber: '',
@@ -49,6 +55,8 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [termsError, setTermsError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // ... (existing validation functions)
 
   const validateEmail = (emailId: string, emailDomain: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -125,7 +133,7 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
     if (name === 'phoneMiddle' || name === 'phoneEnd') {
       const numbers = value.replace(/[^0-9]/g, '');
       setCompanyForm(prev => ({ ...prev, [name]: numbers }));
-      
+
       const newForm = { ...companyForm, [name]: numbers };
       const fullPhone = `${newForm.phonePrefix}-${newForm.phoneMiddle}-${newForm.phoneEnd}`;
       const error = validateCompanyField('phone', fullPhone);
@@ -172,6 +180,14 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
     const error = validateCompanyField(name, value);
     setCompanyErrors(prev => ({ ...prev, [name]: error }));
   };
+
+  const handleAddressComplete = (address: string) => {
+    setCompanyForm((prev) => ({ ...prev, address }));
+    setCompanyErrors((prev) => ({ ...prev, address: '' }));
+    setIsAddressModalOpen(false);
+  };
+
+
 
   const handleCompanySubmit = async () => {
     const errors: FormErrors = {};
@@ -280,11 +296,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                     name="companyName"
                     value={companyForm.companyName}
                     onChange={handleCompanyChange}
-                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                      companyErrors.companyName
-                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                        : 'border-border focus:ring-primary/50 focus:border-primary'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.companyName
+                      ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                      : 'border-border focus:ring-primary/50 focus:border-primary'
+                      }`}
                   />
                   {companyErrors.companyName && <p className="text-red-500 text-xs mt-1">{companyErrors.companyName}</p>}
                 </div>
@@ -297,11 +312,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                     name="businessNumber"
                     value={companyForm.businessNumber}
                     onChange={handleCompanyChange}
-                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                      companyErrors.businessNumber
-                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                        : 'border-border focus:ring-primary/50 focus:border-primary'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.businessNumber
+                      ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                      : 'border-border focus:ring-primary/50 focus:border-primary'
+                      }`}
                   />
                   {companyErrors.businessNumber && <p className="text-red-500 text-xs mt-1">{companyErrors.businessNumber}</p>}
                 </div>
@@ -316,11 +330,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                   name="representativeName"
                   value={companyForm.representativeName}
                   onChange={handleCompanyChange}
-                  className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                    companyErrors.representativeName
-                      ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                      : 'border-border focus:ring-primary/50 focus:border-primary'
-                  }`}
+                  className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.representativeName
+                    ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                    : 'border-border focus:ring-primary/50 focus:border-primary'
+                    }`}
                 />
                 {companyErrors.representativeName && <p className="text-red-500 text-xs mt-1">{companyErrors.representativeName}</p>}
               </div>
@@ -336,11 +349,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                       name="emailId"
                       value={companyForm.emailId}
                       onChange={handleCompanyChange}
-                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                        companyErrors.emailId
-                          ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                          : 'border-border focus:ring-primary/50 focus:border-primary'
-                      }`}
+                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.emailId
+                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                        : 'border-border focus:ring-primary/50 focus:border-primary'
+                        }`}
                     />
                   </div>
 
@@ -353,11 +365,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                       name="emailDomain"
                       value={companyForm.emailDomain}
                       onChange={handleCompanyChange}
-                      className={`w-full pl-3 pr-8 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                        companyErrors.emailDomain
-                          ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                          : 'border-border focus:ring-primary/50 focus:border-primary'
-                      }`}
+                      className={`w-full pl-3 pr-8 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.emailDomain
+                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                        : 'border-border focus:ring-primary/50 focus:border-primary'
+                        }`}
                     >
                       <option value="">선택하세요</option>
                       <option value="naver.com">naver.com</option>
@@ -387,11 +398,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                     name="password"
                     value={companyForm.password}
                     onChange={handleCompanyChange}
-                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                      companyErrors.password
-                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                        : 'border-border focus:ring-primary/50 focus:border-primary'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.password
+                      ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                      : 'border-border focus:ring-primary/50 focus:border-primary'
+                      }`}
                   />
                   {companyErrors.password && <p className="text-red-500 text-xs mt-1">{companyErrors.password}</p>}
                   {!companyErrors.password && (
@@ -409,11 +419,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                     name="passwordConfirm"
                     value={companyForm.passwordConfirm}
                     onChange={handleCompanyChange}
-                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                      companyErrors.passwordConfirm
-                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                        : 'border-border focus:ring-primary/50 focus:border-primary'
-                    }`}
+                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.passwordConfirm
+                      ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                      : 'border-border focus:ring-primary/50 focus:border-primary'
+                      }`}
                   />
                   {companyErrors.passwordConfirm && <p className="text-red-500 text-xs mt-1">{companyErrors.passwordConfirm}</p>}
                 </div>
@@ -425,12 +434,11 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                   <label className="block text-sm mb-1.5">전화번호</label>
                   <div className="grid grid-cols-[auto_1fr_1fr] gap-2 items-center">
                     <Select.Root value={companyForm.phonePrefix} onValueChange={handlePhonePrefixChange}>
-                      <Select.Trigger 
-                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                          companyErrors.phone
-                            ? 'border-red-500 ring-red-500/50'
-                            : 'border-border focus:ring-primary/50 focus:border-primary'
-                        }`}
+                      <Select.Trigger
+                        className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.phone
+                          ? 'border-red-500 ring-red-500/50'
+                          : 'border-border focus:ring-primary/50 focus:border-primary'
+                          }`}
                       >
                         <Select.Value />
                         <Select.Icon>
@@ -438,15 +446,15 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                         </Select.Icon>
                       </Select.Trigger>
                       <Select.Portal>
-                        <Select.Content 
+                        <Select.Content
                           className="bg-card border border-border rounded-xl shadow-lg z-50"
                           position="popper"
                           sideOffset={5}
                         >
                           <Select.Viewport className="p-2 max-h-40 overflow-y-auto">
                             {['02', '031', '032', '033', '041', '042', '043', '044', '051', '052', '053', '054', '055', '061', '062', '063', '064'].map(code => (
-                              <Select.Item 
-                                key={code} 
+                              <Select.Item
+                                key={code}
                                 value={code}
                                 className="relative flex items-center px-3 py-2 rounded-md text-sm hover:bg-primary/10 focus:outline-none cursor-pointer"
                               >
@@ -467,11 +475,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                       value={companyForm.phoneMiddle}
                       onChange={handleCompanyChange}
                       maxLength={4}
-                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                        companyErrors.phone
-                          ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                          : 'border-border focus:ring-primary/50 focus:border-primary'
-                      }`}
+                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.phone
+                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                        : 'border-border focus:ring-primary/50 focus:border-primary'
+                        }`}
                     />
                     <input
                       type="text"
@@ -480,11 +487,10 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
                       value={companyForm.phoneEnd}
                       onChange={handleCompanyChange}
                       maxLength={4}
-                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                        companyErrors.phone
-                          ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
-                          : 'border-border focus:ring-primary/50 focus:border-primary'
-                      }`}
+                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${companyErrors.phone
+                        ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                        : 'border-border focus:ring-primary/50 focus:border-primary'
+                        }`}
                     />
                   </div>
                   {companyErrors.phone && <p className="text-red-500 text-xs mt-1">{companyErrors.phone}</p>}
@@ -492,18 +498,21 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
 
                 <div>
                   <label className="block text-sm mb-1.5">사업장 주소</label>
-                  <input
-                    type="text"
-                    placeholder="서울시 강남구..."
-                    name="address"
-                    value={companyForm.address}
-                    onChange={handleCompanyChange}
-                    className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all ${
-                      companyErrors.address
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder="주소를 검색해주세요"
+                      name="address"
+                      value={companyForm.address}
+                      readOnly
+                      onClick={() => setIsAddressModalOpen(true)}
+
+                      className={`w-full px-3 py-2.5 rounded-xl border bg-background focus:outline-none focus:ring-2 transition-all cursor-pointer ${companyErrors.address
                         ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
                         : 'border-border focus:ring-primary/50 focus:border-primary'
-                    }`}
-                  />
+                        }`}
+                    />
+                  </div>
                   {companyErrors.address && <p className="text-red-500 text-xs mt-1">{companyErrors.address}</p>}
                 </div>
               </div>
@@ -559,6 +568,11 @@ export default function CompanySignUp({ onBack }: CompanySignUpProps) {
           </div>
         </motion.div>
       </div>
+      <AddressSearchModal
+        isOpen={isAddressModalOpen}
+        onClose={() => setIsAddressModalOpen(false)}
+        onComplete={handleAddressComplete}
+      />
     </div>
   );
 }
