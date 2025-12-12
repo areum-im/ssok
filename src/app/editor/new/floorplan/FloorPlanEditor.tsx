@@ -22,6 +22,7 @@ import {
   drawLabel,
   drawTempOpening,
   drawTempWall,
+  drawRoomVertices, // 방 꼭짓점 그리기
 } from "../../utils/canvasDrawing";
 import {
   ArrowLeft,
@@ -392,7 +393,7 @@ export default function FloorPlanEditor({
     }
   }, [floorPlan, mode]);
 
-  // Canvas Drawing Effect (기존 코드 유지)
+  // Canvas Drawing Effect
   React.useEffect(() => {
     const renderCanvas = () => {
       const canvas = canvasRef.current;
@@ -415,6 +416,15 @@ export default function FloorPlanEditor({
       drawGrid(ctx, startX, startY, endX, endY, scale);
       drawRooms(ctx, rooms, selectedId, scale);
       drawFurniture(ctx, canvasFurniture, selectedId, scale);
+
+      // 선택된 방의 꼭짓점 그리기
+      if (selectedId) {
+        const selectedRoom = rooms.find(r => r.id === selectedId);
+        if (selectedRoom) {
+          drawRoomVertices(ctx, selectedRoom, scale);
+        }
+      }
+
       drawWalls(ctx, walls, selectedId, scale, wallHeight);
       if (tempWallPoint && editMode === "wall") {
         drawPoint(ctx, tempWallPoint, "#ef4444", scale);

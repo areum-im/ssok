@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { FurnitureOption } from "@/app/editor/new/floorplan/FurnitureSelection";
+import type { FurnitureItem } from "@/app/editor/new/floorplan/data/types";
 
 // 2D 좌표 타입
 export interface Point2D {
@@ -45,6 +45,7 @@ export interface Furniture {
   height: number; // cm
   memo?: string; // 메모
 }
+
 
 // 에디터 상태
 interface EditorState {
@@ -103,7 +104,7 @@ interface EditorState {
   reset: () => void;
 
   // 가구 초기화
-  initializeFurniture: (selectedItems: FurnitureOption[]) => void;
+  initializeFurniture: (selectedItems: FurnitureItem[]) => void;
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
@@ -198,7 +199,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   reset: () => resetEditorStore(set, get),
 
   // 가구 초기화
-  initializeFurniture: (selectedItems: FurnitureOption[]) => {
+  initializeFurniture: (selectedItems: FurnitureItem[]) => {
     const newFurniture: Furniture[] = selectedItems.map((item) => ({
       id: `furniture-${Date.now()}-${Math.random()
         .toString(36)
@@ -207,9 +208,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       name: item.name,
       position: { x: 0, y: 0 }, // Default position, will be adjusted in editor
       rotation: 0,
-      width: item.width || 100, // FurnitureOption에서 width 가져오기, 없으면 기본값
-      depth: item.depth || 100, // FurnitureOption에서 depth 가져오기, 없으면 기본값
-      height: item.height || 100, // FurnitureOption에서 height 가져오기, 없으면 기본값
+      width: item.width || 100, // FurnitureItem에서 width 가져오기, 없으면 기본값
+      depth: item.depth || 100, // FurnitureItem에서 depth 가져오기, 없으면 기본값
+      height: item.height || 100, // FurnitureItem에서 height 가져오기, 없으면 기본값
       memo: undefined,
     }));
     set({ furniture: newFurniture });
