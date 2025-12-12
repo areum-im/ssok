@@ -89,7 +89,7 @@ class SSoKDrawer extends StatelessWidget {
               title: const Text('마이페이지'),
               onTap: () {
                 Navigator.pop(context);
-                // [TODO] 마이페이지로 이동
+                Navigator.pushNamed(context, '/mypage');
               },
             ),
             ListTile(

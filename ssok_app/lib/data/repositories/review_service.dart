@@ -1,0 +1,62 @@
+import '../../core/network/dio_client.dart';
+import '../models/review.dart';
+
+/// 리뷰 관련 API 서비스
+/// 웹: src/app/api/reviewService.ts
+class ReviewService {
+  final DioClient _dioClient;
+
+  ReviewService(this._dioClient);
+
+  /// 내가 쓴 리뷰 목록 조회
+  /// GET /api/v1/reviews/my
+  /// @requires 인증 필요 (JWT)
+  Future<List<ReviewResponse>> getMyReviews() async {
+    try {
+      final response = await _dioClient.dio.get('/reviews/my');
+      final List<dynamic> data = response.data;
+      return data.map((json) => ReviewResponse.fromJson(json)).toList();
+    } catch (e) {
+      throw Exception('내 리뷰를 불러오는데 실패했습니다: $e');
+    }
+  }
+
+  /// 특정 파트너의 리뷰 목록 조회
+  /// GET /api/v1/reviews/vendor/{vendorId}
+  Future<List<ReviewResponse>> getReviewsByVendor(String vendorId) async {
+    try {
+      final response = await _dioClient.dio.get('/reviews/vendor/$vendorId');
+      final List<dynamic> data = response.data;
+      return data.map((json) => ReviewResponse.fromJson(json)).toList();
+    } catch (e) {
+      throw Exception('파트너 리뷰를 불러오는데 실패했습니다: $e');
+    }
+  }
+
+  /// 리뷰 삭제
+  /// DELETE /api/v1/reviews/{reviewId}
+  /// @requires 인증 필요 (JWT)
+  Future<void> deleteReview(String reviewId) async {
+    try {
+      await _dioClient.dio.delete('/reviews/$reviewId');
+    } catch (e) {
+      throw Exception('리뷰 삭제에 실패했습니다: $e');
+    }
+  }
+
+  /// 리뷰 수정
+  /// PUT /api/v1/reviews/{reviewId}
+  /// @requires 인증 필요 (JWT)
+  Future<ReviewResponse> updateReview(
+    String reviewId,
+    Map<String, dynamic> reviewData,
+  ) async {
+    try {
+      final response =
+          await _dioClient.dio.put('/reviews/$reviewId', data: reviewData);
+      return ReviewResponse.fromJson(response.data);
+    } catch (e) {
+      throw Exception('리뷰 수정에 실패했습니다: $e');
+    }
+  }
+}
