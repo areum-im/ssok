@@ -258,8 +258,18 @@ public class ReviewController {
         @Valid @RequestBody ReviewReplyRequest request,
         @AuthenticationPrincipal User vendor) {
 
-        // 인증 확인 (파트너만 가능)
-        if (vendor == null || !"VENDOR".equals(vendor.getRole())) {
+        // 💡 디버깅: 인증 정보 확인
+        System.out.println("🔐 [replyToReview] reviewId: " + reviewId);
+        System.out.println("🔐 [replyToReview] vendor: " + vendor);
+        if (vendor != null) {
+            System.out.println("🔐 [replyToReview] vendor.getId(): " + vendor.getId());
+            System.out.println("🔐 [replyToReview] vendor.getRole(): " + vendor.getRole());
+            System.out.println("🔐 [replyToReview] vendor.getEmail(): " + vendor.getEmail());
+        }
+
+        // 인증 확인 (파트너만 가능) - enum 타입으로 비교
+        if (vendor == null || vendor.getRole() != User.Role.VENDOR) {
+            System.out.println("❌ [replyToReview] 403 Forbidden - vendor is null or role is not VENDOR");
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
 
@@ -268,6 +278,28 @@ public class ReviewController {
             request.getVendorReply(),
             vendor.getId()
         );
+        return ResponseEntity.ok(toReviewResponse(updatedReview));
+    }
+
+    /**
+     * DELETE /api/v1/reviews/{reviewId}/reply : 파트너가 리뷰 답글 삭제
+     */
+    @DeleteMapping("/{reviewId}/reply")
+    public ResponseEntity<ReviewResponse> deleteReply(
+        @PathVariable String reviewId,
+        @AuthenticationPrincipal User vendor) {
+
+        // 💡 디버깅: 인증 정보 확인
+        System.out.println("🗑️ [deleteReply] reviewId: " + reviewId);
+        System.out.println("🗑️ [deleteReply] vendor: " + vendor);
+
+        // 인증 확인 (파트너만 가능) - enum 타입으로 비교
+        if (vendor == null || vendor.getRole() != User.Role.VENDOR) {
+            System.out.println("❌ [deleteReply] 403 Forbidden - vendor is null or role is not VENDOR");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
+        Review updatedReview = reviewService.deleteReply(reviewId, vendor.getId());
         return ResponseEntity.ok(toReviewResponse(updatedReview));
     }
 }

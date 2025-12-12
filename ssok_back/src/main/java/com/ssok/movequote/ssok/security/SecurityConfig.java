@@ -85,6 +85,9 @@ public class SecurityConfig {
                 "/v3/api-docs/**")
             .permitAll()
 
+            // 💡 [AI 파노라마 추가] 비회원도 AI 파노라마 업로드 가능 (POST만)
+            .requestMatchers(HttpMethod.POST, "/api/v1/layouts/upload").permitAll()
+
             // 💡 [리뷰 추가] 리뷰 조회는 인증 없이 가능 (GET만)
             .requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
 
