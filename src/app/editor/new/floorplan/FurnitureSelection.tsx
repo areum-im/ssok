@@ -209,6 +209,7 @@ export default function FurnitureSelection({
             </>
           )}
         </div>
+
         {/* Furniture Grid */}
         <div className="grid grid-cols-3 gap-4 mb-6">
           {myFurnitureInventory.map((item) => {
@@ -221,8 +222,8 @@ export default function FurnitureSelection({
                 whileTap={{ scale: 0.95 }}
                 onClick={() => toggleItem(item.id)}
                 className={`relative p-5 rounded-xl border-2 transition-all ${isSelected
-                    ? "bg-[#6366F1] border-[#6366F1] shadow-lg"
-                    : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]"
+                  ? "bg-[#6366F1] border-[#6366F1] shadow-lg"
+                  : "bg-[#F8FAFC] border-[#E2E8F0] hover:border-[#6366F1]"
                   }`}
               >
                 {/* Checkmark */}
@@ -269,6 +270,7 @@ export default function FurnitureSelection({
             );
           })}
         </div>
+
         {/* Selected Count */}
         <div className="flex items-center justify-center gap-2 mb-6 p-3 bg-[#F8FAFC] rounded-xl">
           <Package className="w-5 h-5 text-[#6366F1]" />
@@ -280,6 +282,7 @@ export default function FurnitureSelection({
             <strong className="text-[#6366F1]">{selectedIds.size}개</strong>
           </span>
         </div>
+
         {/* Complete Button */}
         <motion.button
           whileHover={{ scale: 1.02 }}

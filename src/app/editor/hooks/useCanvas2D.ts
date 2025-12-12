@@ -37,6 +37,11 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
   const [isDraggingFurniture, setIsDraggingFurniture] = useState(false);
   const [dragOffset, setDragOffset] = useState<Point2D>({ x: 0, y: 0 });
 
+  // 방 크기 조절용 상태
+  const [isResizingRoom, setIsResizingRoom] = useState(false);
+  const [resizingRoomId, setResizingRoomId] = useState<string | null>(null);
+  const [resizingPointIndex, setResizingPointIndex] = useState<number | null>(null);
+
   // 줌/팬 상태
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState<Point2D>({ x: 0, y: 0 });
@@ -117,6 +122,30 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
   const handleDragOver = (e: React.DragEvent<HTMLCanvasElement>) => {
     e.preventDefault();
   };
+
+
+  // 방의 꼭짓점 근처를 클릭했는지 확인하는 함수
+  const findNearestRoomVertex = (x: number, y: number, threshold: number = 15) => {
+    // 선택된 방이 있을 때만 체크
+    if (!selectedId) return null;
+
+    const selectedRoom = rooms.find(r => r.id === selectedId);
+    if (!selectedRoom) return null;
+
+    // 각 꼭짓점과의 거리 계산
+    for (let i = 0; i < selectedRoom.points.length; i++) {
+      const point = selectedRoom.points[i];
+      const distance = Math.sqrt(
+        Math.pow(x - point.x, 2) + Math.pow(y - point.y, 2)
+      );
+
+      // threshold 이내의 거리라면 해당 꼭짓점 반환
+      if (distance <= threshold) {
+        return { roomId: selectedRoom.id, pointIndex: i };
+      }
+    }
+    return null;
+  }
 
   // 마우스 다운 핸들러
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -288,7 +317,28 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
         return; // 문/창문을 선택했으면 여기서 끝
       }
 
-      // 2. 벽 선택 (가구가 선택되지 않았을 때)
+      // 2. 방 꼭짓점 선택 (벽 선택보다 먼저 실행)
+      // 선택된 방이 없더라도 모든 방의 꼭짓점을 검사하여 리사이징 시작
+      for (const room of rooms) {
+        for (let i = 0; i < room.points.length; i++) {
+          const vertex = room.points[i];
+          // 마우스와 꼭짓점 사이의 거리 계산
+          const dist = Math.sqrt(Math.pow(x - vertex.x, 2) + Math.pow(y - vertex.y, 2));
+
+          // 20px 이내 클릭 시 (감지 범위)
+          if (dist <= 20) {
+            console.log("방 꼭짓점 감지됨:", room.name, i);
+
+            setSelectedId(room.id); // 해당 방을 선택 상태로 변경
+            setIsResizingRoom(true); // 리사이징 모드 활성화
+            setResizingRoomId(room.id); // 리사이징할 방 ID 설정
+            setResizingPointIndex(i); // 리사이징할 꼭짓점 인덱스 설정
+            return; // 벽 선택 로직으로 넘어가지 않고 여기서 종료
+          }
+        }
+      }
+
+      // 3. 벽 선택 (가구가 선택되지 않았을 때)
       const clickedWall = walls.find(wall => {
         // 점과 선분 사이의 거리 계산 (Point to Line Segment Distance)
         const A = x - wall.start.x;
@@ -327,7 +377,7 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
       if (clickedWall) {
         setSelectedId(clickedWall.id);
       } else {
-        // 3. 방 선택 (벽도 선택되지 않았을 때)
+        // 4. 방 선택 (벽도 선택되지 않았을 때)
         const clickedRoom = rooms.find(room =>
           isPointInPolygon({ x, y }, room.points)
         );
@@ -474,6 +524,8 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
 
     let { x, y } = toWorld(screenX, screenY, scale, offset);
 
+
+
     // 벽 그리기 모드일 때 스냅 적용 (미리보기)
     if (editMode === 'wall') {
       const SNAP_THRESHOLD = 15;
@@ -579,6 +631,26 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
       return;
     }
 
+    // 방 크기 조절
+    if (isResizingRoom && resizingRoomId && resizingPointIndex !== null) {
+      const room = rooms.find(r => r.id === resizingRoomId);
+      if (room) {
+        const newPoints = [...room.points];
+        newPoints[resizingPointIndex] = { x, y };
+
+        // 방의 점들을 업데이트 (useEditorStore에 updateRoom 함수가 있다고 가정)
+        const updatedRoom = { ...room, points: newPoints };
+
+        // 스토어 업데이트 (직접 수정)
+        useEditorStore.setState(state => ({
+          rooms: state.rooms.map(r =>
+            r.id === resizingRoomId ? updatedRoom : r
+          )
+        }));
+      }
+      return;
+    }
+
     // 방 그리기 - 드래그 중
     if (editMode === 'room') {
       if (isPolygonMode) {
@@ -616,12 +688,87 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
         setRoomEndPoint({ x, y });
       }
     }
+
+    // 모든 모드 검사가 끝난 후, 공통적으로 커서를 업데이트
+    if (!isDraggingRoom && !isDraggingFurniture && !isPanning && !isSpacePressed) {
+      const canvas = canvasRef.current;
+      let cursorStyle = 'default';
+
+      // 1. 꼭짓점 감지 (가장 우선)
+      let isOnVertex = false;
+      for (const room of rooms) {
+        for (const point of room.points) {
+          const dist = Math.sqrt(Math.pow(x - point.x, 2) + Math.pow(y - point.y, 2));
+          if (dist <= 20) {
+            cursorStyle = 'crosshair';
+            isOnVertex = true;
+            break;
+          }
+        }
+        if (isOnVertex) break;
+      }
+
+
+      // 2. 가구 감지 (꼭짓점이 아닐 때)
+      if (!isOnVertex) {
+        // editMode가 문/창문 그리기 모드가 아닐 때만 가구 위에서 move 커서 보여주기
+        if (editMode !== 'door' && editMode !== 'window') {
+          const hoveredFurniture = furniture.slice().reverse().find(item => {
+            const widthPx = item.width; // width는 중심 기준 전체 크기라고 가정
+            const depthPx = item.depth;
+            const halfW = item.width / 2;
+            const halfD = item.depth / 2;
+
+            return (
+              x >= item.position.x - halfW &&
+              x <= item.position.x + halfW &&
+              y >= item.position.y - halfD &&
+              y <= item.position.y + halfD
+            );
+          });
+          if (hoveredFurniture) cursorStyle = 'move';
+        }
+
+        // 3. 커서 적용
+        if (canvas) {
+          canvas.style.cursor = cursorStyle;
+        }
+      }
+    }
   };
 
   // 마우스 업 핸들러
   const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
     setIsPanning(false);
     setPanStart(null);
+
+    // 방 크기 조절 종료
+    if (isResizingRoom) {
+      setIsResizingRoom(false);
+      setResizingRoomId(null);
+      setResizingPointIndex(null);
+
+      // 크기 조절이 끝난 후 연결된 벽도 업데이트 해야 함
+      if (resizingRoomId) {
+        const room = rooms.find(r => r.id === resizingRoomId);
+        if (room) {
+          // 방에 연결된 벽들을 찾아서 업데이트
+          const roomWalls = walls.filter(w => w.roomId === resizingRoomId);
+
+          roomWalls.forEach((wall, index) => {
+            const point = room.points[index];
+            const nextPoint = room.points[(index + 1) % room.points.length];
+
+            if (point && nextPoint) {
+              updateWall(wall.id, {
+                start: point,
+                end: nextPoint
+              });
+            }
+          });
+        }
+      }
+    }
 
     // 가구 드래그 종료
     if (isDraggingFurniture) {
@@ -876,6 +1023,9 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
     offset, setOffset,
     isPanning, setIsPanning,
     isSpacePressed,
+    isResizingRoom,
+    resizingRoomId,
+    resizingPointIndex,
     getViewCenter, // Export function
 
     // Store
