@@ -118,6 +118,9 @@ export default function FloorPlanEditor({
   const [placedItems, setPlacedItems] = useState<FurnitureItem[]>([]);
   const [selectedItem, setSelectedItem] = useState<FurnitureItem | null>(null);
   const [zoom, setZoom] = useState(100);
+
+  // 🔧 Canvas 강제 리렌더링용 더미 state
+  const [canvasUpdateTrigger, setCanvasUpdateTrigger] = useState(0);
   const [showMemoModal, setShowMemoModal] = useState(false);
   const [currentMemo, setCurrentMemo] = useState("");
   const [selectedTool, setSelectedTool] = useState<DrawingTool>("select");
@@ -212,8 +215,7 @@ export default function FloorPlanEditor({
     handleDrop,
     handleDragOver,
     handleRotateFurniture,
-    walls,
-    rooms,
+    // walls, rooms는 useCanvas2D에서 가져오지 않음 (아래에서 직접 구독)
     furniture: canvasFurniture,
     addWall,
     addRoom,
@@ -234,9 +236,20 @@ export default function FloorPlanEditor({
     isSpacePressed,
     tempOpening,
     getViewCenter,
+    walls, // ✅ useCanvas2D에서 가져오기
+    rooms, // ✅ useCanvas2D에서 가져오기
   } = useCanvas2D(onCanvasDelete);
 
   const { viewMode, setViewMode, wallHeight, setWallHeight } = useEditorStore();
+
+  // 🔍 디버깅: walls와 rooms 확인
+  React.useEffect(() => {
+    console.log("🔄 useCanvas2D에서 받은 데이터:", {
+      walls: walls?.length || 0,
+      rooms: rooms?.length || 0,
+    });
+  }, [walls, rooms]);
+
 
   // AI 파노라마 도면 데이터 초기화
   React.useEffect(() => {
@@ -246,24 +259,59 @@ export default function FloorPlanEditor({
       console.log("  - z1:", floorPlan.z1);
       console.log("  - uv 좌표 개수:", floorPlan.uv.length);
 
+      console.log("🔄 Store 초기화 시작 (reset)");
       useEditorStore.getState().reset();
+      console.log("✅ Store 초기화 완료");
+
 
       // UV 좌표를 2D 평면 좌표로 변환
-      const CAMERA_HEIGHT = 160;
+      // HorizonNet 출력: uv = [[u_ceil, v_ceil], [u_floor, v_floor], ...]
+      // - u: 수평 각도 (0~1, 0=0°, 0.5=180°, 1=360°)
+      // - v: 수직 위치 (0~1, 0=위, 0.5=중앙, 1=아래)
+      // - 천장-바닥 교차점이 쌍으로 나옴 (짝수 인덱스=천장, 홀수 인덱스=바닥)
+
+      const z0 = floorPlan.z0; // 천장 높이 (cm)
+      const z1 = floorPlan.z1; // 바닥 높이 (cm)
+      const roomHeight = z0 - z1; // 방 높이 (cm)
+
+      console.log("  - 방 높이:", { z0, z1, roomHeight });
+
       const points: { x: number; y: number }[] = [];
 
-      // 🔧 uv는 [[u1, v1], [u2, v2], ...] 형식
-      for (let i = 0; i < floorPlan.uv.length; i++) {
-        const [u, v] = floorPlan.uv[i];
-        const theta = (u - 0.5) * 2 * Math.PI;
-        const phi = (v - 0.5) * Math.PI;
-        const dist = CAMERA_HEIGHT / Math.tan(phi);
-        const x = dist * Math.sin(theta);
-        const y = -dist * Math.cos(theta);
+      // 🔧 에디터 좌표계: 1cm = 0.5px
+      const CM_TO_PX = 0.5;
+
+      // 🔧 스케일 팩터: 실제 크기 조정 (필요시 조정 가능)
+      const SCALE_FACTOR = 5.0; // 크기 변환
+
+      // 🔧 HorizonNet은 천장-바닥 쌍으로 반환하므로 홀수 인덱스(바닥)만 사용
+      for (let i = 1; i < floorPlan.uv.length; i += 2) {
+        const [u, v] = floorPlan.uv[i]; // 바닥 교차점
+
+        // u를 각도로 변환 (0~1 → 0~2π)
+        const theta = u * 2 * Math.PI;
+
+        // v를 높이로 변환하여 바닥까지의 거리 계산
+        // v = 0.5일 때 수평선 (카메라 높이)
+        // v > 0.5일 때 바닥 방향
+        const verticalAngle = (v - 0.5) * Math.PI; // -π/2 ~ π/2
+
+        // 카메라 높이에서 바닥까지의 수평 거리 (cm)
+        const cameraHeight = (z0 + z1) / 2; // 카메라는 방 중앙에 위치
+        const distanceCm = Math.abs((z1 - cameraHeight) / Math.tan(verticalAngle));
+
+        // cm → px 변환 + 스케일 팩터 적용
+        const distance = distanceCm * CM_TO_PX * SCALE_FACTOR;
+
+        // 극좌표 → 직교좌표 변환
+        const x = distance * Math.sin(theta);
+        const y = -distance * Math.cos(theta); // -를 붙여서 위쪽이 +y
+
         points.push({ x, y });
       }
 
       console.log("  - 변환된 2D 좌표 개수:", points.length);
+      console.log("  - 첫 3개 좌표:", points.slice(0, 3));
 
       if (points.length > 0) {
         const minX = Math.min(...points.map((p) => p.x));
@@ -300,21 +348,60 @@ export default function FloorPlanEditor({
         });
         console.log("  ✅ 벽 생성 완료:", centeredPoints.length, "개");
 
+        // 🔍 Store 상태 확인
+        const storeState = useEditorStore.getState();
+        console.log("  📊 Store 상태 확인:", {
+          walls: storeState.walls?.length || 0,
+          rooms: storeState.rooms?.length || 0,
+          furniture: storeState.furniture?.length || 0,
+        });
+        console.log("  📊 실제 walls 데이터:", storeState.walls);
+        console.log("  📊 실제 rooms 데이터:", storeState.rooms);
+
         // 화면 중앙 정렬 및 줌 조정
-        setOffset({ x: 0, y: 0 });
         const roomWidth = maxX - minX;
         const roomHeight = maxY - minY;
+
+        console.log("  📐 방 크기:", { roomWidth, roomHeight });
+
         if (canvasRef.current) {
           const canvasWidth = canvasRef.current.width;
           const canvasHeight = canvasRef.current.height;
+
+          console.log("  📐 Canvas 크기:", { canvasWidth, canvasHeight });
+
+          // 🔧 Scale 계산 수정: 최소값을 1.0으로 설정
           const scaleX = (canvasWidth * 0.6) / roomWidth;
           const scaleY = (canvasHeight * 0.6) / roomHeight;
           const newScale = Math.min(scaleX, scaleY, 1.5);
-          setScale(Math.max(newScale, 0.2));
-          console.log("  ✅ 화면 조정 완료: scale =", newScale);
+          const finalScale = Math.max(newScale, 1.0); // 🔧 0.2 → 1.0으로 변경
+
+          setScale(finalScale);
+
+          // 🔧 도면을 캔버스 중앙에 위치시키기
+          // centeredPoints는 이미 (0, 0) 중심으로 정규화되어 있음
+          // 캔버스 중앙 좌표를 offset으로 설정
+          const offsetX = canvasWidth / 2;
+          const offsetY = canvasHeight / 2;
+
+          setOffset({ x: offsetX, y: offsetY });
+
+          console.log("  ✅ 화면 조정 완료:", {
+            scale: finalScale,
+            offset: { x: offsetX, y: offsetY },
+            scaleX,
+            scaleY,
+            newScale
+          });
         }
 
         console.log("🎉 AI 파노라마 도면 로드 완료!");
+
+        // 🔧 강제 리렌더링: canvas useEffect를 다시 트리거
+        setTimeout(() => {
+          console.log("🔄 Canvas 강제 리렌더링 트리거");
+          setCanvasUpdateTrigger(prev => prev + 1);
+        }, 100);
       } else {
         console.warn("⚠️ 변환된 좌표가 없습니다.");
       }
@@ -323,7 +410,12 @@ export default function FloorPlanEditor({
 
   // 저장된 도면 데이터 불러오기 및 상태 복구
   React.useEffect(() => {
+    // 🔧 AI 파노라마 모드일 때는 이 useEffect 실행 안 함
     if (!floorPlan) return;
+    if (floorPlan.uv) {
+      console.log("⏭️ AI 파노라마 모드이므로 저장된 도면 불러오기 건너뜀");
+      return;
+    }
 
     try {
       let parsedData;
@@ -435,6 +527,15 @@ export default function FloorPlanEditor({
       const startY = -offset.y / scale;
       const endX = (canvas.width - offset.x) / scale;
       const endY = (canvas.height - offset.y) / scale;
+
+      // 🔍 렌더링 데이터 확인
+      console.log("🖼️ Canvas 렌더링:", {
+        walls: walls?.length || 0,
+        rooms: rooms?.length || 0,
+        furniture: canvasFurniture?.length || 0,
+        scale: scale,
+      });
+
       drawGrid(ctx, startX, startY, endX, endY, scale);
       drawRooms(ctx, rooms, selectedId, scale);
       drawFurniture(ctx, canvasFurniture, selectedId, scale);
@@ -490,6 +591,7 @@ export default function FloorPlanEditor({
     editMode,
     tempOpening,
     viewMode,
+    canvasUpdateTrigger, // 🔧 강제 리렌더링 트리거
   ]);
 
   const hasExistingPlan = floorPlan && (floorPlan.uv || floorPlan.floorPlanUrl);
