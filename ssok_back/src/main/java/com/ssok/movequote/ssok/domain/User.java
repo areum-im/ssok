@@ -41,6 +41,11 @@ public class User implements UserDetails {
   private String contact; //연락
   private String address; //주소
   private String profileImageUrl; // 프로필 이미지 주소
+  
+  // ============== OAuth2 소셜 로그인 정보 =====================
+  private String provider;      // OAuth2 Provider: "google", "kakao", "naver", "local" (일반 회원가입)
+  private String providerId;    // OAuth2 Provider의 고유 ID (소셜 로그인 사용자 식별용)
+  
   private List<VendorBookmark> vendorBookmarks;
   private Role role; // enum으로 사용자 역할 구분 (User 또는 Vendor(공급업체 입니다))
 
