@@ -389,3 +389,30 @@ export const drawTempWall = (ctx: CanvasRenderingContext2D, start: Point2D, end:
   // 끝점 표시
   drawPoint(ctx, end, '#ef4444', scale);
 };
+
+// 선택된 방의 꼭짓점(핸들) 그리기
+export const drawRoomVertices = (
+  ctx: CanvasRenderingContext2D,
+  room: { points: { x: number; y: number }[] },
+  scale: number
+) => {
+  room.points.forEach(point => {
+    // 외곽선 (흰색)
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 8 / scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+
+    // 내부 원 (파란색)
+    ctx.beginPath();
+    ctx.arc(point.x, point.y, 6 / scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#3b82f6';
+    ctx.fill();
+
+    // 테두리 
+    ctx.strokeStyle = '#1e40af';
+    ctx.lineWidth = 1.5 / scale;
+    ctx.stroke();
+  });
+};
+
