@@ -49,15 +49,18 @@ public class LayoutController {
 
     /**
      * POST /api/v1/layouts/upload : 3D 배치도 업로드 (FastAPI 연동)
+     * 
+     * 💡 비회원도 사용 가능: 비회원의 경우 레이아웃 데이터만 응답 반환 (DB 저장 안 함)
      */
     @PostMapping("/upload")
     public ResponseEntity<LayoutResponse> uploadLayout(
             @RequestPart("file") MultipartFile file,
             @RequestPart("metadata") @Valid LayoutSaveRequest request,
-            @AuthenticationPrincipal User user
+            @AuthenticationPrincipal(errorOnInvalidType = false) User user // 💡 인증 실패 시 null 허용
     ) {
-        // JWT 인증된 사용자 ID를 서비스에 전달
-        LayoutResponse response = layoutService.uploadLayout(file, request, user.getId());
+        // 인증된 사용자의 경우 userId 사용, 비회원은 null
+        String userId = (user != null) ? user.getId() : null;
+        LayoutResponse response = layoutService.uploadLayout(file, request, userId);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }

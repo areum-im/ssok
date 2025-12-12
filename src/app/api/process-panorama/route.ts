@@ -28,11 +28,15 @@ export async function POST(request: NextRequest) {
     const layoutSaveRequestMetadata = {
       name: file.name, // 파일 이름을 레이아웃 이름으로 사용
       description: "AI 파노라마 자동 생성", // 기본 설명
+      layoutData: "{}", // 빈 JSON 객체 (AI가 생성하기 전이므로 임시값)
       roomLayoutId: null, // 필요에 따라 클라이언트에서 전달받거나 유추
     };
 
-    // metadata를 JSON 문자열로 변환하여 FormData에 추가
-    springBootFormData.append("metadata", JSON.stringify(layoutSaveRequestMetadata));
+    // metadata를 JSON Blob으로 변환하여 FormData에 추가 (Content-Type: application/json)
+    const metadataBlob = new Blob([JSON.stringify(layoutSaveRequestMetadata)], {
+      type: 'application/json'
+    });
+    springBootFormData.append("metadata", metadataBlob);
 
     // Spring Boot /api/v1/layouts/upload 호출
     const springBootUrl = `${API_BASE_URL.replace(":8000", ":8080")}/api/v1/layouts/upload`; // Spring Boot URL로 변경
@@ -80,10 +84,22 @@ export async function POST(request: NextRequest) {
       const data = await response.json();
       console.log("[API] Spring Boot 데이터 수신 완료 (키):", Object.keys(data));
 
-      // Spring Boot의 LayoutResponse 구조를 반환
-      // 이 응답은 이미 { id, userId, name, layoutData, thumbnailImage, ... } 형태
-      console.log("[API] LayoutResponse 반환 성공");
-      return NextResponse.json(data);
+      // ✅ layoutData는 JSON 문자열이므로 파싱 필요
+      const layoutData = JSON.parse(data.layoutData);
+      console.log("[API] layoutData 파싱 완료:", Object.keys(layoutData));
+
+      // ✅ 프론트엔드가 기대하는 형식으로 변환: { z0, z1, uv }
+      const responseData = {
+        z0: layoutData.z0,
+        z1: layoutData.z1,
+        uv: layoutData.uv,
+        // 추가 정보도 함께 전달 (옵션)
+        id: data.id,
+        thumbnailImage: data.thumbnailImage,
+      };
+
+      console.log("[API] 프론트엔드 응답 형식으로 변환 완료");
+      return NextResponse.json(responseData);
     } catch (fetchError: any) {
       clearTimeout(timeoutId);
       if (fetchError.name === 'AbortError') {
