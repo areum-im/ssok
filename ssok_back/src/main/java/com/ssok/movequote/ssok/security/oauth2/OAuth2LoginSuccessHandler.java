@@ -55,16 +55,27 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
         OAuth2UserInfo userInfo = OAuth2UserInfoFactory.getOAuth2UserInfo(registrationId, oAuth2User.getAttributes());
         String email = userInfo.getEmail();
 
-        Optional<User> userOptional = userRepository.findByEmail(email);
+        // ✅ Provider와 ProviderId로 먼저 조회 (CustomOAuth2UserService와 동일한 로직)
+        Optional<User> userOptional = userRepository.findByProviderAndProviderId(
+                registrationId,
+                userInfo.getId()
+        );
 
-        // This should theoretically not happen if CustomOAuth2UserService works, but
-        // for safety:
+        // 없으면 이메일로 재시도
         if (userOptional.isEmpty()) {
+            userOptional = userRepository.findByEmail(email);
+        }
+
+        // This should theoretically not happen if CustomOAuth2UserService works, but for safety:
+        if (userOptional.isEmpty()) {
+            log.error("User not found after OAuth2 login: email={}, provider={}", email, registrationId);
             throw new RuntimeException("User not found after OAuth2 login");
         }
 
         User user = userOptional.get();
         String token = jwtTokenProvider.generateToken(user);
+
+        log.info("OAuth2 login successful: userId={}, email={}, provider={}", user.getId(), user.getEmail(), registrationId);
 
         return UriComponentsBuilder.fromUriString(redirectUri)
                 .queryParam("token", token)
