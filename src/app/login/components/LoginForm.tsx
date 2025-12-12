@@ -24,13 +24,13 @@ export default function LoginForm() {
       };
 
       const response = await loginApi(loginData); // 이제 response는 UserResponse 객체입니다.
-      
+
       // 서버에서 반환된 role과 UI에서 선택한 role이 일치하는지 확인
       if (response.role !== role) {
         alert(`이 계정은 ${response.role === "USER" ? "개인" : "업체"} 회원입니다. 올바른 회원 구분을 선택해주세요.`);
         return;
       }
-      
+
       login(response); // 전체 사용자 객체를 AuthContext로 전달
       alert("로그인 성공!");
       router.push("/main");
@@ -60,22 +60,20 @@ export default function LoginForm() {
               <button
                 type="button"
                 onClick={() => setRole("USER")}
-                className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${
-                  role === "USER"
-                    ? "bg-amber-600 text-black hover:bg-amber-700"
-                    : "bg-gray-700 text-white hover:bg-gray-500"
-                }`}
+                className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${role === "USER"
+                  ? "bg-amber-600 text-black hover:bg-amber-700"
+                  : "bg-gray-700 text-white hover:bg-gray-500"
+                  }`}
               >
                 개인
               </button>
               <button
                 type="button"
                 onClick={() => setRole("VENDOR")}
-                className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${
-                  role === "VENDOR"
-                    ? "bg-amber-600 text-black hover:bg-amber-700"
-                    : "bg-gray-700 text-white hover:bg-gray-500"
-                }`}
+                className={`w-1/2 py-2 text-sm font-semibold rounded-md transition ${role === "VENDOR"
+                  ? "bg-amber-600 text-black hover:bg-amber-700"
+                  : "bg-gray-700 text-white hover:bg-gray-500"
+                  }`}
               >
                 업체
               </button>
@@ -131,17 +129,59 @@ export default function LoginForm() {
           </button>
         </form>
 
+        <div className="relative my-6">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t border-gray-300" />
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="px-2 bg-[#FAFAFA] text-gray-500">
+              간편 로그인
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              window.location.href = "http://localhost:8080/oauth2/authorization/kakao";
+            }}
+            className="w-full py-3 bg-[#FEE500] text-black font-bold rounded-lg hover:bg-[#FDD835] transition flex items-center justify-center gap-2"
+          >
+            {/* Kakao Icon placeholder or SVG */}
+            카카오로 시작하기
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              window.location.href = "http://localhost:8080/oauth2/authorization/google";
+            }}
+            className="w-full py-3 bg-white border border-gray-300 text-black font-bold rounded-lg hover:bg-gray-50 transition flex items-center justify-center gap-2"
+          >
+            구글로 시작하기
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              window.location.href = "http://localhost:8080/oauth2/authorization/naver";
+            }}
+            className="w-full py-3 bg-[#03C75A] text-white font-bold rounded-lg hover:bg-[#02b350] transition flex items-center justify-center gap-2"
+          >
+            네이버로 시작하기
+          </button>
+        </div>
+
         {/* 아이디/비밀번호 찾기 */}
         <div className="mt-6 flex justify-center items-center gap-3 text-sm">
-          <Link 
-            href="/find-email" 
+          <Link
+            href="/find-email"
             className="text-amber-600 hover:underline"
           >
             아이디 찾기
           </Link>
           <span className="text-gray-600">|</span>
-          <Link 
-            href="/forgot-password" 
+          <Link
+            href="/forgot-password"
             className="text-amber-600 hover:underline"
           >
             비밀번호 찾기
