@@ -279,4 +279,37 @@ public class ReviewService {
 
         return updatedReview;
     }
+
+    /**
+     * 파트너가 작성한 답글 삭제
+     * @param reviewId 리뷰 ID
+     * @param vendorId 파트너(벤더) ID
+     * @return 업데이트된 리뷰
+     */
+    public Review deleteReply(String reviewId, String vendorId) {
+        // 1. 리뷰 존재 여부 확인
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> new NoSuchElementException("리뷰를 찾을 수 없습니다: " + reviewId));
+
+        // 2. 본인 리뷰인지 확인 (해당 파트너에 대한 리뷰인지)
+        if (!review.getVendorId().equals(vendorId)) {
+            throw new IllegalArgumentException("본인에게 작성된 리뷰의 답글만 삭제할 수 있습니다.");
+        }
+
+        // 3. 답글이 존재하는지 확인
+        if (review.getVendorReply() == null || review.getVendorReply().isEmpty()) {
+            throw new IllegalArgumentException("삭제할 답글이 없습니다.");
+        }
+
+        // 4. 답글 삭제 (null로 설정)
+        review.setVendorReply(null);
+        review.setRepliedAt(null);
+        review.setUpdatedAt(LocalDateTime.now());
+
+        Review updatedReview = reviewRepository.save(review);
+
+        System.out.println("✅ [deleteReply] 답글이 삭제되었습니다. reviewId: " + reviewId);
+
+        return updatedReview;
+    }
 }
