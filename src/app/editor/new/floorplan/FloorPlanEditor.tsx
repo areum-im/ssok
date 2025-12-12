@@ -238,15 +238,22 @@ export default function FloorPlanEditor({
 
   const { viewMode, setViewMode, wallHeight, setWallHeight } = useEditorStore();
 
-  // ... (AI 도면 데이터 초기화 useEffect는 기존과 동일 - 생략 없음)
+  // AI 파노라마 도면 데이터 초기화
   React.useEffect(() => {
     if (floorPlan && floorPlan.uv) {
-      console.log("AI Floor Plan Data Loaded:", floorPlan);
+      console.log("🎨 AI 파노라마 도면 로드 시작:", floorPlan);
+      console.log("  - z0:", floorPlan.z0);
+      console.log("  - z1:", floorPlan.z1);
+      console.log("  - uv 좌표 개수:", floorPlan.uv.length);
+
       useEditorStore.getState().reset();
-      // ... (좌표 변환 로직 동일) ...
+
+      // UV 좌표를 2D 평면 좌표로 변환
       const CAMERA_HEIGHT = 160;
       const points: { x: number; y: number }[] = [];
-      for (let i = 1; i < floorPlan.uv.length; i += 2) {
+
+      // 🔧 uv는 [[u1, v1], [u2, v2], ...] 형식
+      for (let i = 0; i < floorPlan.uv.length; i++) {
         const [u, v] = floorPlan.uv[i];
         const theta = (u - 0.5) * 2 * Math.PI;
         const phi = (v - 0.5) * Math.PI;
@@ -255,6 +262,9 @@ export default function FloorPlanEditor({
         const y = -dist * Math.cos(theta);
         points.push({ x, y });
       }
+
+      console.log("  - 변환된 2D 좌표 개수:", points.length);
+
       if (points.length > 0) {
         const minX = Math.min(...points.map((p) => p.x));
         const maxX = Math.max(...points.map((p) => p.x));
@@ -266,6 +276,8 @@ export default function FloorPlanEditor({
           x: p.x - centerX,
           y: p.y - centerY,
         }));
+
+        // 방(Room) 생성
         const newRoom = {
           id: `room-${Date.now()}`,
           name: "AI 분석 룸",
@@ -273,6 +285,9 @@ export default function FloorPlanEditor({
           color: "rgba(96, 165, 250, 0.2)",
         };
         useEditorStore.getState().addRoom(newRoom);
+        console.log("  ✅ 방 생성 완료:", newRoom.id);
+
+        // 벽(Wall) 생성
         centeredPoints.forEach((point, index) => {
           const nextPoint = centeredPoints[(index + 1) % centeredPoints.length];
           const newWall = {
@@ -283,6 +298,9 @@ export default function FloorPlanEditor({
           };
           useEditorStore.getState().addWall(newWall);
         });
+        console.log("  ✅ 벽 생성 완료:", centeredPoints.length, "개");
+
+        // 화면 중앙 정렬 및 줌 조정
         setOffset({ x: 0, y: 0 });
         const roomWidth = maxX - minX;
         const roomHeight = maxY - minY;
@@ -293,7 +311,12 @@ export default function FloorPlanEditor({
           const scaleY = (canvasHeight * 0.6) / roomHeight;
           const newScale = Math.min(scaleX, scaleY, 1.5);
           setScale(Math.max(newScale, 0.2));
+          console.log("  ✅ 화면 조정 완료: scale =", newScale);
         }
+
+        console.log("🎉 AI 파노라마 도면 로드 완료!");
+      } else {
+        console.warn("⚠️ 변환된 좌표가 없습니다.");
       }
     }
   }, [floorPlan]);
