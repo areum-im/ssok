@@ -168,27 +168,30 @@ export const useCanvas2D = (onDelete?: (id: string) => void) => {
     // 0. 가구 선택 우선 처리 (스마트 선택)
     // 문이나 창문 모드가 아닐 때만 실행되도록 조건 추가
     if (editMode !== 'door' && editMode !== 'window') {
-      const clickedFurniture = furniture.slice().reverse().find(item => {
-        const halfWidth = item.width / 2;
-        const halfDepth = item.depth / 2;
-        return (
-          x >= item.position.x - halfWidth &&
-          x <= item.position.x + halfWidth &&
-          y >= item.position.y - halfDepth &&
-          y <= item.position.y + halfDepth
-        );
-      });
-
-      if (clickedFurniture) {
-        // 가구를 클릭했다면 무조건 선택 모드로 전환하고 드래그 시작
-        setEditMode('select');
-        setSelectedId(clickedFurniture.id);
-        setIsDraggingFurniture(true);
-        setDragOffset({
-          x: x - clickedFurniture.position.x,
-          y: y - clickedFurniture.position.y
+      // 🔧 furniture가 undefined이거나 배열이 아닌 경우 방어
+      if (furniture && Array.isArray(furniture)) {
+        const clickedFurniture = furniture.slice().reverse().find(item => {
+          const halfWidth = item.width / 2;
+          const halfDepth = item.depth / 2;
+          return (
+            x >= item.position.x - halfWidth &&
+            x <= item.position.x + halfWidth &&
+            y >= item.position.y - halfDepth &&
+            y <= item.position.y + halfDepth
+          );
         });
-        return;
+
+        if (clickedFurniture) {
+          // 가구를 클릭했다면 무조건 선택 모드로 전환하고 드래그 시작
+          setEditMode('select');
+          setSelectedId(clickedFurniture.id);
+          setIsDraggingFurniture(true);
+          setDragOffset({
+            x: x - clickedFurniture.position.x,
+            y: y - clickedFurniture.position.y
+          });
+          return;
+        }
       }
     }
 

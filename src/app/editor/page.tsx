@@ -67,9 +67,18 @@ export default function EditorPage() {
     selectedItems: FurnitureItem[],
     aiLayoutData?: any
   ) => {
+    console.log("📦 가구 선택 완료:", {
+      selectedItems: selectedItems.length,
+      hasAiLayoutData: !!aiLayoutData,
+      aiLayoutData: aiLayoutData,
+    });
+
     setSelectedFurnitureFromModal(selectedItems);
     if (aiLayoutData) {
+      console.log("✅ AI 레이아웃 데이터 설정:", aiLayoutData);
       setAiGeneratedLayout(aiLayoutData);
+    } else {
+      console.warn("⚠️ AI 레이아웃 데이터가 없습니다!");
     }
     setCurrentFlowStep("floorplanEditor");
   };
