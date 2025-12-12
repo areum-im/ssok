@@ -143,7 +143,8 @@ public class FastApiClientImpl implements FastApiClient {
       builder.part("user_id", request.getUserId()); // ✅ FastAPI snake_case
       builder.part("name", request.getName());
       builder.part("description", request.getDescription() != null ? request.getDescription() : "");
-      builder.part("room_layout_id", request.getRoomLayoutId() != null ? request.getRoomLayoutId() : ""); // ✅ FastAPI snake_case
+      builder.part("room_layout_id", request.getRoomLayoutId() != null ? request.getRoomLayoutId() : ""); // ✅ FastAPI
+                                                                                                          // snake_case
 
       // 🔍 디버그 로그: FastAPI로 보내는 데이터 확인
       log.info("👉 [Spring Boot] FastAPI로 전송하는 데이터:");
@@ -153,6 +154,7 @@ public class FastApiClientImpl implements FastApiClient {
       log.info("   - description: {}", request.getDescription());
       log.info("   - room_layout_id: {}", request.getRoomLayoutId());
 
+      // 🔧 Blocking 에러 해결: Schedulers.boundedElastic()에서 실행
       return webClient.post()
           .uri("/api/infer-single")
           .contentType(MediaType.MULTIPART_FORM_DATA)
@@ -164,6 +166,7 @@ public class FastApiClientImpl implements FastApiClient {
             return Mono.error(new RuntimeException("레이아웃 분석 서버 통신 실패 (HTTP Error)"));
           })
           .bodyToMono(FastApiLayoutInferResponse.class)
+          .subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic()) // 🔧 별도 스레드에서 실행
           .block();
     } catch (Exception e) {
       log.error("Error during inferLayoutWithFile communication with FastAPI", e);

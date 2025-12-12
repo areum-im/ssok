@@ -62,6 +62,11 @@ export const drawLabel = (ctx: CanvasRenderingContext2D, text: string, x: number
 // 방 그리기
 export const drawRooms = (ctx: CanvasRenderingContext2D, rooms: Room[],
   selectedId: string | null, scale: number) => {
+  // 🔧 rooms가 undefined이거나 배열이 아닌 경우 방어
+  if (!rooms || !Array.isArray(rooms)) {
+    return;
+  }
+
   rooms.forEach((room) => {
     if (room.points.length < 3) return;
 
@@ -114,6 +119,11 @@ export const drawRooms = (ctx: CanvasRenderingContext2D, rooms: Room[],
 
 // 가구 그리기
 export const drawFurniture = (ctx: CanvasRenderingContext2D, furnitureList: Furniture[], selectedId: string | null, scale: number) => {
+  // 🔧 furnitureList가 undefined이거나 배열이 아닌 경우 방어
+  if (!furnitureList || !Array.isArray(furnitureList)) {
+    return;
+  }
+
   furnitureList.forEach((item) => {
     ctx.save();
 
@@ -156,6 +166,11 @@ export const drawFurniture = (ctx: CanvasRenderingContext2D, furnitureList: Furn
 // 벽 그리기
 export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[],
   selectedId: string | null, scale: number, wallHeight: number = 250) => {
+  // 🔧 walls가 undefined이거나 배열이 아닌 경우 방어
+  if (!walls || !Array.isArray(walls)) {
+    return;
+  }
+
   // 줌 레벨에 따른 벽 투명도 계산
   // scale 1.5 이하: 완전 불투명 (alpha = 1.0)
   // scale 1.5 ~ 3.0: 점진적 투명화 (alpha = 1.0 → 0.2)
