@@ -26,14 +26,20 @@ async def infer_single_endpoint(
     # UploadFile 타입으로 파일 데이터 수신
     file: UploadFile = File(...), 
     # Form 타입으로 폼 데이터 수신
-    user_id: str = Form(...),          
+    user_id: str = Form(...),
+    name: str = Form(...),  # ✅ Spring Boot가 보내는 name 필드 추가
     room_layout_id: Optional[str] = Form(None),
     description: Optional[str] = Form(None)
 ):
     """
     파노라마 이미지를 받아 HorizonNet을 실행하고, 분석 결과를 MongoDB에 저장합니다.
     """
-    print(f"👉 [FastAPI] /infer-single 요청 수신! 파일명: {file.filename}")
+    print(f"👉 [FastAPI] /infer-single 요청 수신!")
+    print(f"   - 파일명: {file.filename}")
+    print(f"   - user_id: {user_id}")
+    print(f"   - name: {name}")
+    print(f"   - room_layout_id: {room_layout_id}")
+    print(f"   - description: {description}")
     
     if not layout_service.allowed_file(file.filename):
         raise HTTPException(status_code=400, detail="Invalid file type. Only JPG, JPEG, and PNG are allowed.")
@@ -75,7 +81,7 @@ async def infer_single_endpoint(
     # 5. 응답
     return JSONResponse(content={
         "id": inserted_id, 
-        "layoutData": layout_json,
+        "layoutData": json.dumps(layout_json),  # ✅ JSON 객체를 문자열로 변환
         "thumbnailImage": thumbnail
     })
 

@@ -18,6 +18,9 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.http.HttpMethod;
 
+import com.ssok.movequote.ssok.security.oauth2.CustomOAuth2UserService;
+import com.ssok.movequote.ssok.security.oauth2.OAuth2LoginSuccessHandler;
+
 import lombok.RequiredArgsConstructor;
 
 import java.util.Arrays;
@@ -29,9 +32,12 @@ public class SecurityConfig {
 
   private final JwtAuthenticationFilter jwtAuthenticationFilter;
   private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+  private final CustomOAuth2UserService customOAuth2UserService;
+  private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
 
   @Bean
-  public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+  public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration)
+      throws Exception {
     return authenticationConfiguration.getAuthenticationManager();
   }
 
@@ -59,10 +65,13 @@ public class SecurityConfig {
         .csrf(AbstractHttpConfigurer::disable)
         .formLogin(AbstractHttpConfigurer::disable)
         .httpBasic(AbstractHttpConfigurer::disable)
+        .oauth2Login(oauth2 -> oauth2
+            .userInfoEndpoint(userInfo -> userInfo
+                .userService(customOAuth2UserService))
+            .successHandler(oAuth2LoginSuccessHandler))
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .exceptionHandling(handling -> handling
-            .authenticationEntryPoint(jwtAuthenticationEntryPoint)
-        )
+            .authenticationEntryPoint(jwtAuthenticationEntryPoint))
 
         // 요청별 접근 권한 설정
         .authorizeHttpRequests(authorize -> authorize
@@ -72,7 +81,12 @@ public class SecurityConfig {
 
             // Public 경로: 회원가입, 로그인 등 인증 없이 접근 가능
             .requestMatchers("/error").permitAll()
-            .requestMatchers("/api/v1/users/signup", "/api/v1/users/login", "/api/public/**","/swagger-ui/**","/v3/api-docs/**").permitAll()
+            .requestMatchers("/api/v1/users/signup", "/api/v1/users/login", "/api/public/**", "/swagger-ui/**",
+                "/v3/api-docs/**")
+            .permitAll()
+
+            // 💡 [AI 파노라마 추가] 비회원도 AI 파노라마 업로드 가능 (POST만)
+            .requestMatchers(HttpMethod.POST, "/api/v1/layouts/upload").permitAll()
 
             // 💡 [리뷰 추가] 리뷰 조회는 인증 없이 가능 (GET만)
             .requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
@@ -93,8 +107,7 @@ public class SecurityConfig {
 
     http.addFilterBefore(
         jwtAuthenticationFilter,
-        UsernamePasswordAuthenticationFilter.class
-    );
+        UsernamePasswordAuthenticationFilter.class);
 
     return http.build();
   }

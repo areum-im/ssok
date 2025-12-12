@@ -202,6 +202,18 @@ export async function replyToReview(
 }
 
 /**
+ * 리뷰 답글 삭제
+ * DELETE /api/v1/reviews/{reviewId}/reply
+ * @requires ROLE_VENDOR
+ */
+export async function deleteReply(reviewId: string): Promise<ReviewResponse> {
+  const response = await api.delete<ReviewResponse>(
+    `/reviews/${reviewId}/reply`
+  );
+  return response.data;
+}
+
+/**
  * 파트너 슬로건을 Gemini AI를 통해 최적화하고 업데이트합니다. (Spring Boot 경유)
  * PATCH /api/v1/vendors/slogan/optimize
  * @param request SloganOptimizationRequest
