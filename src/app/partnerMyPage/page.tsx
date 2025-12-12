@@ -5,7 +5,7 @@ import { User, Receipt, Send, MessageSquare, Settings, Image } from "lucide-reac
 import { SSoKCard } from "@/components/design-system/SSoKCard";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
 import { useAuth } from "@/context/AuthContext";
-import { getVendorDashboard, getVendorEstimates, getMySentQuotes, getVendorReviews, replyToReview, getMyPortfolios } from "@/app/api/vendorService";
+import { getVendorDashboard, getVendorEstimates, getMySentQuotes, getVendorReviews, replyToReview, deleteReply, getMyPortfolios } from "@/app/api/vendorService";
 import { VendorDashboardResponse, VendorEstimateListResponse, ReviewResponse, PortfolioResponse } from "@/types";
 import PartnerOverview from "./components/PartnerOverview";
 import PartnerRequests from "./components/PartnerRequests";
@@ -228,6 +228,23 @@ export default function PartnerMyPage() {
     } catch (error) {
       console.error('답글 저장 실패:', error);
       alert('답글 저장에 실패했습니다. 다시 시도해주세요.');
+    }
+  };
+
+  // 답글 삭제 함수
+  const handleDeleteReply = async (reviewId: string) => {
+    try {
+      await deleteReply(reviewId);
+      alert('답글이 성공적으로 삭제되었습니다!');
+
+      // 리뷰 목록 다시 불러오기
+      if (user?.id) {
+        const vendorReviews = await getVendorReviews(user.id);
+        setReviews(vendorReviews);
+      }
+    } catch (error) {
+      console.error('답글 삭제 실패:', error);
+      alert('답글 삭제에 실패했습니다. 다시 시도해주세요.');
     }
   };
 
@@ -538,6 +555,7 @@ export default function PartnerMyPage() {
                   replyText={replyText}
                   setReplyText={setReplyText}
                   onSaveReply={handleSaveReply}
+                  onDeleteReply={handleDeleteReply}
                 />
               )}
               {activeTab === "portfolio" && (

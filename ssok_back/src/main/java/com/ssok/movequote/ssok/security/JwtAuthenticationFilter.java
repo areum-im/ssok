@@ -44,10 +44,26 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     try {
       String jwt = getJwtFromRequest(request);
 
+      // 💡 디버깅: JWT 토큰 확인
+      String requestURI = request.getRequestURI();
+      if (requestURI.contains("/reviews/") && requestURI.contains("/reply")) {
+        log.info("🔐 [JwtFilter] Review Reply 요청 감지");
+        log.info("🔐 [JwtFilter] Request URI: {}", requestURI);
+        log.info("🔐 [JwtFilter] JWT Token exists: {}", StringUtils.hasText(jwt));
+      }
+
       // 토큰이 존재하고 유효한 경우에만 인증 설정
       if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
         Authentication authentication = tokenProvider.getAuthentication(jwt);
         SecurityContextHolder.getContext().setAuthentication(authentication);
+
+        // 💡 디버깅: 인증 설정 확인
+        if (requestURI.contains("/reviews/") && requestURI.contains("/reply")) {
+          log.info("🔐 [JwtFilter] Authentication set: {}", authentication.getName());
+          log.info("🔐 [JwtFilter] Authorities: {}", authentication.getAuthorities());
+        }
+      } else if (requestURI.contains("/reviews/") && requestURI.contains("/reply")) {
+        log.warn("🔐 [JwtFilter] JWT Token is invalid or missing for review reply request");
       }
     } catch (Exception ex) {
       log.error("JWT 인증 필터에서 사용자 인증을 설정할 수 없습니다.", ex);

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Star, Clock, TrendingUp, MessageSquare, Building, MessageCircle } from 'lucide-react';
+import { Star, Clock, TrendingUp, MessageSquare, Building, MessageCircle, Trash2, Edit3 } from 'lucide-react';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
@@ -33,6 +33,7 @@ interface PartnerReviewsProps {
   replyText: Record<string, string>; // 문자열 ID로 변경
   setReplyText: (text: Record<string, string>) => void;
   onSaveReply: (reviewId: string) => Promise<void>; // 답글 저장 함수 추가
+  onDeleteReply: (reviewId: string) => Promise<void>; // 답글 삭제 함수 추가
 }
 
 export default function PartnerReviews({
@@ -48,7 +49,8 @@ export default function PartnerReviews({
   setEditingReplyId,
   replyText,
   setReplyText,
-  onSaveReply
+  onSaveReply,
+  onDeleteReply
 }: PartnerReviewsProps) {
   const filteredReviews = reviews.filter(review => {
     if (reviewRatingFilter !== 'all' && review.rating !== reviewRatingFilter) return false;
@@ -196,40 +198,78 @@ export default function PartnerReviews({
                   </div>
                 )}
 
-                {/* 답글 버튼 */}
-                {!isEditing && (
+                {/* 답글 작성 버튼 (답글이 없을 때만) */}
+                {!isEditing && !review.hasReply && (
                   <div className="mt-3">
                     <SSoKButton
-                      variant={review.hasReply ? 'ghost' : 'primary'}
+                      variant="primary"
                       size="sm"
-                      className="gap-1 w-full"
+                      className="gap-1.5 w-full"
                       onClick={() => {
                         setEditingReplyId(review.id);
-                        // 기존 답글이 있으면 불러오기, 없으면 빈 문자열
                         if (!replyText[review.id]) {
-                          setReplyText({ ...replyText, [review.id]: review.vendorReply || '' });
+                          setReplyText({ ...replyText, [review.id]: '' });
                         }
                       }}
                     >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      {review.hasReply ? '답글 수정' : '답글 작성'}
+                      <MessageCircle className="w-4 h-4" />
+                      답글 작성하기
                     </SSoKButton>
                   </div>
                 )}
 
-                {/* 기존 답글 표시 */}
+                {/* 기존 답글 표시 - 모던한 디자인 */}
                 {review.hasReply && review.vendorReply && !isEditing && (
-                  <div className="mt-3 p-4 bg-muted/30 rounded-xl border border-border/50">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Building className="w-4 h-4 text-primary" />
-                      <span className="text-sm font-semibold text-foreground">{partnerName}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {review.repliedAt ? new Date(review.repliedAt).toLocaleDateString('ko-KR') : ''}
-                      </span>
+                  <div className="mt-4 relative">
+                    {/* 답글 연결선 */}
+                    <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-gradient-to-b from-primary/40 to-primary/10 rounded-full" />
+
+                    <div className="ml-4 p-4 rounded-2xl bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20 shadow-sm hover:shadow-md transition-all duration-200">
+                      <div className="flex items-start justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 rounded-lg bg-primary/10">
+                            <Building className="w-3.5 h-3.5 text-primary" />
+                          </div>
+                          <div>
+                            <span className="text-sm font-semibold text-foreground">{partnerName}</span>
+                            <span className="text-xs text-muted-foreground ml-2">
+                              {review.repliedAt ? new Date(review.repliedAt).toLocaleDateString('ko-KR') : ''}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* 수정/삭제 버튼 */}
+                        <div className="flex gap-1">
+                          <button
+                            onClick={() => {
+                              setEditingReplyId(review.id);
+                              if (!replyText[review.id]) {
+                                setReplyText({ ...replyText, [review.id]: review.vendorReply || '' });
+                              }
+                            }}
+                            className="p-2 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
+                            title="수정"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm('답글을 삭제하시겠습니까?')) {
+                                onDeleteReply(review.id);
+                              }
+                            }}
+                            className="p-2 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                            title="삭제"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap pl-1">
+                        {review.vendorReply}
+                      </p>
                     </div>
-                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
-                      {review.vendorReply}
-                    </p>
                   </div>
                 )}
               </SSoKCard>
