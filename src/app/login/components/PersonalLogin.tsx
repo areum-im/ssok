@@ -183,6 +183,9 @@ export default function PersonalLogin({ onBack }: PersonalLoginProps) {
               <div className="flex items-center justify-center gap-3">
                 {/* 카카오 */}
                 <button
+                  onClick={() => {
+                    window.location.href = "http://localhost:8080/oauth2/authorization/kakao";
+                  }}
                   className="w-12 h-12 rounded-full bg-[#FEE500] hover:bg-[#FEE500]/90 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
                   title="카카오로 시작하기"
                 >
@@ -193,6 +196,9 @@ export default function PersonalLogin({ onBack }: PersonalLoginProps) {
 
                 {/* 네이버 */}
                 <button
+                  onClick={() => {
+                    window.location.href = "http://localhost:8080/oauth2/authorization/naver";
+                  }}
                   className="w-12 h-12 rounded-full bg-[#03C75A] hover:bg-[#03C75A]/90 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
                   title="네이버로 시작하기"
                 >
@@ -203,6 +209,9 @@ export default function PersonalLogin({ onBack }: PersonalLoginProps) {
 
                 {/* 구글 */}
                 <button
+                  onClick={() => {
+                    window.location.href = "http://localhost:8080/oauth2/authorization/google";
+                  }}
                   className="w-12 h-12 rounded-full bg-white hover:bg-gray-50 border-2 border-border flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 shadow-md hover:shadow-lg"
                   title="구글로 시작하기"
                 >

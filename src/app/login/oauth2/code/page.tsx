@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, Suspense } from 'react';
+import { useEffect, Suspense, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { setAuthToken } from '@/app/api/authConfig';
@@ -10,37 +10,51 @@ function OAuth2LoginHandler() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { login } = useAuth();
+    const processedRef = useRef(false); // ✅ 무한 루프 방지
 
     useEffect(() => {
+        // ✅ 이미 처리했으면 스킵
+        if (processedRef.current) {
+            console.log("⏭️ 이미 처리됨, 스킵");
+            return;
+        }
+
         const token = searchParams.get('token');
         const error = searchParams.get('error');
 
+        console.log("🔐 OAuth2 콜백 처리 시작:", { token: token ? "있음" : "없음", error });
+
         if (error) {
+            console.error("❌ OAuth2 에러:", error);
             alert('로그인에 실패했습니다: ' + error);
+            processedRef.current = true; // ✅ 처리 완료 표시
             router.push('/login');
             return;
         }
 
         if (token) {
+            console.log("✅ 토큰 받음, 저장 중...");
+            processedRef.current = true; // ✅ 처리 완료 표시
+
             // 1. 토큰 저장
             setAuthToken(token);
 
+            console.log("📡 사용자 프로필 조회 시작...");
             // 2. 사용자 프로필 조회 및 로그인 처리
             fetchMyProfile()
                 .then((user) => {
+                    console.log("✅ 프로필 조회 성공:", user);
                     login(user);
-                    router.push('/main');
+                    // ✅ /main 대신 / (홈페이지)로 리다이렉트
+                    router.push('/');
                 })
                 .catch((err) => {
-                    console.error("Profile fetch failed:", err);
+                    console.error("❌ 프로필 조회 실패:", err);
                     alert('사용자 정보를 불러오는데 실패했습니다.');
                     router.push('/login');
                 });
         } else {
-            // 토큰이 없으면 로그인 페이지로 이동 (잘못된 접근)
-            // router.push('/login'); 
-            // Note: strict mode에서 두 번 실행될 수 있으므로, 토큰이 없을 때 바로 리다이렉트하면 
-            // 마운트 시점에 잠시 보였다가 바로 이동할 수 있습니다.
+            console.warn("⚠️ 토큰 없음");
         }
     }, [searchParams, router, login]);
 
