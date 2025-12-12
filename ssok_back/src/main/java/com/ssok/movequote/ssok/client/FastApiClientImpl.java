@@ -140,10 +140,18 @@ public class FastApiClientImpl implements FastApiClient {
       MultipartBodyBuilder builder = new MultipartBodyBuilder();
       builder.part("file", fileContent).filename(filename).contentType(MediaType.IMAGE_PNG); // Assuming PNG, adjust if
                                                                                              // needed
-      builder.part("userId", request.getUserId());
+      builder.part("user_id", request.getUserId()); // ✅ FastAPI snake_case
       builder.part("name", request.getName());
       builder.part("description", request.getDescription() != null ? request.getDescription() : "");
-      builder.part("roomLayoutId", request.getRoomLayoutId() != null ? request.getRoomLayoutId() : "");
+      builder.part("room_layout_id", request.getRoomLayoutId() != null ? request.getRoomLayoutId() : ""); // ✅ FastAPI snake_case
+
+      // 🔍 디버그 로그: FastAPI로 보내는 데이터 확인
+      log.info("👉 [Spring Boot] FastAPI로 전송하는 데이터:");
+      log.info("   - filename: {}", filename);
+      log.info("   - user_id: {}", request.getUserId());
+      log.info("   - name: {}", request.getName());
+      log.info("   - description: {}", request.getDescription());
+      log.info("   - room_layout_id: {}", request.getRoomLayoutId());
 
       return webClient.post()
           .uri("/api/infer-single")

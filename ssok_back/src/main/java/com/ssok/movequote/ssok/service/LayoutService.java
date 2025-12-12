@@ -52,14 +52,17 @@ public class LayoutService {
     /**
      * 파일과 레이아웃 정보를 FastAPI 서버로 보내고, MongoDB에 저장된 결과를 반환 (Flask 서버와의 연동 로직을
      * FastApiClient를 통한 FastAPI 연동으로 변경)
+     * 
+     * 💡 비회원 처리: userId가 null인 경우 DB에 저장하지 않고 응답만 반환
      */
     @Transactional
     public LayoutResponse uploadLayout(MultipartFile file, LayoutSaveRequest request, String userId) {
 
         try {
             // 1. FastAPI로 전송할 Request DTO 생성
+            // 💡 비회원의 경우 userId는 null이지만 FastAPI는 정상 처리 가능
             FastApiLayoutInferRequest fastApiRequest = FastApiLayoutInferRequest.builder()
-                    .userId(userId)
+                    .userId(userId != null ? userId : "guest") // FastAPI에는 "guest"로 전달
                     .name(request.getName())
                     .description(request.getDescription())
                     .roomLayoutId(request.getRoomLayoutId())
@@ -72,7 +75,22 @@ public class LayoutService {
                     fastApiRequest
             );
 
-            // 3. FastAPI에서 반환된 데이터를 Layout 도메인에 매핑
+            // 3. 비회원의 경우 DB 저장 없이 응답만 반환
+            if (userId == null) {
+                // 💡 비회원: DB에 저장하지 않고 FastAPI 응답 데이터만 반환
+                return LayoutResponse.builder()
+                        .id(null) // DB에 저장되지 않았으므로 ID 없음
+                        .userId(null)
+                        .name(request.getName())
+                        .description(request.getDescription())
+                        .layoutData(fastApiResponse.getLayoutData())
+                        .thumbnailImage(fastApiResponse.getThumbnailImage())
+                        .imageUrl(fastApiResponse.getThumbnailImage())
+                        .roomLayoutId(fastApiResponse.getId())
+                        .build();
+            }
+
+            // 4. 회원의 경우 DB에 저장
             Layout layout = Layout.builder()
                     .userId(userId)
                     .name(request.getName())
