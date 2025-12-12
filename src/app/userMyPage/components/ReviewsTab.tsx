@@ -10,7 +10,10 @@ import {
   Clock,
   MoreVertical,
   Edit,
-  Trash2
+  Trash2,
+  Building,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { SSoKCard } from '@/components/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
@@ -26,6 +29,18 @@ const ReviewsTab = () => {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [expandedReplies, setExpandedReplies] = useState<Set<string>>(new Set());
+
+  // 답글 토글 함수
+  const toggleReply = (reviewId: string) => {
+    const newSet = new Set(expandedReplies);
+    if (newSet.has(reviewId)) {
+      newSet.delete(reviewId);
+    } else {
+      newSet.add(reviewId);
+    }
+    setExpandedReplies(newSet);
+  };
 
   // 리뷰 데이터 가져오기
   const fetchReviews = useCallback(async () => {
@@ -235,6 +250,54 @@ const ReviewsTab = () => {
                       className="w-20 h-20 object-cover rounded-lg"
                     />
                   ))}
+                </div>
+              )}
+
+              {/* 파트너 답글 - 토글 버튼 */}
+              {review.vendorReply && (
+                <div className="mt-4">
+                  {/* 답글 보기 버튼 */}
+                  <button
+                    onClick={() => toggleReply(review.reviewId)}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary/5 hover:bg-primary/10 border border-primary/20 transition-all w-full group"
+                  >
+                    <Building className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium text-primary">
+                      업체 답글 {expandedReplies.has(review.reviewId) ? '숨기기' : '보기'}
+                    </span>
+                    <div className="ml-auto">
+                      {expandedReplies.has(review.reviewId) ? (
+                        <ChevronUp className="w-4 h-4 text-primary group-hover:translate-y-[-2px] transition-transform" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-primary group-hover:translate-y-[2px] transition-transform" />
+                      )}
+                    </div>
+                  </button>
+
+                  {/* 답글 내용 - 펼쳐졌을 때만 표시 */}
+                  {expandedReplies.has(review.reviewId) && (
+                    <div className="mt-3 relative animate-in slide-in-from-top-2 duration-200">
+                      {/* 답글 연결선 */}
+                      <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-gradient-to-b from-primary/40 to-primary/10 rounded-full" />
+
+                      <div className="ml-4 p-4 rounded-2xl bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="p-1.5 rounded-lg bg-primary/10">
+                            <Building className="w-3.5 h-3.5 text-primary" />
+                          </div>
+                          <div>
+                            <span className="text-sm font-semibold text-foreground">{review.partnerName}</span>
+                            <span className="text-xs text-muted-foreground ml-2">
+                              {review.repliedAt ? formatDate(review.repliedAt) : ''}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap pl-1">
+                          {review.vendorReply}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
