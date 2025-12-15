@@ -63,7 +63,7 @@ function getNotificationBgColor(type: string) {
 function getNotificationTitle(type: string): string {
   switch (type) {
     case NotificationType.NEW_ESTIMATE_REQUEST:
-      return '견적서 수령됨';
+      return '견적서 등록됨';
     case NotificationType.DESIGNATED_REQUEST:
       return '새로운 견적 요청';
     case NotificationType.QUOTE_SUCCESS:
@@ -83,7 +83,7 @@ function getNotificationTitle(type: string): string {
 function getActionButtonText(type: string): string {
   switch (type) {
     case NotificationType.NEW_ESTIMATE_REQUEST:
-      return '지원서 보기';
+      return '견적서 보기';
     case NotificationType.DESIGNATED_REQUEST:
       return '견적 작성';
     case NotificationType.QUOTE_SUCCESS:
