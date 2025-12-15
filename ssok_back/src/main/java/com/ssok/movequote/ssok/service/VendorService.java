@@ -2,8 +2,6 @@ package com.ssok.movequote.ssok.service;
 
 import com.ssok.movequote.ssok.domain.*;
 import com.ssok.movequote.ssok.dto.*;
-import com.ssok.movequote.ssok.dto.PartnerResponse;
-import com.ssok.movequote.ssok.dto.PartnerDetailResponse;
 import com.ssok.movequote.ssok.client.FastApiClient; // FastApiClient import 추가
 import com.ssok.movequote.ssok.client.dto.SloganOptimizationRequest; // SloganOptimizationRequest import 추가
 import com.ssok.movequote.ssok.repository.EstimateRequestRepository;
@@ -53,9 +51,26 @@ public class VendorService {
    */
   @Transactional(readOnly = true)
   public List<VendorEstimateListResponse> getOpenEstimates(String vendorId) {
+    // [수정] 파트너의 서비스 지역에 맞는 견적 요청만 조회
+    // 1. 파트너 정보 조회하여 서비스 지역 확인
+    Partner partner = partnerRepository.findById(vendorId)
+        .orElseThrow(() -> new NoSuchElementException("파트너를 찾을 수 없습니다: " + vendorId));
+    log.info("파트너 조회: id={}, name={}, region={}", partner.getId(), partner.getName(), partner.getRegion());
 
-    // 1. 파트너가 응답 가능한 모든 요청을 조회 (AUCTION or DIRECT to me)
-    List<EstimateRequest> requests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
+    // 2. 파트너의 서비스 지역에 맞는 견적 요청만 조회
+    List<EstimateRequest> requests;
+    if (partner.getRegion() != null && !partner.getRegion().trim().isEmpty()) {
+
+      // 지역이 설정된 경우: 지역 필터링 적용
+      // 정규식 패턴을 Java에서 생성 (MongoDB에서 문자열 연결 불가)
+      String regionPattern = "^" + partner.getRegion();
+      requests = estimateRequestRepository.findAvailableRequestsForVendorByRegion(vendorId, regionPattern);
+      log.info("지역 필터링 적용: region={}, 매칭된 요청={}건", partner.getRegion(), requests.size());
+    } else {
+      // 지역이 미설정된 경우: 모든 요청 조회 (기존 로직)
+      requests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
+      log.warn("파트너 지역 미설정: 모든 견적 요청 조회 ({}건)", requests.size());
+    }
 
     // 2. 배치 조회(Bulk Fetching)를 위한 ID 수집 및 데이터 로드
     // 모든 요청에 대한 ID 목록
@@ -444,7 +459,8 @@ public class VendorService {
     // 💡 디버깅: 리뷰 데이터 확인
     System.out.println("📊 [getPartnerDetail] vendorId: " + vendorId);
     System.out.println("📊 [getPartnerDetail] reviews 개수: " + reviews.size());
-    reviews.forEach(r -> System.out.println("  - Review ID: " + r.getId() + ", vendorId: " + r.getVendorId() + ", rating: " + r.getRating()));
+    reviews.forEach(r -> System.out
+        .println("  - Review ID: " + r.getId() + ", vendorId: " + r.getVendorId() + ", rating: " + r.getRating()));
 
     Map<Integer, Long> ratingDistribution = reviewRepository.getRatingDistributionByVendorId(vendorId);
 

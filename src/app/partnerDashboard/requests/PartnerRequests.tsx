@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import QuoteFormModal from '../components/partner/QuoteFormModal';
 import FloorPlanModal from '../components/partner/FloorPlanModal';
+import { useState, useEffect } from 'react';
+import { PartnerEstimateDisplayData } from '@/types';
 
 interface PartnerRequestsProps {
   onNavigateToQuotes?: () => void;
@@ -25,6 +27,30 @@ interface PartnerRequestsProps {
 
 export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsProps) {
   const [activeTab, setActiveTab] = useState<'all' | 'auction' | 'direct'>('all');
+
+  // 새로 추가: API 데이터 state
+  const [apiRequests, setApiRequests] = useState<PartnerEstimateDisplayData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // 새로 추가: API 데이터 가져오기
+  useEffect(() => {
+    const fetchRequests = async () => {
+      try {
+        setIsLoading(true);
+        // TODO: 실제 API 엔드포인트로 교체
+        const response = await fetch('/api/vendor/estimates');
+        const data = await response.json();
+        setApiRequests(data);
+      } catch (error) {
+        console.error('API 호출 실패:', error);
+        setApiRequests([]); // 실패 시 빈 배열
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchRequests();
+  }, []);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<string>('all');
   const [selectedMoveType, setSelectedMoveType] = useState<string>('all');
@@ -255,7 +281,56 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
     },
   ];
 
-  const allRequests = [...auctionRequests, ...directRequests];
+  // Mock 데이터를 API 타입으로 변환하는 함수
+  const convertMockToApiFormat = (mockData: any): PartnerEstimateDisplayData => {
+    const [fromAddr, toAddr] = mockData.location.split('→').map((s: string) => s.trim());
+
+    return {
+      id: mockData.id.toString(),
+      customerName: mockData.customer,
+      design: mockData.floorPlanName,
+      moveType: mockData.moveType,
+      fromAddress: fromAddr,
+      toAddress: toAddr,
+      moveDate: mockData.moveDate,
+      requestDate: new Date().toISOString().split('T')[0],
+      status: mockData.status === 'new' ? 'REQUESTED' : 'IN_PROGRESS',
+      customerPhone: '010-1234-5678', // Mock 데이터
+      quotesReceived: mockData.competingCompanies,
+
+      // 추가 필드들
+      fromBuildingInfo: {
+        floor: 5,
+        isElevatorAvailable: true,
+        isParkingAvailable: true,
+        requiredStairsWork: false
+      },
+      toBuildingInfo: {
+        floor: 8,
+        isElevatorAvailable: true,
+        isParkingAvailable: false,
+        requiredStairsWork: false
+      },
+      totalVolume: mockData.furniture / 5, // 대략적인 계산
+      additionalRequests: mockData.description,
+    };
+  };
+
+  // Mock 데이터를 API 형식으로 변환
+  const convertedAuctionMocks = auctionRequests.map(convertMockToApiFormat);
+  const convertedDirectMocks = directRequests.map(convertMockToApiFormat);
+
+  // API 데이터 (실제 데이터만 사용, requestMethod 필드 없음)
+  // 일단 API 데이터는 빈 배열로 시작 (나중에 실제 API 연결 시 사용)
+  const apiAuctionRequests: PartnerEstimateDisplayData[] = [];
+  const apiDirectRequests: PartnerEstimateDisplayData[] = [];
+
+  // Mock 데이터 + API 데이터 합치기
+  const allAuctionRequests = [...apiAuctionRequests, ...convertedAuctionMocks];
+  const allDirectRequests = [...apiDirectRequests, ...convertedDirectMocks];
+
+  // 최종 데이터
+  const allRequests = [...allAuctionRequests, ...allDirectRequests];
 
   const filterOptions = [
     { id: 'all', label: '전체', count: allRequests.length },
@@ -284,18 +359,25 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
   ];
 
   const filteredRequests = allRequests.filter(request => {
-    // 탭 필터 적용
-    if (activeTab === 'auction' && request.type !== 'auction') return false;
-    if (activeTab === 'direct' && request.type !== 'direct') return false;
+    // Mock 데이터는 id가 숫자, API 데이터는 id가 문자열
+    // auction은 id가 1-15, direct는 id가 4-5
+    if (activeTab === 'auction' && (parseInt(request.id) === 4 || parseInt(request.id) === 5)) return false;
+    if (activeTab === 'direct' && !(parseInt(request.id) === 4 || parseInt(request.id) === 5)) return false;
 
     // 지역 필터 적용
-    if (selectedRegion !== 'all' && !request.region.includes(selectedRegion)) return false;
+    if (selectedRegion !== 'all' &&
+      !request.fromAddress.includes(selectedRegion) &&
+      !request.toAddress.includes(selectedRegion)) return false;
 
     // 이사 유형 필터 적용
     if (selectedMoveType !== 'all' && request.moveType !== selectedMoveType) return false;
 
     // 검색어 적용
-    if (searchQuery && !request.location.toLowerCase().includes(searchQuery.toLowerCase())) {
+    if (searchQuery &&
+      !request.customerName.toLowerCase().includes(searchQuery.toLowerCase()) &&
+      !request.design.toLowerCase().includes(searchQuery.toLowerCase()) &&
+      !request.fromAddress.toLowerCase().includes(searchQuery.toLowerCase()) &&
+      !request.toAddress.toLowerCase().includes(searchQuery.toLowerCase())) {
       return false;
     }
 
@@ -330,33 +412,24 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] pt-4 pb-8">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         {/* Header - 더 컴팩트하게 */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mb-5"
-        >
+        <div className="mb-5">
           <h1
             className="text-[#1E293B] text-2xl md:text-3xl mb-2"
             style={{ fontFamily: 'GmarketSans, sans-serif' }}
           >
-            견적 요청
+            받은 견적
           </h1>
           <p className="text-[#64748B] text-sm md:text-base">
             역경매와 직접선택 방식으로 받은 견적 요청을 확인하고 견적서를 제출하세요.
           </p>
-        </motion.div>
+        </div>
 
         {/* Info Cards - 더 작고 간결하게 */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="grid md:grid-cols-2 gap-3 mb-5"
-        >
+        <div className="grid md:grid-cols-2 gap-3 mb-5">
+
           {/* 역경매 안내 */}
           <div className="bg-gradient-to-br from-[#6366F1]/10 to-[#6366F1]/5 rounded-xl p-4 border border-[#6366F1]/20">
             <div className="flex items-center gap-2.5">
@@ -396,15 +469,11 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Filters & Search - 더 컴팩트하게 */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="mb-5"
-        >
+        <div className="mb-5">
+
           <div className="bg-white rounded-xl p-4 shadow-lg border border-[#E2E8F0] space-y-3">
             {/* 첫 번째 줄: 탭 필터 */}
             <div className="flex gap-2 flex-wrap">
@@ -503,80 +572,79 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                   적용된 필터:
                 </span>
                 {selectedRegion !== 'all' && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="px-3 py-1.5 bg-[#6366F1]/10 text-[#6366F1] rounded-full text-xs flex items-center gap-1.5"
+                  <div className="px-3 py-1.5 bg-[#6366F1]/10 text-[#6366F1] rounded-full text-xs flex items-center gap-1.5"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
                     <MapPin className="w-3 h-3" />
                     <span>{regionOptions.find(o => o.value === selectedRegion)?.label}</span>
-                    <button
+                    <motion.button
                       onClick={() => setSelectedRegion('all')}
                       className="ml-1 hover:bg-[#6366F1]/20 rounded-full p-0.5"
                     >
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                       </svg>
-                    </button>
-                  </motion.div>
+                    </motion.button>
+                  </div>
                 )}
                 {selectedMoveType !== 'all' && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="px-3 py-1.5 bg-emerald-500/10 text-emerald-600 rounded-full text-xs flex items-center gap-1.5"
+                  <div className="px-3 py-1.5 bg-emerald-500/10 text-emerald-600 rounded-full text-xs flex items-center gap-1.5"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
                     <Package className="w-3 h-3" />
                     <span>{moveTypeOptions.find(o => o.value === selectedMoveType)?.label}</span>
-                    <button
+                    <motion.button
                       onClick={() => setSelectedMoveType('all')}
                       className="ml-1 hover:bg-emerald-500/20 rounded-full p-0.5"
                     >
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                       </svg>
-                    </button>
-                  </motion.div>
+                    </motion.button>
+                  </div>
                 )}
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
+
+        {/* 로딩 상태 */}
+        {isLoading && (
+          <div className="text-center py-8">
+            <p className="text-[#64748B]">데이터를 불러오는 중...</p>
+          </div>
+        )}
+
 
         {/* Requests List */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <AnimatePresence mode="popLayout">
             {paginatedRequests.map((request, index) => (
-              <motion.div
+              <div
                 key={request.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
-                whileHover={{ scale: 1.02, boxShadow: '0 10px 30px rgba(0,0,0,0.08)' }}
                 className="bg-white rounded-xl p-5 shadow-lg border-2 border-[#E2E8F0] cursor-pointer flex flex-col aspect-square"
               >
                 {/* 1. 최상단: 태그들 */}
                 <div className="flex items-center gap-2 mb-4 flex-wrap">
                   {/* 요청 방식 태그 */}
                   <span
-                    className={`px-2.5 py-1 rounded-full text-xs text-white flex items-center gap-1 ${request.type === 'auction' ? 'bg-[#6366F1]' : 'bg-emerald-500'
-                      }`}
+                    className={`px-2.5 py-1 rounded-full text-xs text-white flex 
+                    items-center gap-1 ${(parseInt(request.id) !== 4 &&
+                        parseInt(request.id) !== 5) ? 'bg-[#6366F1]' : 'bg-emerald-500'}`}
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
-                    {request.type === 'auction' ? (
-                      <>
-                        <Users className="w-3 h-3" />
-                        역경매
-                      </>
-                    ) : (
-                      <>
-                        <UserCheck className="w-3 h-3" />
-                        직접선택
-                      </>
-                    )}
+                    {(parseInt(request.id) !== 4 && parseInt(request.id) !== 5)
+                      ? (
+                        <>
+                          <Users className="w-3 h-3" />
+                          역경매
+                        </>
+                      ) : (
+                        <>
+                          <UserCheck className="w-3 h-3" />
+                          직접선택
+                        </>
+                      )}
                   </span>
 
                   {/* 상태 태그 */}
@@ -587,7 +655,8 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                       fontFamily: 'GmarketSans, sans-serif'
                     }}
                   >
-                    {request.statusLabel}
+                    {request.status === 'REQUESTED' ? '신규' : request.status ===
+                      'IN_PROGRESS' ? '검토중' : '완료'}
                   </span>
                 </div>
 
@@ -596,49 +665,53 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                   className="text-[#1E293B] text-lg mb-3 line-clamp-2"
                   style={{ fontFamily: 'GmarketSans, sans-serif' }}
                 >
-                  {request.customer} 고객님의 이사 견적 요청
+                  {request.customerName} 고객님의 이사 견적 요청
                 </h3>
 
                 {/* 도면 배치도 이름 */}
-                {request.floorPlanName && (
+                {request.design && (
                   <div className="flex items-center gap-1.5 mb-3 px-3 py-2 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
                     <FileText className="w-3.5 h-3.5 text-[#6366F1]" />
                     <span
                       className="text-xs text-[#64748B]"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                     >
-                      도면: <span className="text-[#1E293B]">{request.floorPlanName}</span>
+                      도면: <span className="text-[#1E293B]">{request.design}</span>
                     </span>
                   </div>
                 )}
 
                 {/* 3. 역경매/직접선택 경쟁 정보 */}
-                {request.type === 'auction' ? (
-                  <div className="mb-4 p-2.5 bg-[#6366F1]/5 rounded-lg border border-[#6366F1]/10">
-                    <div className="flex items-start gap-1.5">
-                      <TrendingUp className="w-3.5 h-3.5 text-[#6366F1] mt-0.5 flex-shrink-0" />
-                      <p className="text-xs text-[#64748B] leading-relaxed">
-                        현재 <span className="text-[#6366F1]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{request.competingCompanies}개 업체</span>가 경쟁 중
-                      </p>
+                {(parseInt(request.id) !== 4 && parseInt(request.id) !== 5)
+                  ? (
+                    <div className="mb-4 p-2.5 bg-[#6366F1]/5 rounded-lg border border-[#6366F1]/10">
+                      <div className="flex items-start gap-1.5">
+                        <TrendingUp className="w-3.5 h-3.5 text-[#6366F1] mt-0.5 flex-shrink-0" />
+                        <p className="text-xs text-[#64748B] leading-relaxed">
+                          현재 <span className="text-[#6366F1]" style={{
+                            fontFamily:
+                              'GmarketSans, sans-serif'
+                          }}>{request.quotesReceived || 0}개 업체</span>가 경쟁 중
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="mb-4 p-2.5 bg-emerald-500/5 rounded-lg border border-emerald-500/10">
-                    <div className="flex items-start gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0" />
-                      <p className="text-xs text-[#64748B] leading-relaxed line-clamp-1">
-                        <span className="text-emerald-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{request.reason}</span>
-                      </p>
+                  ) : (
+                    <div className="mb-4 p-2.5 bg-emerald-500/5 rounded-lg border border-emerald-500/10">
+                      <div className="flex items-start gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0" />
+                        <p className="text-xs text-[#64748B] leading-relaxed line-clamp-1">
+                          <span className="text-emerald-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>고객 직접 지정</span>
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
                 {/* 4. 중앙: 상세 정보 */}
                 <div className="flex-1 flex flex-col justify-center">
                   <div className="space-y-2.5">
                     {/* 출발지와 도착지 분리 표시 */}
                     {(() => {
-                      const [origin, destination] = request.location.split('→').map(s => s.trim());
+                      const [origin, destination] = [request.fromAddress, request.toAddress];
                       return (
                         <>
                           <div className="flex items-start gap-1.5">
@@ -680,7 +753,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                       className="text-xs"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                     >
-                      응답: {request.deadline}
+                      요청일: {request.requestDate}
                     </span>
                   </div>
 
@@ -713,19 +786,14 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                     </motion.button>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </AnimatePresence>
         </div>
 
         {/* Empty State */}
         {filteredRequests.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="bg-white rounded-xl p-16 shadow-lg border border-[#E2E8F0] text-center"
-          >
+          <div className="bg-white rounded-xl p-16 shadow-lg border border-[#E2E8F0] text-center">
             <FileText className="w-16 h-16 text-[#64748B] mx-auto mb-4" />
             <h3
               className="text-[#1E293B] text-xl mb-2"
@@ -736,17 +804,12 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
             <p className="text-[#64748B]">
               새로운 견적 요청이 들어오면 알려드리겠습니다.
             </p>
-          </motion.div>
+          </div>
         )}
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="flex justify-center items-center mt-8"
-          >
+          <div className="flex justify-center items-center mt-8">
             <div className="flex items-center gap-2">
               {/* 이전 버튼 */}
               <motion.button
@@ -755,8 +818,8 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                 onClick={() => setCurrentPage(currentPage - 1)}
                 disabled={currentPage === 1}
                 className={`p-2 rounded-xl transition-all flex items-center justify-center ${currentPage === 1
-                    ? 'bg-[#F8FAFC] text-[#64748B] cursor-not-allowed'
-                    : 'bg-[#6366F1] text-white shadow-md hover:bg-[#5558E3]'
+                  ? 'bg-[#F8FAFC] text-[#64748B] cursor-not-allowed'
+                  : 'bg-[#6366F1] text-white shadow-md hover:bg-[#5558E3]'
                   }`}
                 style={{ fontFamily: 'GmarketSans, sans-serif' }}
               >
@@ -772,8 +835,8 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setCurrentPage(page)}
                     className={`w-10 h-10 rounded-xl transition-all flex items-center justify-center ${page === currentPage
-                        ? 'bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/30'
-                        : 'bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]'
+                      ? 'bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/30'
+                      : 'bg-[#F8FAFC] text-[#64748B] hover:bg-[#E2E8F0]'
                       }`}
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
@@ -789,15 +852,15 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                 onClick={() => setCurrentPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 className={`p-2 rounded-xl transition-all flex items-center justify-center ${currentPage === totalPages
-                    ? 'bg-[#F8FAFC] text-[#64748B] cursor-not-allowed'
-                    : 'bg-[#6366F1] text-white shadow-md hover:bg-[#5558E3]'
+                  ? 'bg-[#F8FAFC] text-[#64748B] cursor-not-allowed'
+                  : 'bg-[#6366F1] text-white shadow-md hover:bg-[#5558E3]'
                   }`}
                 style={{ fontFamily: 'GmarketSans, sans-serif' }}
               >
                 <ChevronRight className="w-5 h-5" />
               </motion.button>
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
       {isModalOpen && selectedRequest && (

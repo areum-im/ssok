@@ -148,7 +148,7 @@ function FloorPlanModal({ onClose }: { onClose: () => void }) {
                 </p>
                 <p className="text-blue-700 text-xs">
                   • 고객이 배치한 가구와 물품 위치를 참고하여 정확한 견적을 산출하세요<br />
-                  • 이사 당일 효율적인 동선 계획에 활용할 수 있습���다<br />
+                  • 이사 당일 효율적인 동선 계획에 활용할 수 있습니다<br />
                   • PDF 다운로드 시 인쇄하여 현장에서 확인 가능합니다
                 </p>
               </div>

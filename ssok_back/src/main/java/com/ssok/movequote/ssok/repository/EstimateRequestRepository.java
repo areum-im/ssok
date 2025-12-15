@@ -22,7 +22,6 @@ public interface EstimateRequestRepository extends MongoRepository<EstimateReque
    */
   long countByUserIdAndStatus(String userId, EstimateRequest.Status status);
 
-
   // =======================================================
   // 2. 파트너 (Vendor) 관점 쿼리 (견적 참여자/조회자 기준)
   // =======================================================
@@ -67,4 +66,27 @@ public interface EstimateRequestRepository extends MongoRepository<EstimateReque
   // =======================================================
   @Query("{ 'status': { '$in': ['REQUESTED', 'IN_PROGRESS'] }, '$or': [ { 'requestMethod': 'AUCTION' }, { 'requestMethod': 'DIRECT', 'designatedVendorIds': ?0 } ] }")
   List<EstimateRequest> findAvailableRequestsForVendor(String vendorId);
+
+  /**
+   * [NEW] 파트너의 서비스 지역에 맞는 견적 요청만 조회
+   * 조건:
+   * 1. 상태가 REQUESTED 또는 IN_PROGRESS
+   * 2. AUCTION 방식이거나 DIRECT 방식(지정된 파트너)
+   * 3. 출발지 또는 도착지가 파트너의 서비스 지역으로 시작
+   * 
+   * @param vendorId     파트너 ID
+   * @param regionPrefix 파트너의 서비스 지역 (예: "서울", "경기")
+   * @return 조건에 맞는 견적 요청 목록
+   */
+  @Query("{ " +
+      "'status': { '$in': ['REQUESTED', 'IN_PROGRESS'] }, " +
+      "'$or': [ " +
+      "  { 'requestMethod': 'AUCTION', '$or': [ " +
+      "    { 'fromAddress': { '$regex': ?1 } }, " +
+      "    { 'toAddress': { '$regex': ?1 } } " +
+      "  ] }, " +
+      "  { 'requestMethod': 'DIRECT', 'designatedVendorIds': ?0 } " +
+      "] " +
+      "}")
+  List<EstimateRequest> findAvailableRequestsForVendorByRegion(String vendorId, String regionPrefix);
 }

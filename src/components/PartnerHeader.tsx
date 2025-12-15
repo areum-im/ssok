@@ -13,7 +13,7 @@ import NotificationBell from "@/app/partnerMyPage/components/notifications/Notif
  * 
  * 구조:
  * - 좌측: SSoK 로고
- * - 중앙: 파트너 전용 메뉴 (견적 요청, 내 견적서, 완료 내역, 포트폴리오)
+ * - 중앙: 파트너 전용 메뉴 (받은 견적, 내 견적서, 완료 내역, 포트폴리오)
  * - 우측: 알림, 프로필, 로그아웃
  */
 export default function PartnerHeader() {
@@ -45,7 +45,7 @@ export default function PartnerHeader() {
     // 파트너 전용 네비게이션 메뉴
     const navItems = [
         {
-            label: "견적 요청",
+            label: "받은 견적",
             href: "/partnerDashboard/requests",
             icon: Receipt
         },
@@ -78,7 +78,7 @@ export default function PartnerHeader() {
                 <div className="flex items-center justify-between h-20">
                     {/* 좌측: 로고 */}
                     <motion.a
-                        href="/"
+                        href="/partnerDashboard/main"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         className="cursor-pointer"
@@ -93,7 +93,7 @@ export default function PartnerHeader() {
                     {/* 중앙: 파트너 전용 메뉴 (Desktop) */}
                     <nav className="hidden md:flex items-center gap-8">
                         {navItems.map((item, index) => {
-                            const IconComponent = item.icon;
+
                             return (
                                 <motion.a
                                     key={index}
@@ -102,7 +102,6 @@ export default function PartnerHeader() {
                                     className="flex items-center gap-2 text-[#1E293B] hover:text-[#6366F1] transition-colors"
                                     style={{ fontFamily: "GmarketSans, sans-serif" }}
                                 >
-                                    <IconComponent className="w-5 h-5" />
                                     <span>{item.label}</span>
                                 </motion.a>
                             );
@@ -115,6 +114,11 @@ export default function PartnerHeader() {
                             <div className="flex items-center gap-4">
                                 {/* 알림 벨 (VENDOR만 표시) */}
                                 {user.role === "VENDOR" && <NotificationBell />}
+
+                                {/* 업체명 표시 (선택적) */}
+                                <span className="text-sm font-medium text-[#1E293B]">
+                                    {user.companyName || user.name || "파트너"}
+                                </span>
 
                                 {/* 프로필 이미지 (실제 데이터 바인딩) */}
                                 <Link href="/partnerDashboard">
@@ -129,11 +133,6 @@ export default function PartnerHeader() {
                                         />
                                     </motion.div>
                                 </Link>
-
-                                {/* 업체명 표시 (선택적) */}
-                                <span className="text-sm font-medium text-[#1E293B]">
-                                    {user.companyName || user.name || "파트너"}
-                                </span>
 
                                 {/* 로그아웃 버튼 */}
                                 <button

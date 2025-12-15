@@ -4,6 +4,7 @@ import Header from "./Header";
 import Footer from "./Footer";
 import { usePathname } from "next/navigation"; // usePathname 훅을 가져옵니다.
 import ErrorBoundary from "./ErrorBoundary";
+import PartnerHeader from "./PartnerHeader";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -11,11 +12,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // 에디터 페이지에서는 Footer를 숨깁니다.
   const showFooter = pathname !== "/editor";
 
+  // 파트너 페이지에서는 Header를 숨깁니다.
+  const showHeader = !pathname?.startsWith("/partnerMyPage") && !pathname?.startsWith("/partnerDashboard");
   return (
     <ErrorBoundary>
       <div className="flex flex-col min-h-screen">
-        <Header />
-        <main className="flex-1 pt-20">{children}</main>
+        {showHeader && <Header />}
+        {!showHeader && <PartnerHeader />}
+        <main className="flex-1 pt-4">{children}</main>
         {/* Footer를 DOM에서 제거하는 대신 hidden 클래스로 제어합니다. */}
         <div className={showFooter ? "" : "hidden"}>
           <Footer />
