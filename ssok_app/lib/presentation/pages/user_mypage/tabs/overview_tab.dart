@@ -1,11 +1,42 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../../providers/auth_provider.dart';
+import '../../../../core/network/dio_client.dart';
+import '../../../../data/repositories/layout_service.dart';
 
 /// 개요 탭
 /// 웹: src/app/userMyPage/components/OverviewTab.tsx
-class OverviewTab extends StatelessWidget {
+class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key});
+
+  @override
+  State<OverviewTab> createState() => _OverviewTabState();
+}
+
+class _OverviewTabState extends State<OverviewTab> {
+  final LayoutService _layoutService = LayoutService(DioClient());
+  int _layoutCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchStats();
+  }
+
+  Future<void> _fetchStats() async {
+    // 배치도 개수 가져오기
+    try {
+      final layouts = await _layoutService.getLayouts();
+      if (mounted) {
+        setState(() {
+          _layoutCount = layouts.length;
+        });
+      }
+    } catch (e) {
+      // 오류 무시 또는 기본값 유지
+      debugPrint('배치도 개수 조회 실패: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +56,9 @@ class OverviewTab extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 30,
-                    backgroundColor: Theme.of(context).primaryColor.withValues(alpha:0.1),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).primaryColor.withValues(alpha: 0.1),
                     child: Text(
                       user?.name.substring(0, 1) ?? '?',
                       style: TextStyle(
@@ -111,7 +144,7 @@ class OverviewTab extends StatelessWidget {
                 child: _StatCard(
                   icon: Icons.view_in_ar,
                   label: '배치도',
-                  value: '0',
+                  value: '$_layoutCount',
                   color: Colors.purple,
                 ),
               ),
@@ -174,18 +207,12 @@ class _StatCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               value,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Text(
               label,
-              style: TextStyle(
-                color: Colors.grey[600],
-                fontSize: 12,
-              ),
+              style: TextStyle(color: Colors.grey[600], fontSize: 12),
             ),
           ],
         ),

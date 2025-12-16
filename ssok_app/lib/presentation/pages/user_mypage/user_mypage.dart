@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../widgets/ssok_app_bar.dart';
 import 'tabs/overview_tab.dart';
+import 'tabs/estimate_requests_tab.dart';
 import 'tabs/reviews_tab.dart';
+import 'tabs/layouts_tab.dart';
 import 'tabs/settings_tab.dart';
 
 /// 유저 마이페이지
@@ -22,7 +24,7 @@ class _UserMyPageState extends State<UserMyPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 5, vsync: this, initialIndex: 0);
   }
 
   @override
@@ -41,9 +43,7 @@ class _UserMyPageState extends State<UserMyPage>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         Navigator.pushReplacementNamed(context, '/login');
       });
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -56,18 +56,11 @@ class _UserMyPageState extends State<UserMyPage>
             child: TabBar(
               controller: _tabController,
               tabs: const [
-                Tab(
-                  icon: Icon(Icons.dashboard),
-                  text: '개요',
-                ),
-                Tab(
-                  icon: Icon(Icons.rate_review),
-                  text: '내 리뷰',
-                ),
-                Tab(
-                  icon: Icon(Icons.settings),
-                  text: '설정',
-                ),
+                Tab(icon: Icon(Icons.dashboard), text: '개요'),
+                Tab(icon: Icon(Icons.request_quote), text: '견적 요청'),
+                Tab(icon: Icon(Icons.view_in_ar), text: '배치도'),
+                Tab(icon: Icon(Icons.rate_review), text: '내 리뷰'),
+                Tab(icon: Icon(Icons.settings), text: '설정'),
               ],
               labelColor: Theme.of(context).primaryColor,
               unselectedLabelColor: Colors.grey,
@@ -81,6 +74,8 @@ class _UserMyPageState extends State<UserMyPage>
               controller: _tabController,
               children: const [
                 OverviewTab(),
+                EstimateRequestsTab(),
+                LayoutsTab(),
                 ReviewsTab(),
                 SettingsTab(),
               ],
