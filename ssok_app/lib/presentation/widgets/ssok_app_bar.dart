@@ -8,7 +8,9 @@ import 'ssok_logo.dart';
 ///
 /// 웹: src/components/Header.tsx와 동일한 기능
 class SSoKAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const SSoKAppBar({super.key});
+  final String? title; // 페이지 제목 (선택사항)
+
+  const SSoKAppBar({super.key, this.title});
 
   @override
   Size get preferredSize => const Size.fromHeight(60);
@@ -22,16 +24,25 @@ class SSoKAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 2,
-      // 왼쪽: 로고 (아이콘 + 텍스트)
-      title: GestureDetector(
-        onTap: () {
-          Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
-        },
-        child: const Align(
-          alignment: Alignment.centerLeft,
-          child: SSoKLogo(size: 32, showText: true),
-        ),
-      ),
+      // 왼쪽: 로고 또는 제목
+      title: title != null
+          ? Text(
+              title!,
+              style: const TextStyle(
+                color: AppColors.textPrimaryLight,
+                fontWeight: FontWeight.bold,
+              ),
+            )
+          : GestureDetector(
+              onTap: () {
+                Navigator.pushNamedAndRemoveUntil(
+                    context, '/', (route) => false);
+              },
+              child: const Align(
+                alignment: Alignment.centerLeft,
+                child: SSoKLogo(size: 32, showText: true),
+              ),
+            ),
       titleSpacing: 16, // 왼쪽 여백
       // 오른쪽: 프로필 (로그인 시만) + 햄버거 메뉴
       actions: [
