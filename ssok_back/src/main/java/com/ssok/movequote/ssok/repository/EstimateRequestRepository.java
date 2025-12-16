@@ -6,14 +6,14 @@ import org.springframework.data.mongodb.repository.Query;
 
 import java.util.List;
 
-public interface EstimateRequestRepository extends 
-MongoRepository<EstimateRequest, String> {
+public interface EstimateRequestRepository extends
+    MongoRepository<EstimateRequest, String> {
 
   List<EstimateRequest> findAllByUserIdOrderByRequestedAtDesc(String userId);
 
   List<EstimateRequest> findAllByUserIdAndRequestMethod(String userId, EstimateRequest.RequestMethod requestMethod);
 
-  List<EstimateRequest> findTop3ByOrderByCreatedAtDesc();
+  List<EstimateRequest> findTop3ByOrderByRequestedAtDesc();
 
   /**
    * 💡 특정 사용자가 생성한 총 견적 요청의 개수를 조회합니다.

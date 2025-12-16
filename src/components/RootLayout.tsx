@@ -13,11 +13,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // 웹뷰 페이지에서는 Header와 Footer를 모두 숨깁니다.
   const isWebView = pathname?.startsWith("/webview");
   const showFooter = pathname !== "/editor" && !isWebView;
-  const showHeader = !isWebView;
 
   // 파트너 페이지 여부 확인 추가
   const isPartnerPage = pathname?.startsWith("/partnerMyPage") || pathname?.startsWith("/partnerDashboard");
-  const showHeader = !isPartnerPage;
+  const showHeader = !isWebView && !isPartnerPage;
   // main 태그의 패딩을 조건부로 적용
   return (
     <ErrorBoundary>
