@@ -39,6 +39,14 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
         setIsLoading(true);
         // TODO: 실제 API 엔드포인트로 교체
         const response = await fetch('/api/vendor/estimates');
+
+        // 응답이 성공인지 확인 (404나 에러면 JSON 파싱하지 않음)
+        if (!response.ok) {
+          console.warn(`API returned ${response.status}: Using empty data`);
+          setApiRequests([]);
+          return;
+        }
+
         const data = await response.json();
         setApiRequests(data);
       } catch (error) {
@@ -412,7 +420,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pt-4 pb-8">
+    <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-16">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         {/* Header - 더 컴팩트하게 */}
         <div className="mb-5">

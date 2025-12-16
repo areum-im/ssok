@@ -19,6 +19,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -128,7 +132,7 @@ public class VendorService {
               .pdfUrl(layout != null ? layout.getPdfUrl() : null)
               .imageUrl(layout != null ? layout.getImageUrl() : null)
               .customerName(customerName)
-              .customerPhone(customerPhone) // 💡 고객 전화번호 추가
+              .customerPhone(customerPhone) // 고객 전화번호 추가
               .moveDate(request.getMoveDate())
               .moveType(request.getMoveType())
               .fromAddress(request.getFromAddress())

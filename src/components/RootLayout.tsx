@@ -12,14 +12,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // 에디터 페이지에서는 Footer를 숨깁니다.
   const showFooter = pathname !== "/editor";
 
-  // 파트너 페이지에서는 Header를 숨깁니다.
-  const showHeader = !pathname?.startsWith("/partnerMyPage") && !pathname?.startsWith("/partnerDashboard");
+  // 파트너 페이지 여부 확인 추가
+  const isPartnerPage = pathname?.startsWith("/partnerMyPage") || pathname?.startsWith("/partnerDashboard");
+  const showHeader = !isPartnerPage;
+  // main 태그의 패딩을 조건부로 적용
   return (
     <ErrorBoundary>
       <div className="flex flex-col min-h-screen">
         {showHeader && <Header />}
         {!showHeader && <PartnerHeader />}
-        <main className="flex-1 pt-4">{children}</main>
+        <main className={`flex-1 ${isPartnerPage ? "pt-4" : "pt-20"}`}>{children}</main>
         {/* Footer를 DOM에서 제거하는 대신 hidden 클래스로 제어합니다. */}
         <div className={showFooter ? "" : "hidden"}>
           <Footer />

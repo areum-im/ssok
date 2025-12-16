@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   TrendingUp,
   TrendingDown,
@@ -12,36 +12,45 @@ import {
   MapPin
 } from 'lucide-react';
 
+// 통계 데이터 타입 정의
+interface DashboardStat {
+  label: string;
+  value: string;
+  unit: string;
+  change: string;
+  trend: 'up' | 'down';
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  color: string;
+}
+
+// 견적 요청 타입 정의
+interface RecentRequest {
+  id: number;
+  location: string;
+  date: string;
+  status: string;
+  statusColor: string;
+  moveType: string;
+  size: string;
+  deadline: string;
+}
+
+// 대시보드 API 응답 타입
+interface DashboardData {
+  companyName?: string;
+  stats?: DashboardStat[];
+  recentRequests?: RecentRequest[];
+}
+
 export default function PartnerDashboard() {
+  // API 로딩 상태 관리
+  const [isLoading, setIsLoading] = useState(true);
+
+  // API에서 받아온 데이터를 저장할 state
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
+
   // 통계 데이터
   const stats = [
-    {
-      label: '신규 견적 요청',
-      value: '3',
-      unit: '건',
-      change: '+2',
-      trend: 'up' as const,
-      icon: FileText,
-      color: '#6366F1'
-    },
-    {
-      label: '제출한 견적서',
-      value: '12',
-      unit: '건',
-      change: '+5',
-      trend: 'up' as const,
-      icon: CheckCircle,
-      color: '#10B981'
-    },
-    {
-      label: '이번 달 매출',
-      value: '₩8,420,000',
-      unit: '',
-      change: '+15%',
-      trend: 'up' as const,
-      icon: DollarSign,
-      color: '#F59E0B'
-    },
     {
       label: '평균 응답 시간',
       value: '2.5',
@@ -52,6 +61,37 @@ export default function PartnerDashboard() {
       color: '#8B5CF6'
     },
   ];
+
+  // API에서 대시보드 데이터 가져오기
+  const fetchDashboardData = async () => {
+    try {
+      setIsLoading(true);
+
+      // TODO: 실제 API 엔드포인트로 교체
+      const response = await fetch('/api/vendor/dashboard');
+
+      // 응답이 성공인지 확인 (PartnerRequests와 동일한 방식)
+      if (!response.ok) {
+        console.warn(`API returned ${response.status}: Using mock data`);
+        setIsLoading(false);
+        return; // mock data 사용
+      }
+
+      const data = await response.json();
+      setDashboardData(data); // 받은 데이터를 state에 저장
+
+    } catch (error) {
+      console.error('대시보드 데이터 로드 실패:', error);
+      // 에러 발생 시 mock data 사용 (이미 선언되어 있음)
+    } finally {
+      setIsLoading(false); // 로딩 완료
+    }
+  };
+
+  // 컴포넌트가 화면에 나타날 때 자동으로 데이터 가져오기
+  useEffect(() => {
+    fetchDashboardData();
+  }, []); // 빈 배열 = 처음 한 번만 실행
 
   // 최근 견적 요청
   const recentRequests = [
@@ -99,7 +139,7 @@ export default function PartnerDashboard() {
   const maxValue = Math.max(...monthlyData.map(d => d.value));
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pt-4 pb-8">
+    <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-16">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         {/* Header */}
         <div className="mb-5">
@@ -107,7 +147,7 @@ export default function PartnerDashboard() {
             className="text-[#1E293B] text-2xl md:text-3xl mb-2"
             style={{ fontFamily: 'GmarketSans, sans-serif' }}
           >
-            안녕하세요, 믿음이사 님 !
+            안녕하세요, {dashboardData?.companyName || '믿음이사'} 님 !
           </h1>
           <p className="text-[#64748B] text-sm md:text-base">
             오늘도 좋은 하루 되세요.
@@ -116,45 +156,59 @@ export default function PartnerDashboard() {
 
         {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-          {stats.map((stat, index) => (
-            <div
-              key={stat.label}
-              className="bg-white rounded-xl p-5 shadow-lg border border-[#E2E8F0] hover:border-[#6366F1]/30 transition-all"
-            >
-              <div className="flex items-start justify-between mb-3">
-                <div
-                  className="p-2.5 rounded-xl"
-                  style={{ backgroundColor: `${stat.color}20` }}
-                >
-                  <stat.icon className="w-5 h-5" style={{ color: stat.color }} />
-                </div>
-                <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs ${stat.trend === 'up'
-                  ? 'bg-emerald-50 text-emerald-600'
-                  : 'bg-red-50 text-red-600'
-                  }`}>
-                  {stat.trend === 'up' ? (
-                    <TrendingUp className="w-3 h-3" />
-                  ) : (
-                    <TrendingDown className="w-3 h-3" />
-                  )}
-                  <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    {stat.change}
-                  </span>
-                </div>
-              </div>
-              <div>
-                <p className="text-[#64748B] text-xs mb-1">
-                  {stat.label}
-                </p>
-                <p
-                  className="text-[#1E293B] text-xl md:text-2xl"
-                  style={{ fontFamily: 'GmarketSans, sans-serif', color: stat.color }}
-                >
-                  {stat.value}
-                </p>
-              </div>
+          {isLoading ? (
+            // 로딩 중일 때 스켈레톤 표시
+            <div className="col-span-4 text-center py-8 text-[#64748B]">
+              데이터를 불러오는 중...
             </div>
-          ))}
+          ) : (
+            // 데이터 로드 완료 후 표시
+            (() => {
+              // API 데이터 3개 + Mock 데이터 1개 합치기
+              const apiStats = dashboardData?.stats || [];
+              const allStats = [...apiStats, ...stats];
+
+              return allStats.map((stat: DashboardStat, index: number) => (
+                <div
+                  key={stat.label}
+                  className="bg-white rounded-xl p-5 shadow-lg border border-[#E2E8F0] hover:border-[#6366F1]/30 transition-all"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <div
+                      className="p-2.5 rounded-xl"
+                      style={{ backgroundColor: `${stat.color}20` }}
+                    >
+                      <stat.icon className="w-5 h-5" style={{ color: stat.color }} />
+                    </div>
+                    <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs ${stat.trend === 'up'
+                      ? 'bg-emerald-50 text-emerald-600'
+                      : 'bg-red-50 text-red-600'
+                      }`}>
+                      {stat.trend === 'up' ? (
+                        <TrendingUp className="w-3 h-3" />
+                      ) : (
+                        <TrendingDown className="w-3 h-3" />
+                      )}
+                      <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        {stat.change}
+                      </span>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[#64748B] text-xs mb-1">
+                      {stat.label}
+                    </p>
+                    <p
+                      className="text-[#1E293B] text-xl md:text-2xl"
+                      style={{ fontFamily: 'GmarketSans, sans-serif', color: stat.color }}
+                    >
+                      {stat.value}
+                    </p>
+                  </div>
+                </div>
+              ));
+            })()
+          )}
         </div>
 
         {/* Main Content Grid */}
@@ -179,7 +233,7 @@ export default function PartnerDashboard() {
             </div>
 
             <div className="space-y-4">
-              {recentRequests.map((request, index) => (
+              {(dashboardData?.recentRequests || recentRequests).map((request: RecentRequest, index: number) => (
                 <div
                   key={request.id}
                   className="p-6 bg-[#F8FAFC] rounded-xl cursor-pointer hover:shadow-md transition-all"
