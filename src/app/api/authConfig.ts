@@ -2,7 +2,7 @@
 
 import axios, { InternalAxiosRequestConfig } from "axios";
 
-const BASE_URL = "http://localhost:8080/api/v1";
+const BASE_URL = "/api/v1";
 const isClient = typeof window !== "undefined";
 
 // ===============================================
@@ -62,4 +62,12 @@ api.interceptors.response.use(
   }
 );
 
-export { api, setAuthToken, removeAuthToken, getAuthToken };
+// 3. 인증이 필요 없는 Public API용 인스턴스
+const publicApi = axios.create({
+  baseURL: BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+export { api, publicApi, setAuthToken, removeAuthToken, getAuthToken };

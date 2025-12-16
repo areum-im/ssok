@@ -1,8 +1,58 @@
 // /src/api/layoutService.ts
 
-import { api } from "./authConfig";
+import { api, publicApi } from "./authConfig";
 import { LayoutSaveRequest, LayoutResponse } from "@/types";
 import { LayoutAnalysisResult, LogisticsAnalysisRequest } from "@/types/request"; // Added import
+
+/**
+ * [GET /api/v1/layouts/:id] 토큰을 직접 명시하여 레이아웃을 조회합니다. (웹뷰 등에서 사용)
+ * @param id 조회할 레이아웃 ID
+ * @param token JWT 토큰
+ */
+export async function getLayoutByIdWithToken(id: string, token: string): Promise<LayoutResponse> {
+  try {
+    // axios interceptor 충돌 방지를 위해 native fetch 사용
+    // BASE_URL은 authConfig.ts의 설정과 맞춤 (여기서는 프록시 경로인 /api/v1 사용)
+    const response = await fetch(`/api/v1/layouts/${id}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    return await response.json();
+  } catch (error: any) {
+    console.error("Get Layout By ID With Token Error:", error);
+    throw new Error(error.message || "레이아웃 조회 중 오류가 발생했습니다.");
+  }
+}
+
+
+/**
+ * [GET /api/public/layouts/:id] 특정 레이아웃을 공개적으로 조회합니다. (비로그인 허용)
+ * @param id 조회할 레이아웃 ID
+ * @returns 조회된 LayoutResponse 객체
+ */
+export async function getPublicLayoutById(id: string): Promise<LayoutResponse> {
+  try {
+    // 인증이 필요 없는 publicApi 인스턴스 사용
+    // 백엔드 엔드포인트는 동일하게 /layouts/{id} 라고 가정하지만,
+    // 실제로는 백엔드 Spring Security 설정에서 GET /api/v1/layouts/{id} 가 permitAll() 되어 있어야 함.
+    // 만약 안 되어 있다면 401 에러가 발생할 것이므로 백엔드 수정 필요.
+    const response = await publicApi.get<LayoutResponse>(`/layouts/${id}`);
+    return response.data;
+  } catch (error: any) {
+    const message = error.response?.data?.message || "레이아웃 조회 중 오류가 발생했습니다.";
+    console.error("Get Public Layout By ID Error:", error);
+    throw new Error(message);
+  }
+}
 
 /**
  * [POST /api/v1/layouts] 새로운 레이아웃을 저장합니다.
@@ -62,6 +112,8 @@ export async function getLayouts(): Promise<LayoutResponse[]> {
     throw new Error(message);
   }
 }
+
+
 
 /**
  * [DELETE /api/v1/layouts/:id] 특정 레이아웃을 삭제합니다. (HW가 추가)

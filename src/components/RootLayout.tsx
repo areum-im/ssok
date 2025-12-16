@@ -10,7 +10,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
 
   // 에디터 페이지에서는 Footer를 숨깁니다.
-  const showFooter = pathname !== "/editor";
+  // 웹뷰 페이지에서는 Header와 Footer를 모두 숨깁니다.
+  const isWebView = pathname?.startsWith("/webview");
+  const showFooter = pathname !== "/editor" && !isWebView;
+  const showHeader = !isWebView;
 
   // 파트너 페이지 여부 확인 추가
   const isPartnerPage = pathname?.startsWith("/partnerMyPage") || pathname?.startsWith("/partnerDashboard");

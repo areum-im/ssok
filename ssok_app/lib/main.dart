@@ -12,6 +12,7 @@ import 'presentation/pages/signup/company_signup_page.dart';
 import 'presentation/pages/home/home_page.dart';
 import 'presentation/pages/user_mypage/user_mypage.dart';
 import 'presentation/pages/partner_mypage/partner_mypage.dart';
+import 'presentation/pages/request/request_page.dart';
 
 void main() {
   // Provider 설정과 함께 앱 실행
@@ -53,6 +54,7 @@ class MyApp extends StatelessWidget {
         '/signup': (context) => const SignUpPage(), // 기존 호환성 유지
         '/signup/personal': (context) => const SignUpPage(), // 개인 회원가입
         '/signup/company': (context) => const CompanySignUpPage(), // 업체 회원가입
+        '/request': (context) => const RequestPage(), // 이사 견적 요청
         '/mypage': (context) => const UserMyPage(), // 유저 마이페이지
         '/partner/mypage': (context) => const PartnerMyPage(), // 파트너 마이페이지
       },
