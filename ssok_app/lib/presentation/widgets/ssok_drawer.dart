@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../core/theme/app_colors.dart';
-import 'ssok_logo.dart';
 
 /// 공통 Drawer (햄버거 메뉴)
 ///
@@ -89,7 +88,12 @@ class SSoKDrawer extends StatelessWidget {
               title: const Text('마이페이지'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.pushNamed(context, '/mypage');
+                // 사용자 역할에 따라 다른 마이페이지로 이동
+                if (user.role == 'VENDOR') {
+                  Navigator.pushNamed(context, '/partner/mypage');
+                } else {
+                  Navigator.pushNamed(context, '/mypage');
+                }
               },
             ),
             ListTile(
