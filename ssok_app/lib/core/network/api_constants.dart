@@ -34,6 +34,11 @@ class ApiConstants {
   static const String estimates = '/estimates';
   static String estimateById(String id) => '/estimates/$id';
 
+  // 견적 요청 관련
+  static const String estimateRequests = '/estimates';
+  static const String myEstimateRequests = '/estimates/my';
+  static String estimateRequestById(String id) => '/estimates/$id';
+
   // 파트너 관련
   static const String partners = '/partners';
   static String partnerById(String id) => '/partners/$id';

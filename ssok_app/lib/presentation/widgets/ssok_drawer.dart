@@ -59,7 +59,7 @@ class SSoKDrawer extends StatelessWidget {
             title: const Text('이사 견적 받기'),
             onTap: () {
               Navigator.pop(context);
-              // [TODO] 견적 요청으로 이동
+              Navigator.pushNamed(context, '/request');
             },
           ),
           ListTile(

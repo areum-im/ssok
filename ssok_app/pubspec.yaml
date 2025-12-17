@@ -52,6 +52,7 @@ dependencies:
 
   # 이미지 캐싱
   cached_network_image: ^3.4.1
+  webview_flutter: ^4.13.0
 
 dev_dependencies:
   flutter_test:

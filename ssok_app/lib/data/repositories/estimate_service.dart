@@ -1,0 +1,52 @@
+import '../models/estimate_request.dart';
+import '../../core/network/dio_client.dart';
+import '../../core/network/api_constants.dart';
+
+/// 견적 요청 관련 API 서비스
+class EstimateService {
+  final DioClient _dioClient;
+
+  EstimateService(this._dioClient);
+
+  /// 견적 요청 제출
+  Future<Map<String, dynamic>> submitEstimateRequest(
+    EstimateRequest request,
+  ) async {
+    try {
+      final response = await _dioClient.dio.post(
+        ApiConstants.estimateRequests,
+        data: request.toJson(),
+      );
+
+      return response.data as Map<String, dynamic>;
+    } catch (e) {
+      throw Exception('견적 요청 제출 실패: $e');
+    }
+  }
+
+  /// 내 견적 요청 목록 조회
+  Future<List<Map<String, dynamic>>> getMyEstimateRequests() async {
+    try {
+      final response = await _dioClient.dio.get(
+        ApiConstants.myEstimateRequests,
+      );
+
+      return List<Map<String, dynamic>>.from(response.data);
+    } catch (e) {
+      throw Exception('견적 요청 목록 조회 실패: $e');
+    }
+  }
+
+  /// 견적 요청 상세 조회
+  Future<Map<String, dynamic>> getEstimateRequestById(String id) async {
+    try {
+      final response = await _dioClient.dio.get(
+        '${ApiConstants.estimateRequests}/$id',
+      );
+
+      return response.data as Map<String, dynamic>;
+    } catch (e) {
+      throw Exception('견적 요청 상세 조회 실패: $e');
+    }
+  }
+}

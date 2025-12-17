@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getLayoutById } from '@/app/api/layoutService';
+import { getLayoutById, getPublicLayoutById, getLayoutByIdWithToken } from '@/app/api/layoutService';
 import dynamic from 'next/dynamic';
 
 const Canvas3D = dynamic(() => import('@/app/editor/components/Canvas3D'), {
@@ -11,21 +11,99 @@ const Canvas3D = dynamic(() => import('@/app/editor/components/Canvas3D'), {
 
 interface PartnerLayout3DViewerProps {
   layoutId: string;
+  isPublic?: boolean;
+  token?: string; // JWT 토큰 (선택적)
+  standalone?: boolean; // Flutter 웹뷰에서 데이터 주입 모드
 }
 
-export default function PartnerLayout3DViewer({ layoutId }: PartnerLayout3DViewerProps) {
+export default function PartnerLayout3DViewer({ layoutId, isPublic = false, token, standalone = false }: PartnerLayout3DViewerProps) {
   const [layoutData, setLayoutData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Standalone 모드: Flutter에서 데이터 주입을 기다림
+    if (standalone) {
+      console.log('[PartnerLayout3DViewer] Standalone mode - waiting for Flutter data injection');
+
+      const handleFlutterData = (event: any) => {
+        console.log('[PartnerLayout3DViewer] Received data from Flutter:', event.detail);
+        try {
+          const injectedData = event.detail.layoutData;
+          console.log('[PartnerLayout3DViewer] injectedData type:', typeof injectedData);
+          console.log('[PartnerLayout3DViewer] injectedData:', injectedData);
+
+          let parsedData;
+
+          // Flutter에서 jsonEncode로 이중 인코딩된 문자열이 전달됨
+          if (typeof injectedData === 'string') {
+            console.log('[PartnerLayout3DViewer] Parsing string data...');
+            // 첫 번째 파싱: JSON 문자열 -> layoutData 문자열
+            const firstParse = JSON.parse(injectedData);
+            console.log('[PartnerLayout3DViewer] First parse result type:', typeof firstParse);
+
+            // 두 번째 파싱: layoutData 문자열 -> 실제 객체
+            if (typeof firstParse === 'string') {
+              parsedData = JSON.parse(firstParse);
+              console.log('[PartnerLayout3DViewer] Second parse completed');
+            } else {
+              parsedData = firstParse;
+            }
+          } else {
+            parsedData = injectedData;
+          }
+
+          console.log('[PartnerLayout3DViewer] Final parsed data:', parsedData);
+          console.log('[PartnerLayout3DViewer] Data structure:', {
+            hasStore: !!parsedData?.store,
+            hasWalls: !!parsedData?.walls,
+            hasRooms: !!parsedData?.rooms,
+            hasFurniture: !!parsedData?.furniture
+          });
+
+          setLayoutData(parsedData);
+          setLoading(false);
+        } catch (err) {
+          console.error('[PartnerLayout3DViewer] Error parsing Flutter data:', err);
+          setError('Flutter 데이터 파싱 실패: ' + (err as Error).message);
+          setLoading(false);
+        }
+      };
+
+      // 이벤트 리스너 등록
+      window.addEventListener('flutterLayoutDataReady', handleFlutterData);
+
+      // 이미 주입된 데이터가 있는지 확인
+      if ((window as any).flutterLayoutData) {
+        console.log('[PartnerLayout3DViewer] Flutter data already available');
+        handleFlutterData({ detail: { layoutData: (window as any).flutterLayoutData } });
+      }
+
+      return () => {
+        window.removeEventListener('flutterLayoutDataReady', handleFlutterData);
+      };
+    }
+
+    // 일반 모드: API 호출
     async function fetchLayout() {
       try {
         setLoading(true);
         setError(null);
 
-        console.log('[PartnerLayout3DViewer] layoutId:', layoutId);
-        const response = await getLayoutById(layoutId);
+        console.log('[PartnerLayout3DViewer] layoutId:', layoutId, 'isPublic:', isPublic, 'hasToken:', !!token);
+
+        let response;
+        if (token) {
+          // 토큰이 있는 경우 (모바일 웹뷰 등)
+          response = await getLayoutByIdWithToken(layoutId, token);
+        } else if (isPublic) {
+          // 공개 뷰어일 경우 public API 사용
+          response = await getPublicLayoutById(layoutId);
+        } else {
+          // 기본값: 파트너 마이페이지 등 (쿠키/로컬가드 사용)
+          response = await getLayoutById(layoutId);
+        }
+
         console.log('[PartnerLayout3DViewer] API 응답:', response);
 
         // layoutData는 JSON 문자열일 수 있으므로 파싱
@@ -54,7 +132,7 @@ export default function PartnerLayout3DViewer({ layoutId }: PartnerLayout3DViewe
     } else {
       console.log('[PartnerLayout3DViewer] layoutId가 없습니다');
     }
-  }, [layoutId]);
+  }, [layoutId, standalone]);
 
   if (loading) {
     return (
