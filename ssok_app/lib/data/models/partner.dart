@@ -10,8 +10,8 @@ class Partner {
   final String category;
   final String region;
   final String name;
-  final double rating;
-  final int reviewCount;
+  final double? rating;
+  final int? reviewCount;
   final List<String> services;
   final String description;
   final String? profileImageUrl;
@@ -23,8 +23,8 @@ class Partner {
     required this.category,
     required this.region,
     required this.name,
-    required this.rating,
-    required this.reviewCount,
+    this.rating,
+    this.reviewCount,
     required this.services,
     required this.description,
     this.profileImageUrl,
@@ -38,9 +38,9 @@ class Partner {
   Map<String, dynamic> toJson() => _$PartnerToJson(this);
 
   /// UI 표시용: 배지 여부 판단
-  bool get isCertified => rating >= 4.8;
-  bool get isHot => reviewCount >= 500;
-  bool get isTopRated => rating >= 4.9;
+  bool get isCertified => (rating ?? 0) >= 4.8;
+  bool get isHot => (reviewCount ?? 0) >= 500;
+  bool get isTopRated => (rating ?? 0) >= 4.9;
 
   /// UI 표시용: 로고 이모지
   String get logo {

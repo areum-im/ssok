@@ -11,8 +11,8 @@ Partner _$PartnerFromJson(Map<String, dynamic> json) => Partner(
   category: json['category'] as String,
   region: json['region'] as String,
   name: json['name'] as String,
-  rating: (json['rating'] as num).toDouble(),
-  reviewCount: (json['reviewCount'] as num).toInt(),
+  rating: (json['rating'] as num?)?.toDouble(),
+  reviewCount: (json['reviewCount'] as num?)?.toInt(),
   services: (json['services'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),

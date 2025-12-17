@@ -963,8 +963,11 @@ class _PartnerCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
-          // TODO: 파트너 상세 페이지로 이동
-          // Navigator.pushNamed(context, '/partner_detail/${partner.id}');
+          Navigator.pushNamed(
+            context,
+            '/partner_detail',
+            arguments: partner.id,
+          );
         },
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -1050,7 +1053,7 @@ class _PartnerCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          partner.rating.toStringAsFixed(1),
+                          (partner.rating ?? 0).toStringAsFixed(1),
                           style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -1058,7 +1061,7 @@ class _PartnerCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          '(${partner.reviewCount})',
+                          '(${partner.reviewCount ?? 0})',
                           style: TextStyle(
                             fontSize: 12,
                             color: Colors.grey[600],
