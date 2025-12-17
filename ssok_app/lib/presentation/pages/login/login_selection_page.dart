@@ -180,62 +180,63 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
               ),
             ],
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // 아이콘
-              Container(
-                width: 70,
-                height: 70,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // 아이콘
+                Container(
+                  width: 60,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(icon, color: AppColors.primary, size: 30),
                 ),
-                child: Icon(icon, color: AppColors.primary, size: 35),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
               // 타이틀
               Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 28,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimaryLight,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Text(
                 subtitle,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 13,
                   color: AppColors.textMuted,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
               // 설명
               Text(
                 description,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: 14,
                   color: AppColors.textSecondaryLight,
-                  height: 1.6,
+                  height: 1.5,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
 
               // 기능 목록
               ...features.map(
                 (feature) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(bottom: 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        width: 24,
-                        height: 24,
+                        width: 20,
+                        height: 20,
                         decoration: BoxDecoration(
                           color: AppColors.primary.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
@@ -243,14 +244,14 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                         child: const Icon(
                           Icons.check,
                           color: AppColors.primary,
-                          size: 14,
+                          size: 12,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
                       Text(
                         feature,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: 14,
                           color: AppColors.textPrimaryLight,
                         ),
                       ),
@@ -258,13 +259,13 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
               // CTA 버튼
               Container(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 24,
-                  vertical: 16,
+                  horizontal: 20,
+                  vertical: 12,
                 ),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
@@ -276,17 +277,17 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                     Text(
                       cta,
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     SizedBox(width: 8),
-                    Icon(Icons.arrow_forward, color: Colors.white, size: 20),
+                    Icon(Icons.arrow_forward, color: Colors.white, size: 18),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
               // 회원가입 링크
               Row(
@@ -295,7 +296,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                   const Text(
                     '계정이 없으신가요? ',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -306,7 +307,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                     child: const Text(
                       '회원가입',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         color: AppColors.primary,
                         fontWeight: FontWeight.w600,
                       ),
@@ -315,6 +316,7 @@ class _LoginSelectionPageState extends State<LoginSelectionPage> {
                 ],
               ),
             ],
+            ),
           ),
         ),
       ),
