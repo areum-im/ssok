@@ -60,12 +60,12 @@ class Partner {
 class PartnerListResponse {
   final List<Partner> partners;
   final int totalElements;
-  final int totalPages;
+  final int? totalPages; // Optional: 백엔드 응답에 없을 수 있음
 
   PartnerListResponse({
     required this.partners,
     required this.totalElements,
-    required this.totalPages,
+    this.totalPages, // Optional
   });
 
   factory PartnerListResponse.fromJson(Map<String, dynamic> json) =>

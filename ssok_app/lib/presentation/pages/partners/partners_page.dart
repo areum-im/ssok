@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
+import 'dart:convert'; // base64 디코딩용
 import '../../widgets/ssok_app_bar.dart';
 import 'constants/partner_constants.dart';
 import '../../../data/models/partner.dart';
@@ -84,7 +85,7 @@ class _PartnersPageState extends State<PartnersPage> {
 
       // API 호출
       final response = await _partnerService.getFilteredPartners(
-        category: 'MOVING',
+        // category 필터 제거: DB의 모든 파트너 표시
         region: _selectedRegion == '전체' ? null : _selectedRegion,
         search: _searchQuery.isEmpty ? null : _searchQuery,
         sortKey: sortKey,
@@ -104,9 +105,9 @@ class _PartnersPageState extends State<PartnersPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('업체 목록을 불러오는데 실패했습니다: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('업체 목록을 불러오는데 실패했습니다: $e')));
       }
     }
   }
@@ -146,7 +147,7 @@ class _PartnersPageState extends State<PartnersPage> {
 
       // API 호출
       final response = await _partnerService.getFilteredPartners(
-        category: 'MOVING',
+        // category 필터 제거: DB의 모든 파트너 표시
         region: _selectedRegion == '전체' ? null : _selectedRegion,
         search: _searchQuery.isEmpty ? null : _searchQuery,
         sortKey: sortKey,
@@ -168,9 +169,9 @@ class _PartnersPageState extends State<PartnersPage> {
           _currentPage--; // 실패 시 페이지 롤백
           _isLoading = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('추가 업체를 불러오는데 실패했습니다: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('추가 업체를 불러오는데 실패했습니다: $e')));
       }
     }
   }
@@ -217,10 +218,7 @@ class _PartnersPageState extends State<PartnersPage> {
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
         border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor,
-            width: 1,
-          ),
+          bottom: BorderSide(color: Theme.of(context).dividerColor, width: 1),
         ),
       ),
       child: Column(
@@ -288,10 +286,7 @@ class _PartnersPageState extends State<PartnersPage> {
             Flexible(
               child: Text(
                 label,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[800],
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey[800]),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -346,15 +341,8 @@ class _PartnersPageState extends State<PartnersPage> {
       onChanged: _onSearchChanged,
       decoration: InputDecoration(
         hintText: '업체명 또는 서비스로 검색하세요',
-        hintStyle: TextStyle(
-          color: Colors.grey[500],
-          fontSize: 14,
-        ),
-        prefixIcon: Icon(
-          Icons.search,
-          color: Colors.grey[600],
-          size: 20,
-        ),
+        hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
+        prefixIcon: Icon(Icons.search, color: Colors.grey[600], size: 20),
         filled: true,
         fillColor: Theme.of(context).cardColor,
         contentPadding: const EdgeInsets.symmetric(
@@ -403,10 +391,7 @@ class _PartnersPageState extends State<PartnersPage> {
             children: [
               Text(
                 '총 $_totalElements개의 업체',
-                style: TextStyle(
-                  color: Colors.grey[600],
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: Colors.grey[600], fontSize: 14),
               ),
               // 정렬 버튼
               _buildSortButton(),
@@ -454,10 +439,7 @@ class _PartnersPageState extends State<PartnersPage> {
             Center(
               child: Text(
                 '모든 업체를 확인했습니다',
-                style: TextStyle(
-                  color: Colors.grey[500],
-                  fontSize: 13,
-                ),
+                style: TextStyle(color: Colors.grey[500], fontSize: 13),
               ),
             ),
           ],
@@ -494,17 +476,10 @@ class _PartnersPageState extends State<PartnersPage> {
           children: [
             Text(
               _getSortLabel(_sortBy),
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey[700],
-              ),
+              style: TextStyle(fontSize: 13, color: Colors.grey[700]),
             ),
             const SizedBox(width: 4),
-            Icon(
-              Icons.arrow_drop_down,
-              size: 18,
-              color: Colors.grey[600],
-            ),
+            Icon(Icons.arrow_drop_down, size: 18, color: Colors.grey[600]),
           ],
         ),
       ),
@@ -566,18 +541,12 @@ class _PartnersPageState extends State<PartnersPage> {
               const SizedBox(height: 16),
               Text(
                 '업체 목록이 없습니다',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey[600],
-                ),
+                style: TextStyle(fontSize: 16, color: Colors.grey[600]),
               ),
               const SizedBox(height: 8),
               Text(
                 '검색 조건을 변경해보세요',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[500],
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey[500]),
               ),
             ],
           ),
@@ -650,8 +619,9 @@ class _RegionFilterBottomSheetState extends State<_RegionFilterBottomSheet> {
     final searchLower = _regionSearchQuery.toLowerCase();
     return regionData.entries.where((entry) {
       final provinceMatch = entry.key.toLowerCase().contains(searchLower);
-      final subRegionMatch = entry.value.subRegions
-          .any((sub) => sub.toLowerCase().contains(searchLower));
+      final subRegionMatch = entry.value.subRegions.any(
+        (sub) => sub.toLowerCase().contains(searchLower),
+      );
       return provinceMatch || subRegionMatch;
     }).toList();
   }
@@ -714,7 +684,10 @@ class _RegionFilterBottomSheetState extends State<_RegionFilterBottomSheet> {
                     },
                     decoration: InputDecoration(
                       hintText: '지역 검색',
-                      hintStyle: TextStyle(color: Colors.grey[500], fontSize: 14),
+                      hintStyle: TextStyle(
+                        color: Colors.grey[500],
+                        fontSize: 14,
+                      ),
                       prefixIcon: Icon(Icons.search, color: Colors.grey[600]),
                       filled: true,
                       fillColor: Theme.of(context).scaffoldBackgroundColor,
@@ -725,13 +698,17 @@ class _RegionFilterBottomSheetState extends State<_RegionFilterBottomSheet> {
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Theme.of(context).dividerColor.withOpacity(0.3),
+                          color: Theme.of(
+                            context,
+                          ).dividerColor.withOpacity(0.3),
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                         borderSide: BorderSide(
-                          color: Theme.of(context).dividerColor.withOpacity(0.3),
+                          color: Theme.of(
+                            context,
+                          ).dividerColor.withOpacity(0.3),
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
@@ -758,7 +735,9 @@ class _RegionFilterBottomSheetState extends State<_RegionFilterBottomSheet> {
                       decoration: BoxDecoration(
                         border: Border(
                           right: BorderSide(
-                            color: Theme.of(context).dividerColor.withOpacity(0.3),
+                            color: Theme.of(
+                              context,
+                            ).dividerColor.withOpacity(0.3),
                           ),
                         ),
                       ),
@@ -823,27 +802,29 @@ class _RegionFilterBottomSheetState extends State<_RegionFilterBottomSheet> {
                               ),
                               const SizedBox(height: 6),
                               // 각 구/군
-                              ...regionData[_tempSelectedProvince]!
-                                  .subRegions
-                                  .where((sub) =>
-                                      _regionSearchQuery.isEmpty ||
-                                      sub
-                                          .toLowerCase()
-                                          .contains(_regionSearchQuery.toLowerCase()))
+                              ...regionData[_tempSelectedProvince]!.subRegions
+                                  .where(
+                                    (sub) =>
+                                        _regionSearchQuery.isEmpty ||
+                                        sub.toLowerCase().contains(
+                                          _regionSearchQuery.toLowerCase(),
+                                        ),
+                                  )
                                   .map((subRegion) {
-                                return Padding(
-                                  padding: const EdgeInsets.only(bottom: 6),
-                                  child: _buildSubRegionItem(
-                                    label: subRegion,
-                                    isSelected: _tempSelectedSubRegion == subRegion,
-                                    onTap: () {
-                                      setState(() {
-                                        _tempSelectedSubRegion = subRegion;
-                                      });
-                                    },
-                                  ),
-                                );
-                              }),
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 6),
+                                      child: _buildSubRegionItem(
+                                        label: subRegion,
+                                        isSelected:
+                                            _tempSelectedSubRegion == subRegion,
+                                        onTap: () {
+                                          setState(() {
+                                            _tempSelectedSubRegion = subRegion;
+                                          });
+                                        },
+                                      ),
+                                    );
+                                  }),
                             ],
                           ),
                   ),
@@ -924,10 +905,7 @@ class _RegionFilterBottomSheetState extends State<_RegionFilterBottomSheet> {
               const SizedBox(width: 8),
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[800],
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.grey[800]),
               ),
             ],
           ),
@@ -981,9 +959,7 @@ class _PartnerCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       elevation: 1,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () {
@@ -1003,20 +979,14 @@ class _PartnerCard extends StatelessWidget {
                   color: Theme.of(context).highlightColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: partner.profileImageUrl != null
+                child:
+                    partner.profileImageUrl != null &&
+                        partner.profileImageUrl!.isNotEmpty
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
+                        child: _buildImage(
                           partner.profileImageUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Center(
-                              child: Text(
-                                partner.logo,
-                                style: const TextStyle(fontSize: 32),
-                              ),
-                            );
-                          },
+                          partner.logo,
                         ),
                       )
                     : Center(
@@ -1172,10 +1142,7 @@ class _PartnerCard extends StatelessWidget {
                     // 한줄 소개
                     Text(
                       partner.description,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[600],
-                      ),
+                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1211,6 +1178,44 @@ class _PartnerCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// 이미지 빌더: base64 데이터 URI와 일반 URL 모두 지원
+  Widget _buildImage(String imageUrl, String fallbackEmoji) {
+    try {
+      // data:image/gif;base64,... 형식 체크
+      if (imageUrl.startsWith('data:image')) {
+        // base64 데이터 추출
+        final base64Data = imageUrl.split(',').last;
+        final bytes = base64Decode(base64Data);
+
+        return Image.memory(
+          bytes,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return Center(
+              child: Text(fallbackEmoji, style: const TextStyle(fontSize: 32)),
+            );
+          },
+        );
+      } else {
+        // 일반 URL
+        return Image.network(
+          imageUrl,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return Center(
+              child: Text(fallbackEmoji, style: const TextStyle(fontSize: 32)),
+            );
+          },
+        );
+      }
+    } catch (e) {
+      // 에러 발생 시 이모지 표시
+      return Center(
+        child: Text(fallbackEmoji, style: const TextStyle(fontSize: 32)),
+      );
+    }
   }
 }
 
@@ -1258,10 +1263,7 @@ class _ServiceTypeFilterBottomSheet extends StatelessWidget {
                 children: [
                   const Text(
                     '이사 종류',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -1275,7 +1277,10 @@ class _ServiceTypeFilterBottomSheet extends StatelessWidget {
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 itemCount: serviceTypes.length,
                 itemBuilder: (context, index) {
                   final service = serviceTypes[index];
@@ -1301,7 +1306,9 @@ class _ServiceTypeFilterBottomSheet extends StatelessWidget {
                             border: Border.all(
                               color: isSelected
                                   ? const Color(0xFF6366F1)
-                                  : Theme.of(context).dividerColor.withOpacity(0.2),
+                                  : Theme.of(
+                                      context,
+                                    ).dividerColor.withOpacity(0.2),
                               width: 1,
                             ),
                             borderRadius: BorderRadius.circular(12),

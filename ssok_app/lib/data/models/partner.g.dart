@@ -42,7 +42,7 @@ PartnerListResponse _$PartnerListResponseFromJson(Map<String, dynamic> json) =>
           .map((e) => Partner.fromJson(e as Map<String, dynamic>))
           .toList(),
       totalElements: (json['totalElements'] as num).toInt(),
-      totalPages: (json['totalPages'] as num).toInt(),
+      totalPages: (json['totalPages'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$PartnerListResponseToJson(
