@@ -12,8 +12,18 @@ from schemas import *
 
 # Gemini Client 초기화
 # 💡 settings.GEMINI_API_KEY를 자동으로 읽어옵니다.
-genai.configure(api_key=settings.GEMINI_API_KEY)
-MODEL = 'gemini-2.0-flash-exp' 
+api_key = settings.GEMINI_API_KEY
+if api_key and len(api_key) > 10:
+    print(f"✅ Gemini API Key 로드 성공: {api_key[:10]}...{api_key[-4:]}")
+    genai.configure(api_key=api_key)
+else:
+    print(f"❌ Gemini API Key 로드 실패! 키 길이: {len(api_key) if api_key else 0}")
+    
+MODEL = 'gemini-flash-latest'  # 최신 Flash 모델 (일일 1,500 요청 무료)
+
+
+
+ 
 
 
 # --------------------------------------------------------------------------
@@ -143,25 +153,56 @@ def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> Gemin
     이사 요청 정보를 분석하여 난이도 태그와 요약 정보를 생성합니다.
     """
     
+    # 가구 목록 정보 포맷팅
+    furniture_info = ""
+    if request_data.furnitureList:
+        furniture_info = "\n6. 가구 목록:\n"
+        for idx, furniture in enumerate(request_data.furnitureList, 1):
+            f_type = furniture.get('type', '가구')
+            dimensions = furniture.get('dimensions', {})
+            width = dimensions.get('width', 0)
+            depth = dimensions.get('depth', 0)
+            height = dimensions.get('height', 0)
+            volume = width * depth * height
+            memo = furniture.get('memo', '')
+            
+            furniture_info += f"   {idx}. {f_type} (크기: {width:.1f}m × {depth:.1f}m × {height:.1f}m, 부피: {volume:.2f}m³"
+            if memo:
+                furniture_info += f", 메모: {memo}"
+            furniture_info += ")\n"
+    
     # 프롬프트 구성 (Java 코드의 프롬프트를 Python 포맷으로 재현)
     prompt = f"""
     당신은 숙련된 이사 전문가입니다. 고객의 이사 요청 정보를 분석하여 
-    1. 이사 난이도 태그 목록 (classifiedTags, 최대 3개)
+    1. 이사 난이도 태그 목록 (classifiedTags, 최대 5개)
     2. 기타 요청사항 요약 (summarizedRequests, 50자 이내)
-    두 가지 정보를 JSON 형식으로 생성하세요.
+    3. 가구 분석 결과 (furnitureAnalysis)
+    세 가지 정보를 JSON 형식으로 생성하세요.
 
     --- 요청 정보 ---
     1. 이사 유형: {request_data.moveType}
     2. 짐량 정보: {request_data.volumeInfo}
     3. 출발지 건물 정보: 층수 {request_data.fromBuildingInfo.floor}, 엘리베이터 {'있음' if request_data.fromBuildingInfo.isElevatorAvailable else '없음'}, 주차 {'가능' if request_data.fromBuildingInfo.isParkingAvailable else '불가'}, 사다리차 {'필요' if request_data.fromBuildingInfo.requiredStairsWork else '불필요'}
     4. 도착지 건물 정보: 층수 {request_data.toBuildingInfo.floor}, 엘리베이터 {'있음' if request_data.toBuildingInfo.isElevatorAvailable else '없음'}, 주차 {'가능' if request_data.toBuildingInfo.isParkingAvailable else '불가'}, 사다리차 {'필요' if request_data.toBuildingInfo.requiredStairsWork else '불필요'}
-    5. 기타 요청사항: {request_data.additionalRequests}
+    5. 기타 요청사항: {request_data.additionalRequests}{furniture_info}
 
-    난이도 태그 예시: [원룸이사], [투룸이사], [아파트이사], [계단작업], [장거리이동], [고가품주의], [대형가구], [급한이사], [분해/조립필요]
+    --- 가구 분석 기준 ---
+    - 대형 가구: 부피 1.0m³ 이상이거나 침대, 소파, 장롱, 피아노 등
+    - 고가/파손주의품: 피아노, 유리제품, 골동품, 또는 메모에 "주의", "조심", "고가", "fragile" 등 포함
+    - 분해조립 필요: 침대, 장롱, 책장, 또는 메모에 "분해", "조립" 포함
+
+    난이도 태그 예시: [원룸이사], [투룸이사], [아파트이사], [계단작업], [장거리이동], [고가품주의], [대형가구], [급한이사], [분해/조립필요], [엘리베이터없음], [주차협소]
+    
     --- 응답 JSON 형식 ---
     {{
       "classifiedTags": ["태그1", "태그2", ...],
-      "summarizedRequests": "요청사항 요약 내용"
+      "summarizedRequests": "요청사항 요약 내용",
+      "furnitureAnalysis": {{
+        "hasLargeFurniture": true/false,
+        "hasFragileItems": true/false,
+        "needsDisassembly": true/false,
+        "details": "가구 분석 상세 설명 (한 줄)"
+      }}
     }}
     """
     
@@ -174,10 +215,14 @@ def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> Gemin
 
         # JSON 응답 파싱 및 Pydantic 모델로 변환
         response_data = json.loads(response.text)
+        print(f"✅ Gemini AI 분석 성공: {response_data}")
         return GeminiRequestAnalysisResult(**response_data)
 
     except Exception as e:
-        print(f"Gemini API Error: {e}")
+        print(f"❌ Gemini API Error: {type(e).__name__}")
+        print(f"   Error Message: {str(e)}")
+        import traceback
+        traceback.print_exc()
         return GeminiRequestAnalysisResult(classifiedTags=["API 오류"], summarizedRequests="분석 시스템 오류")
 
 

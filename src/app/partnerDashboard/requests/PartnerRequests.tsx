@@ -32,13 +32,30 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
   const [apiRequests, setApiRequests] = useState<PartnerEstimateDisplayData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // getAuthToken utils 임포트 필요 또는 직접 수정
+  // 여기서는 간단하게 키 이름 수정 
+
   // 새로 추가: API 데이터 가져오기
   useEffect(() => {
     const fetchRequests = async () => {
       try {
         setIsLoading(true);
-        // TODO: 실제 API 엔드포인트로 교체
-        const response = await fetch('/api/vendor/estimates');
+        // 토큰 가져오기 (키 이름 수정: token -> jwtToken)
+        const token = localStorage.getItem('jwtToken');
+        if (!token) {
+          console.warn('토큰이 없습니다. 로그인해주세요.');
+          setApiRequests([]);
+          // 필요 시 로그인 페이지로 리다이렉트 로직 추가
+          // window.location.href = '/login';
+          return;
+        }
+
+        const response = await fetch('/api/v1/vendors/estimates', {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        });
 
         // 응답이 성공인지 확인 (404나 에러면 JSON 파싱하지 않음)
         if (!response.ok) {
@@ -48,7 +65,20 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
         }
 
         const data = await response.json();
-        setApiRequests(data);
+        console.log('API 응답 데이터:', data);
+
+        // API 응답(VendorEstimateListResponse)을 UI 타입(PartnerEstimateDisplayData)으로 변환
+        const formattedData: PartnerEstimateDisplayData[] = data.map((item: any) => ({
+          ...item,
+          // requestedAt -> requestDate 변환
+          requestDate: item.requestedAt ? item.requestedAt.split('T')[0] : new Date().toISOString().split('T')[0],
+          // UI에서 사용하는 design 필드가 없다면 layoutName을 사용
+          design: item.layoutName || '도면 정보 없음',
+          // customerPhone이 없으면 기본값
+          customerPhone: item.customerPhone || '번호 정보 없음',
+        }));
+
+        setApiRequests(formattedData);
       } catch (error) {
         console.error('API 호출 실패:', error);
         setApiRequests([]); // 실패 시 빈 배열
@@ -65,7 +95,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
   const [currentPage, setCurrentPage] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFloorPlanModalOpen, setIsFloorPlanModalOpen] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState<any>(null);
+  const [selectedRequest, setSelectedRequest] = useState<PartnerEstimateDisplayData | null>(null);
   const itemsPerPage = 6;
 
   // 파트너 업체 정보 (실제로는 로그인한 업체 정보에서 가져옴)
@@ -328,10 +358,16 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
   const convertedAuctionMocks = auctionRequests.map(convertMockToApiFormat);
   const convertedDirectMocks = directRequests.map(convertMockToApiFormat);
 
-  // API 데이터 (실제 데이터만 사용, requestMethod 필드 없음)
-  // 일단 API 데이터는 빈 배열로 시작 (나중에 실제 API 연결 시 사용)
-  const apiAuctionRequests: PartnerEstimateDisplayData[] = [];
-  const apiDirectRequests: PartnerEstimateDisplayData[] = [];
+  // API 데이터 분류
+  // requestMethod 우선 사용, 없으면 quotesReceived로 추측
+  const apiAuctionRequests = apiRequests.filter(req =>
+    req.requestMethod === 'AUCTION' ||
+    (!req.requestMethod && req.quotesReceived !== undefined && req.quotesReceived >= 0)
+  );
+  const apiDirectRequests = apiRequests.filter(req =>
+    req.requestMethod === 'DIRECT' ||
+    (!req.requestMethod && req.quotesReceived === undefined)
+  );
 
   // Mock 데이터 + API 데이터 합치기
   const allAuctionRequests = [...apiAuctionRequests, ...convertedAuctionMocks];
@@ -637,11 +673,15 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                   {/* 요청 방식 태그 */}
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs text-white flex 
-                    items-center gap-1 ${(parseInt(request.id) !== 4 &&
-                        parseInt(request.id) !== 5) ? 'bg-[#6366F1]' : 'bg-emerald-500'}`}
+                    items-center gap-1 ${(request.requestMethod === 'AUCTION' ||
+                        (!request.requestMethod && request.quotesReceived !== undefined && request.quotesReceived >= 0))
+                        ? 'bg-[#6366F1]'
+                        : 'bg-emerald-500'
+                      }`}
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
-                    {(parseInt(request.id) !== 4 && parseInt(request.id) !== 5)
+                    {(request.requestMethod === 'AUCTION' ||
+                      (!request.requestMethod && request.quotesReceived !== undefined && request.quotesReceived >= 0))
                       ? (
                         <>
                           <Users className="w-3 h-3" />

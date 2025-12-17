@@ -737,4 +737,6 @@ export interface PartnerEstimateDisplayData {
   estimatedTravelTime?: string;
   classifiedTags?: string[];
   summarizedRequests?: string;
+  requestMethod?: 'AUCTION' | 'DIRECT'; // 요청 방식: 역경매 또는 직접선택
+  layoutData?: any; // 3D 레이아웃 데이터 (furniture, walls, rooms 포함)
 }
