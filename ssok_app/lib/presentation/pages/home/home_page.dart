@@ -20,7 +20,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const SSoKAppBar(),
+      appBar: const SSoKAppBar(showBackButton: false),
       endDrawer: const SSoKDrawer(),
       body: SingleChildScrollView(
         child: Column(

@@ -3,23 +3,33 @@ import 'package:json_annotation/json_annotation.dart';
 part 'vendor.g.dart';
 
 /// [응답] 벤더 대시보드 통계
-/// 웹: VendorDashboardResponse (src/types/index.ts)
+/// 백엔드: VendorDashboardResponse (ssok_back/dto/VendorDashboardResponse.java)
 @JsonSerializable()
 class VendorDashboardResponse {
-  final int totalEstimateRequests; // 받은 견적 요청 수
-  final int totalSentQuotes; // 보낸 견적 수
-  final int acceptedQuotes; // 수락된 견적 수
-  final int totalReviews; // 총 리뷰 수
-  final double averageRating; // 평균 평점
-  final int totalPortfolios; // 총 포트폴리오 수
+  final String? vendorId;
+  final String? vendorName;
+  final double? averageRating;
+  final int? reviewCount;
+  final int? openEstimateCount;
+  final int? submittedQuoteCount;
+  final int? portfolioCount;
+  final int? totalRequests;
+  final int? acceptedQuotes;
+  final int? monthlyRevenue;
+  final List<PortfolioResponse>? recentPortfolios;
 
   VendorDashboardResponse({
-    required this.totalEstimateRequests,
-    required this.totalSentQuotes,
-    required this.acceptedQuotes,
-    required this.totalReviews,
-    required this.averageRating,
-    required this.totalPortfolios,
+    this.vendorId,
+    this.vendorName,
+    this.averageRating,
+    this.reviewCount,
+    this.openEstimateCount,
+    this.submittedQuoteCount,
+    this.portfolioCount,
+    this.totalRequests,
+    this.acceptedQuotes,
+    this.monthlyRevenue,
+    this.recentPortfolios,
   });
 
   factory VendorDashboardResponse.fromJson(Map<String, dynamic> json) =>
@@ -29,41 +39,67 @@ class VendorDashboardResponse {
 }
 
 /// [응답] 견적 요청 목록
-/// 웹: VendorEstimateListResponse (src/types/index.ts)
+/// 백엔드: VendorEstimateListResponse (ssok_back/dto/VendorEstimateListResponse.java)
 @JsonSerializable()
 class VendorEstimateListResponse {
-  final String estimateId;
-  final String userId;
-  final String userName;
-  final String userContact;
-  final String requestType; // "AUCTION" 또는 "DIRECT"
-  final String status; // "PENDING", "QUOTED", "ACCEPTED", "REJECTED", "EXPIRED"
-  final String createdAt; // ISO Date String
-  final String? moveDate;
-  final String? origin;
-  final String? destination;
-  final String? buildingType;
-  final int? floor;
-  final bool? hasElevator;
-  final String? specialRequests;
-  final bool hasReceivedQuote; // 내가 견적을 보냈는지 여부
+  final String id; // 견적 요청 ID
+  final String? layoutId; // 연결된 3D 배치도 ID
+  final String? layoutName; // 도면 이름
+  final String? pdfUrl; // 도면 PDF URL
+  final String? imageUrl; // 도면 이미지 URL
+  final String? customerName; // 고객 이름
+  final String? customerPhone; // 고객 전화번호
+
+  // 이사 정보
+  final String? moveDate; // LocalDate
+  final String? moveType; // 이사 종류
+  final String? fromAddress;
+  final String? toAddress;
+
+  // 상태 및 시간
+  final String? status; // PENDING, QUOTED, ACCEPTED, REJECTED, EXPIRED
+  final String? requestedAt; // LocalDateTime
+  final String? requestMethod; // AUCTION, DIRECT
+
+  // 견적 정보
+  final int? quotesReceived; // 받은 견적 수
+
+  // 추가 정보
+  final String? volumeInfo;
+  final String? additionalRequests;
+
+  // AI 분석
+  final double? totalVolume;
+  final String? estimatedTrucks;
+  final double? distanceKm;
+  final String? estimatedTravelTime;
+  final List<String>? classifiedTags;
+  final String? summarizedRequests;
 
   VendorEstimateListResponse({
-    required this.estimateId,
-    required this.userId,
-    required this.userName,
-    required this.userContact,
-    required this.requestType,
-    required this.status,
-    required this.createdAt,
+    required this.id,
+    this.layoutId,
+    this.layoutName,
+    this.pdfUrl,
+    this.imageUrl,
+    this.customerName,
+    this.customerPhone,
     this.moveDate,
-    this.origin,
-    this.destination,
-    this.buildingType,
-    this.floor,
-    this.hasElevator,
-    this.specialRequests,
-    required this.hasReceivedQuote,
+    this.moveType,
+    this.fromAddress,
+    this.toAddress,
+    this.status,
+    this.requestedAt,
+    this.requestMethod,
+    this.quotesReceived,
+    this.volumeInfo,
+    this.additionalRequests,
+    this.totalVolume,
+    this.estimatedTrucks,
+    this.distanceKm,
+    this.estimatedTravelTime,
+    this.classifiedTags,
+    this.summarizedRequests,
   });
 
   factory VendorEstimateListResponse.fromJson(Map<String, dynamic> json) =>
@@ -94,41 +130,72 @@ class VendorQuoteSubmitRequest {
 }
 
 /// [응답] 보낸 견적
-/// 웹: SentQuoteResponse (src/types/index.ts)
+/// 백엔드: SentQuoteResponse (ssok_back/dto/SentQuoteResponse.java)
 @JsonSerializable()
 class SentQuoteResponse {
-  final String quoteId;
-  final String estimateRequestId;
-  final String userId;
-  final String userName;
-  final String userContact;
-  final int estimatedPrice;
-  final String? moveDate;
-  final String? description;
-  final int? estimatedDuration;
-  final String status; // "PENDING", "ACCEPTED", "REJECTED"
-  final String createdAt; // ISO Date String
+  // Quote 정보
+  final String? quoteId;
+  final int? quotePrice; // Long in backend
+  final String? vendorMessage;
+  final String? quotedAt; // LocalDateTime
+  final String? quotedAtFormatted;
+  final String? estimatedDuration;
 
-  // 견적 요청 정보
-  final String? origin;
-  final String? destination;
-  final String? buildingType;
+  // EstimateRequest 정보
+  final String? estimateRequestId;
+  final String? customerName;
+  final String? layoutName;
+  final String? moveType;
+  final String? fromAddress;
+  final String? toAddress;
+  final String? moveDate;
+  final String? requestDate;
+  final String? status;
+
+  // Layout 정보
+  final String? requestMethod;
+  final String? layoutId;
+  final String? pdfUrl;
+  final String? imageUrl;
+  final String? volumeInfo;
+  final String? additionalRequests;
+
+  // AI 분석
+  final double? totalVolume;
+  final String? estimatedTrucks;
+  final double? distanceKm;
+  final String? estimatedTravelTime;
+  final List<String>? classifiedTags;
+  final String? summarizedRequests;
 
   SentQuoteResponse({
-    required this.quoteId,
-    required this.estimateRequestId,
-    required this.userId,
-    required this.userName,
-    required this.userContact,
-    required this.estimatedPrice,
-    this.moveDate,
-    this.description,
+    this.quoteId,
+    this.quotePrice,
+    this.vendorMessage,
+    this.quotedAt,
+    this.quotedAtFormatted,
     this.estimatedDuration,
-    required this.status,
-    required this.createdAt,
-    this.origin,
-    this.destination,
-    this.buildingType,
+    this.estimateRequestId,
+    this.customerName,
+    this.layoutName,
+    this.moveType,
+    this.fromAddress,
+    this.toAddress,
+    this.moveDate,
+    this.requestDate,
+    this.status,
+    this.requestMethod,
+    this.layoutId,
+    this.pdfUrl,
+    this.imageUrl,
+    this.volumeInfo,
+    this.additionalRequests,
+    this.totalVolume,
+    this.estimatedTrucks,
+    this.distanceKm,
+    this.estimatedTravelTime,
+    this.classifiedTags,
+    this.summarizedRequests,
   });
 
   factory SentQuoteResponse.fromJson(Map<String, dynamic> json) =>

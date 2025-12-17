@@ -106,6 +106,7 @@ class _LoginPageState extends State<LoginPage> {
       backgroundColor: AppColors.backgroundLight,
       appBar: const SSoKAppBar(),
       endDrawer: const SSoKDrawer(),
+      resizeToAvoidBottomInset: true,
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
@@ -113,7 +114,7 @@ class _LoginPageState extends State<LoginPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 40),
+              const SizedBox(height: 20),
 
               // 타이틀
               const Text(
@@ -269,6 +270,7 @@ class _LoginPageState extends State<LoginPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: 40),
             ],
           ),
         ),
