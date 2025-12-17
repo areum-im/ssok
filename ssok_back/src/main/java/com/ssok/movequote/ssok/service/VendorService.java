@@ -337,6 +337,7 @@ public class VendorService {
    * @param vendorId 현재 로그인한 파트너 ID
    * @return VendorDashboardResponse DTO
    */
+
   @Transactional(readOnly = true)
   public VendorDashboardResponse getDashboardSummary(String vendorId) {
 
@@ -344,7 +345,7 @@ public class VendorService {
     Partner partner = partnerRepository.findById(vendorId)
         .orElseThrow(() -> new NoSuchElementException("파트너 ID를 찾을 수 없습니다: " + vendorId));
 
-    // 2. 💡 [수정] 포트폴리오 개수 및 최근 목록 조회 (DB에서 3개만 가져오도록 최적화)
+    // 2. 💡 포트폴리오 개수 및 최근 목록 조회 (DB에서 3개만 가져오도록 최적화)
     int portfolioCount = (int) portfolioRepository.countAllByVendorId(vendorId);
 
     // PageRequest를 사용하여 DB 레벨에서 3개만 조회
@@ -362,7 +363,7 @@ public class VendorService {
 
     int submittedQuoteCount = (int) quoteRepository.countAllByVendorId(vendorId);
 
-    // 4. 💡 [수정] 통계 지표 계산 (N+1 쿼리 해결)
+    // 4. 통계 지표 계산 (N+1 쿼리 해결)
     int totalRequests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId).size();
 
     // 내가 제출한 모든 견적 조회
@@ -380,7 +381,7 @@ public class VendorService {
     int acceptedQuotes = 0;
     long monthlyRevenue = 0;
 
-    // 💡 Map을 사용하여 O(1) 조회
+    // Map을 사용하여 O(1) 조회
     for (Quote quote : myQuotes) {
       EstimateRequest request = requestMap.get(quote.getEstimateRequestId());
       // request가 존재하고, 상태가 완료(COMPLETED)이며, 최종 낙찰자가 나(vendorId)인 경우
@@ -391,7 +392,105 @@ public class VendorService {
       }
     }
 
-    // 5. VendorDashboardResponse DTO 생성 및 반환
+    // 5. 통계 카드 데이터 생성 (DashboardStat 리스트)
+    List<VendorDashboardResponse.DashboardStat> dashboardStats = new ArrayList<>();
+
+    // 신규 견적 요청
+    dashboardStats.add(VendorDashboardResponse.DashboardStat.builder()
+        .label("신규 견적 요청")
+        .value(String.valueOf(openEstimateCount))
+        .unit("건")
+        .change(openEstimateCount > 0 ? "+2" : "0") // ✅ 조건부 처리
+        .trend(openEstimateCount > 0 ? "up" : "down")
+        .icon("FileText")
+        .color("#6366F1")
+        .build());
+
+    // 제출한 견적서
+    dashboardStats.add(VendorDashboardResponse.DashboardStat.builder()
+        .label("제출한 견적서")
+        .value(String.valueOf(submittedQuoteCount))
+        .unit("건")
+        .change(submittedQuoteCount > 0 ? "+5" : "0") // ✅ 조건부
+        .trend(submittedQuoteCount > 0 ? "up" : "down")
+        .icon("CheckCircle")
+        .color("#10B981")
+        .build());
+
+    // 월 매출
+    dashboardStats.add(VendorDashboardResponse.DashboardStat.builder()
+        .label("월 매출")
+        .value(String.format("%.1f", monthlyRevenue / 1_000_000.0))
+        .unit("백만원")
+        .change(monthlyRevenue > 0 ? "+12%" : "0%") // ✅ 조건부
+        .trend(monthlyRevenue > 0 ? "up" : "down")
+        .icon("DollarSign")
+        .color("#F59E0B")
+        .build());
+
+    // 6. 최근 견적 요청 데이터 생성 (요청 5개만)
+    List<VendorDashboardResponse.RecentRequest> recentRequestsList = new ArrayList<>();
+    List<EstimateRequest> recentEstimateRequests;
+
+    if (partner.getRegion() != null && !partner.getRegion().trim().isEmpty()) {
+      String regionPattern = "^" + partner.getRegion();
+      recentEstimateRequests = estimateRequestRepository
+          .findAvailableRequestsForVendorByRegion(vendorId, regionPattern)
+          .stream()
+          .limit(5)
+          .collect(Collectors.toList());
+    } else {
+      recentEstimateRequests = estimateRequestRepository
+          .findAvailableRequestsForVendor(vendorId)
+          .stream()
+          .limit(5)
+          .collect(Collectors.toList());
+    }
+
+    // 견적 요청을 RecentRequest DTO로 변환
+    for (EstimateRequest req : recentEstimateRequests) {
+      String statusLabel;
+      String statusColor;
+
+      switch (req.getStatus()) {
+        case REQUESTED:
+          statusLabel = "신규";
+          statusColor = "#6366F1";
+          break;
+        case IN_PROGRESS:
+          statusLabel = "검토중";
+          statusColor = "#F59E0B";
+          break;
+        case COMPLETED:
+          statusLabel = "완료";
+          statusColor = "#10B981";
+          break;
+        default:
+          statusLabel = "기타";
+          statusColor = "#64748B";
+      }
+
+      // 요청일로부터 마감 일수 계산
+      long daysUntilDeadline = ChronoUnit.DAYS.between(
+          LocalDate.now(),
+          req.getMoveDate());
+      String deadlineText = daysUntilDeadline == 0 ? "오늘"
+          : daysUntilDeadline == 1 ? "1일 남음"
+              : daysUntilDeadline + "일 남음";
+
+      recentRequestsList.add(VendorDashboardResponse.RecentRequest.builder()
+          .id(req.getId())
+          .location(req.getFromAddress())
+          .date(req.getRequestedAt().format(DateTimeFormatter.ofPattern("yyyy.MM.dd")))
+          .status(statusLabel)
+          .statusColor(statusColor)
+          .moveType(req.getMoveType())
+          .size(req.getVolumeInfo() != null ? req.getVolumeInfo() : "미정")
+          .deadline(deadlineText)
+          .build());
+    }
+
+    // 7. VendorDashboardResponse DTO 생성 및 반환
     return VendorDashboardResponse.builder()
         .vendorId(partner.getId())
         .vendorName(partner.getName())
@@ -404,11 +503,13 @@ public class VendorService {
         .acceptedQuotes(acceptedQuotes)
         .monthlyRevenue(monthlyRevenue)
         .recentPortfolios(recentPortfolios)
+        .stats(dashboardStats) // ✅ 추가
+        .recentRequests(recentRequestsList) // ✅ 추가
         .build();
   }
 
   /**
-   * 일반 사용자에게 제공되는 파트너 목록을 동적 필터링, 검색, 정렬하여 조회합니다. (변경 없음)
+   * 일반 사용자에게 제공되는 파트너 목록을 동적 필터링, 검색, 정렬하여 조회
    */
   @Transactional(readOnly = true)
   public PartnerPageResponse getFilteredAndSortedPartners(

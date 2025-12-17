@@ -124,9 +124,9 @@ export interface SceneObject {
   position: { x: number; y: number; z: number };
   rotation: { x: number; y: number; z: number };
   scale: { x: number; y: number; z: number };
-  stackable?: boolean; // [추가]
-  surface?: boolean; // [추가]
-  nestable?: boolean; // [추가]
+  stackable?: boolean;
+  surface?: boolean;
+  nestable?: boolean;
   dimensions?: {
     width: number;
     depth: number;

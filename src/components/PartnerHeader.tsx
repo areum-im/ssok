@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import Logo from "./Logo";
-import { Menu, X, Receipt, FileText, CheckCircle, Image } from "lucide-react";
+import { Menu, X, Receipt, FileText, CheckCircle, Image, User, Settings, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import NotificationBell from "@/app/partnerMyPage/components/notifications/NotificationBell";
@@ -11,14 +11,15 @@ import NotificationBell from "@/app/partnerMyPage/components/notifications/Notif
 export default function PartnerHeader() {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
 
-    // ✅ 1. useAuth Hook을 통해 전역 상태 가져오기
+    // 1. useAuth Hook을 통해 전역 상태 가져오기
     const { isAuthenticated, user, logout } = useAuth();
 
-    // (참고) 기본 이미지 (user?.profileImageUrl이 없을 때 대비)
+    // 기본 이미지 (user?.profileImageUrl이 없을 때 대비)
     const defaultProfileImage = "/images/journey/go.png";
 
-    // ✅ [NEW] user role에 따른 마이페이지 경로 설정 함수
+    // user role에 따른 마이페이지 경로 설정 함수
     const getMyPageLink = () => {
         // user가 존재하고 role이 'VENDOR'면 기업 마이페이지 (/partnerMyPage), 아니면 일반 사용자 마이페이지 (/userMyPage)
         return user?.role === "VENDOR" ? "/partnerMyPage" : "/userMyPage";
@@ -28,6 +29,18 @@ export default function PartnerHeader() {
         logout(); // ✅ 실제 로그아웃 함수 호출
         setIsMobileMenuOpen(false);
     };
+
+    // Outside click handler
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as HTMLElement;
+            if (isProfileDropdownOpen && !target.closest('.profile-dropdown-container')) {
+                setIsProfileDropdownOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [isProfileDropdownOpen]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -72,7 +85,7 @@ export default function PartnerHeader() {
         >
             <div className="max-w-7xl mx-auto px-6 md:px-12">
                 <div className="flex items-center justify-between h-20">
-                    {/* Logo - ✅ 로고 클릭 시 / (홈) 경로로 이동하도록 수정 */}
+                    {/* Logo - 로고 클릭 시 / (홈) 경로로 이동하도록 수정 */}
                     <motion.a
                         href="/partnerDashboard/main"
                         whileHover={{ scale: 1.05 }}
@@ -106,7 +119,7 @@ export default function PartnerHeader() {
                         {/* 로그인 상태 확인 */}
                         {isAuthenticated && user ? (
                             // [로그인 후]
-                            <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-4 profile-dropdown-container relative">
                                 {/* VENDOR인 경우에만 알림 벨 표시 */}
                                 {user.role === "VENDOR" && <NotificationBell />}
 
@@ -115,19 +128,72 @@ export default function PartnerHeader() {
                                     {user.companyName || user.name || "파트너"}
                                 </span>
 
-                                {/* user role에 따라 myPage 링크 설정 적용 완료 */}
-                                <Link href="/partnerDashboard">
+                                <motion.div
+                                    whileHover={{ scale: 1.1 }}
+                                    onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                                    className="w-10 h-10 rounded-full border-2 border-[#6366F1] overflow-hidden cursor-pointer relative"
+                                >
+                                    <img
+                                        src={user.profileImageUrl || defaultProfileImage}
+                                        alt={user.companyName || user.name || "업체"}
+                                        className="w-full h-full object-cover"
+                                    />
+                                </motion.div>
+
+                                {/* Profile Dropdown */}
+                                {isProfileDropdownOpen && (
                                     <motion.div
-                                        whileHover={{ scale: 1.1 }}
-                                        className="w-10 h-10 rounded-full border-2 border-[#6366F1] overflow-hidden cursor-pointer"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: 10 }}
+                                        className="absolute right-0 top-16 w-56 bg-white rounded-xl shadow-2xl border border-[#E2E8F0] overflow-hidden z-50"
                                     >
-                                        <img
-                                            src={user.profileImageUrl || defaultProfileImage}
-                                            alt={user.companyName || user.name || "업체"}
-                                            className="w-full h-full object-cover"
-                                        />
+                                        {/* 업체 정보 */}
+                                        <div className="p-4 border-b border-[#E2E8F0]">
+                                            <p
+                                                className="text-[#1E293B] mb-1"
+                                                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                            >
+                                                {user.companyName || user.name || "파트너"}
+                                            </p>
+                                            <p className="text-[#64748B] text-sm">
+                                                파트너 업체
+                                            </p>
+                                        </div>
+                                        {/* 메뉴 */}
+                                        <div className="p-2">
+                                            <Link href="/partnerMyPage">
+                                                <button
+                                                    onClick={() => setIsProfileDropdownOpen(false)}
+                                                    className="w-full px-4 py-3 text-left text-[#1E293B] hover:bg-[#F8FAFC] rounded-xl transition-colors flex items-center gap-3"
+                                                >
+                                                    <User className="w-4 h-4 text-[#64748B]" />
+                                                    <span>내 정보</span>
+                                                </button>
+                                            </Link>
+                                            <Link href="/partnerMyPage/settings">
+                                                <button
+                                                    onClick={() => setIsProfileDropdownOpen(false)}
+                                                    className="w-full px-4 py-3 text-left text-[#1E293B] hover:bg-[#F8FAFC] rounded-xl transition-colors flex items-center gap-3"
+                                                >
+                                                    <Settings className="w-4 h-4 text-[#64748B]" />
+                                                    <span>설정</span>
+                                                </button>
+                                            </Link>
+                                            <div className="h-px bg-[#E2E8F0] my-2" />
+                                            <button
+                                                onClick={() => {
+                                                    handleLogout();
+                                                    setIsProfileDropdownOpen(false);
+                                                }}
+                                                className="w-full px-4 py-3 text-left text-red-500 hover:bg-red-50 rounded-xl transition-colors flex items-center gap-3"
+                                            >
+                                                <LogOut className="w-4 h-4" />
+                                                <span>로그아웃</span>
+                                            </button>
+                                        </div>
                                     </motion.div>
-                                </Link>
+                                )}
 
                                 {/* 로그아웃 버튼 (생략) */}
                                 <button
@@ -202,17 +268,17 @@ export default function PartnerHeader() {
 
                             {/* 하단 버튼 영역 */}
                             <div className="flex flex-col gap-3 pt-4 border-t border-[#E2E8F0]">
-                                {/* ✅ isLoggedIn 대신 isAuthenticated, userProfile 대신 user 사용 */}
+                                {/* isLoggedIn 대신 isAuthenticated, userProfile 대신 user 사용 */}
                                 {isAuthenticated && user ? (
                                     // [로그인 후]
                                     <>
-                                        {/* ✅ user role에 따라 mypage 링크 설정 적용 완료 */}
+                                        {/* user role에 따라 mypage 링크 설정 적용 완료 */}
                                         <Link
                                             href="/partnerDashboard"
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
                                             <div className="flex items-center gap-3 px-2 py-2">
-                                                {/* ✅ VENDOR인 경우에만 알림 벨 표시 */}
+                                                {/* VENDOR인 경우에만 알림 벨 표시 */}
                                                 {user.role === "VENDOR" && (
                                                     <div className="mr-2">
                                                         <NotificationBell />
@@ -238,7 +304,7 @@ export default function PartnerHeader() {
                                 ) : (
                                     // [로그인 전]
                                     <>
-                                        {/* 👇 모바일 로그인 버튼 클래스 수정 */}
+                                        {/* 모바일 로그인 버튼 클래스 수정 */}
                                         <Link
                                             href="/login"
                                             onClick={() => setIsMobileMenuOpen(false)}
@@ -253,7 +319,7 @@ export default function PartnerHeader() {
                                             href="/join"
                                             onClick={() => setIsMobileMenuOpen(false)}
                                         >
-                                            {/* 👇 모바일 시작하기 버튼 클래스 수정 */}
+                                            {/* 모바일 시작하기 버튼 클래스 수정 */}
                                             <div className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all cursor-pointer"
                                                 style={{ fontFamily: "GmarketSans, sans-serif" }}
                                             >
@@ -267,6 +333,6 @@ export default function PartnerHeader() {
                     </motion.div>
                 )}
             </div>
-        </motion.header>
+        </motion.header >
     );
 }
