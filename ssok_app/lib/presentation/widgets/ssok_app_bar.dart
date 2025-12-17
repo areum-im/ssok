@@ -9,8 +9,9 @@ import 'ssok_logo.dart';
 /// 웹: src/components/Header.tsx와 동일한 기능
 class SSoKAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title; // 페이지 제목 (선택사항)
+  final bool showBackButton; // 뒤로가기 버튼 표시 여부
 
-  const SSoKAppBar({super.key, this.title});
+  const SSoKAppBar({super.key, this.title, this.showBackButton = true});
 
   @override
   Size get preferredSize => const Size.fromHeight(60);
@@ -24,7 +25,21 @@ class SSoKAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 2,
-      // 왼쪽: 로고 또는 제목
+      // 왼쪽: 뒤로가기 버튼 (showBackButton이 true일 때만)
+      leading: showBackButton
+          ? IconButton(
+              icon: const Icon(Icons.arrow_back, color: AppColors.textPrimaryLight),
+              onPressed: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                } else {
+                  Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+                }
+              },
+            )
+          : null,
+      automaticallyImplyLeading: showBackButton,
+      // 중앙: 로고 또는 제목
       title: title != null
           ? Text(
               title!,
@@ -43,7 +58,7 @@ class SSoKAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: SSoKLogo(size: 32, showText: true),
               ),
             ),
-      titleSpacing: 16, // 왼쪽 여백
+      titleSpacing: showBackButton ? 0 : 16, // 왼쪽 여백
       // 오른쪽: 프로필 (로그인 시만) + 햄버거 메뉴
       actions: [
         // 로그인 시에만 프로필 아이콘 표시

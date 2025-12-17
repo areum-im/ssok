@@ -80,6 +80,22 @@ class AuthService {
     }
   }
 
+  /// [PUT /users/my] 내 프로필 정보 수정
+  ///
+  /// JWT 토큰이 필요하며, DioClient의 인터셉터가 자동으로 토큰을 추가합니다.
+  Future<UserResponse> updateProfile(UserUpdateRequest updateData) async {
+    try {
+      final response = await _dioClient.dio.put(
+        ApiConstants.userProfile,
+        data: updateData.toJson(),
+      );
+      return UserResponse.fromJson(response.data);
+    } on DioException catch (e) {
+      final message = e.response?.data?['message'] ?? '사용자 정보를 수정하는데 실패했습니다.';
+      throw Exception(message);
+    }
+  }
+
   /// 로그아웃 처리
   ///
   /// 웹: authService.ts의 logout() 함수와 동일

@@ -18,7 +18,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
   List<VendorEstimateListResponse> _requests = [];
   bool _isLoading = true;
   String _typeFilter = 'all'; // 'all', 'AUCTION', 'DIRECT'
-  String _statusFilter = 'all'; // 'all', 'PENDING', 'QUOTED', etc.
+  String _statusFilter = 'all'; // 'all', 'REQUESTED', 'IN_PROGRESS', 'COMPLETED', 'SELECTED', 'CANCELED'
 
   @override
   void initState() {
@@ -39,7 +39,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
         print('⚠️ [RequestsTab] 견적 요청이 비어있습니다');
       } else {
         for (var req in requests) {
-          print('  - ${req.requestType}: ${req.userName} (${req.status})');
+          print('  - ${req.requestMethod}: ${req.customerName} (${req.status})');
         }
       }
 
@@ -60,7 +60,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
 
   List<VendorEstimateListResponse> get _filteredRequests {
     return _requests.where((request) {
-      if (_typeFilter != 'all' && request.requestType != _typeFilter) {
+      if (_typeFilter != 'all' && request.requestMethod != _typeFilter) {
         return false;
       }
       if (_statusFilter != 'all' && request.status != _statusFilter) {
@@ -118,7 +118,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
 
               try {
                 final quoteRequest = VendorQuoteSubmitRequest(
-                  estimateRequestId: request.estimateId,
+                  estimateRequestId: request.id,
                   estimatedPrice: int.parse(priceController.text),
                   description: descriptionController.text.isEmpty
                       ? null
@@ -208,31 +208,59 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                       style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      children: [
-                        FilterChip(
-                          label: const Text('전체'),
-                          selected: _statusFilter == 'all',
-                          onSelected: (_) {
-                            setState(() => _statusFilter = 'all');
-                          },
-                        ),
-                        FilterChip(
-                          label: const Text('대기중'),
-                          selected: _statusFilter == 'PENDING',
-                          onSelected: (_) {
-                            setState(() => _statusFilter = 'PENDING');
-                          },
-                        ),
-                        FilterChip(
-                          label: const Text('견적 제출'),
-                          selected: _statusFilter == 'QUOTED',
-                          onSelected: (_) {
-                            setState(() => _statusFilter = 'QUOTED');
-                          },
-                        ),
-                      ],
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          FilterChip(
+                            label: const Text('전체'),
+                            selected: _statusFilter == 'all',
+                            onSelected: (_) {
+                              setState(() => _statusFilter = 'all');
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          FilterChip(
+                            label: const Text('요청됨'),
+                            selected: _statusFilter == 'REQUESTED',
+                            onSelected: (_) {
+                              setState(() => _statusFilter = 'REQUESTED');
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          FilterChip(
+                            label: const Text('진행중'),
+                            selected: _statusFilter == 'IN_PROGRESS',
+                            onSelected: (_) {
+                              setState(() => _statusFilter = 'IN_PROGRESS');
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          FilterChip(
+                            label: const Text('완료됨'),
+                            selected: _statusFilter == 'COMPLETED',
+                            onSelected: (_) {
+                              setState(() => _statusFilter = 'COMPLETED');
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          FilterChip(
+                            label: const Text('낙찰됨'),
+                            selected: _statusFilter == 'SELECTED',
+                            onSelected: (_) {
+                              setState(() => _statusFilter = 'SELECTED');
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                          FilterChip(
+                            label: const Text('취소됨'),
+                            selected: _statusFilter == 'CANCELED',
+                            onSelected: (_) {
+                              setState(() => _statusFilter = 'CANCELED');
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -279,17 +307,17 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
-                    color: request.requestType == 'AUCTION'
+                    color: request.requestMethod == 'AUCTION'
                         ? Colors.blue.withOpacity(0.1)
                         : Colors.green.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    request.requestType == 'AUCTION' ? '역경매' : '직접 요청',
+                    request.requestMethod == 'AUCTION' ? '역경매' : '직접 요청',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: request.requestType == 'AUCTION'
+                      color: request.requestMethod == 'AUCTION'
                           ? Colors.blue
                           : Colors.green,
                     ),
@@ -306,7 +334,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                 const Icon(Icons.person, size: 20, color: Colors.grey),
                 const SizedBox(width: 8),
                 Text(
-                  request.userName,
+                  request.customerName ?? '고객',
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -317,13 +345,13 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
             const SizedBox(height: 8),
 
             // 이사 정보
-            if (request.origin != null && request.destination != null) ...[
+            if (request.fromAddress != null && request.toAddress != null) ...[
               Row(
                 children: [
                   const Icon(Icons.location_on, size: 20, color: Colors.grey),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('${request.origin} → ${request.destination}'),
+                    child: Text('${request.fromAddress} → ${request.toAddress}'),
                   ),
                 ],
               ),
@@ -335,26 +363,26 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                 children: [
                   const Icon(Icons.calendar_today, size: 20, color: Colors.grey),
                   const SizedBox(width: 8),
-                  Text(request.moveDate!.substring(0, 10)),
+                  Text(request.moveDate!),
                 ],
               ),
               const SizedBox(height: 8),
             ],
 
-            if (request.buildingType != null) ...[
+            if (request.moveType != null) ...[
               Row(
                 children: [
                   const Icon(Icons.home, size: 20, color: Colors.grey),
                   const SizedBox(width: 8),
-                  Text(request.buildingType!),
+                  Text(request.moveType!),
                 ],
               ),
               const SizedBox(height: 8),
             ],
 
             // 특별 요청사항
-            if (request.specialRequests != null &&
-                request.specialRequests!.isNotEmpty) ...[
+            if (request.additionalRequests != null &&
+                request.additionalRequests!.isNotEmpty) ...[
               const Divider(),
               const Text(
                 '특별 요청사항',
@@ -365,12 +393,13 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(request.specialRequests!),
+              Text(request.additionalRequests!),
               const SizedBox(height: 8),
             ],
 
             // 견적 제출 버튼
-            if (!request.hasReceivedQuote) ...[
+            const SizedBox(height: 12),
+            if (request.status == 'PENDING') ...[
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
@@ -410,30 +439,33 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
     );
   }
 
-  Widget _getStatusChip(String status) {
+  Widget _getStatusChip(String? status) {
+    if (status == null) {
+      return const SizedBox.shrink();
+    }
     Color color;
     String text;
 
     switch (status) {
-      case 'PENDING':
+      case 'REQUESTED':
         color = Colors.orange;
-        text = '대기중';
+        text = '요청됨';
         break;
-      case 'QUOTED':
+      case 'IN_PROGRESS':
         color = Colors.blue;
-        text = '견적 제출';
+        text = '진행중';
         break;
-      case 'ACCEPTED':
+      case 'COMPLETED':
         color = Colors.green;
-        text = '수락됨';
+        text = '완료됨';
         break;
-      case 'REJECTED':
+      case 'SELECTED':
+        color = Colors.purple;
+        text = '낙찰됨';
+        break;
+      case 'CANCELED':
         color = Colors.red;
-        text = '거절됨';
-        break;
-      case 'EXPIRED':
-        color = Colors.grey;
-        text = '만료됨';
+        text = '취소됨';
         break;
       default:
         color = Colors.grey;
