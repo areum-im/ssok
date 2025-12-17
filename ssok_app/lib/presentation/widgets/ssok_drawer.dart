@@ -67,7 +67,7 @@ class SSoKDrawer extends StatelessWidget {
             title: const Text('파트너 업체'),
             onTap: () {
               Navigator.pop(context);
-              // [TODO] 파트너 목록으로 이동
+              Navigator.pushNamed(context, '/partners');
             },
           ),
           ListTile(

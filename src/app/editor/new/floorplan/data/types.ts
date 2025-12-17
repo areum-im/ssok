@@ -6,7 +6,7 @@ export interface FurnitureItem {
   icon: any;
   color: string;
   size: string; // CBM
-  status: 'take' | 'dispose' | 'new' | 'disposed';
+  status: 'take' | 'dispose' | 'disposed';
   memo?: string;
   placed?: boolean;
   x?: number;

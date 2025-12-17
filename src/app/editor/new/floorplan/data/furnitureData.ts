@@ -15,10 +15,10 @@ import { FurnitureItem } from "./types";
  * - 부피 계산: (가로 × 세로 × 높이) ÷ 1,000,000 = CBM
  */
 export const myFurnitureInventory: FurnitureItem[] = [
-  // 퀸 침대: 150 × 200 × 80 = 2,400,000 cm³ = 2.40 CBM
+  // 침대: 150 × 200 × 80 = 2,400,000 cm³ = 2.40 CBM
   {
     id: "1",
-    name: "퀸 침대",
+    name: "침대",
     category: "침실",
     icon: Bed,
     color: "#EC4899",
@@ -31,10 +31,10 @@ export const myFurnitureInventory: FurnitureItem[] = [
     height: 80,
   },
 
-  // 3인 소파: 200 × 90 × 85 = 1,530,000 cm³ = 1.53 CBM
+  // 소파: 200 × 90 × 85 = 1,530,000 cm³ = 1.53 CBM
   {
     id: "2",
-    name: "3인 소파",
+    name: "소파",
     category: "거실",
     icon: Sofa,
     color: "#3B82F6",
@@ -47,10 +47,10 @@ export const myFurnitureInventory: FurnitureItem[] = [
     height: 85,
   },
 
-  // 식탁 (4인용): 140 × 80 × 75 = 840,000 cm³ = 0.84 CBM
+  // 식탁: 140 × 80 × 75 = 840,000 cm³ = 0.84 CBM
   {
     id: "3",
-    name: "식탁 (4인용)",
+    name: "식탁",
     category: "주방",
     icon: UtensilsCrossed,
     color: "#14B8A6",
@@ -63,10 +63,10 @@ export const myFurnitureInventory: FurnitureItem[] = [
     height: 75,
   },
 
-  // 의자 4개: (50 × 50 × 90) × 4 = 900,000 cm³ = 0.90 CBM
+  // 의자: (50 × 50 × 90) × 4 = 900,000 cm³ = 0.90 CBM
   {
     id: "4",
-    name: "의자 4개",
+    name: "의자",
     category: "주방",
     icon: Armchair,
     color: "#F59E0B",
@@ -79,10 +79,10 @@ export const myFurnitureInventory: FurnitureItem[] = [
     height: 90,
   },
 
-  // 냉장고 (양문형): 90 × 80 × 180 = 1,296,000 cm³ = 1.30 CBM
+  // 냉장고: 90 × 80 × 180 = 1,296,000 cm³ = 1.30 CBM
   {
     id: "5",
-    name: "냉장고 (양문형)",
+    name: "냉장고",
     category: "주방",
     icon: Box,
     color: "#3B82F6",
@@ -95,10 +95,10 @@ export const myFurnitureInventory: FurnitureItem[] = [
     height: 180,
   },
 
-  // TV 55인치 (스탠드): 130 × 30 × 90 = 351,000 cm³ = 0.35 CBM
+  // TV: 130 × 30 × 90 = 351,000 cm³ = 0.35 CBM
   {
     id: "6",
-    name: "TV 55인치",
+    name: "TV",
     category: "거실",
     icon: Monitor,
     color: "#8B5CF6",
@@ -143,10 +143,10 @@ export const myFurnitureInventory: FurnitureItem[] = [
     height: 180,
   },
 
-  // 옷장 (3도어): 150 × 60 × 200 = 1,800,000 cm³ = 1.80 CBM
+  // 옷장: 150 × 60 × 200 = 1,800,000 cm³ = 1.80 CBM
   {
     id: "9",
-    name: "옷장 (3도어)",
+    name: "옷장",
     category: "침실",
     icon: Box,
     color: "#64748B",
@@ -161,15 +161,15 @@ export const myFurnitureInventory: FurnitureItem[] = [
 ];
 
 /**
- * 가구 라이브러리 (새 가구)
- * - 운반 제외 항목
- * - 실제 부피 적용
+ * 가구 라이브러리
+ * - 검색을 통해 추가할 수 있는 가구 목록
+ * - 라이브러리에만 추가되고, 수동으로 배치
  */
 export const furnitureLibrary = [
-  // 킹 침대: 160 × 210 × 80 = 2,688,000 cm³ = 2.69 CBM
+  // 침대: 160 × 210 × 80 = 2,688,000 cm³ = 2.69 CBM
   {
     id: "lib-1",
-    name: "새 침대 (킹)",
+    name: "침대",
     category: "침실",
     icon: Bed,
     color: "#EC4899",
@@ -180,10 +180,10 @@ export const furnitureLibrary = [
     height: 80,
   },
 
-  // 새 식탁 (6인용): 160 × 85 × 75 = 1,020,000 cm³ = 1.02 CBM
+  // 식탁: 160 × 85 × 75 = 1,020,000 cm³ = 1.02 CBM
   {
     id: "lib-2",
-    name: "새 식탁 (6인용)",
+    name: "식탁",
     category: "주방",
     icon: UtensilsCrossed,
     color: "#14B8A6",
@@ -194,10 +194,10 @@ export const furnitureLibrary = [
     height: 75,
   },
 
-  // 새 소파 (4인): 230 × 95 × 90 = 1,966,500 cm³ = 1.97 CBM
+  // 소파: 230 × 95 × 90 = 1,966,500 cm³ = 1.97 CBM
   {
     id: "lib-3",
-    name: "새 소파 (4인)",
+    name: "소파",
     category: "거실",
     icon: Sofa,
     color: "#3B82F6",
@@ -208,10 +208,10 @@ export const furnitureLibrary = [
     height: 90,
   },
 
-  // 새 냉장고 (프리미엄): 95 × 85 × 190 = 1,535,250 cm³ = 1.54 CBM
+  // 냉장고: 95 × 85 × 190 = 1,535,250 cm³ = 1.54 CBM
   {
     id: "lib-4",
-    name: "새 냉장고 (프리미엄)",
+    name: "냉장고",
     category: "주방",
     icon: Box,
     color: "#3B82F6",
@@ -222,10 +222,10 @@ export const furnitureLibrary = [
     height: 190,
   },
 
-  // TV 스탠드 (65인치): 150 × 35 × 100 = 525,000 cm³ = 0.53 CBM
+  // TV: 150 × 35 × 100 = 525,000 cm³ = 0.53 CBM
   {
     id: "lib-5",
-    name: "TV 스탠드 (65인치)",
+    name: "TV",
     category: "거실",
     icon: Monitor,
     color: "#8B5CF6",
