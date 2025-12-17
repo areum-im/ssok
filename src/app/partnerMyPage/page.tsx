@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { User, Receipt, Send, MessageSquare, Settings, Image } from "lucide-react";
 import { SSoKCard } from "@/components/design-system/SSoKCard";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
@@ -19,8 +20,20 @@ type TabType = "overview" | "requests" | "sentQuotes" | "reviews" | "portfolio" 
 
 export default function PartnerMyPage() {
   const { user, isAuthenticated } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabType>("overview");
+
+  // URL 쿼리 파라미터에서 탭 읽기
+  const searchParams = useSearchParams();
+  const tabFromUrl = (searchParams?.get("tab") as TabType | null) || null;
+
+  const [activeTab, setActiveTab] = useState<TabType>(tabFromUrl || "overview");
   const [isMobile, setIsMobile] = useState(false);
+
+  // URL 파라미터가 변경되면 activeTab 업데이트
+  useEffect(() => {
+    if (tabFromUrl && tabFromUrl !== activeTab) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [tabFromUrl]);
 
   // API 데이터 상태
   const [dashboardData, setDashboardData] = useState<VendorDashboardResponse | null>(null);
