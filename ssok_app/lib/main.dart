@@ -13,6 +13,7 @@ import 'presentation/pages/home/home_page.dart';
 import 'presentation/pages/user_mypage/user_mypage.dart';
 import 'presentation/pages/partner_mypage/partner_mypage.dart';
 import 'presentation/pages/request/request_page.dart';
+import 'presentation/pages/partners/partners_page.dart';
 
 void main() {
   // Provider 설정과 함께 앱 실행
@@ -57,6 +58,7 @@ class MyApp extends StatelessWidget {
         '/request': (context) => const RequestPage(), // 이사 견적 요청
         '/mypage': (context) => const UserMyPage(), // 유저 마이페이지
         '/partner/mypage': (context) => const PartnerMyPage(), // 파트너 마이페이지
+        '/partners': (context) => const PartnersPage(), // 업체 목록
       },
     );
   }
