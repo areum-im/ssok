@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { api } from '@/app/api/authConfig'; // 인증된 API 인스턴스
 import {
   TrendingUp,
   TrendingDown,
@@ -37,7 +38,7 @@ interface RecentRequest {
 
 // 대시보드 API 응답 타입
 interface DashboardData {
-  companyName?: string;
+  vendorName?: string;
   stats?: DashboardStat[];
   recentRequests?: RecentRequest[];
 }
@@ -66,19 +67,11 @@ export default function PartnerDashboard() {
   const fetchDashboardData = async () => {
     try {
       setIsLoading(true);
-
-      // TODO: 실제 API 엔드포인트로 교체
-      const response = await fetch('/api/vendor/dashboard');
-
-      // 응답이 성공인지 확인 (PartnerRequests와 동일한 방식)
-      if (!response.ok) {
-        console.warn(`API returned ${response.status}: Using mock data`);
-        setIsLoading(false);
-        return; // mock data 사용
-      }
-
-      const data = await response.json();
-      setDashboardData(data); // 받은 데이터를 state에 저장
+      // 파트너 대시보드 데이터 조회 (JWT 토큰 자동 포함)
+      const response = await api.get('/vendors/dashboard');
+      // api.get은 baseURL이 /api/v1이므로 /vendors/dashboard만 입력
+      // 응답 데이터는 response.data에 들어있음
+      setDashboardData(response.data); // 받은 데이터를 state에 저장
 
     } catch (error) {
       console.error('대시보드 데이터 로드 실패:', error);
@@ -147,7 +140,7 @@ export default function PartnerDashboard() {
             className="text-[#1E293B] text-2xl md:text-3xl mb-2"
             style={{ fontFamily: 'GmarketSans, sans-serif' }}
           >
-            안녕하세요, {dashboardData?.companyName || '믿음이사'} 님 !
+            안녕하세요, {dashboardData?.vendorName || '업체'} 님 !
           </h1>
           <p className="text-[#64748B] text-sm md:text-base">
             오늘도 좋은 하루 되세요.
