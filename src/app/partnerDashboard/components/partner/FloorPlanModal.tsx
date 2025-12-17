@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -27,26 +27,19 @@ interface FurnitureNote {
   priority?: 'high' | 'normal';
 }
 
+import { PartnerEstimateDisplayData } from '@/types';
+
 interface FloorPlanModalProps {
   isOpen: boolean;
-  request: {
-    id: number;
-    type: 'auction' | 'direct';
-    customer: string;
-    location: string;
-    moveDate: string;
-    moveType: string;
-    size: string;
-    furniture: number;
-    pdfUrl: string;
-    description: string;
-    aiDifficulty: 'high' | 'medium' | 'low';
-    competingCompanies?: number;
-    reason?: string;
-  };
+  request: PartnerEstimateDisplayData; // 실제 데이터 타입 사용
   onClose: () => void;
   onOpenQuoteForm?: () => void;
 }
+
+import { api } from '@/app/api/authConfig';
+import Canvas3D from '@/app/editor/components/Canvas3D';
+
+// ... (imports)
 
 export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteForm }: FloorPlanModalProps) {
   const [viewMode, setViewMode] = useState<'2d' | '3d'>('2d');
@@ -54,18 +47,314 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
   const [isZoomed, setIsZoomed] = useState(false);
   const [currentFurniturePage, setCurrentFurniturePage] = useState(0);
 
+  // 가구 메모 데이터 상태 관리
+  const [furnitureNotes, setFurnitureNotes] = useState<FurnitureNote[]>([]);
+  // 전체 가구 목록 상태 관리
+  const [allFurnitureList, setAllFurnitureList] = useState<{ icon: any; name: string; size: string }[]>([]);
+  // 방 크기 정보 상태 (도면 뷰어의 Aspect Ratio 설정용)
+  const [layoutInfo, setLayoutInfo] = useState<{ width: number; depth: number } | null>(null);
+  // 실제 이미지 크기 상태 (정확한 좌표 계산용)
+  const [actualImageSize, setActualImageSize] = useState<{ width: number; height: number } | null>(null);
+
+  // 2D 도면 팬/줌 상태
+  const [scale, setScale] = useState(1);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+
+  // 3D 뷰어용 layoutData 상태
+  const [layoutData, setLayoutData] = useState<{ walls: any[]; rooms: any[]; furniture: any[] } | null>(null);
+
+  // 2D 도면 컨테이너 ref (wheel 이벤트용)
+  const floorPlanContainerRef = React.useRef<HTMLDivElement>(null);
+
+  // Wheel 이벤트 처리 (passive 에러 방지)
+  useEffect(() => {
+    const container = floorPlanContainerRef.current;
+    if (!container || !isZoomed) return; // isZoomed일 때만 활성화
+
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? 0.9 : 1.1;
+      const newScale = Math.max(0.5, Math.min(3, scale * delta));
+      setScale(newScale);
+    };
+
+    // non-passive로 등록
+    container.addEventListener('wheel', handleWheel, { passive: false });
+
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, [scale, isZoomed]);
+
+  // 뷰 모드 전환 시 2D 도면 상태 초기화
+  useEffect(() => {
+    if (viewMode === '2d') {
+      setScale(1);
+      setPosition({ x: 0, y: 0 });
+    }
+  }, [viewMode]);
+
+  // 확대 모드 종료 시 팬/줌 상태 초기화
+  useEffect(() => {
+    if (!isZoomed) {
+      setScale(1);
+      setPosition({ x: 0, y: 0 });
+    }
+  }, [isZoomed]);
+
+  useEffect(() => {
+    if (isOpen && request.layoutId) {
+      const fetchLayoutData = async () => {
+        try {
+          // 1. 레이아웃 상세 데이터 조회
+          const response = await api.get(`/layouts/${request.layoutId}`);
+          const layout = response.data;
+
+          if (layout && layout.layoutData) {
+            const parsedData = JSON.parse(layout.layoutData);
+            console.log('📦 Parsed Layout Data:', parsedData);
+            console.log('🔍 Data Keys:', Object.keys(parsedData));
+            console.log('🪑 Furniture Array:', parsedData.furniture);
+            console.log('🎨 SceneObjects Array:', parsedData.sceneObjects);
+
+            // 2. 가구 리스트 추출 (store.furniture 최우선)
+            const objects = parsedData.store?.furniture || parsedData.furniture || parsedData.sceneObjects || [];
+            const roomSize = parsedData.roomSize || parsedData.store?.roomSize || { width: 5, depth: 5 };
+            // 캔버스 크기 (픽셀) - furniture의 position은 캔버스 픽셀 좌표
+            const canvasSize = parsedData.canvasSize || parsedData.imageSize || { width: 800, height: 600 };
+
+            // 실제 이미지 크기 우선 사용 (더 정확함)
+            // actualImageSize가 없으면 일단 canvasSize 사용하되, 이미지 로드 후 재계산됨
+            const effectiveCanvasSize = actualImageSize || canvasSize;
+
+            console.log('🎯 좌표 계산 기준:', {
+              canvasSize,
+              actualImageSize,
+              effectiveCanvasSize,
+              '사용중': actualImageSize ? '실제 이미지 크기' : 'canvasSize (기본값)'
+            });
+
+            setLayoutInfo(roomSize);
+
+            // 3D 뷰어용 데이터 저장
+            setLayoutData({
+              walls: parsedData.store?.walls || parsedData.walls || [],
+              rooms: parsedData.store?.rooms || parsedData.rooms || [],
+              furniture: objects
+            });
+
+            console.log('📐 Layout Info:', {
+              roomSize,
+              canvasSize,
+              actualImageSize,
+              effectiveCanvasSize,
+              furnitureCount: objects.length,
+              usingStoreFurniture: !!parsedData.store?.furniture,
+              usingFurniture: !parsedData.store?.furniture && !!parsedData.furniture,
+              usingSceneObjects: !parsedData.store?.furniture && !parsedData.furniture && !!parsedData.sceneObjects
+            });
+
+            // (1) 전체 가구 목록 생성 (무게 정보 포함)
+            const allList = objects.map((obj: any) => {
+              // 치수 정보 추출 (width, height, depth -> cm 가정)
+              const w = obj.width || (obj.scale ? obj.scale.x * 100 : 0);
+              const h = obj.height || (obj.scale ? obj.scale.y * 100 : 0);
+              const d = obj.depth || (obj.scale ? obj.scale.z * 100 : 0);
+
+              let sizeStr = '';
+              let cbmStr = ''; // 변수 미리 선언
+
+              if (w || d) {
+                sizeStr = `${Math.round(w)}x${Math.round(d)}`;
+                if (h) sizeStr += `x${Math.round(h)}`;
+                sizeStr += 'cm';
+              }
+
+              // CBM 계산: (w * h * d) / 1,000,000
+              if (w && h && d) {
+                const cbm = (w * h * d) / 1000000;
+                cbmStr = `${cbm.toFixed(3)} CBM`;
+              }
+
+              // 정보 문자열 조합
+              let infoStr = sizeStr;
+              if (sizeStr && cbmStr) infoStr += ` · ${cbmStr}`;
+              else if (cbmStr) infoStr = cbmStr;
+              else if (!sizeStr) infoStr = '-';
+
+              return {
+                icon: getFurnitureIcon(obj.modelId || obj.name),
+                name: obj.name || obj.modelId || '가구',
+                size: infoStr
+              };
+            });
+
+            if (allList.length > 0) {
+              setAllFurnitureList(allList);
+            } else {
+              // 실제 데이터가 비어있으면 빈 배열 그대로 저장 (Mock 사용 안 함)
+              setAllFurnitureList([]);
+            }
+
+            const notes = objects
+              .filter((obj: any) => obj.memo && obj.memo.trim() !== '') // 메모 있는 가구만
+              .map((obj: any, index: number) => {
+                // [좌표 계산 - furniture의 2D 픽셀 좌표 우선 사용]
+                let xPercent = 50; // 기본값: 중앙
+                let yPercent = 50;
+                let coordSource = 'default';
+
+                console.log(`[가구 ${index + 1}] ${obj.name || obj.type}:`, {
+                  position: obj.position,
+                  width: obj.width,
+                  depth: obj.depth,
+                  effectiveCanvasSize,
+                });
+
+                // 1순위: furniture의 position (픽셀 좌표)
+                if (obj.position && obj.position.x !== undefined && obj.position.y !== undefined) {
+                  // position을 그대로 사용 (중심점 계산 제외)
+                  const posX = obj.position.x;
+                  const posY = obj.position.y;
+
+                  // 픽셀 → 퍼센트 변환 (실제 이미지 크기 사용)
+                  xPercent = (posX / effectiveCanvasSize.width) * 100;
+                  yPercent = (posY / effectiveCanvasSize.height) * 100;
+                  coordSource = `furniture position (${posX}px, ${posY}px)`;
+
+                  console.log(`  좌표: (${posX}px, ${posY}px) → (${xPercent.toFixed(1)}%, ${yPercent.toFixed(1)}%)`);
+                  console.log(`  effectiveCanvasSize:`, effectiveCanvasSize);
+                }
+                // 2순위: 직접 x, y 필드
+                else if (obj.x !== undefined && obj.y !== undefined) {
+                  xPercent = (obj.x / effectiveCanvasSize.width) * 100;
+                  yPercent = (obj.y / effectiveCanvasSize.height) * 100;
+                  coordSource = `obj.x/y (${obj.x}px, ${obj.y}px)`;
+                }
+                // 3순위: position2D 필드
+                else if (obj.position2D) {
+                  xPercent = obj.position2D.x || 50;
+                  yPercent = obj.position2D.y || 50;
+                  coordSource = 'position2D';
+                }
+                // 4순위: 3D 좌표 변환 (fallback)
+                else if (obj.position && (obj.position.x !== undefined || obj.position.z !== undefined)) {
+                  const centerX = obj.position.x || 0;
+                  const centerZ = obj.position.z || 0;
+
+                  if (centerX === 0 && centerZ === 0) {
+                    // 원형 분산 배치
+                    const angle = (index * (360 / objects.filter((o: any) => o.memo).length)) * (Math.PI / 180);
+                    const radius = 25;
+                    xPercent = 50 + radius * Math.cos(angle);
+                    yPercent = 50 + radius * Math.sin(angle);
+                    coordSource = `임시 분산 배치`;
+                    console.warn(`  ⚠️ 좌표 데이터 없음 → 임시 배치`);
+                  } else {
+                    xPercent = ((centerX + (roomSize.width / 2)) / roomSize.width) * 100;
+                    yPercent = ((centerZ + (roomSize.depth / 2)) / roomSize.depth) * 100;
+                    coordSource = `3D position`;
+                  }
+                }
+                // 좌표 데이터가 전혀 없는 경우
+                else {
+                  const angle = (index * (360 / objects.filter((o: any) => o.memo).length)) * (Math.PI / 180);
+                  const radius = 30;
+                  xPercent = 50 + radius * Math.cos(angle);
+                  yPercent = 50 + radius * Math.sin(angle);
+                  coordSource = '데이터 없음 - 임시 분산';
+                }
+
+                // 좌표 범위 제한
+                xPercent = Math.max(5, Math.min(95, xPercent));
+                yPercent = Math.max(5, Math.min(95, yPercent));
+
+                console.log(`  → 최종 좌표: (${xPercent.toFixed(1)}%, ${yPercent.toFixed(1)}%) [출처: ${coordSource}]`);
+
+                return {
+                  id: obj.id || index + 1,
+                  furnitureName: obj.name || obj.type || '가구',
+                  icon: getFurnitureIcon(obj.type || obj.modelId || obj.name),
+                  note: obj.memo,
+                  position: { x: xPercent, y: yPercent },
+                };
+              });
+
+            setFurnitureNotes(notes);
+          }
+        } catch (error) {
+          console.error('레이아웃 데이터 로드 실패:', error);
+          // 실패 시 Mock 데이터 fallback
+          const mockList = [
+            { icon: Bed, name: '침대 (예시)', size: '퀸 사이즈' },
+            { icon: Sofa, name: '소파 (예시)', size: '3인용' }
+          ];
+          setAllFurnitureList(mockList);
+
+          setFurnitureNotes([
+            {
+              id: 1,
+              furnitureName: '침대 (예시)',
+              icon: Bed,
+              note: '데이터 로딩 실패로 인한 예시입니다.',
+              position: { x: 50, y: 50 },
+              priority: 'normal' as 'normal' | 'high'
+            }
+          ]);
+        }
+      };
+
+      fetchLayoutData();
+    } else {
+      // Mock 데이터 초기화 (레이아웃 ID 없을 때)
+      const mockNotes = [
+        {
+          id: 1,
+          furnitureName: '침대 (안방)',
+          icon: Bed,
+          note: '침대 머리를 벽쪽으로 붙여주세요. 침대 프레임 조립 필요합니다.',
+          position: { x: 25, y: 30 },
+          priority: 'normal' as 'normal' | 'high'
+        },
+        // ... (기타 Mock 데이터)
+      ];
+      setFurnitureNotes(mockNotes);
+
+      setAllFurnitureList([
+        { icon: Bed, name: '침대 1 (안방)', size: '퀸 사이즈' },
+        { icon: Bed, name: '침대 2 (작은방)', size: '슈퍼싱글' },
+        { icon: Sofa, name: '소파', size: '3인용' },
+        { icon: UtensilsCrossed, name: '식탁', size: '4인용' },
+        { icon: Shirt, name: '옷장', size: '대형' },
+        { icon: Monitor, name: 'TV', size: '65인치' },
+      ]);
+    }
+  }, [isOpen, request.layoutId, actualImageSize]); // actualImageSize 추가로 이미지 로드 시 재계산
+
+  // 아이콘 매핑 헬퍼 함수
+  const getFurnitureIcon = (modelId: string) => {
+    if (!modelId) return Box;
+    const lowerId = modelId.toLowerCase();
+    if (lowerId.includes('bed')) return Bed;
+    if (lowerId.includes('sofa') || lowerId.includes('couch')) return Sofa;
+    if (lowerId.includes('table') || lowerId.includes('desk')) return UtensilsCrossed;
+    if (lowerId.includes('wardrobe') || lowerId.includes('closet')) return Shirt;
+    if (lowerId.includes('tv') || lowerId.includes('monitor')) return Monitor;
+    return Box;
+  };
+
   if (!isOpen) return null;
 
-  // 예시 가구 목록 - 구체적인 이름 포함 (실제로는 request에서 받아옴)
-  const furnitureList = [
-    { icon: Bed, name: '침대 1 (안방)', size: '퀸 사이즈' },
-    { icon: Bed, name: '침대 2 (작은방)', size: '퀸 사이즈' },
-    { icon: Sofa, name: '소파', size: '3인용' },
-    { icon: UtensilsCrossed, name: '식탁', size: '4인용' },
-    { icon: Shirt, name: '옷장 1 (안방)', size: '대형' },
-    { icon: Shirt, name: '옷장 2 (작은방)', size: '대형' },
-    { icon: Monitor, name: 'TV', size: '65인치' },
-  ];
+  // 가구 목록은 전체 가구 리스트 사용
+  const furnitureList = allFurnitureList.length > 0
+    ? allFurnitureList
+    : furnitureNotes.map(n => ({
+      icon: n.icon,
+      name: n.furnitureName,
+      size: '-'
+    }));
 
   // 캐러셀: 한 페이지에 5개씩
   const itemsPerPage = 5;
@@ -83,41 +372,8 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
     setCurrentFurniturePage((prev) => (prev < totalPages - 1 ? prev + 1 : 0));
   };
 
-  // 도면 위 가구별 메모 (실제로는 request에서 받아옴)
-  const furnitureNotes: FurnitureNote[] = [
-    {
-      id: 1,
-      furnitureName: '침대 (안방)',
-      icon: Bed,
-      note: '침대 머리를 벽쪽으로 붙여주세요. 침대 프레임 조립 필요합니다.',
-      position: { x: 25, y: 30 },
-      priority: 'normal'
-    },
-    {
-      id: 2,
-      furnitureName: '소파',
-      icon: Sofa,
-      note: '파손 주의! 가죽 소파로 긁힘에 민감합니다.',
-      position: { x: 60, y: 45 },
-      priority: 'high'
-    },
-    {
-      id: 3,
-      furnitureName: '식탁',
-      icon: UtensilsCrossed,
-      note: '유리 상판이라 특별히 조심해주세요. 포장 꼼꼼히 부탁드립니다.',
-      position: { x: 45, y: 65 },
-      priority: 'high'
-    },
-    {
-      id: 4,
-      furnitureName: '옷장 (작은방)',
-      icon: Shirt,
-      note: '문짝 분리해서 이사 후 재조립 부탁드립니다.',
-      position: { x: 75, y: 25 },
-      priority: 'normal'
-    },
-  ];
+
+
 
   return (
     <>
@@ -146,19 +402,28 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-2">
+                      {/* 신청 방식 배지 */}
                       <span
-                        className={`px-3 py-1 rounded-full text-xs text-white ${request.type === 'auction' ? 'bg-[#6366F1]' : 'bg-emerald-500'
+                        className={`px-3 py-1 rounded-full text-xs text-white ${
+                          // requestMethod 우선 사용, 없으면 quotesReceived로 추측
+                          (request.requestMethod === 'AUCTION' ||
+                            (!request.requestMethod && request.quotesReceived !== undefined && request.quotesReceived > 0))
+                            ? 'bg-[#6366F1]'
+                            : 'bg-emerald-500'
                           }`}
                         style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       >
-                        {request.type === 'auction' ? '역경매' : '직접선택'}
+                        {(request.requestMethod === 'AUCTION' ||
+                          (!request.requestMethod && request.quotesReceived !== undefined && request.quotesReceived > 0))
+                          ? '역경매'
+                          : '직접선택'}
                       </span>
                     </div>
                     <h2
                       className="text-[#1E293B] text-xl md:text-2xl"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                     >
-                      {request.customer} 고객님의 이사 도면
+                      {request.customerName} 고객님의 이사 도면
                     </h2>
                   </div>
                   <motion.button
@@ -175,193 +440,279 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
               {/* Content - Scrollable */}
               <div className="overflow-y-auto px-4 md:px-8 py-6 pb-8" style={{ maxHeight: 'calc(90vh - 240px)' }}>
                 <div className="space-y-6">
-                  {/* 2D/3D 토글 + 도면 뷰어 */}
-                  <div className="bg-[#F8FAFC] rounded-xl p-6 border-2 border-[#E2E8F0]">
-                    <div className="flex items-center justify-between mb-4">
-                      {/* 2D/3D 토글 */}
-                      <div className="flex items-center gap-2 bg-white rounded-xl p-1 border border-[#E2E8F0]">
-                        <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => setViewMode('2d')}
-                          className={`px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${viewMode === '2d'
-                            ? 'bg-[#6366F1] text-white shadow-lg'
-                            : 'bg-transparent text-[#64748B] hover:bg-[#F8FAFC]'
-                            }`}
-                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                        >
-                          <Maximize2 className="w-4 h-4" />
-                          <span>2D 도면</span>
-                        </motion.button>
-                        <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => setViewMode('3d')}
-                          className={`px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${viewMode === '3d'
-                            ? 'bg-[#6366F1] text-white shadow-lg'
-                            : 'bg-transparent text-[#64748B] hover:bg-[#F8FAFC]'
-                            }`}
-                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                        >
-                          <Box className="w-4 h-4" />
-                          <span>3D 뷰</span>
-                        </motion.button>
+                  {/* 도면 뷰어 & 건물 정보 병렬 배치 */}
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* 도면 뷰어 (왼쪽, 넓게) */}
+                    <div className="lg:col-span-2 bg-[#F8FAFC] rounded-xl p-6 border-2 border-[#E2E8F0]">
+                      <div className="flex items-center justify-between mb-4">
+                        {/* 2D/3D 토글 */}
+                        <div className="flex items-center gap-2 bg-white rounded-xl p-1 border border-[#E2E8F0]">
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => setViewMode('2d')}
+                            className={`px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${viewMode === '2d'
+                              ? 'bg-[#6366F1] text-white shadow-lg'
+                              : 'bg-transparent text-[#64748B] hover:bg-[#F8FAFC]'
+                              }`}
+                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          >
+                            <Maximize2 className="w-4 h-4" />
+                            <span>2D 도면</span>
+                          </motion.button>
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => setViewMode('3d')}
+                            className={`px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${viewMode === '3d'
+                              ? 'bg-[#6366F1] text-white shadow-lg'
+                              : 'bg-transparent text-[#64748B] hover:bg-[#F8FAFC]'
+                              }`}
+                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          >
+                            <Box className="w-4 h-4" />
+                            <span>3D 뷰</span>
+                          </motion.button>
+                        </div>
+
+                        {/* 액션 버튼들 */}
+                        <div className="flex gap-2">
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => setIsZoomed(true)}
+                            className="px-4 py-2 bg-white text-[#6366F1] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] transition-all flex items-center gap-2"
+                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          >
+                            <ZoomIn className="w-4 h-4" />
+                            <span className="hidden md:inline">확대</span>
+                          </motion.button>
+                        </div>
                       </div>
 
-                      {/* 액션 버튼들 */}
-                      <div className="flex gap-2">
-                        <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => setIsZoomed(true)}
-                          className="px-4 py-2 bg-white text-[#6366F1] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] transition-all flex items-center gap-2"
-                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      {/* 도면 뷰어 컨텐츠 */}
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={viewMode}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          transition={{ duration: 0.2 }}
+                          className="bg-white rounded-xl overflow-hidden border-2 border-[#E2E8F0] relative"
+                          style={{
+                            aspectRatio: layoutInfo ? `${layoutInfo.width} / ${layoutInfo.depth}` : '16/9'
+                          }}
                         >
-                          <ZoomIn className="w-4 h-4" />
-                          <span className="hidden md:inline">확대</span>
-                        </motion.button>
-                        <motion.button
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          className="px-4 py-2 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all flex items-center gap-2"
-                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                        >
-                          <Download className="w-4 h-4" />
-                          <span className="hidden md:inline">다운로드</span>
-                        </motion.button>
+                          {/* 실제 이미지 또는 플레이스홀더 */}
+                          {request.imageUrl ? (
+                            <div
+                              ref={floorPlanContainerRef}
+                              className={`relative w-full h-full overflow-hidden ${isZoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                              onMouseDown={isZoomed ? (e) => {
+                                setIsDragging(true);
+                                setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
+                              } : undefined}
+                              onMouseMove={isZoomed ? (e) => {
+                                if (isDragging) {
+                                  setPosition({
+                                    x: e.clientX - dragStart.x,
+                                    y: e.clientY - dragStart.y
+                                  });
+                                }
+                              } : undefined}
+                              onMouseUp={isZoomed ? () => setIsDragging(false) : undefined}
+                              onMouseLeave={isZoomed ? () => setIsDragging(false) : undefined}
+                            >
+                              <div
+                                style={{
+                                  transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
+                                  transformOrigin: 'center center',
+                                  transition: isDragging ? 'none' : 'transform 0.1s ease-out',
+                                  width: '100%',
+                                  height: '100%',
+                                  position: 'relative'
+                                }}
+                              >
+                                <img
+                                  src={request.imageUrl}
+                                  alt="도면 이미지"
+                                  className="w-full h-full object-contain bg-gray-50"
+                                  draggable={false}
+                                  onLoad={(e) => {
+                                    const img = e.currentTarget;
+                                    setActualImageSize({
+                                      width: img.naturalWidth,
+                                      height: img.naturalHeight
+                                    });
+                                    console.log('📏 실제 이미지 크기:', {
+                                      width: img.naturalWidth,
+                                      height: img.naturalHeight
+                                    });
+                                  }}
+                                />
+
+                                {/* 도면 위 메모 마커 - transform 내부에 배치 */}
+                                {furnitureNotes.map((note, index) => {
+                                  const Icon = note.icon;
+                                  const isSelected = selectedNote === note.id;
+
+                                  return (
+                                    <div
+                                      key={note.id}
+                                      className="absolute z-20"
+                                      style={{
+                                        left: `${note.position.x}%`,
+                                        top: `${note.position.y}%`,
+                                        transform: 'translate(-50%, -50%)'
+                                      }}
+                                    >
+                                      {/* 메모 마커 */}
+                                      <motion.button
+                                        whileHover={{ scale: 1.1 }}
+                                        whileTap={{ scale: 0.95 }}
+                                        onClick={() => setSelectedNote(isSelected ? null : note.id)}
+                                        className="relative group bg-[#6366F1] ring-4 ring-[#6366F1]/20 text-white rounded-full p-2.5 shadow-lg hover:shadow-xl transition-all cursor-pointer"
+                                      >
+                                        <Icon className="w-4 h-4" />
+                                      </motion.button>
+
+                                      {/* 메모 팝오버 */}
+                                      <AnimatePresence>
+                                        {isSelected && (
+                                          <motion.div
+                                            initial={{ opacity: 0, scale: 0.9, y: -5 }}
+                                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                                            exit={{ opacity: 0, scale: 0.9, y: -5 }}
+                                            transition={{ duration: 0.15 }}
+                                            className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 z-30"
+                                          >
+                                            <div className="bg-white rounded-xl shadow-2xl border-2 border-[#E2E8F0] p-4 text-left">
+                                              <div className="flex items-start gap-2 mb-2">
+                                                <div className="p-1.5 rounded-lg bg-[#6366F1]">
+                                                  <Icon className="w-3.5 h-3.5 text-white" />
+                                                </div>
+                                                <div className="flex-1">
+                                                  <p
+                                                    className="text-[#1E293B] text-sm mb-1"
+                                                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                                  >
+                                                    {note.furnitureName}
+                                                  </p>
+                                                  <p className="text-[#64748B] text-xs leading-relaxed">
+                                                    {note.note}
+                                                  </p>
+                                                </div>
+                                              </div>
+                                              {/* 말풍선 화살표 */}
+                                              <div className="absolute left-1/2 -translate-x-1/2 top-full w-3 h-3 bg-white border-r-2 border-b-2 border-[#E2E8F0] rotate-45 -mt-1.5" />
+                                            </div>
+                                          </motion.div>
+                                        )}
+                                      </AnimatePresence>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+
+                              {/* 3D 뷰어 오버레이 */}
+                              {viewMode === '3d' && layoutData && (
+                                <div className="absolute inset-0 bg-white">
+                                  <Canvas3D
+                                    readOnly={true}
+                                    initialData={layoutData}
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
+                              <div className="text-center p-8">
+                                {viewMode === '2d' ? (
+                                  <>
+                                    <Maximize2 className="w-16 h-16 text-[#6366F1] mx-auto mb-4 opacity-20" />
+                                    <p className="text-[#64748B] text-sm font-bold opacity-50">이미지가 없습니다</p>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Box className="w-16 h-16 text-[#6366F1] mx-auto mb-4 opacity-20" />
+                                    <p className="text-[#64748B] text-sm font-bold opacity-50">3D 데이터 처리 중</p>
+                                  </>
+                                )}
+                                <p className="text-[#64748B] text-sm mt-2 font-medium" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                                  {request.totalVolume || 0}톤 · {request.moveType}
+                                </p>
+                              </div>
+                            </div>
+                          )}
+
+                        </motion.div>
+                      </AnimatePresence>
+
+                      <div className="mt-4 flex items-center gap-2 text-[#64748B] text-sm">
+                        <ZoomIn className="w-4 h-4" />
+                        <span>확대 버튼을 눌러 도면을 자세히 볼 수 있습니다.</span>
                       </div>
                     </div>
 
-                    {/* 도면 뷰어 */}
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={viewMode}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.2 }}
-                        className="bg-white rounded-xl overflow-hidden border-2 border-[#E2E8F0] aspect-video relative"
-                      >
-                        {/* 도면 배경 */}
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
-                          <div className="text-center p-8">
-                            {viewMode === '2d' ? (
-                              <>
-                                <Maximize2 className="w-16 h-16 text-[#6366F1] mx-auto mb-4 opacity-20" />
-                                <p
-                                  className="text-[#64748B] text-sm"
-                                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                                >
-                                  {request.size} · {request.moveType}
-                                </p>
-                              </>
-                            ) : (
-                              <>
-                                <Box className="w-16 h-16 text-[#6366F1] mx-auto mb-4 opacity-20" />
-                                <p
-                                  className="text-[#64748B] text-sm"
-                                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                                >
-                                  3D 인터랙티브 뷰
-                                </p>
-                              </>
-                            )}
+                    {/* 건물 정보 (오른쪽, 좁게) */}
+                    <div className="lg:col-span-1 space-y-6">
+                      {/* 출발지 정보 */}
+                      <div className="bg-white rounded-xl p-5 border-2 border-[#E2E8F0]">
+                        <h3 className="text-[#1E293B] text-lg mb-4 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                          <div className="w-2 h-6 bg-[#6366F1] rounded-full"></div>
+                          출발지 정보
+                        </h3>
+                        <div className="space-y-3">
+                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                            <span className="text-gray-500 text-sm">층수</span>
+                            <span className="font-semibold text-gray-700">{request.fromBuildingInfo?.floor || '-'}층</span>
+                          </div>
+                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                            <span className="text-gray-500 text-sm">엘리베이터</span>
+                            <span className={`font-semibold ${request.fromBuildingInfo?.isElevatorAvailable ? 'text-blue-600' : 'text-red-500'}`}>
+                              {request.fromBuildingInfo?.isElevatorAvailable ? '있음' : '없음 (사다리차 필요)'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                            <span className="text-gray-500 text-sm">주차 여부</span>
+                            <span className="font-semibold text-gray-700">
+                              {request.fromBuildingInfo?.isParkingAvailable ? '가능' : '불가'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center py-2">
+                            <span className="text-gray-500 text-sm">사다리차</span>
+                            <span className="font-semibold text-gray-700">
+                              {request.fromBuildingInfo?.requiredStairsWork ? '필요함' : '불필요'}
+                            </span>
                           </div>
                         </div>
+                      </div>
 
-                        {/* 도면 위에 메모 마커 표시 */}
-                        {furnitureNotes.map((note, index) => {
-                          const Icon = note.icon;
-                          const isSelected = selectedNote === note.id;
-
-                          return (
-                            <div
-                              key={note.id}
-                              className="absolute"
-                              style={{
-                                left: `${note.position.x}%`,
-                                top: `${note.position.y}%`,
-                                transform: 'translate(-50%, -50%)'
-                              }}
-                            >
-                              {/* 메모 마커 */}
-                              <motion.button
-                                whileHover={{ scale: 1.1 }}
-                                whileTap={{ scale: 0.95 }}
-                                onClick={() => setSelectedNote(isSelected ? null : note.id)}
-                                className={`relative group ${note.priority === 'high'
-                                  ? 'bg-red-500 ring-4 ring-red-500/20'
-                                  : 'bg-[#6366F1] ring-4 ring-[#6366F1]/20'
-                                  } text-white rounded-full p-2.5 shadow-lg hover:shadow-xl transition-all cursor-pointer z-10`}
-                              >
-                                <Icon className="w-4 h-4" />
-                                {note.priority === 'high' && (
-                                  <div className="absolute -top-1 -right-1 bg-white rounded-full p-0.5">
-                                    <AlertCircle className="w-3 h-3 text-red-500" />
-                                  </div>
-                                )}
-                              </motion.button>
-
-                              {/* 메모 팝오버 */}
-                              <AnimatePresence>
-                                {isSelected && (
-                                  <motion.div
-                                    initial={{ opacity: 0, scale: 0.9, y: -5 }}
-                                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                                    exit={{ opacity: 0, scale: 0.9, y: -5 }}
-                                    transition={{ duration: 0.15 }}
-                                    className="absolute left-1/2 -translate-x-1/2 bottom-full mb-3 w-64 z-20"
-                                  >
-                                    <div className="bg-white rounded-xl shadow-2xl border-2 border-[#E2E8F0] p-4">
-                                      <div className="flex items-start gap-2 mb-2">
-                                        <div
-                                          className={`p-1.5 rounded-lg ${note.priority === 'high' ? 'bg-red-500' : 'bg-[#6366F1]'
-                                            }`}
-                                        >
-                                          <Icon className="w-3.5 h-3.5 text-white" />
-                                        </div>
-                                        <div className="flex-1">
-                                          <p
-                                            className="text-[#1E293B] text-sm mb-1"
-                                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                                          >
-                                            {note.furnitureName}
-                                          </p>
-                                          {note.priority === 'high' && (
-                                            <div className="flex items-center gap-1 mb-2">
-                                              <AlertCircle className="w-3 h-3 text-red-500" />
-                                              <span
-                                                className="text-red-500 text-xs"
-                                                style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                                              >
-                                                중요
-                                              </span>
-                                            </div>
-                                          )}
-                                          <p className="text-[#64748B] text-xs leading-relaxed">
-                                            {note.note}
-                                          </p>
-                                        </div>
-                                      </div>
-                                      {/* 화살표 */}
-                                      <div
-                                        className={`absolute left-1/2 -translate-x-1/2 top-full w-3 h-3 ${note.priority === 'high' ? 'bg-white' : 'bg-white'
-                                          } border-r-2 border-b-2 border-[#E2E8F0] rotate-45 -mt-1.5`}
-                                      />
-                                    </div>
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-                            </div>
-                          );
-                        })}
-                      </motion.div>
-                    </AnimatePresence>
-
-                    {/* 메모 안내 */}
-                    <div className="mt-4 flex items-center gap-2 text-[#64748B] text-sm">
-                      <MessageSquare className="w-4 h-4" />
-                      <span>도면 위 아이콘을 클릭하면 고객이 남긴 메모를 확인할 수 있습니다</span>
+                      {/* 도착지 정보 */}
+                      <div className="bg-white rounded-xl p-5 border-2 border-[#E2E8F0]">
+                        <h3 className="text-[#1E293B] text-lg mb-4 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                          <div className="w-2 h-6 bg-emerald-500 rounded-full"></div>
+                          도착지 정보
+                        </h3>
+                        <div className="space-y-3">
+                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                            <span className="text-gray-500 text-sm">층수</span>
+                            <span className="font-semibold text-gray-700">{request.toBuildingInfo?.floor || '-'}층</span>
+                          </div>
+                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                            <span className="text-gray-500 text-sm">엘리베이터</span>
+                            <span className={`font-semibold ${request.toBuildingInfo?.isElevatorAvailable ? 'text-blue-600' : 'text-red-500'}`}>
+                              {request.toBuildingInfo?.isElevatorAvailable ? '있음' : '없음'}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center py-2">
+                            <span className="text-gray-500 text-sm">주차 여부</span>
+                            <span className="font-semibold text-gray-700">
+                              {request.toBuildingInfo?.isParkingAvailable ? '가능' : '불가'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
@@ -439,18 +790,19 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                     </div>
                   </div>
 
-                  {/* 가구별 주의사항 */}
-                  {furnitureNotes.length > 0 && (
-                    <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-                      <h3
-                        className="text-[#1E293B] text-lg mb-4"
-                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                      >
-                        가구별 주의사항
-                      </h3>
+                  {/* 가구별 주의사항 & 고객 요청사항 */}
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    {/* 가구별 주의사항 */}
+                    {furnitureNotes.length > 0 && (
+                      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+                        <h3
+                          className="text-[#1E293B] text-lg mb-4"
+                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                        >
+                          가구별 주의사항
+                        </h3>
 
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        {/* 일반 메모 */}
+                        {/* 가구 메모 */}
                         <div>
                           <div className="flex items-center gap-2 mb-3">
                             <div className="w-2 h-2 rounded-full bg-[#6366F1]"></div>
@@ -458,113 +810,62 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                               className="text-[#64748B] text-sm"
                               style={{ fontFamily: 'GmarketSans, sans-serif' }}
                             >
-                              일반 메모
+                              가구 메모
                             </span>
                           </div>
                           <div className="space-y-2.5">
-                            {furnitureNotes
-                              .filter(note => note.priority !== 'high')
-                              .map((noteItem) => {
-                                const Icon = noteItem.icon;
+                            {furnitureNotes.map((noteItem) => {
+                              const Icon = noteItem.icon;
 
-                                return (
-                                  <div
-                                    key={noteItem.id}
-                                    className="flex items-start gap-3 p-3 rounded-xl border bg-blue-50 border-blue-200 hover:border-blue-300 transition-all"
-                                  >
-                                    <div className="p-1.5 rounded-lg flex-shrink-0 bg-[#6366F1]">
-                                      <Icon className="w-4 h-4 text-white" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p
-                                        className="text-[#1E293B] text-sm mb-1"
-                                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                                      >
-                                        {noteItem.furnitureName}
-                                      </p>
-                                      <p className="text-[#64748B] text-sm leading-relaxed">
-                                        {noteItem.note}
-                                      </p>
-                                    </div>
+                              return (
+                                <div
+                                  key={noteItem.id}
+                                  className="flex items-start gap-3 p-3 rounded-xl border bg-blue-50 border-blue-200 hover:border-blue-300 transition-all"
+                                >
+                                  <div className="p-1.5 rounded-lg flex-shrink-0 bg-[#6366F1]">
+                                    <Icon className="w-4 h-4 text-white" />
                                   </div>
-                                );
-                              })}
-                            {furnitureNotes.filter(note => note.priority !== 'high').length === 0 && (
-                              <div className="text-center py-8 text-[#64748B] text-sm">
-                                일반 메모가 없습니다
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* 중요 메모 */}
-                        <div>
-                          <div className="flex items-center gap-2 mb-3">
-                            <div className="w-2 h-2 rounded-full bg-red-500"></div>
-                            <span
-                              className="text-[#64748B] text-sm"
-                              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                            >
-                              중요 메모
-                            </span>
-                          </div>
-                          <div className="space-y-2.5">
-                            {furnitureNotes
-                              .filter(note => note.priority === 'high')
-                              .map((noteItem) => {
-                                const Icon = noteItem.icon;
-
-                                return (
-                                  <div
-                                    key={noteItem.id}
-                                    className="flex items-start gap-3 p-3 rounded-xl border bg-red-50 border-red-200 hover:border-red-300 transition-all"
-                                  >
-                                    <div className="p-1.5 rounded-lg flex-shrink-0 bg-red-500">
-                                      <Icon className="w-4 h-4 text-white" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-center gap-2 mb-1">
-                                        <p
-                                          className="text-[#1E293B] text-sm"
-                                          style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                                        >
-                                          {noteItem.furnitureName}
-                                        </p>
-                                        <span className="px-1.5 py-0.5 bg-red-500 text-white text-xs rounded flex items-center gap-1 flex-shrink-0">
-                                          <AlertCircle className="w-3 h-3" />
-                                          중요
-                                        </span>
-                                      </div>
-                                      <p className="text-[#64748B] text-sm leading-relaxed">
-                                        {noteItem.note}
-                                      </p>
-                                    </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p
+                                      className="text-[#1E293B] text-sm mb-1"
+                                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                    >
+                                      {noteItem.furnitureName}
+                                    </p>
+                                    <p className="text-[#64748B] text-sm leading-relaxed">
+                                      {noteItem.note}
+                                    </p>
                                   </div>
-                                );
-                              })}
-                            {furnitureNotes.filter(note => note.priority === 'high').length === 0 && (
+                                </div>
+                              );
+                            })}
+                            {furnitureNotes.length === 0 && (
                               <div className="text-center py-8 text-[#64748B] text-sm">
-                                중요 메모가 없습니다
+                                가구 메모가 없습니다
                               </div>
                             )}
                           </div>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* 추가 설명 */}
-                  <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-                    <h3
-                      className="text-[#1E293B] text-lg mb-3"
-                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                    >
-                      고객 요청사항
-                    </h3>
-                    <p className="text-[#64748B] leading-relaxed">
-                      {request.description}
-                    </p>
+                    {/* 고객 요청사항 */}
+                    <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+                      <h3
+                        className="text-[#1E293B] text-lg mb-4"
+                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      >
+                        고객 요청사항
+                      </h3>
+                      <div className="p-4 rounded-xl border bg-blue-50 border-blue-200">
+                        <p className="text-[#1E293B] text-sm leading-relaxed whitespace-pre-wrap">
+                          {request.additionalRequests || '특별한 요청사항이 없습니다.'}
+                        </p>
+                      </div>
+                    </div>
                   </div>
+
+
                 </div>
               </div>
 
@@ -589,233 +890,153 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                   견적서 작성하기
                 </motion.button>
               </ModalFooter>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+            </motion.div >
+          </div >
+        )
+        }
+      </AnimatePresence >
 
       {/* 확대 모달 (풀스크린) */}
-      {isZoomed && (
-        <>
-          {/* Backdrop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setIsZoomed(false)}
-            className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60]"
-          />
+      {
+        isZoomed && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsZoomed(false)}
+              className="fixed inset-0 bg-black/90 backdrop-blur-sm z-[60]"
+            />
 
-          {/* 확대된 도면 */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[70] flex items-center justify-center p-4 md:p-8"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="relative w-full h-full max-w-7xl mx-auto">
-              {/* 헤더 */}
-              <div className="absolute top-0 left-0 right-0 flex items-center justify-between p-4 bg-gradient-to-b from-black/50 to-transparent z-10">
-                <div>
-                  <h3
-                    className="text-white text-lg md:text-xl mb-1"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                  >
-                    {request.customer} 고객님 · {viewMode === '2d' ? '2D 도면' : '3D 뷰'}
-                  </h3>
-                  <p className="text-white/70 text-sm">
-                    {request.size} · {request.moveType}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  {/* 2D/3D 토글 */}
-                  <div className="flex items-center gap-1 bg-black/30 backdrop-blur-md rounded-xl p-1 border border-white/20">
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => setViewMode('2d')}
-                      className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-sm ${viewMode === '2d'
-                        ? 'bg-[#6366F1] text-white shadow-lg'
-                        : 'bg-transparent text-white/70 hover:text-white'
-                        }`}
+            {/* 확대된 도면 */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-[70] flex items-center justify-center p-4 md:p-8"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="relative w-full h-full max-w-7xl mx-auto">
+                {/* 헤더 */}
+                <div className="absolute top-0 left-0 right-0 flex items-center justify-between p-4 bg-gradient-to-b from-black/50 to-transparent z-10">
+                  <div>
+                    <h3
+                      className="text-white text-lg md:text-xl mb-1"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                     >
-                      <Maximize2 className="w-3.5 h-3.5" />
-                      <span className="hidden md:inline">2D</span>
-                    </motion.button>
-                    <motion.button
-                      whileHover={{ scale: 1.05 }}
-                      whileTap={{ scale: 0.95 }}
-                      onClick={() => setViewMode('3d')}
-                      className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-sm ${viewMode === '3d'
-                        ? 'bg-[#6366F1] text-white shadow-lg'
-                        : 'bg-transparent text-white/70 hover:text-white'
-                        }`}
-                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                    >
-                      <Box className="w-3.5 h-3.5" />
-                      <span className="hidden md:inline">3D</span>
-                    </motion.button>
+                      {request.customerName} 고객님 · {viewMode === '2d' ? '2D 도면' : '3D 뷰'}
+                    </h3>
+                    <p className="text-white/70 text-sm">
+                      {request.totalVolume || 5}톤 · {request.moveType}
+                    </p>
                   </div>
-
-                  {/* 닫기 버튼 */}
-                  <motion.button
-                    whileHover={{ scale: 1.1, rotate: 90 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => setIsZoomed(false)}
-                    className="p-2 bg-black/30 backdrop-blur-md hover:bg-black/50 rounded-xl transition-all border border-white/20"
-                  >
-                    <X className="w-5 h-5 text-white" />
-                  </motion.button>
-                </div>
-              </div>
-
-              {/* 도면 이미지 */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={viewMode}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="w-full h-full flex items-center justify-center"
-                >
-                  <div className="relative w-full h-full bg-white rounded-xl shadow-2xl overflow-hidden">
-                    {/* 도면 배경 */}
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
-                      <div className="text-center p-8">
-                        {viewMode === '2d' ? (
-                          <>
-                            <Maximize2 className="w-24 h-24 text-[#6366F1] mx-auto mb-6 opacity-20" />
-                            <p
-                              className="text-[#64748B] text-lg"
-                              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                            >
-                              {request.size} · {request.moveType}
-                            </p>
-                            <p className="text-[#64748B] text-sm mt-2">
-                              2D 평면도 고해상도 이미지
-                            </p>
-                          </>
-                        ) : (
-                          <>
-                            <Box className="w-24 h-24 text-[#6366F1] mx-auto mb-6 opacity-20" />
-                            <p
-                              className="text-[#64748B] text-lg"
-                              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                            >
-                              3D 인터랙티브 뷰
-                            </p>
-                            <p className="text-[#64748B] text-sm mt-2">
-                              마우스로 회전하며 살펴보세요
-                            </p>
-                          </>
-                        )}
-                      </div>
+                  <div className="flex items-center gap-2">
+                    {/* 2D/3D 토글 */}
+                    <div className="flex items-center gap-1 bg-black/30 backdrop-blur-md rounded-xl p-1 border border-white/20">
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => setViewMode('2d')}
+                        className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-sm ${viewMode === '2d'
+                          ? 'bg-[#6366F1] text-white shadow-lg'
+                          : 'bg-transparent text-white/70 hover:text-white'
+                          }`}
+                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      >
+                        <Maximize2 className="w-3.5 h-3.5" />
+                        <span className="hidden md:inline">2D</span>
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => setViewMode('3d')}
+                        className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 text-sm ${viewMode === '3d'
+                          ? 'bg-[#6366F1] text-white shadow-lg'
+                          : 'bg-transparent text-white/70 hover:text-white'
+                          }`}
+                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      >
+                        <Box className="w-3.5 h-3.5" />
+                        <span className="hidden md:inline">3D</span>
+                      </motion.button>
                     </div>
 
-                    {/* 도면 위에 메모 마커 표시 (확대된 버전) */}
-                    {furnitureNotes.map((note) => {
-                      const Icon = note.icon;
-                      const isSelected = selectedNote === note.id;
-
-                      return (
-                        <div
-                          key={note.id}
-                          className="absolute"
-                          style={{
-                            left: `${note.position.x}%`,
-                            top: `${note.position.y}%`,
-                            transform: 'translate(-50%, -50%)'
-                          }}
-                        >
-                          {/* 메모 마커 */}
-                          <motion.button
-                            whileHover={{ scale: 1.15 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => setSelectedNote(isSelected ? null : note.id)}
-                            className={`relative group ${note.priority === 'high'
-                              ? 'bg-red-500 ring-6 ring-red-500/30'
-                              : 'bg-[#6366F1] ring-6 ring-[#6366F1]/30'
-                              } text-white rounded-full p-3.5 shadow-2xl hover:shadow-3xl transition-all cursor-pointer z-10`}
-                          >
-                            <Icon className="w-5 h-5" />
-                            {note.priority === 'high' && (
-                              <div className="absolute -top-1.5 -right-1.5 bg-white rounded-full p-0.5">
-                                <AlertCircle className="w-4 h-4 text-red-500" />
-                              </div>
-                            )}
-                          </motion.button>
-
-                          {/* 메모 팝오버 */}
-                          <AnimatePresence>
-                            {isSelected && (
-                              <motion.div
-                                initial={{ opacity: 0, scale: 0.9, y: -5 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.9, y: -5 }}
-                                transition={{ duration: 0.15 }}
-                                className="absolute left-1/2 -translate-x-1/2 bottom-full mb-4 w-80 z-20"
-                              >
-                                <div className="bg-white rounded-xl shadow-2xl border-2 border-[#E2E8F0] p-5">
-                                  <div className="flex items-start gap-3 mb-2">
-                                    <div
-                                      className={`p-2 rounded-lg ${note.priority === 'high' ? 'bg-red-500' : 'bg-[#6366F1]'
-                                        }`}
-                                    >
-                                      <Icon className="w-4 h-4 text-white" />
-                                    </div>
-                                    <div className="flex-1">
-                                      <p
-                                        className="text-[#1E293B] mb-1"
-                                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                                      >
-                                        {note.furnitureName}
-                                      </p>
-                                      {note.priority === 'high' && (
-                                        <div className="flex items-center gap-1 mb-2">
-                                          <AlertCircle className="w-3.5 h-3.5 text-red-500" />
-                                          <span
-                                            className="text-red-500 text-sm"
-                                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                                          >
-                                            중요
-                                          </span>
-                                        </div>
-                                      )}
-                                      <p className="text-[#64748B] text-sm leading-relaxed">
-                                        {note.note}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  {/* 화살표 */}
-                                  <div
-                                    className="absolute left-1/2 -translate-x-1/2 top-full w-3 h-3 bg-white border-r-2 border-b-2 border-[#E2E8F0] rotate-45 -mt-1.5"
-                                  />
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })}
+                    {/* 닫기 버튼 */}
+                    <motion.button
+                      whileHover={{ scale: 1.1, rotate: 90 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={() => setIsZoomed(false)}
+                      className="p-2 bg-black/30 backdrop-blur-md hover:bg-black/50 rounded-xl transition-all border border-white/20"
+                    >
+                      <X className="w-5 h-5 text-white" />
+                    </motion.button>
                   </div>
-                </motion.div>
-              </AnimatePresence>
-
-              {/* 하단 안내 */}
-              <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/50 to-transparent">
-                <div className="flex items-center justify-center gap-3 text-white/90 text-sm">
-                  <MessageSquare className="w-4 h-4" />
-                  <span>도면 위 아이콘을 클릭하면 가구별 메모를 확인할 수 있습니다</span>
                 </div>
+
+                {/* 도면 이미지 */}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={viewMode}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="w-full h-full flex items-center justify-center"
+                  >
+                    <div className="relative w-full h-full bg-white rounded-xl shadow-2xl overflow-hidden">
+                      {/* 도면 내용 */}
+                      {viewMode === '2d' && request.imageUrl ? (
+                        <div className="w-full h-full flex items-center justify-center bg-gray-50">
+                          <img
+                            src={request.imageUrl}
+                            alt="도면 이미지 (확대)"
+                            className="max-w-full max-h-full object-contain"
+                          />
+                        </div>
+                      ) : viewMode === '3d' && layoutData ? (
+                        <div className="w-full h-full">
+                          <Canvas3D
+                            readOnly={true}
+                            initialData={layoutData}
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100">
+                          <div className="text-center p-8">
+                            {viewMode === '2d' ? (
+                              <>
+                                <Maximize2 className="w-24 h-24 text-[#6366F1] mx-auto mb-6 opacity-20" />
+                                <p
+                                  className="text-[#64748B] text-lg"
+                                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                >
+                                  도면 이미지가 없습니다
+                                </p>
+                              </>
+                            ) : (
+                              <>
+                                <Box className="w-24 h-24 text-[#6366F1] mx-auto mb-6 opacity-20" />
+                                <p
+                                  className="text-[#64748B] text-lg"
+                                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                                >
+                                  3D 데이터를 불러오는 중...
+                                </p>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
-            </div>
-          </motion.div>
-        </>
-      )}
+            </motion.div>
+          </>
+        )
+      }
     </>
   );
 }

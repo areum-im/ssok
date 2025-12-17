@@ -62,16 +62,31 @@ public class VendorService {
     log.info("파트너 조회: id={}, name={}, region={}", partner.getId(), partner.getName(), partner.getRegion());
 
     // 2. 파트너의 서비스 지역에 맞는 견적 요청만 조회
+    // 2. 파트너의 서비스 지역에 맞는 견적 요청만 조회
     List<EstimateRequest> requests;
-    if (partner.getRegion() != null && !partner.getRegion().trim().isEmpty()) {
+    String region = partner.getRegion();
 
-      // 지역이 설정된 경우: 지역 필터링 적용
-      // 정규식 패턴을 Java에서 생성 (MongoDB에서 문자열 연결 불가)
-      String regionPattern = "^" + partner.getRegion();
+    // 만약 region이 없고 serviceArea가 있다면 대체 사용 (호환성)
+    if ((region == null || region.trim().isEmpty()) && partner.getServiceArea() != null) {
+      region = partner.getServiceArea();
+    }
+
+    if (region != null && !region.trim().isEmpty()) {
+      // 주소 문자열 파싱: 공백 기준으로 잘라서 앞 1~2어절만 사용
+      // 예: "서울 강남구 가로수길 5" -> "서울 강남구" -> Pattern "^서울 강남구"
+      String[] parts = region.trim().split("\\s+");
+      String searchKeyword = parts[0];
+      // 만약 "서울 상세주소..." 처럼 2어절 이상이면 2어절까지 포함하여 정확도 높임 (선택사항, 일단은 시/도 단위가 안전할 수 있음 ->
+      // 여기서는 2어절까지 시도)
+      if (parts.length >= 2) {
+        searchKeyword += " " + parts[1];
+      }
+
+      String regionPattern = "^" + searchKeyword;
       requests = estimateRequestRepository.findAvailableRequestsForVendorByRegion(vendorId, regionPattern);
-      log.info("지역 필터링 적용: region={}, 매칭된 요청={}건", partner.getRegion(), requests.size());
+      log.info("지역 필터링 적용: 원본 region='{}', 키워드='{}', 매칭={}건", region, searchKeyword, requests.size());
     } else {
-      // 지역이 미설정된 경우: 모든 요청 조회 (기존 로직)
+      // 지역이 미설정된 경우: 모든 요청 조회
       requests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
       log.warn("파트너 지역 미설정: 모든 견적 요청 조회 ({}건)", requests.size());
     }
