@@ -640,7 +640,7 @@ export default function FloorPlanEditor({
 
   const handleStatusChange = (
     id: string,
-    newStatus: "take" | "dispose" | "new" | "disposed"
+    newStatus: "take" | "dispose" | "disposed"
   ) => {
     saveHistory();
     if (newStatus === "disposed") {
@@ -726,52 +726,22 @@ export default function FloorPlanEditor({
     }
   };
 
-  // 새 가구 추가 시 인벤토리에도 등로하여 카운트 증가되도록 변경
+  // 가구 추가 - 라이브러리에만 추가 (배치는 수동)
   const handleAddNewFurniture = (libItem: any) => {
-    saveHistory();
-
-    // 1. 화면 중앙 위치 계산 (기존 로직 활용)
-    const viewCenter =
-      viewMode === "3d"
-        ? getLayoutCenter(walls, rooms, canvasFurniture)
-        : getViewCenter();
-    const offsetX = canvasFurniture.length * 50; // 겹치지 않게 약간 이동
-
-    // 2. 캔버스(Store)에 추가할 가구 데이터 생성
-    const canvasId = `furniture-${Date.now()}`;
-    const newFurniture = {
-      id: canvasId,
-      type: libItem.type || libItem.category,
-      name: libItem.name,
-      position: {
-        x: viewCenter.x + offsetX,
-        y: viewCenter.y,
-      },
-      rotation: 0,
-      width: libItem.width || 100,
-      depth: libItem.depth || 60,
-      height: libItem.height || 80,
-    };
-    addFurniture(newFurniture); // 캔버스에 그리기
-
-    // 3. 배치된 아이템 정보 생성(inventory에는 추가 안함)
+    // 인벤토리에만 가구 추가 (배치는 사용자가 직접)
     const inventoryId = `added-${Date.now()}`; // 고유 ID 생성
     const newItem = {
       ...libItem,
       id: inventoryId,
-      status: "new",
-      placed: true, // 이미 배치된 상태
+      status: "take", // 운반할 항목으로 설정
+      placed: false, // 아직 배치되지 않음
       originalId: inventoryId,
     };
 
-    // 4. 상태 업데이트 (배치된 아이템 추가)
-    setPlacedItems((prev) => [
+    // 인벤토리에 추가
+    setInventory((prev) => [
       ...prev,
-      {
-        ...newItem,
-        id: canvasId, // 화면상의 ID
-        originalId: inventoryId, // inventory상의 ID(연결고리)
-      },
+      newItem,
     ]);
   };
 
@@ -797,9 +767,58 @@ export default function FloorPlanEditor({
     handleSave(floorPlanName, isEstimateMode); // 실제 저장 함수 호출 (견적 요청 모드 전달)
   };
 
-  // 가구 업데이트 핸들러
+  // 가구 업데이트 핸들러 - 크기 변경 시 CBM 자동 재계산
   const handleUpdateFurniture = (id: string, updates: Partial<FurnitureItem>) => {
+    // 캔버스에 있는 가구 업데이트
     updateFurniture(id, updates);
+
+    // 크기 변경 시 inventory의 CBM도 업데이트
+    if (updates.width !== undefined || updates.height !== undefined || updates.depth !== undefined) {
+      // placedItems에서 해당 가구 찾기
+      const placedItem = placedItems.find(item => item.id === id);
+      if (placedItem && placedItem.originalId) {
+        // 현재 가구의 크기 가져오기 (업데이트된 값 포함)
+        const currentItem = canvasFurniture.find(f => f.id === id);
+        if (currentItem) {
+          const w = updates.width ?? currentItem.width ?? 100;
+          const h = updates.height ?? currentItem.height ?? 80;
+          const d = updates.depth ?? currentItem.depth ?? 60;
+
+          // CBM 재계산
+          const newCBM = ((w * d * h) / 1000000).toFixed(2);
+
+          // inventory 업데이트 (크기 + CBM)
+          setInventory(prev =>
+            prev.map(item =>
+              item.id === placedItem.originalId
+                ? {
+                    ...item,
+                    width: w,
+                    height: h,
+                    depth: d,
+                    size: newCBM,
+                  }
+                : item
+            )
+          );
+
+          // placedItems도 업데이트
+          setPlacedItems(prev =>
+            prev.map(item =>
+              item.id === id
+                ? {
+                    ...item,
+                    width: w,
+                    height: h,
+                    depth: d,
+                    size: newCBM,
+                  }
+                : item
+            )
+          );
+        }
+      }
+    }
   };
 
   // handleSave 함수 선언부 변경 (nameParam?: string, redirectToEstimate?: boolean 추가)
@@ -1540,20 +1559,20 @@ export default function FloorPlanEditor({
                   })}
                 </div>
 
-                {/* 새 가구 추가 */}
+                {/* 가구 추가 */}
                 <div className="mt-6 pt-6 border-t border-[#E2E8F0]">
                   <div className="mb-3">
                     <h4
                       className="text-[#1E293B] mb-2 flex items-center gap-2"
                       style={{ fontFamily: "GmarketSans, sans-serif" }}
                     >
-                      <Plus className="w-4 h-4 text-[#6366F1]" />새 가구 추가
+                      <Plus className="w-4 h-4 text-[#6366F1]" />가구 추가
                     </h4>
                     <p
                       className="text-xs text-[#64748B]"
                       style={{ fontFamily: "GmarketSans, sans-serif" }}
                     >
-                      필요한 가구를 검색하여 추가하세요
+                      가구를 검색하여 라이브러리에 추가하세요
                     </p>
                   </div>
 
@@ -1945,22 +1964,6 @@ export default function FloorPlanEditor({
                     >
                       {/* placedItems 전체 개수로 변경 */}
                       {placedItems.length}개
-                    </span>
-                  </div>
-                </div>
-                <div className="p-3 bg-green-50 rounded-xl">
-                  <div className="flex justify-between mb-1">
-                    <span
-                      className="text-green-600 text-sm"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      새 가구 (운반 제외)
-                    </span>
-                    <span
-                      className="text-green-600"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      {placedItems.filter((i) => i.status === "new").length}개
                     </span>
                   </div>
                 </div>
