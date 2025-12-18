@@ -16,8 +16,7 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
   late VendorService _vendorService;
   List<SentQuoteResponse> _quotes = [];
   bool _isLoading = true;
-  String _statusFilter =
-      'all'; // 'all', 'REQUESTED', 'SELECTED', 'COMPLETED', 'CANCELED'
+  String _statusFilter = 'all'; // 'all', 'REQUESTED', 'SELECTED', 'COMPLETED', 'CANCELED'
 
   @override
   void initState() {
@@ -89,8 +88,7 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
                 FilterChip(
                   label: const Text('대기중'),
                   selected: _statusFilter == 'REQUESTED',
-                  onSelected: (_) =>
-                      setState(() => _statusFilter = 'REQUESTED'),
+                  onSelected: (_) => setState(() => _statusFilter = 'REQUESTED'),
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
@@ -102,8 +100,7 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
                 FilterChip(
                   label: const Text('완료됨'),
                   selected: _statusFilter == 'COMPLETED',
-                  onSelected: (_) =>
-                      setState(() => _statusFilter = 'COMPLETED'),
+                  onSelected: (_) => setState(() => _statusFilter = 'COMPLETED'),
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
@@ -140,17 +137,12 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
                             children: [
                               // 헤더
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
                                     child: Row(
                                       children: [
-                                        const Icon(
-                                          Icons.person,
-                                          size: 20,
-                                          color: Colors.grey,
-                                        ),
+                                        const Icon(Icons.person, size: 20, color: Colors.grey),
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Text(
@@ -178,11 +170,7 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
                                 ),
                                 child: Row(
                                   children: [
-                                    const Icon(
-                                      Icons.attach_money,
-                                      size: 20,
-                                      color: Colors.blue,
-                                    ),
+                                    const Icon(Icons.attach_money, size: 20, color: Colors.blue),
                                     const SizedBox(width: 8),
                                     Text(
                                       '₩${quote.quotePrice?.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
@@ -198,15 +186,10 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
                               const SizedBox(height: 12),
 
                               // 이사 정보
-                              if (quote.fromAddress != null &&
-                                  quote.toAddress != null) ...[
+                              if (quote.fromAddress != null && quote.toAddress != null) ...[
                                 Row(
                                   children: [
-                                    const Icon(
-                                      Icons.location_on,
-                                      size: 20,
-                                      color: Colors.grey,
-                                    ),
+                                    const Icon(Icons.location_on, size: 20, color: Colors.grey),
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
@@ -223,11 +206,7 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
                               if (quote.moveDate != null) ...[
                                 Row(
                                   children: [
-                                    const Icon(
-                                      Icons.calendar_today,
-                                      size: 20,
-                                      color: Colors.grey,
-                                    ),
+                                    const Icon(Icons.calendar_today, size: 20, color: Colors.grey),
                                     const SizedBox(width: 8),
                                     Text(
                                       quote.moveDate!,
@@ -242,26 +221,18 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
                               if (quote.quotedAtFormatted != null) ...[
                                 Row(
                                   children: [
-                                    const Icon(
-                                      Icons.access_time,
-                                      size: 20,
-                                      color: Colors.grey,
-                                    ),
+                                    const Icon(Icons.access_time, size: 20, color: Colors.grey),
                                     const SizedBox(width: 8),
                                     Text(
                                       '제출: ${quote.quotedAtFormatted}',
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey,
-                                      ),
+                                      style: const TextStyle(fontSize: 12, color: Colors.grey),
                                     ),
                                   ],
                                 ),
                               ],
 
                               // 메시지
-                              if (quote.vendorMessage != null &&
-                                  quote.vendorMessage!.isNotEmpty) ...[
+                              if (quote.vendorMessage != null && quote.vendorMessage!.isNotEmpty) ...[
                                 const SizedBox(height: 12),
                                 const Divider(),
                                 const Text(

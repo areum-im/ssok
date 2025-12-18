@@ -101,11 +101,11 @@ Map<String, dynamic> _$VendorEstimateListResponseToJson(
 Map<String, dynamic> _$VendorQuoteSubmitRequestToJson(
   VendorQuoteSubmitRequest instance,
 ) => <String, dynamic>{
-  'estimateRequestId': instance.estimateRequestId,
-  'estimatedPrice': instance.estimatedPrice,
-  'moveDate': instance.moveDate,
-  'description': instance.description,
+  'requestId': instance.requestId,
+  'quotePrice': instance.quotePrice,
+  'vendorMessage': instance.vendorMessage,
   'estimatedDuration': instance.estimatedDuration,
+  'availableTime': instance.availableTime,
 };
 
 SentQuoteResponse _$SentQuoteResponseFromJson(Map<String, dynamic> json) =>
