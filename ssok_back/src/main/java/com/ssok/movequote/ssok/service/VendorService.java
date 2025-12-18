@@ -197,6 +197,7 @@ public class VendorService {
         .vendorMessage(request.getVendorMessage())
         .estimatedDuration(request.getEstimatedDuration())
         .availableTime(request.getAvailableTime())
+        .workersCount(request.getWorkersCount())
         .quotedAt(LocalDateTime.now())
         .build();
 

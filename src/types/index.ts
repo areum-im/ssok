@@ -659,6 +659,7 @@ export interface SentQuoteResponse {
   quotedAt: string;
   quotedAtFormatted: string;
   estimatedDuration?: string; // 추가
+  workersCount?: number; // 작업 인원 수
   estimateRequestId: string;
   customerName: string;
   layoutName: string;

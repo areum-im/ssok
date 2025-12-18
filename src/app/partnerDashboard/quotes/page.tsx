@@ -88,7 +88,17 @@ export default function QuotesPage() {
 
         // API에 없는 필드 - UI용 Mock 데이터
         description: quote.additionalRequests || '기본 이사 서비스',
-        workers: 3, // 기본값
+        workers: quote.workersCount || 3, // API 데이터 사용, 없으면 기본값 3
+
+        // 추가 필드 매핑
+        requestMethod: quote.requestMethod,
+        vendorMessage: quote.vendorMessage,
+        additionalRequests: quote.additionalRequests || '',
+        totalVolume: quote.totalVolume || 0,
+        estimatedTrucks: quote.estimatedTrucks || '',
+        distanceKm: quote.distanceKm || 0,
+        fromBuildingInfo: quote.fromBuildingInfo || null,
+        toBuildingInfo: quote.toBuildingInfo || null,
     }));
 
     return <PartnerQuotes quotes={transformedQuotes} onQuotesRefresh={fetchQuotes} />;

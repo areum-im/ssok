@@ -14,7 +14,9 @@ import {
   MessageSquare,
   AlertCircle,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Wand2,
+  Loader2
 } from 'lucide-react';
 import ModalFooter from '../common/ModalFooter';
 
@@ -55,6 +57,8 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
   const [layoutInfo, setLayoutInfo] = useState<{ width: number; depth: number } | null>(null);
   // 실제 이미지 크기 상태 (정확한 좌표 계산용)
   const [actualImageSize, setActualImageSize] = useState<{ width: number; height: number } | null>(null);
+  // 이미지 컨테이너의 실제 렌더링 크기 (가구 마커 위치 계산용)
+  const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(null);
 
   // 2D 도면 팬/줌 상태
   const [scale, setScale] = useState(1);
@@ -67,6 +71,9 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
 
   // 2D 도면 컨테이너 ref (wheel 이벤트용)
   const floorPlanContainerRef = React.useRef<HTMLDivElement>(null);
+
+  // 다운로드 처리 상태
+  const [isDownloading, setIsDownloading] = useState(false);
 
   // Wheel 이벤트 처리 (passive 에러 방지)
   useEffect(() => {
@@ -114,10 +121,6 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
 
           if (layout && layout.layoutData) {
             const parsedData = JSON.parse(layout.layoutData);
-            console.log('📦 Parsed Layout Data:', parsedData);
-            console.log('🔍 Data Keys:', Object.keys(parsedData));
-            console.log('🪑 Furniture Array:', parsedData.furniture);
-            console.log('🎨 SceneObjects Array:', parsedData.sceneObjects);
 
             // 2. 가구 리스트 추출 (store.furniture 최우선)
             const objects = parsedData.store?.furniture || parsedData.furniture || parsedData.sceneObjects || [];
@@ -125,15 +128,21 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
             // 캔버스 크기 (픽셀) - furniture의 position은 캔버스 픽셀 좌표
             const canvasSize = parsedData.canvasSize || parsedData.imageSize || { width: 800, height: 600 };
 
-            // 실제 이미지 크기 우선 사용 (더 정확함)
-            // actualImageSize가 없으면 일단 canvasSize 사용하되, 이미지 로드 후 재계산됨
+            // 좌표 계산 기준 크기 결정
+            // 1. 원본 데이터의 캔버스 크기 (가구 position의 기준)
             const effectiveCanvasSize = actualImageSize || canvasSize;
+
+            // 2. 실제 렌더링되는 컨테이너 크기
+            const renderSize = containerSize || { width: 800, height: 400 };
 
             console.log('🎯 좌표 계산 기준:', {
               canvasSize,
               actualImageSize,
+              containerSize,
               effectiveCanvasSize,
-              '사용중': actualImageSize ? '실제 이미지 크기' : 'canvasSize (기본값)'
+              renderSize,
+              '원본 기준': actualImageSize ? '실제 이미지 크기' : 'canvasSize (기본값)',
+              '렌더링 기준': containerSize ? '컨테이너 실제 크기' : '기본값 (800x400)'
             });
 
             setLayoutInfo(roomSize);
@@ -215,17 +224,48 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
 
                 // 1순위: furniture의 position (픽셀 좌표)
                 if (obj.position && obj.position.x !== undefined && obj.position.y !== undefined) {
-                  // position을 그대로 사용 (중심점 계산 제외)
                   const posX = obj.position.x;
                   const posY = obj.position.y;
 
-                  // 픽셀 → 퍼센트 변환 (실제 이미지 크기 사용)
-                  xPercent = (posX / effectiveCanvasSize.width) * 100;
-                  yPercent = (posY / effectiveCanvasSize.height) * 100;
+                  // object-contain 방식으로 렌더링될 때의 실제 이미지 영역 계산
+                  const imageAspect = effectiveCanvasSize.width / effectiveCanvasSize.height;
+                  const containerAspect = renderSize.width / renderSize.height;
+
+                  let actualImageWidth, actualImageHeight, offsetX, offsetY;
+
+                  if (imageAspect > containerAspect) {
+                    // 이미지가 더 넓음 - 가로를 기준으로 맞춤
+                    actualImageWidth = renderSize.width;
+                    actualImageHeight = renderSize.width / imageAspect;
+                    offsetX = 0;
+                    offsetY = (renderSize.height - actualImageHeight) / 2;
+                  } else {
+                    // 이미지가 더 높음 - 세로를 기준으로 맞춤
+                    actualImageHeight = renderSize.height;
+                    actualImageWidth = renderSize.height * imageAspect;
+                    offsetX = (renderSize.width - actualImageWidth) / 2;
+                    offsetY = 0;
+                  }
+
+                  // 원본 픽셀 좌표를 렌더링된 이미지 내 픽셀로 변환
+                  const scaledX = (posX / effectiveCanvasSize.width) * actualImageWidth + offsetX;
+                  const scaledY = (posY / effectiveCanvasSize.height) * actualImageHeight + offsetY;
+
+                  // 컨테이너 기준 퍼센트로 변환
+                  xPercent = (scaledX / renderSize.width) * 100;
+                  yPercent = (scaledY / renderSize.height) * 100;
                   coordSource = `furniture position (${posX}px, ${posY}px)`;
 
-                  console.log(`  좌표: (${posX}px, ${posY}px) → (${xPercent.toFixed(1)}%, ${yPercent.toFixed(1)}%)`);
-                  console.log(`  effectiveCanvasSize:`, effectiveCanvasSize);
+                  console.log(`  좌표: (${posX}px, ${posY}px) → (${xPercent.toFixed(1)}%, ${yPercent.toFixed(1)}%)`, {
+                    effectiveCanvasSize,
+                    renderSize,
+                    actualImageWidth,
+                    actualImageHeight,
+                    offsetX,
+                    offsetY,
+                    scaledX,
+                    scaledY
+                  });
                 }
                 // 2순위: 직접 x, y 필드
                 else if (obj.x !== undefined && obj.y !== undefined) {
@@ -331,7 +371,7 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
         { icon: Monitor, name: 'TV', size: '65인치' },
       ]);
     }
-  }, [isOpen, request.layoutId, actualImageSize]); // actualImageSize 추가로 이미지 로드 시 재계산
+  }, [isOpen, request.layoutId, actualImageSize, containerSize]); // containerSize 추가로 컨테이너 크기 변경 시 재계산
 
   // 아이콘 매핑 헬퍼 함수
   const getFurnitureIcon = (modelId: string) => {
@@ -440,10 +480,10 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
               {/* Content - Scrollable */}
               <div className="overflow-y-auto px-4 md:px-8 py-6 pb-8" style={{ maxHeight: 'calc(90vh - 240px)' }}>
                 <div className="space-y-6">
-                  {/* 도면 뷰어 & 건물 정보 그리드 배치 (2:1 비율) */}
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* 도면 뷰어 (왼쪽, 넓게 2칸) */}
-                    <div className="lg:col-span-2 bg-[#F8FAFC] rounded-xl p-6 border-2 border-[#E2E8F0]">
+                  {/* 도면 뷰어 (전체 화면 사용) */}
+                  <div className="w-full space-y-6">
+                    {/* 도면 뷰어 */}
+                    <div className="w-full bg-[#F8FAFC] rounded-xl p-6 border-2 border-[#E2E8F0]">
                       <div className="flex items-center justify-between mb-4">
                         {/* 2D/3D 토글 */}
                         <div className="flex items-center gap-2 bg-white rounded-xl p-1 border border-[#E2E8F0]">
@@ -480,6 +520,114 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                           <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
+                            disabled={isDownloading}
+                            onClick={async () => {
+                              if (!request.imageUrl || isDownloading) return;
+
+                              setIsDownloading(true);
+                              try {
+                                // 1. 이미지 로드 (CORS 처리)
+                                const img = new Image();
+                                img.crossOrigin = "anonymous";
+                                img.src = request.imageUrl;
+
+                                await new Promise((resolve, reject) => {
+                                  img.onload = resolve;
+                                  img.onerror = reject;
+                                });
+
+                                // 2. 캔버스 생성
+                                const canvas = document.createElement('canvas');
+                                canvas.width = img.naturalWidth;
+                                canvas.height = img.naturalHeight;
+                                const ctx = canvas.getContext('2d');
+                                if (!ctx) throw new Error('Canvas context failed');
+
+                                // 흰색 배경 채우기 (투명 배경 방지)
+                                ctx.fillStyle = '#FFFFFF';
+                                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                                // 이미지 그리기
+                                ctx.drawImage(img, 0, 0);
+
+                                // 3. 픽셀 데이터 조작 (보정)
+                                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                                const data = imageData.data;
+
+                                // 도면 최적화 알고리즘
+                                for (let i = 0; i < data.length; i += 4) {
+                                  const r = data[i];
+                                  const g = data[i + 1];
+                                  const b = data[i + 2];
+
+                                  // Grayscale 변환
+                                  const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+
+                                  // 보정 로직: 배경 노이즈 제거 및 선 선명화
+                                  if (gray > 200) {
+                                    // 밝은 회색 잡티는 완전 흰색으로 (Thresholding)
+                                    data[i] = 255;
+                                    data[i + 1] = 255;
+                                    data[i + 2] = 255;
+                                  } else {
+                                    // 선은 조금 더 진하게 (Contrast Boost)
+                                    // 원래 색상보다 20% 더 어둡게 처리하여 선명도 향상
+                                    data[i] = Math.max(0, r * 0.8);
+                                    data[i + 1] = Math.max(0, g * 0.8);
+                                    data[i + 2] = Math.max(0, b * 0.8);
+                                  }
+                                }
+
+                                ctx.putImageData(imageData, 0, 0);
+
+                                // 4. 다운로드 실행
+                                canvas.toBlob((blob) => {
+                                  if (!blob) throw new Error('Blob output failed');
+                                  const url = window.URL.createObjectURL(blob);
+                                  const link = document.createElement('a');
+                                  link.href = url;
+                                  link.download = `floor-plan-clean-${request.customerName || 'ssok'}.png`;
+                                  document.body.appendChild(link);
+                                  link.click();
+                                  document.body.removeChild(link);
+                                  window.URL.revokeObjectURL(url);
+                                  setIsDownloading(false);
+                                }, 'image/png');
+
+                              } catch (e) {
+                                console.error('Enhanced download failed, falling back to original', e);
+                                // 실패 시 원본 다운로드 시도
+                                try {
+                                  const response = await fetch(request.imageUrl);
+                                  const blob = await response.blob();
+                                  const url = window.URL.createObjectURL(blob);
+                                  const link = document.createElement('a');
+                                  link.href = url;
+                                  link.download = `floor-plan-${request.customerName || 'image'}.png`;
+                                  document.body.appendChild(link);
+                                  link.click();
+                                  document.body.removeChild(link);
+                                  window.URL.revokeObjectURL(url);
+                                } catch (fallbackError) {
+                                  window.open(request.imageUrl, '_blank');
+                                }
+                                setIsDownloading(false);
+                              }
+                            }}
+                            className="px-4 py-2 bg-white text-[#6366F1] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] transition-all flex items-center gap-2 group"
+                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          >
+                            {isDownloading ? (
+                              <Loader2 className="w-4 h-4 animate-spin text-[#6366F1]" />
+                            ) : (
+                              <Wand2 className="w-4 h-4 group-hover:text-[#6366F1] transition-colors" />
+                            )}
+                            <span className="hidden md:inline">보정 다운로드</span>
+                          </motion.button>
+
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
                             onClick={() => setIsZoomed(true)}
                             className="px-4 py-2 bg-white text-[#6366F1] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] transition-all flex items-center gap-2"
                             style={{ fontFamily: 'GmarketSans, sans-serif' }}
@@ -500,44 +648,30 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                           transition={{ duration: 0.2 }}
                           className="bg-white rounded-xl border-2 border-[#E2E8F0] relative"
                           style={{
-                            aspectRatio: layoutInfo ? `${layoutInfo.width} / ${layoutInfo.depth}` : '16/9',
-                            maxHeight: '600px'
+                            width: '100%',
+                            height: '400px'
                           }}
                         >
                           {/* 실제 이미지 또는 플레이스홀더 */}
                           {request.imageUrl ? (
                             <div
-                              ref={floorPlanContainerRef}
-                              className={`relative w-full h-full ${isZoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
-                              onMouseDown={isZoomed ? (e) => {
-                                setIsDragging(true);
-                                setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
-                              } : undefined}
-                              onMouseMove={isZoomed ? (e) => {
-                                if (isDragging) {
-                                  setPosition({
-                                    x: e.clientX - dragStart.x,
-                                    y: e.clientY - dragStart.y
-                                  });
-                                }
-                              } : undefined}
-                              onMouseUp={isZoomed ? () => setIsDragging(false) : undefined}
-                              onMouseLeave={isZoomed ? () => setIsDragging(false) : undefined}
+                              className="relative w-full h-full"
                             >
                               <div
                                 style={{
-                                  transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
-                                  transformOrigin: 'center center',
-                                  transition: isDragging ? 'none' : 'transform 0.1s ease-out',
                                   width: '100%',
                                   height: '100%',
                                   position: 'relative',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  backgroundColor: '#F8FAFC'
                                 }}
                               >
                                 <img
                                   src={request.imageUrl}
                                   alt="도면 이미지"
-                                  className="w-full h-full object-contain bg-gray-50"
+                                  className="max-w-full max-h-full object-contain"
                                   draggable={false}
                                   onLoad={(e) => {
                                     const img = e.currentTarget;
@@ -545,10 +679,9 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                                       width: img.naturalWidth,
                                       height: img.naturalHeight
                                     });
-                                    console.log('📏 실제 이미지 크기:', {
-                                      width: img.naturalWidth,
-                                      height: img.naturalHeight
-                                    });
+
+                                    // 컨테이너의 실제 렌더링 크기 측정
+                                    // (인라인 뷰어에서는 확대 기능을 안 쓰므로 ref 제거됨, 필요시 다시 연결)
                                   }}
                                 />
 
@@ -655,66 +788,7 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                       </div>
                     </div>
 
-                    {/* 건물 정보 (오른쪽, 좁게) */}
-                    <div className="lg:col-span-1 space-y-6">
-                      {/* 출발지 정보 */}
-                      <div className="bg-white rounded-xl p-5 border-2 border-[#E2E8F0]">
-                        <h3 className="text-[#1E293B] text-lg mb-4 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                          <div className="w-2 h-6 bg-[#6366F1] rounded-full"></div>
-                          출발지 정보
-                        </h3>
-                        <div className="space-y-3">
-                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                            <span className="text-gray-500 text-sm">층수</span>
-                            <span className="font-semibold text-gray-700">{request.fromBuildingInfo?.floor || '-'}층</span>
-                          </div>
-                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                            <span className="text-gray-500 text-sm">엘리베이터</span>
-                            <span className={`font-semibold ${request.fromBuildingInfo?.isElevatorAvailable ? 'text-blue-600' : 'text-red-500'}`}>
-                              {request.fromBuildingInfo?.isElevatorAvailable ? '있음' : '없음 (사다리차 필요)'}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                            <span className="text-gray-500 text-sm">주차 여부</span>
-                            <span className="font-semibold text-gray-700">
-                              {request.fromBuildingInfo?.isParkingAvailable ? '가능' : '불가'}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center py-2">
-                            <span className="text-gray-500 text-sm">사다리차</span>
-                            <span className="font-semibold text-gray-700">
-                              {request.fromBuildingInfo?.requiredStairsWork ? '필요함' : '불필요'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
 
-                      {/* 도착지 정보 */}
-                      <div className="bg-white rounded-xl p-5 border-2 border-[#E2E8F0]">
-                        <h3 className="text-[#1E293B] text-lg mb-4 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                          <div className="w-2 h-6 bg-emerald-500 rounded-full"></div>
-                          도착지 정보
-                        </h3>
-                        <div className="space-y-3">
-                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                            <span className="text-gray-500 text-sm">층수</span>
-                            <span className="font-semibold text-gray-700">{request.toBuildingInfo?.floor || '-'}층</span>
-                          </div>
-                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                            <span className="text-gray-500 text-sm">엘리베이터</span>
-                            <span className={`font-semibold ${request.toBuildingInfo?.isElevatorAvailable ? 'text-blue-600' : 'text-red-500'}`}>
-                              {request.toBuildingInfo?.isElevatorAvailable ? '있음' : '없음'}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center py-2">
-                            <span className="text-gray-500 text-sm">주차 여부</span>
-                            <span className="font-semibold text-gray-700">
-                              {request.toBuildingInfo?.isParkingAvailable ? '가능' : '불가'}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
                   </div>
 
                   {/* 가구 목록 + 메모 통합 */}
@@ -991,11 +1065,33 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                     <div className="relative w-full h-full bg-white rounded-xl shadow-2xl overflow-hidden">
                       {/* 도면 내용 */}
                       {viewMode === '2d' && request.imageUrl ? (
-                        <div className="w-full h-full flex items-center justify-center bg-gray-50">
+                        <div
+                          ref={floorPlanContainerRef}
+                          className={`w-full h-full flex items-center justify-center bg-gray-50 overflow-hidden ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            setIsDragging(true);
+                            setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
+                          }}
+                          onMouseMove={(e) => {
+                            if (!isDragging) return;
+                            e.preventDefault();
+                            setPosition({
+                              x: e.clientX - dragStart.x,
+                              y: e.clientY - dragStart.y
+                            });
+                          }}
+                          onMouseUp={() => setIsDragging(false)}
+                          onMouseLeave={() => setIsDragging(false)}
+                        >
                           <img
                             src={request.imageUrl}
                             alt="도면 이미지 (확대)"
-                            className="max-w-full max-h-full object-contain"
+                            className="max-w-none max-h-none object-contain transition-transform duration-75"
+                            style={{
+                              transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
+                            }}
+                            draggable={false}
                           />
                         </div>
                       ) : viewMode === '3d' && layoutData ? (

@@ -34,6 +34,8 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
   const [serviceDetails, setServiceDetails] = useState('');
   const [specialNotes, setSpecialNotes] = useState('');
   const [workDuration, setWorkDuration] = useState('');
+  const [workersCount, setWorkersCount] = useState(''); // 작업 인원 수
+
 
   // AI 분석 상태
   const [aiAnalysisData, setAiAnalysisData] = useState<any>(null);
@@ -350,6 +352,11 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
       return;
     }
 
+    if (!workersCount || parseInt(workersCount) <= 0) {
+      toast.error('작업 인원 수를 입력해주세요');
+      return;
+    }
+
     try {
       // 요청 데이터 로그
       console.log('📤 견적 제출 요청:', {
@@ -372,6 +379,7 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
           vendorMessage: serviceDetails || undefined,
           estimatedDuration: workDuration,
           availableTime: specialNotes || undefined,
+          workersCount: parseInt(workersCount),
         }),
       });
 
@@ -395,6 +403,7 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
       setServiceDetails('');
       setSpecialNotes('');
       setWorkDuration('');
+      setWorkersCount('');
 
       // 성공 콜백 호출
       if (onSubmitSuccess) {
@@ -894,6 +903,34 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                     />
                   </div>
                 </div>
+              </div>
+
+              {/* 작업 인원 수 */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+                <div>
+                  <label className="block text-[#1E293B] text-sm md:text-base mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    작업 인원 수 <span className="text-[#EF4444]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Wrench className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 w-4 h-4 md:w-5 md:h-5 text-[#64748B]" />
+                    <input
+                      type="number"
+                      value={workersCount}
+                      onChange={(e) => setWorkersCount(e.target.value)}
+                      placeholder="예: 3"
+                      min="1"
+                      max="20"
+                      className="w-full pl-10 md:pl-12 pr-12 md:pr-16 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all"
+                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      required
+                    />
+                    <span className="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 text-[#64748B] text-sm md:text-base">명</span>
+                  </div>
+                  <p className="text-xs text-[#64748B] mt-1.5 ml-1">
+                    💡 AI 추천: {Math.max(2, Math.ceil((request.totalVolume || 0) / 5))}명
+                  </p>
+                </div>
+                <div></div>
               </div>
 
               {/* 서비스 상세 내용 & 특이사항(선택) - 한 줄 배치 */}

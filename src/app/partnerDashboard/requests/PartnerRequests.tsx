@@ -422,10 +422,20 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
   ];
 
   const filteredRequests = allRequests.filter(request => {
-    // Mock 데이터는 id가 숫자, API 데이터는 id가 문자열
-    // auction은 id가 1-15, direct는 id가 4-5
-    if (activeTab === 'auction' && (parseInt(request.id) === 4 || parseInt(request.id) === 5)) return false;
-    if (activeTab === 'direct' && !(parseInt(request.id) === 4 || parseInt(request.id) === 5)) return false;
+    // 탭 필터링: requestMethod 또는 quotesReceived로 판단
+    if (activeTab === 'auction') {
+      // 역경매: requestMethod가 'AUCTION'이거나, quotesReceived가 있는 경우
+      const isAuction = request.requestMethod === 'AUCTION' ||
+        (!request.requestMethod && request.quotesReceived !== undefined && request.quotesReceived >= 0);
+      if (!isAuction) return false;
+    }
+
+    if (activeTab === 'direct') {
+      // 직접선택: requestMethod가 'DIRECT'이거나, quotesReceived가 없는 경우
+      const isDirect = request.requestMethod === 'DIRECT' ||
+        (!request.requestMethod && request.quotesReceived === undefined);
+      if (!isDirect) return false;
+    }
 
     // 지역 필터 적용
     if (selectedRegion !== 'all' &&
@@ -748,9 +758,23 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                   </div>
                 )}
 
+
                 {/* 3. 역경매/직접선택 경쟁 정보 */}
-                {(parseInt(request.id) !== 4 && parseInt(request.id) !== 5)
-                  ? (
+                {(() => {
+                  // 직접선택 여부 판단
+                  const isDirect = request.requestMethod === 'DIRECT' ||
+                    (!request.requestMethod && request.quotesReceived === undefined);
+
+                  return isDirect ? (
+                    <div className="mb-4 p-2.5 bg-emerald-500/5 rounded-lg border border-emerald-500/10">
+                      <div className="flex items-start gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0" />
+                        <p className="text-xs text-[#64748B] leading-relaxed line-clamp-1">
+                          <span className="text-emerald-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>고객 직접 지정</span>
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
                     <div className="mb-4 p-2.5 bg-[#6366F1]/5 rounded-lg border border-[#6366F1]/10">
                       <div className="flex items-start gap-1.5">
                         <TrendingUp className="w-3.5 h-3.5 text-[#6366F1] mt-0.5 flex-shrink-0" />
@@ -762,16 +786,8 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                         </p>
                       </div>
                     </div>
-                  ) : (
-                    <div className="mb-4 p-2.5 bg-emerald-500/5 rounded-lg border border-emerald-500/10">
-                      <div className="flex items-start gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0" />
-                        <p className="text-xs text-[#64748B] leading-relaxed line-clamp-1">
-                          <span className="text-emerald-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>고객 직접 지정</span>
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                  );
+                })()}
 
                 {/* 4. 중앙: 상세 정보 */}
                 <div className="flex-1 flex flex-col justify-center">
