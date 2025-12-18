@@ -11,6 +11,7 @@ public class SsokApplication {
     public static void main(String[] args) {
         // 1. Spring 애플리케이션을 실행하고 실행 컨텍스트를 얻습니다.
         ConfigurableApplicationContext context = SpringApplication.run(SsokApplication.class, args);
+        
 
         // 2. 환경(Environment) 객체를 가져옵니다.
         Environment env = context.getEnvironment();

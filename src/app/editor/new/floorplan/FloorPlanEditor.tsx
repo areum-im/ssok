@@ -23,6 +23,8 @@ import {
   drawTempOpening,
   drawTempWall,
   drawRoomVertices, // 방 꼭짓점 그리기
+  drawSmartGuides, // 🆕 스마트 가이드
+  drawLiveDimension, // 🆕 실시간 치수
 } from "../../utils/canvasDrawing";
 import {
   ArrowLeft,
@@ -565,6 +567,15 @@ export default function FloorPlanEditor({
       if (tempOpening && (editMode === "door" || editMode === "window")) {
         drawTempOpening(ctx, tempOpening, walls, scale, wallHeight);
       }
+
+      // 🆕 스마트 가이드: 가구 드래그 중일 때 표시
+      if (isDraggingFurniture && selectedId) {
+        const movingFurniture = canvasFurniture.find(f => f.id === selectedId);
+        if (movingFurniture) {
+          drawSmartGuides(ctx, movingFurniture, canvasFurniture, walls, scale);
+        }
+      }
+
       ctx.restore();
     };
     const canvas = canvasRef.current;
@@ -602,6 +613,7 @@ export default function FloorPlanEditor({
     tempOpening,
     viewMode,
     canvasUpdateTrigger, // 🔧 강제 리렌더링 트리거
+    isDraggingFurniture, // 🆕 스마트 가이드 업데이트용
   ]);
 
   const hasExistingPlan = floorPlan && (floorPlan.uv || floorPlan.floorPlanUrl);
@@ -792,12 +804,12 @@ export default function FloorPlanEditor({
             prev.map(item =>
               item.id === placedItem.originalId
                 ? {
-                    ...item,
-                    width: w,
-                    height: h,
-                    depth: d,
-                    size: newCBM,
-                  }
+                  ...item,
+                  width: w,
+                  height: h,
+                  depth: d,
+                  size: newCBM,
+                }
                 : item
             )
           );
@@ -807,12 +819,12 @@ export default function FloorPlanEditor({
             prev.map(item =>
               item.id === id
                 ? {
-                    ...item,
-                    width: w,
-                    height: h,
-                    depth: d,
-                    size: newCBM,
-                  }
+                  ...item,
+                  width: w,
+                  height: h,
+                  depth: d,
+                  size: newCBM,
+                }
                 : item
             )
           );
