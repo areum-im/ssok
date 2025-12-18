@@ -50,7 +50,20 @@ class SSoKDrawer extends StatelessWidget {
             title: const Text('이사 견적 받기'),
             onTap: () {
               Navigator.pop(context);
-              Navigator.pushNamed(context, '/request');
+
+              // 로그인 여부 확인
+              final authProvider = Provider.of<AuthProvider>(
+                context,
+                listen: false,
+              );
+
+              if (authProvider.isAuthenticated) {
+                // 로그인 되어 있으면 견적 요청 페이지로 이동
+                Navigator.pushNamed(context, '/request');
+              } else {
+                // 로그인 안되어 있으면 로그인 페이지로 이동
+                Navigator.pushNamed(context, '/login');
+              }
             },
           ),
           ListTile(

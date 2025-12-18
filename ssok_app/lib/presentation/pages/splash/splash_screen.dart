@@ -35,20 +35,12 @@ class _SplashScreenState extends State<SplashScreen> {
         print('비디오 로딩 실패: $error');
       });
 
-    // 비디오 종료 리스너
+    // 비디오 종료 리스너 - 비디오가 끝나면 자동으로 홈 화면으로 이동
     _videoController.addListener(() {
-      // 비디오가 끝나면 홈 화면으로 이동
       if (_videoController.value.position >= _videoController.value.duration) {
         if (mounted) {
           Navigator.pushReplacementNamed(context, '/');
         }
-      }
-    });
-
-    // 안전장치: 최대 6초 후 자동으로 홈 화면으로 이동
-    Timer(const Duration(seconds: 6), () {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/');
       }
     });
   }

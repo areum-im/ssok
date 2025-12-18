@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../providers/auth_provider.dart';
 
 /// 홈 화면 - 히어로 섹션
 ///
@@ -141,7 +143,19 @@ class _HeroSectionState extends State<HeroSection>
                         width: double.infinity,
                         child: OutlinedButton(
                           onPressed: () {
-                            // [TODO] 견적 요청으로 이동
+                            // 로그인 여부 확인
+                            final authProvider = Provider.of<AuthProvider>(
+                              context,
+                              listen: false,
+                            );
+
+                            if (authProvider.isAuthenticated) {
+                              // 로그인 되어 있으면 견적 요청 페이지로 이동
+                              Navigator.pushNamed(context, '/request');
+                            } else {
+                              // 로그인 안되어 있으면 로그인 페이지로 이동
+                              Navigator.pushNamed(context, '/login');
+                            }
                           },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.textPrimaryLight,

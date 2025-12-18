@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../../../data/models/partner.dart';
 
 /// 파트너 히어로 섹션 (프로필 헤더)
@@ -109,12 +110,16 @@ class HeroSection extends StatelessWidget {
       ),
       child: ClipOval(
         child: partner.profileImageUrl != null
-            ? Image.network(
-                partner.profileImageUrl!,
+            ? CachedNetworkImage(
+                imageUrl: partner.profileImageUrl!,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return _buildDefaultAvatar();
-                },
+                placeholder: (context, url) => Container(
+                  color: const Color(0xFF6366F1).withValues(alpha: 0.1),
+                  child: const Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+                errorWidget: (context, url, error) => _buildDefaultAvatar(),
               )
             : _buildDefaultAvatar(),
       ),
