@@ -45,22 +45,29 @@ class _PartnerMyPageState extends State<PartnerMyPage>
     if (user == null || user.role != 'VENDOR') {
       return Scaffold(
         appBar: const SSoKAppBar(title: '접근 제한'),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.warning, size: 64, color: Colors.red),
-              const SizedBox(height: 16),
-              const Text(
-                '파트너 전용 페이지입니다',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        body: SingleChildScrollView(
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height -
+                    kToolbarHeight -
+                    MediaQuery.of(context).padding.top,
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.warning, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  const Text(
+                    '파트너 전용 페이지입니다',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pushNamed(context, '/'),
+                    child: const Text('홈으로 이동'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                onPressed: () => Navigator.pushNamed(context, '/'),
-                child: const Text('홈으로 이동'),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -70,7 +77,7 @@ class _PartnerMyPageState extends State<PartnerMyPage>
       appBar: SSoKAppBar(
         title: user.companyName ?? '파트너 마이페이지',
       ),
-      drawer: const SSoKDrawer(),
+      endDrawer: const SSoKDrawer(),
       body: Column(
         children: [
           // 탭 바
@@ -96,13 +103,13 @@ class _PartnerMyPageState extends State<PartnerMyPage>
           Expanded(
             child: TabBarView(
               controller: _tabController,
-              children: const [
-                PartnerOverviewTab(),
-                PartnerRequestsTab(),
-                PartnerSentQuotesTab(),
-                PartnerReviewsTab(),
-                PartnerPortfolioTab(),
-                PartnerSettingsTab(),
+              children: [
+                PartnerOverviewTab(tabController: _tabController),
+                const PartnerRequestsTab(),
+                const PartnerSentQuotesTab(),
+                const PartnerReviewsTab(),
+                const PartnerPortfolioTab(),
+                const PartnerSettingsTab(),
               ],
             ),
           ),

@@ -20,29 +20,29 @@ class SSoKDrawer extends StatelessWidget {
         padding: EdgeInsets.zero,
         children: [
           // 헤더
-          DrawerHeader(
+          UserAccountsDrawerHeader(
             decoration: const BoxDecoration(color: AppColors.primary),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.home, color: Colors.white, size: 40),
-                const SizedBox(height: 8),
-                const Text(
-                  'SSoK',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (isAuthenticated && user != null)
-                  Text(
-                    '${user.name}님',
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
-                  ),
-              ],
+            currentAccountPicture: const CircleAvatar(
+              backgroundColor: Colors.white,
+              child: Icon(Icons.home, color: AppColors.primary, size: 32),
             ),
+            accountName: const Text(
+              'SSoK',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            accountEmail: isAuthenticated && user != null
+                ? Text(
+                    '${user.name}님',
+                    style: const TextStyle(color: Colors.white70, fontSize: 14),
+                  )
+                : const Text(
+                    '로그인이 필요합니다',
+                    style: TextStyle(color: Colors.white70, fontSize: 14),
+                  ),
           ),
 
           // 메뉴 항목들
@@ -67,7 +67,7 @@ class SSoKDrawer extends StatelessWidget {
             title: const Text('파트너 업체'),
             onTap: () {
               Navigator.pop(context);
-              // [TODO] 파트너 목록으로 이동
+              Navigator.pushNamed(context, '/partners');
             },
           ),
           ListTile(

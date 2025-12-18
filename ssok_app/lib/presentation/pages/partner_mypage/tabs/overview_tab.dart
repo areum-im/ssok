@@ -7,7 +7,9 @@ import '../../../../core/theme/app_colors.dart';
 /// 파트너 개요/대시보드 탭
 /// 웹: src/app/partnerMyPage/components/PartnerOverview.tsx
 class PartnerOverviewTab extends StatefulWidget {
-  const PartnerOverviewTab({super.key});
+  final TabController? tabController;
+
+  const PartnerOverviewTab({super.key, this.tabController});
 
   @override
   State<PartnerOverviewTab> createState() => _PartnerOverviewTabState();
@@ -32,12 +34,14 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
       print('📊 [OverviewTab] 대시보드 API 호출 시작...');
       final dashboard = await _vendorService.getVendorDashboard();
       print('📊 [OverviewTab] 대시보드 데이터:');
-      print('  - 견적 요청: ${dashboard.totalEstimateRequests}');
-      print('  - 보낸 견적: ${dashboard.totalSentQuotes}');
+      print('  - 파트너: ${dashboard.vendorName}');
+      print('  - 현재 견적 요청: ${dashboard.openEstimateCount}');
+      print('  - 제출한 견적: ${dashboard.submittedQuoteCount}');
       print('  - 수락된 견적: ${dashboard.acceptedQuotes}');
-      print('  - 총 리뷰: ${dashboard.totalReviews}');
+      print('  - 총 리뷰: ${dashboard.reviewCount}');
       print('  - 평균 평점: ${dashboard.averageRating}');
-      print('  - 포트폴리오: ${dashboard.totalPortfolios}');
+      print('  - 포트폴리오: ${dashboard.portfolioCount}');
+      print('  - 월 매출: ${dashboard.monthlyRevenue}');
 
       setState(() {
         _dashboard = dashboard;
@@ -51,6 +55,15 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
           SnackBar(content: Text('대시보드를 불러오는데 실패했습니다: $e')),
         );
       }
+    }
+  }
+
+  void _navigateToTab(int tabIndex) {
+    // 부모 위젯의 TabController에 접근하여 탭 전환
+    if (widget.tabController != null) {
+      widget.tabController!.animateTo(tabIndex);
+    } else {
+      DefaultTabController.of(context).animateTo(tabIndex);
     }
   }
 
@@ -111,28 +124,45 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
               childAspectRatio: 1.5,
               children: [
                 _buildStatCard(
-                  title: '받은 견적 요청',
-                  value: _dashboard!.totalEstimateRequests.toString(),
+                  title: '현재 견적 요청',
+                  value: (_dashboard!.openEstimateCount ?? 0).toString(),
                   icon: Icons.request_quote,
                   color: Colors.blue,
+                  onTap: () => _navigateToTab(1), // 견적 요청 탭
                 ),
                 _buildStatCard(
-                  title: '보낸 견적',
-                  value: _dashboard!.totalSentQuotes.toString(),
+                  title: '제출한 견적',
+                  value: (_dashboard!.submittedQuoteCount ?? 0).toString(),
                   icon: Icons.send,
                   color: Colors.green,
+                  onTap: () => _navigateToTab(2), // 보낸 견적 탭
                 ),
                 _buildStatCard(
                   title: '수락된 견적',
-                  value: _dashboard!.acceptedQuotes.toString(),
+                  value: (_dashboard!.acceptedQuotes ?? 0).toString(),
                   icon: Icons.check_circle,
                   color: Colors.orange,
+                  onTap: () => _navigateToTab(2), // 보낸 견적 탭 (수락됨 필터)
                 ),
                 _buildStatCard(
                   title: '총 리뷰',
-                  value: _dashboard!.totalReviews.toString(),
+                  value: (_dashboard!.reviewCount ?? 0).toString(),
                   icon: Icons.star,
                   color: Colors.amber,
+                  onTap: () => _navigateToTab(3), // 리뷰 관리 탭
+                ),
+                _buildStatCard(
+                  title: '포트폴리오',
+                  value: (_dashboard!.portfolioCount ?? 0).toString(),
+                  icon: Icons.photo_library,
+                  color: Colors.purple,
+                  onTap: () => _navigateToTab(4), // 포트폴리오 탭
+                ),
+                _buildStatCard(
+                  title: '월 매출',
+                  value: '₩${(_dashboard!.monthlyRevenue ?? 0).toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
+                  icon: Icons.attach_money,
+                  color: Colors.teal,
                 ),
               ],
             ),
@@ -176,7 +206,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                             Row(
                               children: [
                                 Text(
-                                  _dashboard!.averageRating.toStringAsFixed(1),
+                                  (_dashboard!.averageRating ?? 0.0).toStringAsFixed(1),
                                   style: const TextStyle(
                                     fontSize: 32,
                                     fontWeight: FontWeight.bold,
@@ -201,7 +231,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                       children: List.generate(
                         5,
                         (index) => Icon(
-                          index < _dashboard!.averageRating.round()
+                          index < (_dashboard!.averageRating ?? 0.0).round()
                               ? Icons.star
                               : Icons.star_border,
                           color: Colors.amber,
@@ -216,35 +246,50 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
 
             const SizedBox(height: 24),
 
-            // 포트폴리오 카드
-            Card(
-              elevation: 2,
-              child: ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.purple.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.photo_library,
-                    color: Colors.purple,
-                  ),
+            // 최근 포트폴리오 섹션
+            if (_dashboard!.recentPortfolios != null && _dashboard!.recentPortfolios!.isNotEmpty) ...[
+              const Text(
+                '최근 포트폴리오',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
                 ),
-                title: const Text(
-                  '포트폴리오',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(
-                  '${_dashboard!.totalPortfolios}개의 포트폴리오',
-                  style: const TextStyle(color: Colors.grey),
-                ),
-                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                onTap: () {
-                  // TODO: 포트폴리오 탭으로 이동
-                },
               ),
-            ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 120,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _dashboard!.recentPortfolios!.length,
+                  itemBuilder: (context, index) {
+                    final portfolio = _dashboard!.recentPortfolios![index];
+                    return Card(
+                      margin: const EdgeInsets.only(right: 12),
+                      child: Container(
+                        width: 120,
+                        padding: const EdgeInsets.all(8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.photo, size: 48, color: Colors.grey[400]),
+                            const Spacer(),
+                            Text(
+                              portfolio.title ?? '포트폴리오',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -256,41 +301,52 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
     required String value,
     required IconData icon,
     required Color color,
+    VoidCallback? onTap,
   }) {
     return Card(
       elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Icon(icon, color: color, size: 24),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: color,
+                    ),
                   ),
                 ),
-                Icon(icon, color: color, size: 24),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: color,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
