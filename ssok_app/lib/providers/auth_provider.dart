@@ -4,7 +4,7 @@ import '../data/models/user.dart';
 import '../data/repositories/auth_service.dart';
 
 /// 인증 상태 관리 Provider
-/// 
+///
 /// 웹 프로젝트의 AuthContext.tsx와 동일한 기능을 제공합니다.
 /// - 로그인 상태 관리 (isAuthenticated)
 /// - 사용자 정보 관리 (user)
@@ -33,9 +33,9 @@ class AuthProvider with ChangeNotifier {
   AuthService get authService => _authService;
 
   /// 앱 시작 시 인증 상태 초기화
-  /// 
+  ///
   /// 웹: AuthContext의 useEffect(() => { initializeAuth(); }, [])와 동일
-  /// 
+  ///
   /// 1. SharedPreferences에서 JWT 토큰 확인
   /// 2. 토큰이 있으면 사용자 프로필 조회
   /// 3. 성공 시 로그인 상태로 설정
@@ -43,7 +43,7 @@ class AuthProvider with ChangeNotifier {
   Future<void> _initializeAuth() async {
     try {
       final token = await _authService.getAuthToken();
-      
+
       if (token != null && token.isNotEmpty) {
         try {
           // 토큰을 사용하여 사용자 프로필 조회
@@ -71,7 +71,9 @@ class AuthProvider with ChangeNotifier {
   ///
   /// @param loginRequest 로그인 요청 (이메일, 비밀번호)
   /// @returns 로그인한 사용자 정보
-  Future<UserResponse> loginWithCredentials(UserLoginRequest loginRequest) async {
+  Future<UserResponse> loginWithCredentials(
+    UserLoginRequest loginRequest,
+  ) async {
     final user = await _authService.login(loginRequest);
 
     _saveUserToStorage(user);
@@ -97,28 +99,28 @@ class AuthProvider with ChangeNotifier {
   }
 
   /// 로그아웃 함수
-  /// 
+  ///
   /// 웹: AuthContext의 logout() 함수와 동일
-  /// 
+  ///
   /// 1. JWT 토큰 제거
   /// 2. SharedPreferences에서 사용자 정보 제거
   /// 3. 상태 초기화
   Future<void> logout() async {
     await _authService.logout();
     await _removeUserFromStorage();
-    
+
     _user = null;
     _isAuthenticated = false;
     notifyListeners();
   }
 
   /// 사용자 정보 업데이트 함수
-  /// 
+  ///
   /// 웹: AuthContext의 updateUser() 함수와 동일
-  /// 
+  ///
   /// 백엔드에서 온 새로운 유저 정보에 프로필 이미지가 없다면,
   /// 기존 상태의 이미지 URL을 유지합니다.
-  /// 
+  ///
   /// @param newUser 업데이트할 사용자 정보
   void updateUser(UserResponse newUser) {
     if (_user == null) return;
@@ -134,7 +136,9 @@ class AuthProvider with ChangeNotifier {
       profileImageUrl: newUser.profileImageUrl ?? _user!.profileImageUrl,
       createdAt: newUser.createdAt ?? _user!.createdAt,
       companyName: newUser.companyName ?? _user!.companyName,
-      businessRegistrationNumber: newUser.businessRegistrationNumber ?? _user!.businessRegistrationNumber,
+      businessRegistrationNumber:
+          newUser.businessRegistrationNumber ??
+          _user!.businessRegistrationNumber,
       serviceAreas: newUser.serviceAreas ?? _user!.serviceAreas,
       address: newUser.address ?? _user!.address,
       longDescription: newUser.longDescription ?? _user!.longDescription,
@@ -151,7 +155,7 @@ class AuthProvider with ChangeNotifier {
   }
 
   /// SharedPreferences에 사용자 정보 저장
-  /// 
+  ///
   /// 웹: localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user))와 동일
   Future<void> _saveUserToStorage(UserResponse user) async {
     final prefs = await SharedPreferences.getInstance();
@@ -159,7 +163,7 @@ class AuthProvider with ChangeNotifier {
   }
 
   /// SharedPreferences에서 사용자 정보 제거
-  /// 
+  ///
   /// 웹: localStorage.removeItem(USER_STORAGE_KEY)와 동일
   Future<void> _removeUserFromStorage() async {
     final prefs = await SharedPreferences.getInstance();

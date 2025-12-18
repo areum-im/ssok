@@ -7,9 +7,7 @@ class PartnerPortfolioTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // TODO: 포트폴리오 CRUD 구현
-    return const Center(
-      child: Text('포트폴리오 관리 (구현 예정)'),
-    );
+    // [TODO] 포트폴리오 CRUD 구현
+    return const Center(child: Text('포트폴리오 관리 (구현 예정)'));
   }
 }

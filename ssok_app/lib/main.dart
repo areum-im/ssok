@@ -9,6 +9,7 @@ import 'presentation/pages/login/login_selection_page.dart';
 import 'presentation/pages/login/company_login_page.dart';
 import 'presentation/pages/signup/signup_page.dart';
 import 'presentation/pages/signup/company_signup_page.dart';
+import 'presentation/pages/splash/splash_screen.dart';
 import 'presentation/pages/home/home_page.dart';
 import 'presentation/pages/user_mypage/user_mypage.dart';
 import 'presentation/pages/partner_mypage/partner_mypage.dart';
@@ -47,8 +48,9 @@ class MyApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light, // 기본은 라이트 모드
       // 라우팅 설정
-      initialRoute: '/',
+      initialRoute: '/splash',
       routes: {
+        '/splash': (context) => const SplashScreen(), // 스플래시 화면
         '/': (context) => const HomePage(), // 홈 (랜딩 페이지)
         '/login': (context) => const LoginSelectionPage(), // 선택 화면
         '/login/personal': (context) => const LoginPage(), // 개인 로그인

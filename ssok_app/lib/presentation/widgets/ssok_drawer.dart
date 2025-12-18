@@ -45,15 +45,6 @@ class SSoKDrawer extends StatelessWidget {
                   ),
           ),
 
-          // 메뉴 항목들
-          ListTile(
-            leading: const Icon(Icons.view_in_ar),
-            title: const Text('배치도 만들기'),
-            onTap: () {
-              Navigator.pop(context);
-              // [TODO] 에디터로 이동
-            },
-          ),
           ListTile(
             leading: const Icon(Icons.request_quote),
             title: const Text('이사 견적 받기'),

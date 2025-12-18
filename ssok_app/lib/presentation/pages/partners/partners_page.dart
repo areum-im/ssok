@@ -6,6 +6,7 @@ import 'constants/partner_constants.dart';
 import '../../../data/models/partner.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../data/repositories/partner_service.dart';
+import '../../widgets/ssok_drawer.dart';
 
 /// 파트너(업체) 목록 페이지
 /// 웹: src/app/partners/page.tsx
@@ -195,6 +196,7 @@ class _PartnersPageState extends State<PartnersPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const SSoKAppBar(title: '업체 찾기'),
+      endDrawer: const SSoKDrawer(),
       body: Column(
         children: [
           // 검색 및 필터 영역 (다음 단계에서 구현)

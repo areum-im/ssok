@@ -44,11 +44,21 @@ class _PartnerSettingsTabState extends State<PartnerSettingsTab> {
     // 컨트롤러 초기화
     _nameController = TextEditingController(text: user?.name ?? '');
     _contactController = TextEditingController(text: user?.contact ?? '');
-    _companyNameController = TextEditingController(text: user?.companyName ?? '');
-    _businessRegistrationNumberController = TextEditingController(text: user?.businessRegistrationNumber ?? '');
-    _longDescriptionController = TextEditingController(text: user?.longDescription ?? '');
-    _workingHoursController = TextEditingController(text: user?.workingHours ?? '');
-    _serviceAreaController = TextEditingController(text: user?.serviceArea ?? '');
+    _companyNameController = TextEditingController(
+      text: user?.companyName ?? '',
+    );
+    _businessRegistrationNumberController = TextEditingController(
+      text: user?.businessRegistrationNumber ?? '',
+    );
+    _longDescriptionController = TextEditingController(
+      text: user?.longDescription ?? '',
+    );
+    _workingHoursController = TextEditingController(
+      text: user?.workingHours ?? '',
+    );
+    _serviceAreaController = TextEditingController(
+      text: user?.serviceArea ?? '',
+    );
     _experienceController = TextEditingController(text: user?.experience ?? '');
     _teamSizeController = TextEditingController(text: user?.teamSize ?? '');
     _insuranceController = TextEditingController(text: user?.insurance ?? '');
@@ -81,22 +91,41 @@ class _PartnerSettingsTabState extends State<PartnerSettingsTab> {
     try {
       final updateRequest = UserUpdateRequest(
         name: _nameController.text,
-        contact: _contactController.text.isNotEmpty ? _contactController.text : null,
-        companyName: _companyNameController.text.isNotEmpty ? _companyNameController.text : null,
-        businessRegistrationNumber: _businessRegistrationNumberController.text.isNotEmpty ? _businessRegistrationNumberController.text : null,
-        longDescription: _longDescriptionController.text.isNotEmpty ? _longDescriptionController.text : null,
-        workingHours: _workingHoursController.text.isNotEmpty ? _workingHoursController.text : null,
-        serviceArea: _serviceAreaController.text.isNotEmpty ? _serviceAreaController.text : null,
-        experience: _experienceController.text.isNotEmpty ? _experienceController.text : null,
-        teamSize: _teamSizeController.text.isNotEmpty ? _teamSizeController.text : null,
-        insurance: _insuranceController.text.isNotEmpty ? _insuranceController.text : null,
+        contact: _contactController.text.isNotEmpty
+            ? _contactController.text
+            : null,
+        companyName: _companyNameController.text.isNotEmpty
+            ? _companyNameController.text
+            : null,
+        businessRegistrationNumber:
+            _businessRegistrationNumberController.text.isNotEmpty
+            ? _businessRegistrationNumberController.text
+            : null,
+        longDescription: _longDescriptionController.text.isNotEmpty
+            ? _longDescriptionController.text
+            : null,
+        workingHours: _workingHoursController.text.isNotEmpty
+            ? _workingHoursController.text
+            : null,
+        serviceArea: _serviceAreaController.text.isNotEmpty
+            ? _serviceAreaController.text
+            : null,
+        experience: _experienceController.text.isNotEmpty
+            ? _experienceController.text
+            : null,
+        teamSize: _teamSizeController.text.isNotEmpty
+            ? _teamSizeController.text
+            : null,
+        insurance: _insuranceController.text.isNotEmpty
+            ? _insuranceController.text
+            : null,
       );
 
-      print('🔄 [SettingsTab] 업체 정보 수정 요청: ${updateRequest.toJson()}');
+      debugPrint('🔄 [SettingsTab] 업체 정보 수정 요청: ${updateRequest.toJson()}');
 
       final updatedUser = await _authService.updateProfile(updateRequest);
 
-      print('✅ [SettingsTab] 업체 정보 수정 성공');
+      debugPrint('✅ [SettingsTab] 업체 정보 수정 성공');
 
       if (mounted) {
         // AuthProvider 업데이트
@@ -116,16 +145,13 @@ class _PartnerSettingsTabState extends State<PartnerSettingsTab> {
         );
       }
     } catch (e) {
-      print('❌ [SettingsTab] 업체 정보 수정 실패: $e');
+      debugPrint('❌ [SettingsTab] 업체 정보 수정 실패: $e');
       if (mounted) {
         setState(() {
           _isSaving = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('정보 수정 실패: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('정보 수정 실패: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -141,7 +167,8 @@ class _PartnerSettingsTabState extends State<PartnerSettingsTab> {
       _nameController.text = user?.name ?? '';
       _contactController.text = user?.contact ?? '';
       _companyNameController.text = user?.companyName ?? '';
-      _businessRegistrationNumberController.text = user?.businessRegistrationNumber ?? '';
+      _businessRegistrationNumberController.text =
+          user?.businessRegistrationNumber ?? '';
       _longDescriptionController.text = user?.longDescription ?? '';
       _workingHoursController.text = user?.workingHours ?? '';
       _serviceAreaController.text = user?.serviceArea ?? '';
@@ -361,14 +388,14 @@ class _PartnerSettingsTabState extends State<PartnerSettingsTab> {
       enabled: enabled,
       maxLines: maxLines,
       keyboardType: maxLines > 1 ? TextInputType.multiline : TextInputType.text,
-      textInputAction: maxLines > 1 ? TextInputAction.newline : TextInputAction.next,
+      textInputAction: maxLines > 1
+          ? TextInputAction.newline
+          : TextInputAction.next,
       decoration: InputDecoration(
         labelText: label + (required ? ' *' : ''),
         hintText: hint,
         prefixIcon: Icon(icon),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
         filled: !enabled,
         fillColor: enabled ? null : Colors.grey[100],
       ),
