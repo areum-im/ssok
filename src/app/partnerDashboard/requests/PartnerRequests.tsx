@@ -378,28 +378,47 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
 
   const filterOptions = [
     { id: 'all', label: '전체', count: allRequests.length },
-    { id: 'auction', label: '역경매', count: auctionRequests.length, icon: Users },
-    { id: 'direct', label: '직접선택', count: directRequests.length, icon: UserCheck },
+    { id: 'auction', label: '역경매', count: allAuctionRequests.length, icon: Users },
+    { id: 'direct', label: '직접선택', count: allDirectRequests.length, icon: UserCheck },
   ];
 
-  // 지역 필터 옵션 - 본인 업체의 서비스 지역만 표시
+  // 지역 필터 옵션 - 실제 데이터에서 추출
+  const extractedRegions = new Set<string>();
+  allRequests.forEach(request => {
+    // 출발지 주소에서 시/구 추출
+    const fromMatch = request.fromAddress.match(/(서울시|경기도|인천시)\s*([가-힣]+구|[가-힣]+시)/);
+    if (fromMatch) {
+      extractedRegions.add(`${fromMatch[1]} ${fromMatch[2]}`);
+    }
+    // 도착지 주소에서 시/구 추출
+    const toMatch = request.toAddress.match(/(서울시|경기도|인천시)\s*([가-힣]+구|[가-힣]+시)/);
+    if (toMatch) {
+      extractedRegions.add(`${toMatch[1]} ${toMatch[2]}`);
+    }
+  });
+
   const regionOptions = [
     { value: 'all', label: '전체 지역' },
-    ...partnerInfo.serviceRegions.map(region => ({
+    ...Array.from(extractedRegions).sort().map(region => ({
       value: region,
       label: region
     }))
   ];
 
-  // 이사 유형 필터 옵션
+  // 이사 유형 필터 옵션 - 실제 데이터에서 추출
+  const extractedMoveTypes = new Set<string>();
+  allRequests.forEach(request => {
+    if (request.moveType) {
+      extractedMoveTypes.add(request.moveType);
+    }
+  });
+
   const moveTypeOptions = [
     { value: 'all', label: '전체 유형' },
-    { value: '원룸 이사', label: '원룸' },
-    { value: '투룸 이사', label: '투룸' },
-    { value: '오피스텔 이사', label: '오피스텔' },
-    { value: '아파트 이사', label: '아파트' },
-    { value: '빌라 이사', label: '빌라' },
-    { value: '주택 이사', label: '주택' },
+    ...Array.from(extractedMoveTypes).sort().map(type => ({
+      value: type,
+      label: type.replace(' 이사', '')
+    }))
   ];
 
   const filteredRequests = allRequests.filter(request => {
@@ -825,9 +844,43 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                       whileTap={{ scale: 0.98 }}
                       className="flex-1 px-3 py-2.5 bg-white text-[#6366F1] rounded-xl border-2 border-[#6366F1] hover:bg-[#6366F1]/5 transition-all text-xs"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                      onClick={() => {
-                        setSelectedRequest(request);
-                        setIsModalOpen(true);
+                      onClick={async () => {
+                        // layoutData를 먼저 가져온 후 모달 열기
+                        if (request.layoutId) {
+                          try {
+                            const token = localStorage.getItem('jwtToken');
+                            const response = await fetch(`/api/layout/${request.layoutId}`, {
+                              headers: {
+                                'Authorization': token ? `Bearer ${token}` : '',
+                              },
+                            });
+
+                            if (response.ok) {
+                              const layout = await response.json();
+
+                              // layoutData를 request에 추가
+                              const enrichedRequest = {
+                                ...request,
+                                layoutData: layout.layoutData, // JSON 문자열 또는 객체
+                              };
+
+                              setSelectedRequest(enrichedRequest);
+                              setIsModalOpen(true);
+                            } else {
+                              console.warn('레이아웃 데이터 로드 실패, 기본 데이터로 진행');
+                              setSelectedRequest(request);
+                              setIsModalOpen(true);
+                            }
+                          } catch (error) {
+                            console.error('레이아웃 데이터 로드 에러:', error);
+                            setSelectedRequest(request);
+                            setIsModalOpen(true);
+                          }
+                        } else {
+                          // layoutId가 없으면 바로 모달 열기
+                          setSelectedRequest(request);
+                          setIsModalOpen(true);
+                        }
                       }}
                     >
                       견적 작성

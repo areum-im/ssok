@@ -440,9 +440,9 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
               {/* Content - Scrollable */}
               <div className="overflow-y-auto px-4 md:px-8 py-6 pb-8" style={{ maxHeight: 'calc(90vh - 240px)' }}>
                 <div className="space-y-6">
-                  {/* 도면 뷰어 & 건물 정보 병렬 배치 */}
+                  {/* 도면 뷰어 & 건물 정보 그리드 배치 (2:1 비율) */}
                   <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* 도면 뷰어 (왼쪽, 넓게) */}
+                    {/* 도면 뷰어 (왼쪽, 넓게 2칸) */}
                     <div className="lg:col-span-2 bg-[#F8FAFC] rounded-xl p-6 border-2 border-[#E2E8F0]">
                       <div className="flex items-center justify-between mb-4">
                         {/* 2D/3D 토글 */}
@@ -498,16 +498,17 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
                           transition={{ duration: 0.2 }}
-                          className="bg-white rounded-xl overflow-hidden border-2 border-[#E2E8F0] relative"
+                          className="bg-white rounded-xl border-2 border-[#E2E8F0] relative"
                           style={{
-                            aspectRatio: layoutInfo ? `${layoutInfo.width} / ${layoutInfo.depth}` : '16/9'
+                            aspectRatio: layoutInfo ? `${layoutInfo.width} / ${layoutInfo.depth}` : '16/9',
+                            maxHeight: '600px'
                           }}
                         >
                           {/* 실제 이미지 또는 플레이스홀더 */}
                           {request.imageUrl ? (
                             <div
                               ref={floorPlanContainerRef}
-                              className={`relative w-full h-full overflow-hidden ${isZoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                              className={`relative w-full h-full ${isZoomed ? 'cursor-grab active:cursor-grabbing' : ''}`}
                               onMouseDown={isZoomed ? (e) => {
                                 setIsDragging(true);
                                 setDragStart({ x: e.clientX - position.x, y: e.clientY - position.y });
@@ -530,7 +531,7 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                                   transition: isDragging ? 'none' : 'transform 0.1s ease-out',
                                   width: '100%',
                                   height: '100%',
-                                  position: 'relative'
+                                  position: 'relative',
                                 }}
                               >
                                 <img
@@ -559,7 +560,7 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                                   return (
                                     <div
                                       key={note.id}
-                                      className="absolute z-20"
+                                      className={`absolute ${isSelected ? 'z-[9999]' : 'z-20'}`}
                                       style={{
                                         left: `${note.position.x}%`,
                                         top: `${note.position.y}%`,
@@ -584,7 +585,7 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                                             animate={{ opacity: 1, scale: 1, y: 0 }}
                                             exit={{ opacity: 0, scale: 0.9, y: -5 }}
                                             transition={{ duration: 0.15 }}
-                                            className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 z-30"
+                                            className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 z-[9999]"
                                           >
                                             <div className="bg-white rounded-xl shadow-2xl border-2 border-[#E2E8F0] p-4 text-left">
                                               <div className="flex items-start gap-2 mb-2">
@@ -794,7 +795,7 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* 가구별 주의사항 */}
                     {furnitureNotes.length > 0 && (
-                      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+                      <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0] flex flex-col">
                         <h3
                           className="text-[#1E293B] text-lg mb-4"
                           style={{ fontFamily: 'GmarketSans, sans-serif' }}
@@ -803,7 +804,7 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                         </h3>
 
                         {/* 가구 메모 */}
-                        <div>
+                        <div className="flex-1 overflow-auto">
                           <div className="flex items-center gap-2 mb-3">
                             <div className="w-2 h-2 rounded-full bg-[#6366F1]"></div>
                             <span
@@ -850,17 +851,19 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                     )}
 
                     {/* 고객 요청사항 */}
-                    <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
+                    <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0] flex flex-col">
                       <h3
                         className="text-[#1E293B] text-lg mb-4"
                         style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       >
                         고객 요청사항
                       </h3>
-                      <div className="p-4 rounded-xl border bg-blue-50 border-blue-200">
-                        <p className="text-[#1E293B] text-sm leading-relaxed whitespace-pre-wrap">
-                          {request.additionalRequests || '특별한 요청사항이 없습니다.'}
-                        </p>
+                      <div className="flex-1 overflow-auto">
+                        <div className="p-4 rounded-xl border bg-blue-50 border-blue-200 h-full">
+                          <p className="text-[#1E293B] text-sm leading-relaxed whitespace-pre-wrap">
+                            {request.additionalRequests || '특별한 요청사항이 없습니다.'}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
