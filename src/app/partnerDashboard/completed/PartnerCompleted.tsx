@@ -18,6 +18,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import ReceiptModal from '../components/partner/ReceiptModal';
+import { maskName } from '@/utils/maskName';
 
 export default function PartnerCompleted() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -213,6 +214,13 @@ export default function PartnerCompleted() {
     },
   ];
 
+  // 최신순 정렬 (completedDate 기준 내림차순)
+  const sortedCompletedMoves = completedMoves.sort((a, b) => {
+    const dateA = new Date(a.completedDate.replace(/\./g, '-')).getTime();
+    const dateB = new Date(b.completedDate.replace(/\./g, '-')).getTime();
+    return dateB - dateA; // 최신이 먼저
+  });
+
   // 월별 통계
   const monthlyStats = {
     totalMoves: 15,
@@ -221,7 +229,7 @@ export default function PartnerCompleted() {
     completionRate: 95
   };
 
-  const filteredMoves = completedMoves.filter(move => {
+  const filteredMoves = sortedCompletedMoves.filter(move => {
     if (searchQuery && !move.location.toLowerCase().includes(searchQuery.toLowerCase())) {
       return false;
     }

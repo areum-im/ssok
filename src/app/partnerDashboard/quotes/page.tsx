@@ -5,6 +5,8 @@ import { getMySentQuotes } from "@/app/api/vendorService";
 import { SentQuoteResponse } from "@/types";
 import PartnerQuotes from "./PartnerQuotes";
 import Link from "next/link";
+import { maskName } from "@/utils/maskName";
+
 export default function QuotesPage() {
     const { user, isAuthenticated } = useAuth();
 
@@ -76,7 +78,7 @@ export default function QuotesPage() {
     const transformedQuotes = sentQuotes.map(quote => ({
         // 실제 API 데이터 매핑
         id: quote.quoteId,
-        customer: quote.customerName,
+        customer: maskName(quote.customerName), // 고객명 마스킹
         location: `${quote.fromAddress} → ${quote.toAddress}`,
         moveDate: quote.moveDate,
         amount: `₩${quote.quotePrice.toLocaleString()}`,
@@ -85,11 +87,15 @@ export default function QuotesPage() {
         submittedAt: quote.quotedAtFormatted || '최근',
         floorPlanName: quote.layoutName,
         estimatedTime: quote.estimatedDuration || '4-6시간',
-
         // API에 없는 필드 - UI용 Mock 데이터
         description: quote.additionalRequests || '기본 이사 서비스',
         workers: 3, // 기본값
-    }));
-
+    }))
+        // 최신순 정렬 (quotedAt 기준 내림차순)
+        .sort((a, b) => {
+            const dateA = new Date(a.submittedAt).getTime() || 0;
+            const dateB = new Date(b.submittedAt).getTime() || 0;
+            return dateB - dateA; // 최신이 먼저
+        });
     return <PartnerQuotes quotes={transformedQuotes} onQuotesRefresh={fetchQuotes} />;
 }

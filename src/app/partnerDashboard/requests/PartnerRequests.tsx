@@ -20,6 +20,7 @@ import QuoteFormModal from '../components/partner/QuoteFormModal';
 import FloorPlanModal from '../components/partner/FloorPlanModal';
 import { useState, useEffect } from 'react';
 import { PartnerEstimateDisplayData } from '@/types';
+import { maskName } from '@/utils/maskName';
 
 interface PartnerRequestsProps {
   onNavigateToQuotes?: () => void;
@@ -63,7 +64,6 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
           setApiRequests([]);
           return;
         }
-
         const data = await response.json();
         console.log('API 응답 데이터:', data);
 
@@ -76,9 +76,17 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
           design: item.layoutName || '도면 정보 없음',
           // customerPhone이 없으면 기본값
           customerPhone: item.customerPhone || '번호 정보 없음',
+          // 고객명 마스킹 처리
+          customerName: maskName(item.customerName || ''),
         }));
 
-        setApiRequests(formattedData);
+        // 최신순 정렬 (requestedAt 기준 내림차순)
+        const sortedData = formattedData.sort((a, b) => {
+          const dateA = new Date(a.requestDate).getTime();
+          const dateB = new Date(b.requestDate).getTime();
+          return dateB - dateA; // 최신이 먼저
+        });
+        setApiRequests(sortedData);
       } catch (error) {
         console.error('API 호출 실패:', error);
         setApiRequests([]); // 실패 시 빈 배열
@@ -220,6 +228,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '수원 영통구 빌라',
       location: '경기도 수원시 장안구 → 수원시 영통구',
       moveDate: '2025.01.24',
+      requestDate: '2024.12.20',
       moveType: '빌라 이사',
       size: '28평',
       furniture: 14,
@@ -331,7 +340,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       fromAddress: fromAddr,
       toAddress: toAddr,
       moveDate: mockData.moveDate,
-      requestDate: new Date().toISOString().split('T')[0],
+      requestDate: mockData.requestDate || new Date().toISOString().split('T')[0],
       status: mockData.status === 'new' ? 'REQUESTED' : 'IN_PROGRESS',
       customerPhone: '010-1234-5678', // Mock 데이터
       quotesReceived: mockData.competingCompanies,

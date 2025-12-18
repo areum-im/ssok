@@ -120,7 +120,14 @@ export default function PartnerPortfolio() {
     },
   ];
 
-  const currentPortfolios = portfolios.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  // 최신순 정렬 (date 기준 내림차순)
+  const sortedPortfolios = portfolios.sort((a, b) => {
+    const dateA = new Date(a.date.replace(/\./g, '-')).getTime();
+    const dateB = new Date(b.date.replace(/\./g, '-')).getTime();
+    return dateB - dateA; // 최신이 먼저
+  });
+
+  const currentPortfolios = sortedPortfolios.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-16">
