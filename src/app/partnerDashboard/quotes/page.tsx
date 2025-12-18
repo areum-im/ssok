@@ -89,13 +89,18 @@ export default function QuotesPage() {
         estimatedTime: quote.estimatedDuration || '4-6시간',
         // API에 없는 필드 - UI용 Mock 데이터
         description: quote.additionalRequests || '기본 이사 서비스',
-        workers: 3, // 기본값
-    }))
-        // 최신순 정렬 (quotedAt 기준 내림차순)
-        .sort((a, b) => {
-            const dateA = new Date(a.submittedAt).getTime() || 0;
-            const dateB = new Date(b.submittedAt).getTime() || 0;
-            return dateB - dateA; // 최신이 먼저
-        });
+        workers: quote.workersCount || 3, // API 데이터 사용, 없으면 기본값 3
+
+        // 추가 필드 매핑
+        requestMethod: quote.requestMethod,
+        vendorMessage: quote.vendorMessage,
+        additionalRequests: quote.additionalRequests || '',
+        totalVolume: quote.totalVolume || 0,
+        estimatedTrucks: quote.estimatedTrucks || '',
+        distanceKm: quote.distanceKm || 0,
+        fromBuildingInfo: quote.fromBuildingInfo || null,
+        toBuildingInfo: quote.toBuildingInfo || null,
+    }));
+
     return <PartnerQuotes quotes={transformedQuotes} onQuotesRefresh={fetchQuotes} />;
 }

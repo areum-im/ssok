@@ -19,6 +19,9 @@ class GeminiRequestAnalysisResult(BaseModel):
     classifiedTags: List[str]
     summarizedRequests: str
     furnitureAnalysis: Optional[Dict[str, Any]] = None  # 가구 분석 결과
+    difficultyLevel: Optional[str] = None  # 난이도 레벨: high, medium, low
+    difficultyScore: Optional[int] = None  # 난이도 점수: 0-100
+    recommendations: Optional[List[str]] = None  # AI 추천사항 (최대 4개)
 
 # -----------------------------------------------------------
 # API 요청 모델 (Request Payloads)

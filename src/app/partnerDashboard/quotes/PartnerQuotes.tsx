@@ -175,9 +175,6 @@ function FloorPlanModal({ onClose }: { onClose: () => void }) {
 
 // 견적서 상세보기 모달 컴포넌트
 function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onClose: () => void; onOpenFloorPlan: () => void }) {
-  const [isFurnitureExpanded, setIsFurnitureExpanded] = useState(false);
-  const [isAppliancesExpanded, setIsAppliancesExpanded] = useState(false);
-
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending': return '#F59E0B';
@@ -202,31 +199,20 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
   ];
 
   const breakdown = [
-    { label: '기본 운송비', amount: '800,000' },
-    { label: '인력비 (4명)', amount: '300,000' },
-    { label: '포장재료비', amount: '100,000' },
+    { label: '기본 운송비', amount: '견적가 포함' },
+    { label: '인력 및 자재비', amount: '견적가 포함' },
   ];
 
-  // 샘플 물량 정보 (도면 기반)
-  const inventory = {
-    furniture: [
-      { name: '침대(퀸)', count: 1, memo: '분해 필요, 매트리스 별도 포장 요청' },
-      { name: '3인 소파', count: 1, memo: '가죽 소재라 긁힘 주의' },
-      { name: '식탁 세트', count: 1, memo: null },
-      { name: '옷장', count: 2, memo: '하나는 붙박이장이라 이동 불필요, 나머지 하나만 운반' },
-      { name: '책상', count: 1, memo: '유리 상판이라 특별 포장 필요' },
-    ],
-    appliances: [
-      { name: '냉장고', count: 1, memo: '양문형, 엘리베이터 통과 가능 확인 필요' },
-      { name: '세탁기', count: 1, memo: null },
-      { name: 'TV 55인치', count: 1, memo: '벽걸이형, 거치대 분리 필요' },
-      { name: '에어컨', count: 2, memo: '실외기 철거 및 재설치 필요' },
-    ],
-    boxes: { small: 15, medium: 20, large: 10 }
-  };
+  // AI 데이터 기반 난이도 계산 (간이 로직)
+  const volumeScore = Math.min(10, Math.ceil((quote.totalVolume || 0) / 3));
+  const distanceScore = Math.min(10, Math.ceil((quote.distanceKm || 0) / 10));
 
-  const difficultyLevel = 7; // 1-10
-  const difficultyConfig = getDifficultyConfig(difficultyLevel);
+  let accessScore = 3;
+  if (!quote.fromBuildingInfo?.isElevatorAvailable) accessScore += 3;
+  if (!quote.toBuildingInfo?.isElevatorAvailable) accessScore += 3;
+
+  const calculatedDifficulty = Math.min(10, Math.max(1, Math.round((volumeScore + distanceScore + accessScore) / 3)));
+  const difficultyConfig = getDifficultyConfig(calculatedDifficulty);
 
   return (
     <motion.div
@@ -313,14 +299,12 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
               <AlertCircle className="w-5 h-5 text-amber-600" />
               고객 추가 요청사항
             </h3>
-            <p className="text-[#1E293B]">
-              • 피아노는 특히 조심해서 운반해주세요<br />
-              • 새 집 거실 벽지가 새것이라 가구 옮길 때 긁히지 않게 주의 부탁드립니다<br />
-              • 이사 당일 오전 9시까지 도착 가능하신가요?
+            <p className="text-[#1E293B] whitespace-pre-wrap">
+              {quote.additionalRequests || '특별한 요청사항이 없습니다.'}
             </p>
           </div>
 
-          {/* Moving Info - 출발지/도착지 */}
+          {/* Moving Info */}
           <div className="grid md:grid-cols-2 gap-4">
             {/* 출발지 */}
             <div className="bg-white border-2 border-[#E2E8F0] rounded-xl p-5">
@@ -331,34 +315,44 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
                 <Home className="w-5 h-5 text-[#6366F1]" />
                 출발지
               </h3>
-
               <div className="space-y-3">
                 <div>
                   <p className="text-[#64748B] text-xs mb-1">주소</p>
                   <p className="text-[#1E293B] mb-1">{quote.location.split(' → ')[0]}</p>
-                  <p className="text-[#64748B] text-sm">상세: 101동 1502호</p>
                 </div>
-
                 <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[#E2E8F0]">
                   <div className="flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-[#10B981]" />
                     <div>
+                      <p className="text-[#64748B] text-xs">층수</p>
+                      <p className="text-[#10B981] text-sm">{quote.fromBuildingInfo?.floor ? `${quote.fromBuildingInfo.floor}층` : '정보 없음'}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-[#10B981]" />
+                    <div>
                       <p className="text-[#64748B] text-xs">엘리베이터</p>
-                      <p className="text-[#10B981] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>있음</p>
+                      <p className={quote.fromBuildingInfo?.isElevatorAvailable ? "text-[#10B981] text-sm" : "text-[#EF4444] text-sm"}>
+                        {quote.fromBuildingInfo?.isElevatorAvailable ? '있음' : '없음'}
+                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <CarFront className="w-4 h-4 text-[#10B981]" />
                     <div>
-                      <p className="text-[#64748B] text-xs">주차공간</p>
-                      <p className="text-[#10B981] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>여유</p>
+                      <p className="text-[#64748B] text-xs">주차</p>
+                      <p className={quote.fromBuildingInfo?.isParkingAvailable ? "text-[#10B981] text-sm" : "text-[#EF4444] text-sm"}>
+                        {quote.fromBuildingInfo?.isParkingAvailable ? '가능' : '불가'}
+                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 col-span-2">
+                  <div className="flex items-center gap-2">
                     <Truck className="w-4 h-4 text-[#EF4444]" />
                     <div>
                       <p className="text-[#64748B] text-xs">사다리차</p>
-                      <p className="text-[#EF4444] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>불필요</p>
+                      <p className={quote.fromBuildingInfo?.requiredStairsWork ? "text-[#EF4444] text-sm" : "text-[#10B981] text-sm"}>
+                        {quote.fromBuildingInfo?.requiredStairsWork ? '필요' : '불필요'}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -374,34 +368,44 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
                 <MapPin className="w-5 h-5 text-[#6366F1]" />
                 도착지
               </h3>
-
               <div className="space-y-3">
                 <div>
                   <p className="text-[#64748B] text-xs mb-1">주소</p>
                   <p className="text-[#1E293B] mb-1">{quote.location.split(' → ')[1]}</p>
-                  <p className="text-[#64748B] text-sm">상세: 205동 804호</p>
                 </div>
-
                 <div className="grid grid-cols-2 gap-3 pt-3 border-t border-[#E2E8F0]">
                   <div className="flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-[#10B981]" />
                     <div>
-                      <p className="text-[#64748B] text-xs">엘리베이터</p>
-                      <p className="text-[#10B981] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>있음</p>
+                      <p className="text-[#64748B] text-xs">층수</p>
+                      <p className="text-[#10B981] text-sm">{quote.toBuildingInfo?.floor ? `${quote.toBuildingInfo.floor}층` : '정보 없음'}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <CarFront className="w-4 h-4 text-[#F59E0B]" />
+                    <Building2 className="w-4 h-4 text-[#10B981]" />
                     <div>
-                      <p className="text-[#64748B] text-xs">주차공간</p>
-                      <p className="text-[#F59E0B] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>협소</p>
+                      <p className="text-[#64748B] text-xs">엘리베이터</p>
+                      <p className={quote.toBuildingInfo?.isElevatorAvailable ? "text-[#10B981] text-sm" : "text-[#EF4444] text-sm"}>
+                        {quote.toBuildingInfo?.isElevatorAvailable ? '있음' : '없음'}
+                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 col-span-2">
+                  <div className="flex items-center gap-2">
+                    <CarFront className="w-4 h-4 text-[#10B981]" />
+                    <div>
+                      <p className="text-[#64748B] text-xs">주차</p>
+                      <p className={quote.toBuildingInfo?.isParkingAvailable ? "text-[#10B981] text-sm" : "text-[#EF4444] text-sm"}>
+                        {quote.toBuildingInfo?.isParkingAvailable ? '가능' : '불가'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
                     <Truck className="w-4 h-4 text-[#EF4444]" />
                     <div>
                       <p className="text-[#64748B] text-xs">사다리차</p>
-                      <p className="text-[#EF4444] text-sm" style={{ fontFamily: 'GmarketSans, sans-serif' }}>불필요</p>
+                      <p className={quote.toBuildingInfo?.requiredStairsWork ? "text-[#EF4444] text-sm" : "text-[#10B981] text-sm"}>
+                        {quote.toBuildingInfo?.requiredStairsWork ? '필요' : '불필요'}
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -409,7 +413,7 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
             </div>
           </div>
 
-          {/* 사 일정 */}
+          {/* Schedule */}
           <div className="bg-white border-2 border-[#6366F1]/20 rounded-xl p-5">
             <div className="grid md:grid-cols-3 gap-4">
               <div className="flex items-start gap-3">
@@ -436,346 +440,161 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
             </div>
           </div>
 
-          {/* 이사 물량 상세 */}
+          {/* AI Analysis Data */}
           <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-[#6366F1]/30 rounded-xl p-5">
             <div className="flex items-center justify-between mb-4">
-              <h3
-                className="text-[#1E293B] text-lg flex items-center gap-2"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
-              >
+              <h3 className="text-[#1E293B] text-lg flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                 <Package className="w-5 h-5 text-[#6366F1]" />
-                이사 물량 상세
+                이사 물량 및 이동 상세
               </h3>
               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-white/80 rounded-lg">
                 <Layers className="w-4 h-4 text-[#6366F1]" />
-                <span className="text-xs text-[#6366F1]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                  배치도 기반 자동 집계
-                </span>
+                <span className="text-xs text-[#6366F1]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>AI 분석 데이터</span>
               </div>
             </div>
-
-            <div className="grid md:grid-cols-2 gap-4">
-              {/* 가구 - 접기/펼치기 */}
-              <div>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setIsFurnitureExpanded(!isFurnitureExpanded)}
-                  className="w-full flex items-center justify-between p-3 bg-white rounded-lg border border-[#E2E8F0] mb-2"
-                >
-                  <div className="flex items-center gap-2">
-                    <Sofa className="w-4 h-4 text-[#6366F1]" />
-                    <h4 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>가구</h4>
-                    <span className="text-xs text-[#64748B]">({inventory.furniture.length}개 항목)</span>
-                  </div>
-                  <ChevronRight className={`w-4 h-4 text-[#64748B] transition-transform ${isFurnitureExpanded ? 'rotate-90' : ''}`} />
-                </motion.button>
-
-                <AnimatePresence>
-                  {isFurnitureExpanded && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="space-y-2 overflow-hidden"
-                    >
-                      {inventory.furniture.map((item, idx) => (
-                        <div key={idx} className="bg-white rounded-lg p-3 border border-[#E2E8F0]">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-[#1E293B] text-sm">{item.name}</span>
-                            <span className="text-[#6366F1]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{item.count}개</span>
-                          </div>
-                          {item.memo && (
-                            <div className="flex items-start gap-2 mt-2 pt-2 border-t border-[#E2E8F0]">
-                              <StickyNote className="w-3.5 h-3.5 text-amber-600 mt-0.5 flex-shrink-0" />
-                              <p className="text-[#64748B] text-xs leading-relaxed">{item.memo}</p>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+              <div className="bg-white rounded-xl p-4 border border-[#E2E8F0] text-center">
+                <p className="text-[#64748B] text-xs mb-1">총 부피</p>
+                <p className="text-[#6366F1] text-xl font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {quote.totalVolume ? `${quote.totalVolume.toFixed(1)} CBM` : '정보 없음'}
+                </p>
+                <p className="text-xs text-[#94A3B8] mt-1">약 {Math.ceil((quote.totalVolume || 0) / 5)}톤 분량</p>
               </div>
-
-              {/* 가전 - 접기/펼치기 */}
-              <div>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setIsAppliancesExpanded(!isAppliancesExpanded)}
-                  className="w-full flex items-center justify-between p-3 bg-white rounded-lg border border-[#E2E8F0] mb-2"
-                >
-                  <div className="flex items-center gap-2">
-                    <Monitor className="w-4 h-4 text-[#6366F1]" />
-                    <h4 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>가전</h4>
-                    <span className="text-xs text-[#64748B]">({inventory.appliances.length}개 항목)</span>
-                  </div>
-                  <ChevronRight className={`w-4 h-4 text-[#64748B] transition-transform ${isAppliancesExpanded ? 'rotate-90' : ''}`} />
-                </motion.button>
-
-                <AnimatePresence>
-                  {isAppliancesExpanded && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.3 }}
-                      className="space-y-2 overflow-hidden"
-                    >
-                      {inventory.appliances.map((item, idx) => (
-                        <div key={idx} className="bg-white rounded-lg p-3 border border-[#E2E8F0]">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="text-[#1E293B] text-sm">{item.name}</span>
-                            <span className="text-[#6366F1]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{item.count}개</span>
-                          </div>
-                          {item.memo && (
-                            <div className="flex items-start gap-2 mt-2 pt-2 border-t border-[#E2E8F0]">
-                              <StickyNote className="w-3.5 h-3.5 text-amber-600 mt-0.5 flex-shrink-0" />
-                              <p className="text-[#64748B] text-xs leading-relaxed">{item.memo}</p>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+              <div className="bg-white rounded-xl p-4 border border-[#E2E8F0] text-center">
+                <p className="text-[#64748B] text-xs mb-1">예상 트럭</p>
+                <p className="text-[#1E293B] text-lg font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {quote.estimatedTrucks || '분석 중'}
+                </p>
               </div>
-            </div>
-
-            {/* 박스 */}
-            <div className="grid md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-white/50">
-              {/* 박스 - 좌측 */}
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <Box className="w-4 h-4 text-[#6366F1]" />
-                  <h4 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>박스</h4>
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="text-center py-3 bg-white rounded-lg border border-[#E2E8F0]">
-                    <p className="text-[#64748B] text-xs mb-1">소형</p>
-                    <p className="text-[#6366F1] text-lg" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{inventory.boxes.small}개</p>
-                  </div>
-                  <div className="text-center py-3 bg-white rounded-lg border border-[#E2E8F0]">
-                    <p className="text-[#64748B] text-xs mb-1">중형</p>
-                    <p className="text-[#6366F1] text-lg" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{inventory.boxes.medium}개</p>
-                  </div>
-                  <div className="text-center py-3 bg-white rounded-lg border border-[#E2E8F0]">
-                    <p className="text-[#64748B] text-xs mb-1">대형</p>
-                    <p className="text-[#6366F1] text-lg" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{inventory.boxes.large}개</p>
-                  </div>
-                </div>
+              <div className="bg-white rounded-xl p-4 border border-[#E2E8F0] text-center">
+                <p className="text-[#64748B] text-xs mb-1">이동 거리</p>
+                <p className="text-[#1E293B] text-lg font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {quote.distanceKm ? `${quote.distanceKm} km` : '정보 없음'}
+                </p>
               </div>
-
-              {/* 도면 배치도 보기 버튼 - 우측 */}
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <ImageIcon className="w-4 h-4 text-[#6366F1]" />
-                  <h4 className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>도면</h4>
+              <div className="bg-white rounded-xl p-4 border border-[#E2E8F0] text-center cursor-pointer hover:bg-[#F1F5F9] transition-colors" onClick={onOpenFloorPlan}>
+                <p className="text-[#64748B] text-xs mb-1">평면도</p>
+                <div className="text-[#6366F1] flex justify-center items-center gap-1">
+                  <ImageIcon className="w-5 h-5" />
+                  <span className="text-sm font-bold" style={{ fontFamily: 'GmarketSans, sans-serif' }}>보기</span>
                 </div>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className="w-full px-4 py-2.5 bg-white text-[#6366F1] rounded-xl border-2 border-[#6366F1]/30 hover:bg-[#6366F1] hover:text-white transition-all flex items-center justify-center gap-2"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                  onClick={onOpenFloorPlan}
-                >
-                  <ImageIcon className="w-4 h-4" />
-                  <span>도면 배치도 보기</span>
-                </motion.button>
               </div>
             </div>
           </div>
 
-          {/* AI 난이도 분석 */}
+          {/* AI Difficulty Analysis */}
           <div className="bg-gradient-to-br from-purple-50 to-blue-50 border-2 border-purple-200 rounded-xl p-5">
-            <h3
-              className="text-[#1E293B] text-lg mb-4 flex items-center gap-2"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
+            <h3 className="text-[#1E293B] text-lg mb-4 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
               <Flame className="w-5 h-5 text-purple-600" />
               AI 이사 난이도 분석
             </h3>
-
             <div className="mb-4">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[#64748B] text-sm">종합 난이도</span>
                 <div className="flex items-center gap-2">
-                  <span
-                    className="px-3 py-1 rounded-full text-sm"
-                    style={{
-                      backgroundColor: difficultyConfig.bg,
-                      color: difficultyConfig.color,
-                      fontFamily: 'GmarketSans, sans-serif'
-                    }}
-                  >
+                  <span className="px-3 py-1 rounded-full text-sm" style={{ backgroundColor: difficultyConfig.bg, color: difficultyConfig.color, fontFamily: 'GmarketSans, sans-serif' }}>
                     {difficultyConfig.label}
                   </span>
-                  <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                    {difficultyLevel}/10
-                  </span>
+                  <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{calculatedDifficulty}/10</span>
                 </div>
               </div>
               <div className="w-full h-3 bg-white rounded-full overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${difficultyLevel * 10}%` }}
-                  transition={{ duration: 1, delay: 0.3 }}
-                  className="h-full rounded-full"
-                  style={{ backgroundColor: difficultyConfig.color }}
-                />
+                <motion.div initial={{ width: 0 }} animate={{ width: `${calculatedDifficulty * 10}%` }} transition={{ duration: 1, delay: 0.3 }} className="h-full rounded-full" style={{ backgroundColor: difficultyConfig.color }} />
               </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-3">
               <div className="bg-white/80 rounded-lg p-3">
                 <p className="text-[#64748B] text-xs mb-1">물량 복잡도</p>
-                <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>높음 (7/10)</p>
-                <p className="text-[#64748B] text-xs mt-1">대형 가구 및 고가 품목 다수</p>
+                <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {volumeScore >= 7 ? '높음' : volumeScore >= 4 ? '보통' : '낮음'} ({volumeScore}/10)
+                </p>
+                <p className="text-[#64748B] text-xs mt-1">총 부피 대비 가구 밀집도 분석</p>
               </div>
               <div className="bg-white/80 rounded-lg p-3">
                 <p className="text-[#64748B] text-xs mb-1">접근성</p>
-                <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>양호 (4/10)</p>
-                <p className="text-[#64748B] text-xs mt-1">양측 엘리베이터 있음</p>
+                <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {accessScore <= 4 ? '좋음' : accessScore <= 7 ? '보통' : '나쁨'} ({11 - accessScore}/10)
+                </p>
+                <p className="text-[#64748B] text-xs mt-1">
+                  {(!quote.fromBuildingInfo?.isElevatorAvailable || !quote.toBuildingInfo?.isElevatorAvailable)
+                    ? '엘리베이터 없음 포함'
+                    : '출/도착지 엘리베이터 보유'}
+                </p>
               </div>
               <div className="bg-white/80 rounded-lg p-3">
                 <p className="text-[#64748B] text-xs mb-1">거리 요인</p>
-                <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>보통 (5/10)</p>
-                <p className="text-[#64748B] text-xs mt-1">이동 거리 약 15km</p>
+                <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                  {distanceScore >= 7 ? '장거리' : distanceScore >= 4 ? '중거리' : '단거리'} ({distanceScore}/10)
+                </p>
+                <p className="text-[#64748B] text-xs mt-1">
+                  이동 거리 약 {quote.distanceKm || 0}km
+                </p>
               </div>
-              <div className="bg-white/80 rounded-lg p-3">
-                <p className="text-[#64748B] text-xs mb-1">특수 품목</p>
-                <p className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>주의 필요 (8/10)</p>
-                <p className="text-[#64748B] text-xs mt-1">피아노 운반 주의</p>
-              </div>
-            </div>
-
-            <div className="mt-4 p-3 bg-purple-100/50 rounded-lg">
-              <p className="text-purple-900 text-sm">
-                <strong>💡 AI 추천:</strong> 경력 5년 이상 인력 투입 권장, 피아노 전문 운반 장비 필요
-              </p>
             </div>
           </div>
 
-          {/* 업체 메시지 */}
+          {/* Vendor Message */}
           <div className="bg-blue-50 border-2 border-blue-200 rounded-xl p-5">
-            <h3
-              className="text-[#1E293B] text-lg mb-3 flex items-center gap-2"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
+            <h3 className="text-[#1E293B] text-lg mb-3 flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
               <MessageCircle className="w-5 h-5 text-blue-600" />
               고객에게 전달한 메시지
             </h3>
             <div className="bg-white rounded-lg p-4">
               <p className="text-[#1E293B] leading-relaxed">
-                안녕하세요, 고객님! 저희는 15년 경력의 전문 이사 업체입니다.<br /><br />
-
-                피아노 운반 경험이 풍부하며, 전용 장비를 갖추고 있어 안전하게 운반해드립니다.
-                새 집 벽지 보호를 위해 특수 보호재를 사용하겠습니다.<br /><br />
-
-                이사 당일 오전 9시 도착 가능합니다.
-                꼼꼼하고 신속한 서비스로 만족스러운 이사를 도와드리겠습니다!
+                {quote.vendorMessage ? (
+                  quote.vendorMessage.split('\n').map((line: string, i: number) => (
+                    <span key={i}>{line}<br /></span>
+                  ))
+                ) : (
+                  <span className="text-gray-400">전달된 메시지가 없습니다.</span>
+                )}
               </p>
             </div>
           </div>
 
-          {/* Services & Price Breakdown - 한 줄로 배치 */}
+          {/* Services & Price */}
           <div className="grid md:grid-cols-2 gap-4">
-            {/* Services - 좌측 */}
             <div className="bg-white border-2 border-[#E2E8F0] rounded-xl p-5">
-              <h3
-                className="text-[#1E293B] text-lg mb-4"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
-              >
-                제공 서비스
-              </h3>
+              <h3 className="text-[#1E293B] text-lg mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>제공 서비스</h3>
               <div className="space-y-2">
                 {services.map((service, index) => (
                   <div key={index} className="flex items-center gap-3 p-3 bg-[#F8FAFC] rounded-lg">
-                    {service.included ? (
-                      <CheckCircle className="w-5 h-5 text-[#10B981]" />
-                    ) : (
-                      <XCircle className="w-5 h-5 text-[#E2E8F0]" />
-                    )}
-                    <span className={service.included ? 'text-[#1E293B]' : 'text-[#64748B]'}>
-                      {service.name}
-                    </span>
+                    {service.included ? <CheckCircle className="w-5 h-5 text-[#10B981]" /> : <XCircle className="w-5 h-5 text-[#E2E8F0]" />}
+                    <span className={service.included ? 'text-[#1E293B]' : 'text-[#64748B]'}>{service.name}</span>
                   </div>
                 ))}
               </div>
             </div>
-
-            {/* Price Breakdown - 우측 */}
             <div className="bg-gradient-to-br from-[#6366F1]/5 to-[#6366F1]/10 rounded-xl p-5 border-2 border-[#6366F1]/20">
-              <h3
-                className="text-[#1E293B] text-lg mb-4"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
-              >
-                견적 금액 상세
-              </h3>
+              <h3 className="text-[#1E293B] text-lg mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>견적 금액 상세</h3>
               <div className="space-y-3 mb-4">
                 {breakdown.map((item, index) => (
                   <div key={index} className="flex items-center justify-between">
                     <span className="text-[#64748B]">{item.label}</span>
-                    <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>₩{item.amount}</span>
+                    <span className="text-[#1E293B]" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{item.amount}</span>
                   </div>
                 ))}
               </div>
               <div className="border-t-2 border-[#6366F1]/20 pt-4 mt-4">
                 <div className="flex items-center justify-between">
-                  <span
-                    className="text-[#1E293B] text-lg"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                  >
-                    총 견적 금액
-                  </span>
-                  <span
-                    className="text-[#6366F1] text-3xl"
-                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                  >
-                    {quote.amount}
-                  </span>
+                  <span className="text-[#1E293B] text-lg" style={{ fontFamily: 'GmarketSans, sans-serif' }}>총 견적 금액</span>
+                  <span className="text-[#6366F1] text-3xl" style={{ fontFamily: 'GmarketSans, sans-serif' }}>{quote.amount}</span>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Action Buttons - Sticky Footer */}
+        {/* Footer */}
         <div className="sticky bottom-0 bg-white border-t border-[#E2E8F0] p-6 z-10 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
           <div className="flex justify-end gap-3">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={onClose}
-              className="px-6 py-2 bg-[#F8FAFC] text-[#64748B] rounded-xl border-2 border-[#E2E8F0] hover:bg-white transition-all"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
-              닫기
-            </motion.button>
-
+            <motion.button onClick={onClose} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="px-6 py-2 bg-[#F8FAFC] text-[#64748B] rounded-xl border-2 border-[#E2E8F0] hover:bg-white transition-all" style={{ fontFamily: 'GmarketSans, sans-serif' }}>닫기</motion.button>
             {quote.status === 'pending' && (
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="px-6 py-2 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
-              >
-                견적서 수정하기
-              </motion.button>
+              <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="px-6 py-2 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all" style={{ fontFamily: 'GmarketSans, sans-serif' }}>견적서 수정하기</motion.button>
             )}
-
             {quote.status === 'accepted' && (
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="px-6 py-2 bg-[#10B981] text-white rounded-xl shadow-lg hover:bg-[#059669] transition-all flex items-center gap-2"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
-              >
-                <Phone className="w-4 h-4" />
-                고객과 연락하기
-              </motion.button>
+              <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="px-6 py-2 bg-[#10B981] text-white rounded-xl shadow-lg hover:bg-[#059669] transition-all flex items-center gap-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}><Phone className="w-4 h-4" />고객과 연락하기</motion.button>
             )}
           </div>
         </div>
@@ -798,6 +617,15 @@ interface UIQuote {
   estimatedTime: string;
   workers: number;
   floorPlanName: string;
+  // 추가된 필드들
+  requestMethod: string;
+  vendorMessage: string;
+  additionalRequests: string;
+  totalVolume: number; // m³
+  estimatedTrucks: string;
+  distanceKm: number;
+  fromBuildingInfo: any; // 필요 시 상세 타입 정의 (현재는 any로 유연하게)
+  toBuildingInfo: any;
 }
 
 interface PartnerQuotesProps {
@@ -983,6 +811,16 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
                             <StatusIcon className="w-3.5 h-3.5" />
                             {quote.statusLabel}
                           </span>
+                          {/* 요청 방식 뱃지 */}
+                          {quote.requestMethod === 'DIRECT' ? (
+                            <span className="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-medium border border-emerald-200">
+                              지정요청
+                            </span>
+                          ) : (
+                            <span className="px-2 py-1 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-medium border border-indigo-200">
+                              역경매
+                            </span>
+                          )}
                         </div>
                         <h3
                           className="text-[#1E293B] text-lg mb-1"

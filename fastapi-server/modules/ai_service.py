@@ -19,7 +19,7 @@ if api_key and len(api_key) > 10:
 else:
     print(f"❌ Gemini API Key 로드 실패! 키 길이: {len(api_key) if api_key else 0}")
     
-MODEL = 'gemini-flash-latest'  # 최신 Flash 모델 (일일 1,500 요청 무료)
+MODEL = 'gemini-1.5-flash-latest'  # Gemini 1.5 Flash (일일 1,500 요청 무료)
 
 
 
@@ -177,7 +177,9 @@ def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> Gemin
     1. 이사 난이도 태그 목록 (classifiedTags, 최대 5개)
     2. 기타 요청사항 요약 (summarizedRequests, 50자 이내)
     3. 가구 분석 결과 (furnitureAnalysis)
-    세 가지 정보를 JSON 형식으로 생성하세요.
+    4. 전체 난이도 레벨 (difficultyLevel: high/medium/low)
+    5. 난이도 점수 (difficultyScore: 0-100)
+    다섯 가지 정보를 JSON 형식으로 생성하세요.
 
     --- 요청 정보 ---
     1. 이사 유형: {request_data.moveType}
@@ -191,6 +193,18 @@ def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> Gemin
     - 고가/파손주의품: 피아노, 유리제품, 골동품, 또는 메모에 "주의", "조심", "고가", "fragile" 등 포함
     - 분해조립 필요: 침대, 장롱, 책장, 또는 메모에 "분해", "조립" 포함
 
+    --- 난이도 판단 기준 ---
+    - high (상): 엘리베이터 없음, 고층, 대형/고가 가구 많음, 장거리, 사다리차 필요 등 → 점수 70-100
+    - medium (중): 일부 어려운 조건 있음, 중간 규모 → 점수 40-69
+    - low (하): 일반적인 조건, 소규모 이사 → 점수 0-39
+
+    --- 추천사항 생성 기준 ---
+    - 필요한 트럭 크기 (짐량 기준)
+    - 권장 작업 인력 수
+    - 예상 소요 시간
+    - 특별히 주의할 사항 (대형 가구, 고가품, 계단 작업 등)
+    최대 4개의 구체적이고 실용적인 추천사항을 생성하세요.
+
     난이도 태그 예시: [원룸이사], [투룸이사], [아파트이사], [계단작업], [장거리이동], [고가품주의], [대형가구], [급한이사], [분해/조립필요], [엘리베이터없음], [주차협소]
     
     --- 응답 JSON 형식 ---
@@ -202,7 +216,15 @@ def analyze_request_complexity(request_data: ComplexityAnalysisRequest) -> Gemin
         "hasFragileItems": true/false,
         "needsDisassembly": true/false,
         "details": "가구 분석 상세 설명 (한 줄)"
-      }}
+      }},
+      "difficultyLevel": "high" or "medium" or "low",
+      "difficultyScore": 85,
+      "recommendations": [
+        "5톤 트럭 준비 권장",
+        "작업 인력 4명 배치 필요",
+        "예상 소요 시간 6-8시간",
+        "피아노 전문 운반 장비 필수"
+      ]
     }}
     """
     

@@ -387,35 +387,64 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
 
   const filterOptions = [
     { id: 'all', label: '전체', count: allRequests.length },
-    { id: 'auction', label: '역경매', count: auctionRequests.length, icon: Users },
-    { id: 'direct', label: '직접선택', count: directRequests.length, icon: UserCheck },
+    { id: 'auction', label: '역경매', count: allAuctionRequests.length, icon: Users },
+    { id: 'direct', label: '직접선택', count: allDirectRequests.length, icon: UserCheck },
   ];
 
-  // 지역 필터 옵션 - 본인 업체의 서비스 지역만 표시
+  // 지역 필터 옵션 - 실제 데이터에서 추출
+  const extractedRegions = new Set<string>();
+  allRequests.forEach(request => {
+    // 출발지 주소에서 시/구 추출
+    const fromMatch = request.fromAddress.match(/(서울시|경기도|인천시)\s*([가-힣]+구|[가-힣]+시)/);
+    if (fromMatch) {
+      extractedRegions.add(`${fromMatch[1]} ${fromMatch[2]}`);
+    }
+    // 도착지 주소에서 시/구 추출
+    const toMatch = request.toAddress.match(/(서울시|경기도|인천시)\s*([가-힣]+구|[가-힣]+시)/);
+    if (toMatch) {
+      extractedRegions.add(`${toMatch[1]} ${toMatch[2]}`);
+    }
+  });
+
   const regionOptions = [
     { value: 'all', label: '전체 지역' },
-    ...partnerInfo.serviceRegions.map(region => ({
+    ...Array.from(extractedRegions).sort().map(region => ({
       value: region,
       label: region
     }))
   ];
 
-  // 이사 유형 필터 옵션
+  // 이사 유형 필터 옵션 - 실제 데이터에서 추출
+  const extractedMoveTypes = new Set<string>();
+  allRequests.forEach(request => {
+    if (request.moveType) {
+      extractedMoveTypes.add(request.moveType);
+    }
+  });
+
   const moveTypeOptions = [
     { value: 'all', label: '전체 유형' },
-    { value: '원룸 이사', label: '원룸' },
-    { value: '투룸 이사', label: '투룸' },
-    { value: '오피스텔 이사', label: '오피스텔' },
-    { value: '아파트 이사', label: '아파트' },
-    { value: '빌라 이사', label: '빌라' },
-    { value: '주택 이사', label: '주택' },
+    ...Array.from(extractedMoveTypes).sort().map(type => ({
+      value: type,
+      label: type.replace(' 이사', '')
+    }))
   ];
 
   const filteredRequests = allRequests.filter(request => {
-    // Mock 데이터는 id가 숫자, API 데이터는 id가 문자열
-    // auction은 id가 1-15, direct는 id가 4-5
-    if (activeTab === 'auction' && (parseInt(request.id) === 4 || parseInt(request.id) === 5)) return false;
-    if (activeTab === 'direct' && !(parseInt(request.id) === 4 || parseInt(request.id) === 5)) return false;
+    // 탭 필터링: requestMethod 또는 quotesReceived로 판단
+    if (activeTab === 'auction') {
+      // 역경매: requestMethod가 'AUCTION'이거나, quotesReceived가 있는 경우
+      const isAuction = request.requestMethod === 'AUCTION' ||
+        (!request.requestMethod && request.quotesReceived !== undefined && request.quotesReceived >= 0);
+      if (!isAuction) return false;
+    }
+
+    if (activeTab === 'direct') {
+      // 직접선택: requestMethod가 'DIRECT'이거나, quotesReceived가 없는 경우
+      const isDirect = request.requestMethod === 'DIRECT' ||
+        (!request.requestMethod && request.quotesReceived === undefined);
+      if (!isDirect) return false;
+    }
 
     // 지역 필터 적용
     if (selectedRegion !== 'all' &&
@@ -738,9 +767,23 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                   </div>
                 )}
 
+
                 {/* 3. 역경매/직접선택 경쟁 정보 */}
-                {(parseInt(request.id) !== 4 && parseInt(request.id) !== 5)
-                  ? (
+                {(() => {
+                  // 직접선택 여부 판단
+                  const isDirect = request.requestMethod === 'DIRECT' ||
+                    (!request.requestMethod && request.quotesReceived === undefined);
+
+                  return isDirect ? (
+                    <div className="mb-4 p-2.5 bg-emerald-500/5 rounded-lg border border-emerald-500/10">
+                      <div className="flex items-start gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0" />
+                        <p className="text-xs text-[#64748B] leading-relaxed line-clamp-1">
+                          <span className="text-emerald-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>고객 직접 지정</span>
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
                     <div className="mb-4 p-2.5 bg-[#6366F1]/5 rounded-lg border border-[#6366F1]/10">
                       <div className="flex items-start gap-1.5">
                         <TrendingUp className="w-3.5 h-3.5 text-[#6366F1] mt-0.5 flex-shrink-0" />
@@ -752,16 +795,8 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                         </p>
                       </div>
                     </div>
-                  ) : (
-                    <div className="mb-4 p-2.5 bg-emerald-500/5 rounded-lg border border-emerald-500/10">
-                      <div className="flex items-start gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-emerald-600 mt-0.5 flex-shrink-0" />
-                        <p className="text-xs text-[#64748B] leading-relaxed line-clamp-1">
-                          <span className="text-emerald-600" style={{ fontFamily: 'GmarketSans, sans-serif' }}>고객 직접 지정</span>
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                  );
+                })()}
 
                 {/* 4. 중앙: 상세 정보 */}
                 <div className="flex-1 flex flex-col justify-center">
@@ -834,9 +869,43 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                       whileTap={{ scale: 0.98 }}
                       className="flex-1 px-3 py-2.5 bg-white text-[#6366F1] rounded-xl border-2 border-[#6366F1] hover:bg-[#6366F1]/5 transition-all text-xs"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                      onClick={() => {
-                        setSelectedRequest(request);
-                        setIsModalOpen(true);
+                      onClick={async () => {
+                        // layoutData를 먼저 가져온 후 모달 열기
+                        if (request.layoutId) {
+                          try {
+                            const token = localStorage.getItem('jwtToken');
+                            const response = await fetch(`/api/layout/${request.layoutId}`, {
+                              headers: {
+                                'Authorization': token ? `Bearer ${token}` : '',
+                              },
+                            });
+
+                            if (response.ok) {
+                              const layout = await response.json();
+
+                              // layoutData를 request에 추가
+                              const enrichedRequest = {
+                                ...request,
+                                layoutData: layout.layoutData, // JSON 문자열 또는 객체
+                              };
+
+                              setSelectedRequest(enrichedRequest);
+                              setIsModalOpen(true);
+                            } else {
+                              console.warn('레이아웃 데이터 로드 실패, 기본 데이터로 진행');
+                              setSelectedRequest(request);
+                              setIsModalOpen(true);
+                            }
+                          } catch (error) {
+                            console.error('레이아웃 데이터 로드 에러:', error);
+                            setSelectedRequest(request);
+                            setIsModalOpen(true);
+                          }
+                        } else {
+                          // layoutId가 없으면 바로 모달 열기
+                          setSelectedRequest(request);
+                          setIsModalOpen(true);
+                        }
                       }}
                     >
                       견적 작성

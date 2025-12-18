@@ -34,6 +34,8 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
   const [serviceDetails, setServiceDetails] = useState('');
   const [specialNotes, setSpecialNotes] = useState('');
   const [workDuration, setWorkDuration] = useState('');
+  const [workersCount, setWorkersCount] = useState(''); // 작업 인원 수
+
 
   // AI 분석 상태
   const [aiAnalysisData, setAiAnalysisData] = useState<any>(null);
@@ -92,7 +94,7 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
         console.warn('가구 목록 추출 실패:', e);
       }
 
-      const response = await fetch('/api/analyze-request-complexity', {
+      const response = await fetch('/api/v1/gemini/analyze-request-complexity', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -266,8 +268,10 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
 
   // AI 분석 데이터 사용 (Gemini API 결과 우선, 없으면 fallback)
   const estimatedDifficulty: 'high' | 'medium' | 'low' =
-    (request.totalVolume || 0) > 5 ? 'high' :
-      (request.totalVolume || 0) > 2 ? 'medium' : 'low';
+    aiAnalysisData?.difficultyLevel || (
+      (request.totalVolume || 0) > 5 ? 'high' :
+        (request.totalVolume || 0) > 2 ? 'medium' : 'low'
+    );
 
   const aiAnalysis = aiAnalysisData ? {
     ...getAIAnalysisByDifficulty(estimatedDifficulty),
@@ -276,7 +280,9 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
       label: tag,
       color: '#6366F1'
     })) || getAIAnalysisByDifficulty(estimatedDifficulty).tags,
-    difficultyLevel: estimatedDifficulty,
+    difficultyLevel: aiAnalysisData.difficultyLevel || estimatedDifficulty,
+    difficultyScore: aiAnalysisData.difficultyScore || getAIAnalysisByDifficulty(estimatedDifficulty).difficultyScore,
+    recommendations: aiAnalysisData.recommendations || getAIAnalysisByDifficulty(estimatedDifficulty).recommendations,
     // Gemini가 생성한 요약 정보를 specialRequests에 추가
     analysis: {
       ...getAIAnalysisByDifficulty(estimatedDifficulty).analysis,
@@ -346,12 +352,25 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
       return;
     }
 
+    if (!workersCount || parseInt(workersCount) <= 0) {
+      toast.error('작업 인원 수를 입력해주세요');
+      return;
+    }
+
     try {
+      // 요청 데이터 로그
+      console.log('📤 견적 제출 요청:', {
+        requestId: request.id,
+        quotePrice: parseInt(estimatedPrice),
+        estimatedDuration: workDuration
+      });
+
       // API 호출
       const response = await fetch('/api/v1/vendors/quotes', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('jwtToken')}`,
         },
         credentials: 'include',
         body: JSON.stringify({
@@ -360,12 +379,21 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
           vendorMessage: serviceDetails || undefined,
           estimatedDuration: workDuration,
           availableTime: specialNotes || undefined,
+          workersCount: parseInt(workersCount),
         }),
       });
 
+      console.log('📥 응답 상태:', response.status);
+
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || '견적 제출에 실패했습니다');
+        const errorText = await response.text();
+        console.error('❌ 에러 응답:', errorText);
+        let errorMessage = '견적 제출에 실패했습니다';
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.message || errorMessage;
+        } catch { }
+        throw new Error(errorMessage);
       }
 
       toast.success('견적이 성공적으로 제출되었습니다!');
@@ -375,6 +403,7 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
       setServiceDetails('');
       setSpecialNotes('');
       setWorkDuration('');
+      setWorkersCount('');
 
       // 성공 콜백 호출
       if (onSubmitSuccess) {
@@ -806,7 +835,7 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                     </h4>
                   </div>
                   <ul className="space-y-2">
-                    {aiAnalysis.recommendations.map((recommendation, index) => (
+                    {aiAnalysis.recommendations.map((recommendation: string, index: number) => (
                       <li key={index} className="flex items-start gap-2 text-xs md:text-sm text-[#64748B]">
                         <ChevronRight className="w-3 h-3 md:w-4 md:h-4 text-[#6366F1] mt-0.5 flex-shrink-0" />
                         <span>{recommendation}</span>
@@ -876,6 +905,34 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                 </div>
               </div>
 
+              {/* 작업 인원 수 */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+                <div>
+                  <label className="block text-[#1E293B] text-sm md:text-base mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                    작업 인원 수 <span className="text-[#EF4444]">*</span>
+                  </label>
+                  <div className="relative">
+                    <Wrench className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 w-4 h-4 md:w-5 md:h-5 text-[#64748B]" />
+                    <input
+                      type="number"
+                      value={workersCount}
+                      onChange={(e) => setWorkersCount(e.target.value)}
+                      placeholder="예: 3"
+                      min="1"
+                      max="20"
+                      className="w-full pl-10 md:pl-12 pr-12 md:pr-16 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all"
+                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      required
+                    />
+                    <span className="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 text-[#64748B] text-sm md:text-base">명</span>
+                  </div>
+                  <p className="text-xs text-[#64748B] mt-1.5 ml-1">
+                    💡 AI 추천: {Math.max(2, Math.ceil((request.totalVolume || 0) / 5))}명
+                  </p>
+                </div>
+                <div></div>
+              </div>
+
               {/* 서비스 상세 내용 & 특이사항(선택) - 한 줄 배치 */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
                 {/* 서비스 상세 내용 */}
@@ -886,7 +943,7 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                   <textarea
                     value={serviceDetails}
                     onChange={(e) => setServiceDetails(e.target.value)}
-                    placeholder="포함된 서비스 내용을 상세히 작성해��세요.&#10;예: 포장, 운반, 배치, 정리, 포장재 제공 등"
+                    placeholder="포함된 서비스 내용을 상세히 작성해주세요.&#10;예: 포장, 운반, 배치, 정리, 포장재 제공 등"
                     rows={5}
                     className="w-full px-3 md:px-4 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all resize-none"
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
