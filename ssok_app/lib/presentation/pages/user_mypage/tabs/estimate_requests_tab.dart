@@ -199,7 +199,11 @@ class _EstimateRequestsTabState extends State<EstimateRequestsTab> {
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         onTap: () {
-          // TODO: 견적 요청 상세 페이지로 이동
+          Navigator.pushNamed(
+            context,
+            '/quotes_detail',
+            arguments: request['id'],
+          );
         },
         borderRadius: BorderRadius.circular(12),
         child: Padding(

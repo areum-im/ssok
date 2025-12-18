@@ -112,21 +112,27 @@ class VendorEstimateListResponse {
 /// 웹: VendorQuoteSubmitRequest (src/types/index.ts)
 @JsonSerializable(createFactory: false)
 class VendorQuoteSubmitRequest {
-  final String estimateRequestId;
-  final int estimatedPrice;
-  final String? moveDate;
-  final String? description;
-  final int? estimatedDuration;
+  final String requestId; // estimateRequestId → requestId
+  final int quotePrice; // estimatedPrice → quotePrice
+  final String? vendorMessage; // description → vendorMessage
+  final String? estimatedDuration; // int → String (예: "4-5시간")
+  final String? availableTime; // 추가
 
   VendorQuoteSubmitRequest({
-    required this.estimateRequestId,
-    required this.estimatedPrice,
-    this.moveDate,
-    this.description,
+    required this.requestId,
+    required this.quotePrice,
+    this.vendorMessage,
     this.estimatedDuration,
+    this.availableTime,
   });
 
-  Map<String, dynamic> toJson() => _$VendorQuoteSubmitRequestToJson(this);
+  Map<String, dynamic> toJson() => {
+    'requestId': requestId,
+    'quotePrice': quotePrice,
+    if (vendorMessage != null) 'vendorMessage': vendorMessage,
+    if (estimatedDuration != null) 'estimatedDuration': estimatedDuration,
+    if (availableTime != null) 'availableTime': availableTime,
+  };
 }
 
 /// [응답] 보낸 견적

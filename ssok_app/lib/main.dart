@@ -15,6 +15,7 @@ import 'presentation/pages/partner_mypage/partner_mypage.dart';
 import 'presentation/pages/request/request_page.dart';
 import 'presentation/pages/partners/partners_page.dart';
 import 'presentation/pages/partner_detail/partner_detail_page.dart';
+import 'presentation/pages/user_mypage/quotes_detail_page.dart';
 
 void main() {
   // Provider 설정과 함께 앱 실행
@@ -67,6 +68,12 @@ class MyApp extends StatelessWidget {
           final partnerId = settings.arguments as String;
           return MaterialPageRoute(
             builder: (context) => PartnerDetailPage(partnerId: partnerId),
+          );
+        }
+        if (settings.name == '/quotes_detail') {
+          final requestId = settings.arguments as String;
+          return MaterialPageRoute(
+            builder: (context) => QuotesDetailPage(requestId: requestId),
           );
         }
         return null;

@@ -161,70 +161,53 @@ class _PartnerReviewsTabState extends State<PartnerReviewsTab> {
         Container(
           padding: const EdgeInsets.all(16),
           color: Theme.of(context).colorScheme.surface,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
               // 평점 필터
-              Row(
-                children: [
-                  const Text('평점: ', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      children: ['all', '5', '4', '3', '2', '1'].map((rating) {
-                        final isSelected = _ratingFilter == rating;
-                        return FilterChip(
-                          label: Text(rating == 'all' ? '전체' : '$rating점'),
-                          selected: isSelected,
-                          onSelected: (_) {
-                            setState(() => _ratingFilter = rating);
-                          },
-                          selectedColor: AppColors.primary.withOpacity(0.2),
-                        );
-                      }).toList(),
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: _ratingFilter,
+                  decoration: InputDecoration(
+                    labelText: '평점',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
-                ],
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('전체')),
+                    DropdownMenuItem(value: '5', child: Text('5점')),
+                    DropdownMenuItem(value: '4', child: Text('4점')),
+                    DropdownMenuItem(value: '3', child: Text('3점')),
+                    DropdownMenuItem(value: '2', child: Text('2점')),
+                    DropdownMenuItem(value: '1', child: Text('1점')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _ratingFilter = value);
+                  },
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(width: 12),
               // 답글 여부 필터
-              Row(
-                children: [
-                  const Text('답글: ', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      children: [
-                        FilterChip(
-                          label: const Text('전체'),
-                          selected: _replyFilter == 'all',
-                          onSelected: (_) {
-                            setState(() => _replyFilter = 'all');
-                          },
-                          selectedColor: AppColors.primary.withOpacity(0.2),
-                        ),
-                        FilterChip(
-                          label: const Text('답글 있음'),
-                          selected: _replyFilter == 'replied',
-                          onSelected: (_) {
-                            setState(() => _replyFilter = 'replied');
-                          },
-                          selectedColor: AppColors.primary.withOpacity(0.2),
-                        ),
-                        FilterChip(
-                          label: const Text('답글 없음'),
-                          selected: _replyFilter == 'unreplied',
-                          onSelected: (_) {
-                            setState(() => _replyFilter = 'unreplied');
-                          },
-                          selectedColor: AppColors.primary.withOpacity(0.2),
-                        ),
-                      ],
+              Expanded(
+                child: DropdownButtonFormField<String>(
+                  value: _replyFilter,
+                  decoration: InputDecoration(
+                    labelText: '답글',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
                     ),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
-                ],
+                  items: const [
+                    DropdownMenuItem(value: 'all', child: Text('전체')),
+                    DropdownMenuItem(value: 'replied', child: Text('답글 있음')),
+                    DropdownMenuItem(value: 'unreplied', child: Text('답글 없음')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _replyFilter = value);
+                  },
+                ),
               ),
             ],
           ),

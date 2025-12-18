@@ -49,4 +49,23 @@ class EstimateService {
       throw Exception('견적 요청 상세 조회 실패: $e');
     }
   }
+
+  /// 특정 견적 선택 (업체 선택)
+  /// [PATCH /estimates/{estimateId}/select/{quoteId}]
+  /// @param estimateId - 견적 요청 ID
+  /// @param quoteId - 선택할 견적 ID
+  Future<void> selectQuote(String estimateId, String quoteId) async {
+    try {
+      print('[EstimateService] 견적 선택 - estimateId: $estimateId, quoteId: $quoteId');
+
+      final response = await _dioClient.dio.patch(
+        '${ApiConstants.estimateRequests}/$estimateId/select/$quoteId',
+      );
+
+      print('[EstimateService] 견적 선택 완료: ${response.data}');
+    } catch (e) {
+      print('[EstimateService] 견적 선택 실패: $e');
+      throw Exception('견적 선택 실패: $e');
+    }
+  }
 }
