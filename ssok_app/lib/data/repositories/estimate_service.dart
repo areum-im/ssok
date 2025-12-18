@@ -91,4 +91,94 @@ class EstimateService {
       throw Exception('견적 선택 실패: $e');
     }
   }
+
+  // =======================================================
+  // 💡 [NEW] 2단계 결제 시스템 API
+  // =======================================================
+
+  /// 선입금 처리 (Mock)
+  /// [PATCH /estimates/{id}/deposit]
+  /// @param estimateId - 견적 요청 ID
+  Future<Map<String, dynamic>> processDeposit(String estimateId) async {
+    try {
+      print('[EstimateService] 선입금 처리 - estimateId: $estimateId');
+
+      final response = await _dioClient.dio.patch(
+        '${ApiConstants.estimateRequests}/$estimateId/deposit',
+      );
+
+      print('[EstimateService] 선입금 처리 완료: ${response.data}');
+      return response.data as Map<String, dynamic>;
+    } catch (e) {
+      print('[EstimateService] 선입금 처리 실패: $e');
+      throw Exception('선입금 처리 실패: $e');
+    }
+  }
+
+  /// 이사 완료 처리 (사진 업로드 포함)
+  /// [POST /estimates/{id}/complete]
+  /// @param estimateId - 견적 요청 ID
+  /// @param photoUrls - 이사 완료 사진 URL 리스트
+  /// @param message - 파트너 완료 메시지 (선택)
+  Future<Map<String, dynamic>> completeMove({
+    required String estimateId,
+    required List<String> photoUrls,
+    String? message,
+  }) async {
+    try {
+      print('[EstimateService] 이사 완료 처리 - estimateId: $estimateId');
+
+      final response = await _dioClient.dio.post(
+        '${ApiConstants.estimateRequests}/$estimateId/complete',
+        data: {
+          'completionPhotos': photoUrls,
+          if (message != null) 'completionMessage': message,
+        },
+      );
+
+      print('[EstimateService] 이사 완료 처리 완료: ${response.data}');
+      return response.data as Map<String, dynamic>;
+    } catch (e) {
+      print('[EstimateService] 이사 완료 처리 실패: $e');
+      throw Exception('이사 완료 처리 실패: $e');
+    }
+  }
+
+  /// 잔금 처리 (Mock)
+  /// [PATCH /estimates/{id}/balance]
+  /// @param estimateId - 견적 요청 ID
+  Future<Map<String, dynamic>> processBalance(String estimateId) async {
+    try {
+      print('[EstimateService] 잔금 처리 - estimateId: $estimateId');
+
+      final response = await _dioClient.dio.patch(
+        '${ApiConstants.estimateRequests}/$estimateId/balance',
+      );
+
+      print('[EstimateService] 잔금 처리 완료: ${response.data}');
+      return response.data as Map<String, dynamic>;
+    } catch (e) {
+      print('[EstimateService] 잔금 처리 실패: $e');
+      throw Exception('잔금 처리 실패: $e');
+    }
+  }
+
+  /// 이사 완료 사진 조회
+  /// [GET /estimates/{id}/completion-photos]
+  /// @param estimateId - 견적 요청 ID
+  Future<List<String>> getCompletionPhotos(String estimateId) async {
+    try {
+      print('[EstimateService] 완료 사진 조회 - estimateId: $estimateId');
+
+      final response = await _dioClient.dio.get(
+        '${ApiConstants.estimateRequests}/$estimateId/completion-photos',
+      );
+
+      print('[EstimateService] 완료 사진 조회 완료: ${response.data}');
+      return List<String>.from(response.data);
+    } catch (e) {
+      print('[EstimateService] 완료 사진 조회 실패: $e');
+      throw Exception('완료 사진 조회 실패: $e');
+    }
+  }
 }

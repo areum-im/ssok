@@ -486,8 +486,9 @@ public class EstimateRequestService {
     }
 
     /**
-     * 파트너가 이사 작업을 완료했음을 표시합니다.
+     * 파트너가 이사 작업을 완료했음을 표시합니다. (웹용 - 사진 없음)
      * EstimateRequest의 상태를 COMPLETED로 변경합니다.
+     * 기존 웹 프론트엔드 호환성을 위해 유지합니다.
      */
     @Transactional
     public void completeMove(String requestId, String vendorId) {
@@ -508,7 +509,7 @@ public class EstimateRequestService {
             throw new IllegalStateException("취소된 견적 요청은 완료 처리할 수 없습니다.");
         }
 
-        // 상태를 COMPLETED로 변경
+        // 상태를 COMPLETED로 변경 (기존 웹 로직 유지)
         request.setStatus(EstimateRequest.Status.COMPLETED);
         estimateRequestRepository.save(request);
 
@@ -792,5 +793,129 @@ public class EstimateRequestService {
      */
     public GeminiRequestAnalysisResult analyzeRequestComplexity(ComplexityAnalysisRequest request) {
         return fastApiClient.analyzeRequestComplexity(request);
+    }
+
+    // --------------------------------------------------------------------------
+    // 💡 [NEW] 2단계 결제 시스템 Service 메서드
+    // --------------------------------------------------------------------------
+    /**
+     * 선입금 완료 처리 (Mock)
+     * 상태를 DEPOSIT_PAID로 변경합니다.
+     */
+    @Transactional
+    public EstimateRequestResponse processDeposit(String requestId, String userId) {
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 권한 검증: 요청한 사용자만 선입금 처리 가능
+        if (!request.getUserId().equals(userId)) {
+            throw new AccessDeniedException("해당 견적 요청에 대한 권한이 없습니다.");
+        }
+
+        // 상태 검증: SELECTED 상태에서만 선입금 가능
+        if (request.getStatus() != EstimateRequest.Status.SELECTED) {
+            throw new IllegalStateException("낙찰된 견적만 선입금 처리할 수 있습니다.");
+        }
+
+        // 상태를 DEPOSIT_PAID로 변경
+        request.setStatus(EstimateRequest.Status.DEPOSIT_PAID);
+        EstimateRequest savedRequest = estimateRequestRepository.save(request);
+
+        return EstimateRequestResponse.of(savedRequest);
+    }
+
+    /**
+     * 이사 완료 처리 (사진 업로드 포함)
+     * 파트너가 이사 완료 사진과 메시지를 업로드하고 상태를 MOVE_COMPLETED로 변경합니다.
+     */
+    @Transactional
+    public EstimateRequestResponse completeMoveWithPhotos(
+            String requestId, 
+            String vendorId, 
+            List<String> completionPhotos, 
+            String completionMessage) {
+        
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 권한 검증: 담당 파트너만 완료 처리 가능
+        if (request.getFinalVendorId() == null || !request.getFinalVendorId().equals(vendorId)) {
+            throw new AccessDeniedException("해당 견적 요청의 담당 업체가 아닙니다.");
+        }
+
+        // 상태 검증: DEPOSIT_PAID 상태에서만 완료 처리 가능
+        if (request.getStatus() != EstimateRequest.Status.DEPOSIT_PAID) {
+            throw new IllegalStateException("선입금 완료 후에만 이사 완료 처리할 수 있습니다.");
+        }
+
+        // 선택된 견적 조회 및 사진/메시지 저장
+        Quote selectedQuote = quoteRepository.findById(request.getSelectedQuoteId())
+                .orElseThrow(() -> new NoSuchElementException("선택된 견적을 찾을 수 없습니다: " + request.getSelectedQuoteId()));
+
+        selectedQuote.setCompletionPhotos(completionPhotos);
+        selectedQuote.setMoveCompletedAt(LocalDateTime.now());
+        selectedQuote.setCompletionMessage(completionMessage);
+        quoteRepository.save(selectedQuote);
+
+        // 상태를 MOVE_COMPLETED로 변경
+        request.setStatus(EstimateRequest.Status.MOVE_COMPLETED);
+        EstimateRequest savedRequest = estimateRequestRepository.save(request);
+
+        return EstimateRequestResponse.of(savedRequest);
+    }
+
+    /**
+     * 잔금 완료 처리 (Mock)
+     * 상태를 BALANCE_PAID로 변경합니다.
+     */
+    @Transactional
+    public EstimateRequestResponse processBalance(String requestId, String userId) {
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 권한 검증: 요청한 사용자만 잔금 처리 가능
+        if (!request.getUserId().equals(userId)) {
+            throw new AccessDeniedException("해당 견적 요청에 대한 권한이 없습니다.");
+        }
+
+        // 상태 검증: MOVE_COMPLETED 상태에서만 잔금 가능
+        if (request.getStatus() != EstimateRequest.Status.MOVE_COMPLETED) {
+            throw new IllegalStateException("이사 완료 후에만 잔금 처리할 수 있습니다.");
+        }
+
+        // 상태를 BALANCE_PAID로 변경
+        request.setStatus(EstimateRequest.Status.BALANCE_PAID);
+        EstimateRequest savedRequest = estimateRequestRepository.save(request);
+
+        return EstimateRequestResponse.of(savedRequest);
+    }
+
+    /**
+     * 이사 완료 사진 조회
+     * 선택된 견적의 이사 완료 사진 URL 리스트를 반환합니다.
+     */
+    @Transactional(readOnly = true)
+    public List<String> getCompletionPhotos(String requestId, String userId) {
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 권한 검증: 요청한 사용자만 조회 가능
+        if (!request.getUserId().equals(userId)) {
+            throw new AccessDeniedException("해당 견적 요청에 대한 권한이 없습니다.");
+        }
+
+        // 선택된 견적이 없으면 빈 리스트 반환
+        if (request.getSelectedQuoteId() == null) {
+            return Collections.emptyList();
+        }
+
+        // 선택된 견적 조회
+        Quote selectedQuote = quoteRepository.findById(request.getSelectedQuoteId())
+                .orElseThrow(() -> new NoSuchElementException("선택된 견적을 찾을 수 없습니다: " + request.getSelectedQuoteId()));
+
+        // 완료 사진 반환 (null이면 빈 리스트)
+        return selectedQuote.getCompletionPhotos() != null 
+            ? selectedQuote.getCompletionPhotos() 
+            : Collections.emptyList();
     }
 }
