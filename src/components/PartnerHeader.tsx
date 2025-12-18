@@ -160,9 +160,10 @@ export default function PartnerHeader() {
                                                 파트너 업체
                                             </p>
                                         </div>
+
                                         {/* 메뉴 */}
                                         <div className="p-2">
-                                            <Link href="/partnerMyPage">
+                                            <Link href="/partnerDashboard/PartnerProfileAndSettings?section=profile">
                                                 <button
                                                     onClick={() => setIsProfileDropdownOpen(false)}
                                                     className="w-full px-4 py-3 text-left text-[#1E293B] hover:bg-[#F8FAFC] rounded-xl transition-colors flex items-center gap-3"
@@ -171,7 +172,7 @@ export default function PartnerHeader() {
                                                     <span>내 정보</span>
                                                 </button>
                                             </Link>
-                                            <Link href="/partnerMyPage/settings">
+                                            <Link href="/partnerDashboard/PartnerProfileAndSettings?section=settings">
                                                 <button
                                                     onClick={() => setIsProfileDropdownOpen(false)}
                                                     className="w-full px-4 py-3 text-left text-[#1E293B] hover:bg-[#F8FAFC] rounded-xl transition-colors flex items-center gap-3"

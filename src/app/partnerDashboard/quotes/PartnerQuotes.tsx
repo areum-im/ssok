@@ -634,7 +634,7 @@ interface PartnerQuotesProps {
 }
 
 export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotesProps) {
-  const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'accepted' | 'rejected'>('pending');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'accepted' | 'rejected' | 'completed'>('pending');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedQuote, setSelectedQuote] = useState<any>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -644,15 +644,58 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
 
   const filterOptions = [
     { id: 'all', label: '전체', count: quotes.length },
-    { id: 'pending', label: '대기중', count: quotes.filter(q => q.status === 'pending').length },
-    { id: 'accepted', label: '수락됨', count: quotes.filter(q => q.status === 'accepted').length },
-    { id: 'rejected', label: '거절됨', count: quotes.filter(q => q.status === 'rejected').length },
+    {
+      id: 'pending',
+      label: '대기중',
+      count: quotes.filter(q => {
+        const status = q.status?.toUpperCase();
+        return status === 'PENDING' || status === 'REQUESTED';
+      }).length
+    },
+    {
+      id: 'accepted',
+      label: '수락됨',
+      count: quotes.filter(q => {
+        const status = q.status?.toUpperCase();
+        return status === 'ACCEPTED' || status === 'SELECTED';
+      }).length
+    },
+    {
+      id: 'rejected',
+      label: '거절됨',
+      count: quotes.filter(q => {
+        const status = q.status?.toUpperCase();
+        return status === 'REJECTED' || status === 'CANCELED';
+      }).length
+    },
+    {
+      id: 'completed',
+      label: '완료됨',
+      count: quotes.filter(q => q.status?.toUpperCase() === 'COMPLETED').length
+    },
   ];
 
   const filteredQuotes = quotes.filter(quote => {
-    // 필터 적용
-    if (activeFilter !== 'all' && quote.status !== activeFilter) {
-      return false;
+    // 필터 적용 (기존 PartnerSentQuotes.tsx 로직 적용)
+    if (activeFilter !== 'all') {
+      const status = quote.status?.toUpperCase();
+      if (activeFilter === 'pending') {
+        if (!(status === 'PENDING' || status === 'REQUESTED')) {
+          return false;
+        }
+      } else if (activeFilter === 'accepted') {
+        if (!(status === 'ACCEPTED' || status === 'SELECTED')) {
+          return false;
+        }
+      } else if (activeFilter === 'rejected') {
+        if (!(status === 'REJECTED' || status === 'CANCELED')) {
+          return false;
+        }
+      } else if (activeFilter === 'completed') {
+        if (status !== 'COMPLETED') {
+          return false;
+        }
+      }
     }
 
     // 검색어 적용
@@ -664,40 +707,43 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
   });
 
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return '#F59E0B';
-      case 'accepted':
-        return '#10B981';
-      case 'rejected':
-        return '#EF4444';
-      default:
-        return '#64748B';
+    const upperStatus = status?.toUpperCase();
+    if (upperStatus === 'PENDING' || upperStatus === 'REQUESTED') {
+      return '#F59E0B'; // 대기중 - 주황색
+    } else if (upperStatus === 'ACCEPTED' || upperStatus === 'SELECTED') {
+      return '#10B981'; // 수락됨 - 초록색
+    } else if (upperStatus === 'REJECTED' || upperStatus === 'CANCELED') {
+      return '#EF4444'; // 거절됨 - 빨간색
+    } else if (upperStatus === 'COMPLETED') {
+      return '#6366F1'; // 완료됨 - 파란색
     }
+    return '#64748B'; // 기본 - 회색
   };
 
   const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'accepted':
-        return CheckCircle;
-      case 'rejected':
-        return XCircle;
-      default:
-        return Clock;
+    const upperStatus = status?.toUpperCase();
+    if (upperStatus === 'ACCEPTED' || upperStatus === 'SELECTED') {
+      return CheckCircle; // 수락됨
+    } else if (upperStatus === 'REJECTED' || upperStatus === 'CANCELED') {
+      return XCircle; // 거절됨
+    } else if (upperStatus === 'COMPLETED') {
+      return CheckCircle; // 완료됨
     }
+    return Clock; // 대기중 (PENDING, REQUESTED)
   };
 
   const getStatusBorderColor = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return 'border-[#F59E0B]';
-      case 'accepted':
-        return 'border-[#10B981]';
-      case 'rejected':
-        return 'border-[#EF4444]';
-      default:
-        return 'border-[#64748B]';
+    const upperStatus = status?.toUpperCase();
+    if (upperStatus === 'PENDING' || upperStatus === 'REQUESTED') {
+      return 'border-[#F59E0B]'; // 대기중
+    } else if (upperStatus === 'ACCEPTED' || upperStatus === 'SELECTED') {
+      return 'border-[#10B981]'; // 수락됨
+    } else if (upperStatus === 'REJECTED' || upperStatus === 'CANCELED') {
+      return 'border-[#EF4444]'; // 거절됨
+    } else if (upperStatus === 'COMPLETED') {
+      return 'border-[#6366F1]'; // 완료됨
     }
+    return 'border-[#64748B]'; // 기본
   };
 
   const totalPages = Math.ceil(filteredQuotes.length / itemsPerPage);

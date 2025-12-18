@@ -713,6 +713,7 @@ export interface PartnerEstimateDisplayData {
   toAddress: string;
   moveDate: string;
   requestDate: string;
+  requestedAt?: string;
   quotesReceived?: number;
   status: string;
   customerPhone: string;

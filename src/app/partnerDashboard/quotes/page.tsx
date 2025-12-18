@@ -5,8 +5,6 @@ import { getMySentQuotes } from "@/app/api/vendorService";
 import { SentQuoteResponse } from "@/types";
 import PartnerQuotes from "./PartnerQuotes";
 import Link from "next/link";
-import { maskName } from "@/utils/maskName";
-
 export default function QuotesPage() {
     const { user, isAuthenticated } = useAuth();
 
@@ -78,7 +76,7 @@ export default function QuotesPage() {
     const transformedQuotes = sentQuotes.map(quote => ({
         // 실제 API 데이터 매핑
         id: quote.quoteId,
-        customer: maskName(quote.customerName), // 고객명 마스킹
+        customer: quote.customerName,
         location: `${quote.fromAddress} → ${quote.toAddress}`,
         moveDate: quote.moveDate,
         amount: `₩${quote.quotePrice.toLocaleString()}`,
@@ -87,6 +85,7 @@ export default function QuotesPage() {
         submittedAt: quote.quotedAtFormatted || '최근',
         floorPlanName: quote.layoutName,
         estimatedTime: quote.estimatedDuration || '4-6시간',
+
         // API에 없는 필드 - UI용 Mock 데이터
         description: quote.additionalRequests || '기본 이사 서비스',
         workers: quote.workersCount || 3, // API 데이터 사용, 없으면 기본값 3

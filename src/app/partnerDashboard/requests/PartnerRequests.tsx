@@ -70,8 +70,10 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
         // API 응답(VendorEstimateListResponse)을 UI 타입(PartnerEstimateDisplayData)으로 변환
         const formattedData: PartnerEstimateDisplayData[] = data.map((item: any) => ({
           ...item,
-          // requestedAt -> requestDate 변환
+          // requestedAt -> requestDate 변환 (날짜만 - UI 표시용)
           requestDate: item.requestedAt ? item.requestedAt.split('T')[0] : new Date().toISOString().split('T')[0],
+          // ✅ 원본 requestedAt 저장 (날짜+시간 - 정렬용)
+          requestedAt: item.requestedAt || new Date().toISOString(),
           // UI에서 사용하는 design 필드가 없다면 layoutName을 사용
           design: item.layoutName || '도면 정보 없음',
           // customerPhone이 없으면 기본값
@@ -80,10 +82,10 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
           customerName: maskName(item.customerName || ''),
         }));
 
-        // 최신순 정렬 (requestedAt 기준 내림차순)
+        // 최신순 정렬 (requestedAt 기준 내림차순 - 날짜+시간)
         const sortedData = formattedData.sort((a, b) => {
-          const dateA = new Date(a.requestDate).getTime();
-          const dateB = new Date(b.requestDate).getTime();
+          const dateA = new Date(a.requestedAt || a.requestDate || new Date()).getTime();
+          const dateB = new Date(b.requestedAt || b.requestDate || new Date()).getTime();
           return dateB - dateA; // 최신이 먼저
         });
         setApiRequests(sortedData);
@@ -128,6 +130,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '강남 신혼집 배치도',
       location: '서울시 강남구 역삼동 → 서울시 송파구 잠실동',
       moveDate: '2025.01.20',
+      requestDate: '2024.12.15',
       moveType: '주택 이사',
       size: '34평',
       furniture: 15,
@@ -148,6 +151,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '분당 원룸 이사',
       location: '서울시 서초구 반포동 → 경기도 성남시 분당구',
       moveDate: '2025.01.18',
+      requestDate: '2024.12.12',
       moveType: '원룸 이사',
       size: '20평',
       furniture: 8,
@@ -168,6 +172,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '화곡동 오피스텔',
       location: '서울시 마포구 상암동 → 서울시 강서구 화곡동',
       moveDate: '2025.01.22',
+      requestDate: '2024.12.10',
       moveType: '오피스텔 이사',
       size: '25평',
       furniture: 12,
@@ -188,6 +193,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '판교 신축 아파트',
       location: '서울시 강남구 삼성동 → 경기도 성남시 판교',
       moveDate: '2025.01.23',
+      requestDate: '2024.12.08',
       moveType: '주택 이사',
       size: '45평',
       furniture: 22,
@@ -208,6 +214,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '홍대 원룸',
       location: '서울시 용산구 이태원 → 서울시 마포구 홍대',
       moveDate: '2025.01.19',
+      requestDate: '2024.12.05',
       moveType: '원룸 이사',
       size: '18평',
       furniture: 6,
@@ -249,6 +256,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '일산 신도시 아파트',
       location: '서울시 은평구 응암동 → 경기도 고양시 일산',
       moveDate: '2025.01.26',
+      requestDate: '2024.12.03',
       moveType: '주택 이사',
       size: '38평',
       furniture: 18,
@@ -269,6 +277,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '관악구 투룸',
       location: '서울시 관악구 신림동 → 관악구 봉천동',
       moveDate: '2025.01.21',
+      requestDate: '2024.12.01',
       moveType: '투룸 이사',
       size: '22평',
       furniture: 9,
@@ -293,6 +302,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '송도 신축 배치도',
       location: '서울시 강동구 천호동 → 인천시 연수구 송도동',
       moveDate: '2025.01.25',
+      requestDate: '2024.12.07',
       moveType: '주택 이사',
       size: '42평',
       furniture: 20,
@@ -313,6 +323,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
       floorPlanName: '불광동 투룸',
       location: '경기도 고양시 일산동구 → 서울시 은평구 불광동',
       moveDate: '2025.01.19',
+      requestDate: '2024.12.02',
       moveType: '투룸 이사',
       size: '23평',
       furniture: 10,
@@ -382,8 +393,13 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
   const allAuctionRequests = [...apiAuctionRequests, ...convertedAuctionMocks];
   const allDirectRequests = [...apiDirectRequests, ...convertedDirectMocks];
 
-  // 최종 데이터
-  const allRequests = [...allAuctionRequests, ...allDirectRequests];
+  // 최종 데이터 (Mock + API 합친 후 다시 최신순 정렬 - 시간 포함)
+  const allRequests = [...allAuctionRequests, ...allDirectRequests].sort((a, b) => {
+    // API 데이터는 requestedAt(시간 포함), Mock은 requestDate(날짜만) 사용
+    const dateA = new Date(a.requestedAt || a.requestDate || new Date()).getTime();
+    const dateB = new Date(b.requestedAt || b.requestDate || new Date()).getTime();
+    return dateB - dateA; // 최신이 먼저 (날짜+시간)
+  });
 
   const filterOptions = [
     { id: 'all', label: '전체', count: allRequests.length },
