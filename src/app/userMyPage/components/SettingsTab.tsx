@@ -5,20 +5,28 @@ import { useAuth } from '@/context/AuthContext';
 import { SSoKCard } from '@/components/SSoKCard';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { XCircle, CheckCircle2, Camera } from 'lucide-react';
-import { updateMyProfile, deleteMyAccount, uploadProfileImage, UserUpdateRequest } from '@/app/api/userService';
+import { updateMyProfile, deleteMyAccount, uploadProfileImage } from '@/app/api/userService';
+import { UserUpdateRequest } from '@/types';
 
 const SettingsTab = () => {
   const { user, updateUser: updateAuthContext } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // 전화번호 유효성 검증 함수
+  const validatePhone = (phone: string): boolean => {
+    const phoneRegex = /^01[0-9]-\d{4}-\d{4}$/;
+    return phoneRegex.test(phone);
+  };
+
   const [name, setName] = useState(user?.name || '');
   const [nickname, setNickname] = useState(user?.nickname || '');
   const [email, setEmail] = useState(user?.email || '');
   const [contact, setContact] = useState(user?.contact || '');
-  
+
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [contactError, setContactError] = useState('');
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(user?.profileImageUrl || null);
@@ -49,6 +57,12 @@ const SettingsTab = () => {
   const triggerFileSelect = () => fileInputRef.current?.click();
 
   const handleSaveProfile = async () => {
+    // 전화번호 유효성 검증
+    if (contact && !validatePhone(contact)) {
+      setContactError('올바른 전화번호를 입력해주세요');
+      return;
+    }
+
     if (newPassword && newPassword !== confirmPassword) {
       setPasswordError('비밀번호가 일치하지 않습니다.');
       return;
@@ -60,17 +74,17 @@ const SettingsTab = () => {
 
     try {
       let newProfileImageUrl: string | undefined = undefined;
-      
+
       // 1. 새 이미지가 선택되었으면 업로드 먼저 진행
       if (selectedFile) {
         newProfileImageUrl = await uploadProfileImage(selectedFile);
       }
 
       // 2. 변경된 정보로 payload 구성
-          const payload: UserUpdateRequest = {};
-          if (name !== user.name) payload.name = name;
-          if (nickname !== user.nickname) payload.nickname = nickname;
-          if (contact !== user.contact) payload.contact = contact;      if (newPassword) payload.password = newPassword;
+      const payload: UserUpdateRequest = {};
+      if (name !== user.name) payload.name = name;
+      if (nickname !== user.nickname) payload.nickname = nickname;
+      if (contact !== user.contact) payload.contact = contact; if (newPassword) payload.newPassword = newPassword;
       if (newProfileImageUrl) payload.profileImageUrl = newProfileImageUrl;
 
       // 3. 변경된 정보가 있을 경우에만 프로필 업데이트 API 호출
@@ -126,7 +140,7 @@ const SettingsTab = () => {
 
       <SSoKCard className="p-6 md:p-8">
         <div className="space-y-6">
-          
+
           {/* 프로필 이미지 섹션 */}
           <div className="flex flex-col items-center gap-4">
             <div className="relative group">
@@ -190,9 +204,37 @@ const SettingsTab = () => {
               id="contact"
               type="tel"
               value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-border bg-card focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              onChange={(e) => {
+                const value = e.target.value;
+                const numbers = value.replace(/[^0-9]/g, '');
+                let formatted = numbers;
+
+                if (numbers.length <= 3) {
+                  formatted = numbers;
+                } else if (numbers.length <= 7) {
+                  formatted = numbers.slice(0, 3) + '-' + numbers.slice(3);
+                } else {
+                  formatted = numbers.slice(0, 3) + '-' + numbers.slice(3, 7) + '-' + numbers.slice(7, 11);
+                }
+
+                setContact(formatted);
+
+                // 유효성 검증
+                if (formatted && !validatePhone(formatted)) {
+                  setContactError('올바른 전화번호 형식이 아닙니다 (예: 010-0000-0000)');
+                } else {
+                  setContactError('');
+                }
+              }}
+              placeholder="010-1234-5678"
+              className={`w-full px-4 py-3 rounded-xl border bg-card focus:outline-none focus:ring-2 transition-all ${contactError
+                ? 'border-red-500 focus:ring-red-500/50'
+                : 'border-border focus:ring-primary/50'
+                }`}
             />
+            {contactError && (
+              <p className="text-red-500 text-xs mt-1">{contactError}</p>
+            )}
           </div>
           <div>
             <label className="block text-sm font-medium text-muted-foreground mb-2">비밀번호 변경</label>
@@ -209,11 +251,10 @@ const SettingsTab = () => {
                 placeholder="비밀번호 확인"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className={`w-full px-4 py-3 rounded-xl border bg-card focus:outline-none focus:ring-2 transition-all ${
-                  passwordError 
-                    ? 'border-red-500 focus:ring-red-500/50' 
-                    : 'border-border focus:ring-primary/50'
-                }`}
+                className={`w-full px-4 py-3 rounded-xl border bg-card focus:outline-none focus:ring-2 transition-all ${passwordError
+                  ? 'border-red-500 focus:ring-red-500/50'
+                  : 'border-border focus:ring-primary/50'
+                  }`}
               />
             </div>
             {passwordError && (
@@ -230,15 +271,15 @@ const SettingsTab = () => {
             )}
           </div>
           <div className="flex flex-col sm:flex-row gap-3 pt-4">
-            <SSoKButton 
-              variant="primary" 
+            <SSoKButton
+              variant="primary"
               className="flex-1 order-1 sm:order-2"
               onClick={handleSaveProfile}
               disabled={isSaving}
             >
               {isSaving ? '저장 중...' : '저장하기'}
             </SSoKButton>
-            <SSoKButton 
+            <SSoKButton
               variant="outline"
               className="flex-1 order-2 sm:order-1"
               onClick={handleCancel}
@@ -260,8 +301,8 @@ const SettingsTab = () => {
         <p className="text-sm text-muted-foreground mb-4">
           회원 탈퇴 시 모든 데이터가 영구적으로 삭제되며, 복구할 수 없습니다.
         </p>
-        <SSoKButton 
-          variant="outline" 
+        <SSoKButton
+          variant="outline"
           className="hover:bg-red-500/10 hover:text-red-700"
           onClick={handleDeleteAccount}
         >

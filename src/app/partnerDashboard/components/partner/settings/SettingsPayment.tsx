@@ -2,8 +2,8 @@
 
 import React from 'react';
 import { Percent, CreditCard, Download } from 'lucide-react';
-import { SSoKCard } from '@/components/SSoKCard';
-import { SSoKButton } from '@/components/SSoKButton';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
+import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 
 interface SettingsPaymentProps {

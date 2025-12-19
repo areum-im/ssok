@@ -11,10 +11,9 @@ import {
   Clock,
   CheckCircle2,
   Award,
-  Edit2,
   MessageCircle
 } from 'lucide-react';
-import { SSoKCard } from '@/components/SSoKCard';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 
 interface PartnerData {
@@ -55,9 +54,6 @@ export function ProfileHeader({ partnerData }: ProfileHeaderProps) {
               <div className="w-32 h-32 rounded-xl bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] flex items-center justify-center text-6xl flex-shrink-0 shadow-lg">
                 {partnerData.logo}
               </div>
-              <button className="absolute -bottom-2 -right-2 w-10 h-10 bg-white rounded-xl shadow-lg flex items-center justify-center text-[#6366F1] hover:bg-[#F8FAFC] transition-colors border border-[#E2E8F0]">
-                <Edit2 className="w-4 h-4" />
-              </button>
             </div>
 
             {/* 업체 정보 */}

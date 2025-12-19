@@ -10,8 +10,8 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { SSoKCard } from '@/components/SSoKCard';
-import { SSoKButton } from '@/components/SSoKButton';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
+import { SSoKButton } from '@/components/design-system/SSoKButton';
 import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 
 interface AccountSettings {
@@ -171,7 +171,7 @@ export function SettingsAccount({
             </div>
           </SSoKCard>
 
-          {/* 인증서류 관리 (비공개) */}
+          {/* 증빙 서류 관리 (비공개) */}
           <SSoKCard>
             <div className="flex items-start justify-between mb-5">
               <div className="flex-1 pr-4">
@@ -179,10 +179,10 @@ export function SettingsAccount({
                   className="text-[#1E293B] text-xl mb-1.5"
                   style={{ fontFamily: 'GmarketSans, sans-serif' }}
                 >
-                  인증서류 관리
+                  증빙 서류 관리
                 </h2>
                 <p className="text-[#64748B] text-sm leading-relaxed">
-                  사업자등록증 및 각종 인증서류 원본을 관리합니다
+                  관리자 확인용 서류 원본을 관리합니다 (고객에게 비공개)
                 </p>
               </div>
               <SSoKButton

@@ -38,7 +38,7 @@ interface RecentRequest {
 
 // 대시보드 API 응답 타입
 interface DashboardData {
-  vendorName?: string;
+  companyName?: string;
   stats?: DashboardStat[];
   recentRequests?: RecentRequest[];
 }
@@ -140,7 +140,7 @@ export default function PartnerDashboard() {
             className="text-[#1E293B] text-2xl md:text-3xl mb-2"
             style={{ fontFamily: 'GmarketSans, sans-serif' }}
           >
-            안녕하세요, {dashboardData?.vendorName || '업체'} 님 !
+            안녕하세요, {dashboardData?.companyName || '업체'} 님 !
           </h1>
           <p className="text-[#64748B] text-sm md:text-base">
             오늘도 좋은 하루 되세요.

@@ -9,7 +9,7 @@ import {
   Star,
   CreditCard
 } from 'lucide-react';
-import { SSoKCard } from '@/components/SSoKCard';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
 
 interface Notifications {
   newQuoteRequest: boolean;

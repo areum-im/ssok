@@ -8,8 +8,8 @@ import {
   Edit2,
   CheckCircle2
 } from 'lucide-react';
-import { SSoKCard } from '@/components/SSoKCard';
-import { SSoKButton } from '@/components/SSoKButton';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
+import { SSoKButton } from '@/components/design-system/SSoKButton';
 
 interface RegionGroup {
   area: string;

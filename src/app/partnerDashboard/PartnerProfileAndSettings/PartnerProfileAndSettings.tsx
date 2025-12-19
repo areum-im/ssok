@@ -13,7 +13,7 @@ import {
   Shield,
   Truck
 } from 'lucide-react';
-import { SSoKCard } from '@/components/SSoKCard';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { ProfileHeader } from '../components/partner/profile/ProfileHeader';
 import { ProfileBasicInfo } from '../components/partner/profile/ProfileBasicInfo';
 import { ProfileServiceInfo } from '../components/partner/profile/ProfileServiceInfo';
@@ -239,10 +239,10 @@ export default function PartnerProfileAndSettings({ onNavigate, initialSection =
               <nav className="space-y-2">
                 <button
                   onClick={() => setActiveSection('profile')}
-                  className={`w - full flex items - center gap - 3 px - 4 py - 3 rounded - xl transition - all text - left ${activeSection === 'profile'
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left ${activeSection === 'profile'
                     ? 'bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/30'
                     : 'text-[#64748B] hover:bg-[#F8FAFC]'
-                    } `}
+                    }`}
                   style={{ fontFamily: 'GmarketSans, sans-serif' }}
                 >
                   <Building2 className="w-5 h-5" />
@@ -250,10 +250,10 @@ export default function PartnerProfileAndSettings({ onNavigate, initialSection =
                 </button>
                 <button
                   onClick={() => setActiveSection('settings')}
-                  className={`w - full flex items - center gap - 3 px - 4 py - 3 rounded - xl transition - all text - left ${activeSection === 'settings'
+                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left ${activeSection === 'settings'
                     ? 'bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/30'
                     : 'text-[#64748B] hover:bg-[#F8FAFC]'
-                    } `}
+                    }`}
                   style={{ fontFamily: 'GmarketSans, sans-serif' }}
                 >
                   <Settings className="w-5 h-5" />
@@ -285,10 +285,10 @@ export default function PartnerProfileAndSettings({ onNavigate, initialSection =
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setActiveTab(tab.id as any)}
-                        className={`flex - 1 flex items - center justify - center gap - 2 px - 4 py - 3 rounded - xl transition - all ${activeTab === tab.id
+                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl transition-all ${activeTab === tab.id
                           ? 'bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/30'
                           : 'text-[#64748B] hover:bg-[#F8FAFC]'
-                          } `}
+                          }`}
                         style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       >
                         <tab.icon className="w-4 h-4" />
@@ -352,10 +352,10 @@ export default function PartnerProfileAndSettings({ onNavigate, initialSection =
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
                         onClick={() => setActiveSettingsTab(tab.id as any)}
-                        className={`flex - 1 flex items - center justify - center gap - 2 px - 4 py - 3 rounded - xl transition - all whitespace - nowrap ${activeSettingsTab === tab.id
+                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl transition-all whitespace-nowrap ${activeSettingsTab === tab.id
                           ? 'bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/30'
                           : 'text-[#64748B] hover:bg-[#F8FAFC]'
-                          } `}
+                          }`}
                         style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       >
                         <tab.icon className="w-4 h-4" />

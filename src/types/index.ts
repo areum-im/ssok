@@ -551,10 +551,9 @@ export interface HelpfulToggleResponse {
 // ===========================================
 
 /** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
-/** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
 export interface VendorDashboardResponse {
   vendorId: string;
-  vendorName: string;
+  companyName: string;
   averageRating: number;
   reviewCount: number; // totalReviews -> reviewCount
   openEstimateCount: number; // pendingRequests -> openEstimateCount

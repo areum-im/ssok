@@ -15,7 +15,7 @@ import java.util.List;
 public class VendorDashboardResponse {
 
   private String vendorId;
-  private String vendorName; // 파트너 상호명 또는 이름
+  private String companyName; // 파트너 상호명 또는 이름
 
   // 평점 및 리뷰 지표
   private double averageRating; // 평균 평점 (Partner.rating 사용)
@@ -32,10 +32,6 @@ public class VendorDashboardResponse {
 
   // 대시보드에 노출할 최근 포트폴리오 요약 목록 (예: 최대 3개)
   private List<PortfolioResponse> recentPortfolios;
-
-  // 새로 추가된 필드
-  // vendorName과 다른 점: companyName은 업체명, vendorName은 개인명일 수 있음
-  private String companyName;
 
   private List<DashboardStat> stats; // 통계 카드 3개 (신규 견적, 제출 견적, 매출) 데이터
 
