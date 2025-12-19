@@ -10,12 +10,13 @@ export interface Partner {
   name: string;
   category: string;
   rating: number;
+  averageRating?: number; // 💡 백엔드 PartnerDetailResponse의 averageRating 필드 대응
   reviewCount: number;
-  completedProjects: number;
+  completedProjects: number; // 💡 완료된 프로젝트 수
   responseTime: string;
   services: string[];
   description: string;
-  longDescription: string;
+  longDescription: string; // 💡 상세 설명
   profileImageUrl: string;
   region: string; // 파트너 활동 지역 추가
   metrics: Metric[];

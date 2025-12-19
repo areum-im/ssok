@@ -52,16 +52,31 @@ public class NotificationService {
    */
   @Transactional
   public List<Notification> getAndMarkAllAsRead(String recipientId) {
-    // 1. 모든 알림을 최신순으로 조회
-    List<Notification> allNotifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDesc(recipientId);
+    try {
+      System.out.println("📋 알림 목록 조회 시작 - recipientId: " + recipientId);
 
-    // 2. 안 읽은 알림을 찾아서 isRead = true로 변경 후 업데이트
-    List<Notification> unreadNotifications = notificationRepository.findAllByRecipientIdAndIsRead(recipientId, false);
-    for (Notification noti : unreadNotifications) {
-      noti.markAsRead(); // markAsRead() 메서드를 통해 isRead 필드 변경
+      // 1. 모든 알림을 최신순으로 조회
+      List<Notification> allNotifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDesc(recipientId);
+      System.out.println("✅ 전체 알림 개수: " + allNotifications.size());
+
+      // 2. 안 읽은 알림을 찾아서 isRead = true로 변경 후 업데이트
+      List<Notification> unreadNotifications = notificationRepository.findAllByRecipientIdAndIsRead(recipientId, false);
+      System.out.println("✅ 읽지 않은 알림 개수: " + unreadNotifications.size());
+
+      for (Notification noti : unreadNotifications) {
+        noti.markAsRead(); // markAsRead() 메서드를 통해 isRead 필드 변경
+      }
+
+      if (!unreadNotifications.isEmpty()) {
+        notificationRepository.saveAll(unreadNotifications);
+        System.out.println("✅ 읽음 처리 완료");
+      }
+
+      return allNotifications;
+    } catch (Exception e) {
+      System.err.println("❌ 알림 목록 조회 중 오류 발생: " + e.getMessage());
+      e.printStackTrace();
+      throw e;
     }
-    notificationRepository.saveAll(unreadNotifications);
-
-    return allNotifications;
   }
 }
