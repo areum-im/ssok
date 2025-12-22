@@ -17,6 +17,12 @@ interface ProfileEditProps {
 export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
   const { updateUser } = useAuth();
 
+  // 전화번호 유효성 검증 함수
+  const validatePhone = (phone: string): boolean => {
+    const phoneRegex = /^01[0-9]-\d{4}-\d{4}$/;
+    return phoneRegex.test(phone);
+  };
+
   // 폼 데이터 상태 관리
   const [formData, setFormData] = useState({
     name: user.name,
@@ -32,10 +38,38 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [contactError, setContactError] = useState('');
 
   // 입력 값 변경 핸들러
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
+
+    // 전화번호 입력 시 자동 포맷팅 및 검증
+    if (name === 'contact') {
+      const numbers = value.replace(/[^0-9]/g, '');
+      let formatted = numbers;
+
+      if (numbers.length <= 3) {
+        formatted = numbers;
+      } else if (numbers.length <= 7) {
+        formatted = numbers.slice(0, 3) + '-' + numbers.slice(3);
+      } else {
+        formatted = numbers.slice(0, 3) + '-' + numbers.slice(3, 7) + '-' + numbers.slice(7, 11);
+      }
+
+      setFormData(prev => ({ ...prev, [name]: formatted }));
+
+      // 유효성 검증
+      if (formatted && !validatePhone(formatted)) {
+        setContactError('올바른 전화번호 형식이 아닙니다 (예: 010-0000-0000)');
+      } else {
+        setContactError('');
+      }
+
+      if (error) setError(null);
+      return;
+    }
+
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -47,7 +81,13 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    
+
+    // 전화번호 유효성 검증
+    if (formData.contact && !validatePhone(formData.contact)) {
+      setError('올바른 전화번호를 입력해주세요');
+      return;
+    }
+
     if (formData.newPassword) {
       if (formData.newPassword !== formData.confirmPassword) {
         setError('새 비밀번호가 일치하지 않습니다.');
@@ -79,19 +119,19 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
         // 백엔드 UserService에서 현재 비밀번호 검증 로직이 필요할 수 있습니다. (현재는 없음)
         updateData.newPassword = formData.newPassword;
       }
-      
+
       const updatedUser = await updateMyProfile(updateData);
-      
+
       // AuthContext의 user 정보 업데이트
       updateUser(updatedUser);
 
       setSuccess(true);
-      
+
       // 2초 후 모달 닫기
       setTimeout(() => {
         onClose();
       }, 2000);
-      
+
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message || '회원정보 수정에 실패했습니다. 다시 시도해주세요.');
@@ -183,8 +223,14 @@ export default function ProfileEdit({ user, onClose }: ProfileEditProps) {
                 value={formData.contact}
                 onChange={handleChange}
                 placeholder="010-1234-5678"
-                className="w-full rounded-2xl border border-gray-200 bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:border-[#7000E3] focus:outline-none focus:ring-2 focus:ring-[rgba(112,0,227,0.1)] transition-all"
+                className={`w-full rounded-2xl border bg-white px-4 py-3 text-[#212121] placeholder-[#5D5753] focus:outline-none focus:ring-2 transition-all ${contactError
+                  ? 'border-red-500 focus:ring-red-500/50 focus:border-red-500'
+                  : 'border-gray-200 focus:border-[#7000E3] focus:ring-[rgba(112,0,227,0.1)]'
+                  }`}
               />
+              {contactError && (
+                <p className="text-red-500 text-xs mt-1">{contactError}</p>
+              )}
             </div>
           </div>
 

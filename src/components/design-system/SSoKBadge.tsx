@@ -4,18 +4,20 @@ import { cn } from '@/lib/utils';
 interface SSoKBadgeProps {
   children: React.ReactNode;
   variant?: 'default' | 'primary' | 'success' | 'warning' | 'error' | 'new' | 'info';
+  icon?: React.ReactNode;
   className?: string;
 }
 
 export function SSoKBadge({
   children,
   variant = 'default',
+  icon,
   className
 }: SSoKBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center px-2.5 py-1 rounded-lg text-xs transition-all duration-200',
+        'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs transition-all duration-200',
         variant === 'default' && 'bg-accent text-muted border border-border',
         variant === 'primary' && 'bg-primary/10 text-primary border border-primary/20',
         variant === 'success' && 'bg-green-50 text-green-700 border border-green-200',
@@ -26,6 +28,7 @@ export function SSoKBadge({
         className
       )}
     >
+      {icon}
       {children}
     </span>
   );

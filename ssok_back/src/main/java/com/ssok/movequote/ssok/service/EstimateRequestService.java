@@ -208,11 +208,46 @@ public class EstimateRequestService {
                     Notification.RecipientRole.VENDOR, Notification.NotificationType.DESIGNATED_REQUEST, message,
                     requestId));
         } else if (method == EstimateRequest.RequestMethod.AUCTION) {
+            // [수정] 지역 기반 매칭 로직 추가
             String message = "새로운 공개 견적 요청이 등록되었습니다.";
-            List<Partner> allPartners = partnerRepository.findAll();
-            allPartners.forEach(partner -> notificationService.createNotification(partner.getId(),
-                    Notification.RecipientRole.VENDOR, Notification.NotificationType.NEW_ESTIMATE_REQUEST, message,
-                    requestId));
+
+            // 1. 견적 요청의 출발지/도착지에서 지역 추출
+            String fromRegion = extractRegionFromAddress(savedRequest.getFromAddress());
+            String toRegion = extractRegionFromAddress(savedRequest.getToAddress());
+
+            log.info("견적 요청 지역 추출: 출발지={}, 도착지={}", fromRegion, toRegion);
+
+            // 2. 해당 지역을 서비스하는 파트너만 조회
+            List<Partner> matchedPartners = new java.util.ArrayList<>();
+
+            // 출발지 지역 파트너 추가
+            if (!fromRegion.isEmpty()) {
+                List<Partner> fromPartners = partnerRepository.findByRegionStartingWithAndIsActiveTrue(fromRegion);
+                matchedPartners.addAll(fromPartners);
+                log.info("출발지({}) 파트너 {}명 매칭", fromRegion, fromPartners.size());
+            }
+
+            // 도착지 지역 파트너 추가
+            if (!toRegion.isEmpty() && !toRegion.equals(fromRegion)) {
+                List<Partner> toPartners = partnerRepository.findByRegionStartingWithAndIsActiveTrue(toRegion);
+                matchedPartners.addAll(toPartners);
+                log.info("도착지({}) 파트너 {}명 매칭", toRegion, toPartners.size());
+            }
+
+            // 3. 중복 제거 및 알림 전송
+            matchedPartners.stream()
+                    .distinct() // 중복 파트너 제거
+                    .forEach(partner -> {
+                        notificationService.createNotification(
+                                partner.getId(),
+                                Notification.RecipientRole.VENDOR,
+                                Notification.NotificationType.NEW_ESTIMATE_REQUEST,
+                                message,
+                                requestId);
+                        log.info("알림 전송: 파트너={}, 지역={}", partner.getName(), partner.getRegion());
+                    });
+
+            log.info("총 {}명의 파트너에게 알림 전송 완료", matchedPartners.stream().distinct().count());
         }
 
         // 6.5. 💡 [NEW] 도면 데이터 자동 저장 (크라우드소싱)
@@ -785,12 +820,90 @@ public class EstimateRequestService {
     }
 
     /**
-     * 견적 요청 난이도 분석을 위해 FastAPI의 /analyze-request-complexity 엔드포인트를 호출합니다.
+     * [NEW] 주소에서 지역 정보를 추출합니다.
      * 
-     * @param request 난이도 분석 요청 DTO
-     * @return Gemini AI 분석 결과 (태그, 요약)
+     * @param address 전체 주소 (예: "서울특별시 강남구 역삼동")
+     * @return 지역명 (예: "서울", "경기", "인천" 등)
      */
-    public GeminiRequestAnalysisResult analyzeRequestComplexity(ComplexityAnalysisRequest request) {
-        return fastApiClient.analyzeRequestComplexity(request);
+    private String extractRegionFromAddress(String address) {
+        if (address == null || address.trim().isEmpty()) {
+            return ""; // 빈 문자열 반환 (모든 파트너 매칭)
+        }
+        // 주소를 공백으로 분리
+        String[] parts = address.trim().split(" ");
+        if (parts.length == 0) {
+            return "";
+        }
+        String firstPart = parts[0];
+        // 서울특별시 → 서울
+        if (firstPart.contains("서울")) {
+            return "서울";
+        }
+        // 경기도 → 경기
+        if (firstPart.contains("경기")) {
+            return "경기";
+        }
+        // 인천광역시 → 인천
+        if (firstPart.contains("인천")) {
+            return "인천";
+        }
+        // 부산광역시 → 부산
+        if (firstPart.contains("부산")) {
+            return "부산";
+        }
+        // 대구광역시 → 대구
+        if (firstPart.contains("대구")) {
+            return "대구";
+        }
+        // 대전광역시 → 대전
+        if (firstPart.contains("대전")) {
+            return "대전";
+        }
+        // 광주광역시 → 광주
+        if (firstPart.contains("광주")) {
+            return "광주";
+        }
+        // 울산광역시 → 울산
+        if (firstPart.contains("울산")) {
+            return "울산";
+        }
+        // 세종특별자치시 → 세종
+        if (firstPart.contains("세종")) {
+            return "세종";
+        }
+        // 강원도 → 강원
+        if (firstPart.contains("강원")) {
+            return "강원";
+        }
+        // 충청북도 → 충북
+        if (firstPart.contains("충청북도") || firstPart.contains("충북")) {
+            return "충북";
+        }
+        // 충청남도 → 충남
+        if (firstPart.contains("충청남도") || firstPart.contains("충남")) {
+            return "충남";
+        }
+        // 전라북도 → 전북
+        if (firstPart.contains("전라북도") || firstPart.contains("전북")) {
+            return "전북";
+        }
+        // 전라남도 → 전남
+        if (firstPart.contains("전라남도") || firstPart.contains("전남")) {
+            return "전남";
+        }
+        // 경상북도 → 경북
+        if (firstPart.contains("경상북도") || firstPart.contains("경북")) {
+            return "경북";
+        }
+        // 경상남도 → 경남
+        if (firstPart.contains("경상남도") || firstPart.contains("경남")) {
+            return "경남";
+        }
+        // 제주특별자치도 → 제주
+        if (firstPart.contains("제주")) {
+            return "제주";
+        }
+        // 매칭되지 않으면 첫 단어 그대로 반환
+        return firstPart;
     }
 }

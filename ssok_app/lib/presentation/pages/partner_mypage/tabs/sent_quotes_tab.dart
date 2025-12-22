@@ -18,6 +18,9 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
   bool _isLoading = true;
   String _statusFilter = 'all'; // 'all', 'REQUESTED', 'SELECTED', 'COMPLETED', 'CANCELED'
 
+  // 확장된 카드 추적
+  String? _expandedQuoteId;
+
   @override
   void initState() {
     super.initState();
@@ -73,41 +76,27 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
         Container(
           padding: const EdgeInsets.all(16),
           color: Theme.of(context).colorScheme.surface,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                FilterChip(
-                  label: const Text('전체'),
-                  selected: _statusFilter == 'all',
-                  onSelected: (_) => setState(() => _statusFilter = 'all'),
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('대기중'),
-                  selected: _statusFilter == 'REQUESTED',
-                  onSelected: (_) => setState(() => _statusFilter = 'REQUESTED'),
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('수락됨'),
-                  selected: _statusFilter == 'SELECTED',
-                  onSelected: (_) => setState(() => _statusFilter = 'SELECTED'),
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('완료됨'),
-                  selected: _statusFilter == 'COMPLETED',
-                  onSelected: (_) => setState(() => _statusFilter = 'COMPLETED'),
-                ),
-                const SizedBox(width: 8),
-                FilterChip(
-                  label: const Text('취소됨'),
-                  selected: _statusFilter == 'CANCELED',
-                  onSelected: (_) => setState(() => _statusFilter = 'CANCELED'),
-                ),
-              ],
+          child: DropdownButtonFormField<String>(
+            value: _statusFilter,
+            decoration: InputDecoration(
+              labelText: '상태',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
+            items: const [
+              DropdownMenuItem(value: 'all', child: Text('전체')),
+              DropdownMenuItem(value: 'REQUESTED', child: Text('대기중')),
+              DropdownMenuItem(value: 'SELECTED', child: Text('수락됨')),
+              DropdownMenuItem(value: 'COMPLETED', child: Text('완료됨')),
+              DropdownMenuItem(value: 'CANCELED', child: Text('취소됨')),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                setState(() => _statusFilter = value);
+              }
+            },
           ),
         ),
 
@@ -122,138 +111,218 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
                     itemCount: _filteredQuotes.length,
                     itemBuilder: (context, index) {
                       final quote = _filteredQuotes[index];
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 16),
-                        elevation: 2,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // 헤더
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.person, size: 20, color: Colors.grey),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            quote.customerName ?? '고객',
-                                            style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  _getStatusChip(quote.status),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-
-                              // 견적 금액
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.attach_money, size: 20, color: Colors.blue),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      '₩${quote.quotePrice?.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.blue,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-
-                              // 이사 정보
-                              if (quote.fromAddress != null && quote.toAddress != null) ...[
-                                Row(
-                                  children: [
-                                    const Icon(Icons.location_on, size: 20, color: Colors.grey),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        '${quote.fromAddress} → ${quote.toAddress}',
-                                        style: const TextStyle(fontSize: 14),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                              ],
-
-                              // 이사 날짜
-                              if (quote.moveDate != null) ...[
-                                Row(
-                                  children: [
-                                    const Icon(Icons.calendar_today, size: 20, color: Colors.grey),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      quote.moveDate!,
-                                      style: const TextStyle(fontSize: 14),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                              ],
-
-                              // 견적 제출 시간
-                              if (quote.quotedAtFormatted != null) ...[
-                                Row(
-                                  children: [
-                                    const Icon(Icons.access_time, size: 20, color: Colors.grey),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      '제출: ${quote.quotedAtFormatted}',
-                                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                                    ),
-                                  ],
-                                ),
-                              ],
-
-                              // 메시지
-                              if (quote.vendorMessage != null && quote.vendorMessage!.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                const Divider(),
-                                const Text(
-                                  '전달 메시지',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  quote.vendorMessage!,
-                                  style: const TextStyle(fontSize: 14),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      );
+                      return _buildQuoteCard(quote);
                     },
                   ),
                 ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuoteCard(SentQuoteResponse quote) {
+    final isExpanded = _expandedQuoteId == quote.quoteId;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      elevation: isExpanded ? 4 : 1,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          // 카드 헤더 (항상 표시)
+          InkWell(
+            onTap: () {
+              setState(() {
+                _expandedQuoteId = isExpanded ? null : quote.quoteId;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 헤더: 고객명과 상태
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          children: [
+                            const Icon(Icons.person, size: 20, color: Colors.grey),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                quote.customerName ?? '고객',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          _getStatusChip(quote.status),
+                          const SizedBox(width: 8),
+                          Icon(
+                            isExpanded
+                                ? Icons.keyboard_arrow_up
+                                : Icons.keyboard_arrow_down,
+                            color: Colors.grey,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // 견적 금액 (강조)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.blue.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.attach_money, size: 20, color: Colors.blue),
+                        const SizedBox(width: 8),
+                        Text(
+                          '₩${quote.quotePrice?.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // 간단한 정보 미리보기
+                  if (quote.moveDate != null)
+                    Row(
+                      children: [
+                        const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
+                        const SizedBox(width: 8),
+                        Text(
+                          quote.moveDate!,
+                          style: const TextStyle(fontSize: 14, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+
+          // 확장된 상세 정보
+          if (isExpanded)
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.grey[50],
+                border: Border(
+                  top: BorderSide(color: Colors.grey[300]!),
+                ),
+              ),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // 이사 정보
+                  if (quote.fromAddress != null && quote.toAddress != null) ...[
+                    _buildDetailRow(
+                      Icons.location_on,
+                      '이사 경로',
+                      '${quote.fromAddress} → ${quote.toAddress}',
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // 이사 유형
+                  if (quote.moveType != null) ...[
+                    _buildDetailRow(Icons.home, '이사 유형', quote.moveType!),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // 도면명
+                  if (quote.layoutName != null) ...[
+                    _buildDetailRow(Icons.layers, '도면', quote.layoutName!),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // 견적 제출 시간
+                  if (quote.quotedAtFormatted != null) ...[
+                    _buildDetailRow(
+                      Icons.access_time,
+                      '제출 시간',
+                      quote.quotedAtFormatted!,
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // 전달 메시지
+                  if (quote.vendorMessage != null && quote.vendorMessage!.isNotEmpty) ...[
+                    const Divider(height: 24),
+                    const Text(
+                      '전달 메시지',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey[300]!),
+                      ),
+                      child: Text(
+                        quote.vendorMessage!,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: Colors.grey),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(fontSize: 14),
+              ),
+            ],
+          ),
         ),
       ],
     );

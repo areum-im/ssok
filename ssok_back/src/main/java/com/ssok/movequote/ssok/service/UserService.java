@@ -39,7 +39,8 @@ public class UserService {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final PartnerRepository partnerRepository;
-  // private final JwtTokenProvider jwtTokenProvider; // 👈 삭제: 로그인 로직을 UserController로 이동하며 사용되지 않음
+  // private final JwtTokenProvider jwtTokenProvider; // 👈 삭제: 로그인 로직을
+  // UserController로 이동하며 사용되지 않음
 
   /**
    * 회원가입 로직 (변경 없음)
@@ -65,8 +66,7 @@ public class UserService {
         .companyName(request.getCompanyName())
         .businessRegistrationNumber(request.getBusinessRegistrationNumber())
         .businessLicenseUrl(request.getBusinessLicenseUrl())
-        .serviceAreas(request.getServiceAreas() != null ?
-            Arrays.asList(request.getServiceAreas().split(",")) : null)
+        .serviceAreas(request.getServiceAreas() != null ? Arrays.asList(request.getServiceAreas().split(",")) : null)
         .build();
 
     // 4. DB에 저장 후 반환
@@ -85,7 +85,9 @@ public class UserService {
           .id(savedUser.getId()) // User의 ID를 Partner의 ID로 사용
           .name(savedUser.getCompanyName()) // 상호명을 파트너 이름으로 사용
           .category("포장이사") // 기본 카테고리 설정 (필요시 프론트엔드에서 입력받도록 확장)
-          .region(savedUser.getServiceAreas() != null && !savedUser.getServiceAreas().isEmpty() ? savedUser.getServiceAreas().get(0) : "서울") // 첫 번째 서비스 지역을 대표 지역으로 설정
+          .region(savedUser.getServiceAreas() != null && !savedUser.getServiceAreas().isEmpty()
+              ? savedUser.getServiceAreas().get(0)
+              : "서울") // 첫 번째 서비스 지역을 대표 지역으로 설정
           .rating(0.0) // 초기 평점 0
           .reviewCount(0L) // 초기 리뷰 수 0
           .profileImageUrl(savedUser.getProfileImageUrl()) // 사용자 프로필 이미지 URL 사용
@@ -125,8 +127,9 @@ public class UserService {
     // 또는, 테스트 환경에서 호출되지 않도록 테스트 코드를 수정해야 합니다.
     throw new UnsupportedOperationException("로그인 로직은 UserController의 AuthenticationManager로 이동되었습니다.");
   }
+
   @Transactional
-  public User updateUser(String userId, UserUpdateRequest request){
+  public User updateUser(String userId, UserUpdateRequest request) {
     // 1. 사용자 ID로 User 객체 조회 (없으면 예외 발생)
     User user = userRepository.findById(userId)
         .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
@@ -156,15 +159,24 @@ public class UserService {
     if (user.getRole() == User.Role.VENDOR) {
       log.info("VENDOR 사용자 정보 업데이트 시작: userId={}, companyName={}", userId, request.getCompanyName());
 
-      if (request.getCompanyName() != null) user.setCompanyName(request.getCompanyName());
-      if (request.getBusinessRegistrationNumber() != null) user.setBusinessRegistrationNumber(request.getBusinessRegistrationNumber());
-      if (request.getBusinessLicenseUrl() != null) user.setBusinessLicenseUrl(request.getBusinessLicenseUrl());
-      if (request.getLongDescription() != null) user.setLongDescription(request.getLongDescription());
-      if (request.getWorkingHours() != null) user.setWorkingHours(request.getWorkingHours());
-      if (request.getServiceArea() != null) user.setServiceArea(request.getServiceArea());
-      if (request.getExperience() != null) user.setExperience(request.getExperience());
-      if (request.getTeamSize() != null) user.setTeamSize(request.getTeamSize());
-      if (request.getInsurance() != null) user.setInsurance(request.getInsurance());
+      if (request.getCompanyName() != null)
+        user.setCompanyName(request.getCompanyName());
+      if (request.getBusinessRegistrationNumber() != null)
+        user.setBusinessRegistrationNumber(request.getBusinessRegistrationNumber());
+      if (request.getBusinessLicenseUrl() != null)
+        user.setBusinessLicenseUrl(request.getBusinessLicenseUrl());
+      if (request.getLongDescription() != null)
+        user.setLongDescription(request.getLongDescription());
+      if (request.getWorkingHours() != null)
+        user.setWorkingHours(request.getWorkingHours());
+      if (request.getServiceArea() != null)
+        user.setServiceArea(request.getServiceArea());
+      if (request.getExperience() != null)
+        user.setExperience(request.getExperience());
+      if (request.getTeamSize() != null)
+        user.setTeamSize(request.getTeamSize());
+      if (request.getInsurance() != null)
+        user.setInsurance(request.getInsurance());
 
       // 서비스 지역 처리 (문자열 -> List<String>)
       if (request.getServiceAreas() != null) {
@@ -198,7 +210,8 @@ public class UserService {
           partner.setDescription(preview);
           log.info("Partner description 자동 업데이트: {}", preview);
         }
-        if (request.getWorkingHours() != null) partner.setWorkingHours(request.getWorkingHours());
+        if (request.getWorkingHours() != null)
+          partner.setWorkingHours(request.getWorkingHours());
         if (request.getContact() != null) {
           partner.setContact(request.getContact()); // 연락처 동기화
           log.info("Partner contact 동기화: {}", request.getContact());
@@ -211,10 +224,14 @@ public class UserService {
           partner.setRegion(region);
           log.info("Partner region 동기화: {} -> {}", partner.getRegion(), region);
         }
-        if (request.getExperience() != null) partner.setExperience(request.getExperience());
-        if (request.getTeamSize() != null) partner.setTeamSize(request.getTeamSize());
-        if (request.getInsurance() != null) partner.setInsurance(request.getInsurance());
-        if (request.getBusinessRegistrationNumber() != null) partner.setBusinessNumber(request.getBusinessRegistrationNumber());
+        if (request.getExperience() != null)
+          partner.setExperience(request.getExperience());
+        if (request.getTeamSize() != null)
+          partner.setTeamSize(request.getTeamSize());
+        if (request.getInsurance() != null)
+          partner.setInsurance(request.getInsurance());
+        if (request.getBusinessRegistrationNumber() != null)
+          partner.setBusinessNumber(request.getBusinessRegistrationNumber());
 
         Partner savedPartner = partnerRepository.save(partner);
         log.info("✅ Partner 엔티티 동기화 완료: partnerId={}, name={}", savedPartner.getId(), savedPartner.getName());
@@ -224,75 +241,78 @@ public class UserService {
     }
 
     // 5. DB에 저장 (더티 체킹에 의해 자동 업데이트되지만, 명시적으로 save를 호출)
-        return userRepository.save(user);
-      }
-    
-      /**
-       * 💡 [4단계] 사용자 ID로 사용자 닉네임을 조회합니다.
-       * 리뷰 작성자 표시용으로 닉네임을 사용합니다.
-       * @param userId 사용자 ID
-       * @return 사용자 닉네임 (닉네임이 없으면 이름 반환)
-       * @throws IllegalArgumentException 사용자를 찾을 수 없을 경우
-       */
-      @Transactional(readOnly = true)
-      public String getUserNameById(String userId) {
-        User user = userRepository.findById(userId)
-            .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
-        // 닉네임이 있으면 닉네임, 없으면 이름 반환
-        return (user.getNickname() != null && !user.getNickname().isBlank())
-            ? user.getNickname()
-            : user.getName();
-      }
+    return userRepository.save(user);
+  }
 
-      /**
-       * 프로필 이미지를 업로드하고 사용자 정보에 반영합니다.
-       * @param userId 사용자 ID
-       * @param file 업로드할 이미지 파일
-       * @return 업로드된 이미지의 URL
-       * @throws IOException 파일 처리 중 오류 발생 시
-       */
-      @Transactional
-      public String uploadProfileImage(String userId, MultipartFile file) throws IOException {
-          // 1. 파일 유효성 검사 (ReviewController에서 복사)
-          if (file.isEmpty()) {
-              throw new IllegalArgumentException("파일이 비어있습니다.");
-          }
-          if (file.getSize() > 5 * 1024 * 1024) { // 5MB 제한
-              throw new IllegalArgumentException("파일 크기는 5MB 이하여야 합니다.");
-          }
-          String contentType = file.getContentType();
-          if (contentType == null || !contentType.startsWith("image/")) {
-              throw new IllegalArgumentException("이미지 파일만 업로드 가능합니다.");
-          }
+  /**
+   * 💡 [4단계] 사용자 ID로 사용자 닉네임을 조회합니다.
+   * 리뷰 작성자 표시용으로 닉네임을 사용합니다.
+   * 
+   * @param userId 사용자 ID
+   * @return 사용자 닉네임 (닉네임이 없으면 이름 반환)
+   * @throws IllegalArgumentException 사용자를 찾을 수 없을 경우
+   */
+  @Transactional(readOnly = true)
+  public String getUserNameById(String userId) {
+    User user = userRepository.findById(userId)
+        .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
+    // 닉네임이 있으면 닉네임, 없으면 이름 반환
+    return (user.getNickname() != null && !user.getNickname().isBlank())
+        ? user.getNickname()
+        : user.getName();
+  }
 
-          // 2. 파일 저장 (ReviewController에서 복사)
-          String originalFilename = file.getOriginalFilename();
-          String extension = originalFilename != null && originalFilename.contains(".")
-              ? originalFilename.substring(originalFilename.lastIndexOf("."))
-              : "";
-          String filename = UUID.randomUUID().toString() + extension;
+  /**
+   * 프로필 이미지를 업로드하고 사용자 정보에 반영합니다.
+   * 
+   * @param userId 사용자 ID
+   * @param file   업로드할 이미지 파일
+   * @return 업로드된 이미지의 URL
+   * @throws IOException 파일 처리 중 오류 발생 시
+   */
+  @Transactional
+  public String uploadProfileImage(String userId, MultipartFile file) throws IOException {
+    // 1. 파일 유효성 검사 (ReviewController에서 복사)
+    if (file.isEmpty()) {
+      throw new IllegalArgumentException("파일이 비어있습니다.");
+    }
+    if (file.getSize() > 5 * 1024 * 1024) { // 5MB 제한
+      throw new IllegalArgumentException("파일 크기는 5MB 이하여야 합니다.");
+    }
+    String contentType = file.getContentType();
+    if (contentType == null || !contentType.startsWith("image/")) {
+      throw new IllegalArgumentException("이미지 파일만 업로드 가능합니다.");
+    }
 
-          Path uploadPath = Paths.get("uploads"); // 프로젝트 루트의 uploads 폴더
-          if (!Files.exists(uploadPath)) {
-              Files.createDirectories(uploadPath);
-          }
+    // 2. 파일 저장 (ReviewController에서 복사)
+    String originalFilename = file.getOriginalFilename();
+    String extension = originalFilename != null && originalFilename.contains(".")
+        ? originalFilename.substring(originalFilename.lastIndexOf("."))
+        : "";
+    String filename = UUID.randomUUID().toString() + extension;
 
-          Path filePath = uploadPath.resolve(filename);
-          Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+    Path uploadPath = Paths.get("uploads"); // 프로젝트 루트의 uploads 폴더
+    if (!Files.exists(uploadPath)) {
+      Files.createDirectories(uploadPath);
+    }
 
-          // 3. DB에 profileImageUrl 업데이트
-          User user = userRepository.findById(userId)
-              .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
-          
-          String imageUrl = "http://localhost:8080/uploads/" + filename; // TODO: 실제 배포 환경에 맞게 URL 변경 필요
-          user.setProfileImageUrl(imageUrl);
-          userRepository.save(user); // 변경된 User 객체 저장
+    Path filePath = uploadPath.resolve(filename);
+    Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-          return imageUrl;
-      }
+    // 3. DB에 profileImageUrl 업데이트
+    User user = userRepository.findById(userId)
+        .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + userId));
+
+    String imageUrl = "http://localhost:8080/uploads/" + filename; // TODO: 실제 배포 환경에 맞게 URL 변경 필요
+    user.setProfileImageUrl(imageUrl);
+    userRepository.save(user); // 변경된 User 객체 저장
+
+    return imageUrl;
+  }
 
   /**
    * 사용자 계정을 삭제합니다.
+   * 
    * @param userId 삭제할 사용자의 ID
    * @throws IllegalArgumentException 사용자를 찾을 수 없을 경우
    */

@@ -2,8 +2,6 @@ package com.ssok.movequote.ssok.service;
 
 import com.ssok.movequote.ssok.domain.*;
 import com.ssok.movequote.ssok.dto.*;
-import com.ssok.movequote.ssok.dto.PartnerResponse;
-import com.ssok.movequote.ssok.dto.PartnerDetailResponse;
 import com.ssok.movequote.ssok.client.FastApiClient; // FastApiClient import 추가
 import com.ssok.movequote.ssok.client.dto.SloganOptimizationRequest; // SloganOptimizationRequest import 추가
 import com.ssok.movequote.ssok.repository.EstimateRequestRepository;
@@ -21,6 +19,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -53,9 +55,41 @@ public class VendorService {
    */
   @Transactional(readOnly = true)
   public List<VendorEstimateListResponse> getOpenEstimates(String vendorId) {
+    // [수정] 파트너의 서비스 지역에 맞는 견적 요청만 조회
+    // 1. 파트너 정보 조회하여 서비스 지역 확인
+    Partner partner = partnerRepository.findById(vendorId)
+        .orElseThrow(() -> new NoSuchElementException("파트너를 찾을 수 없습니다: " + vendorId));
+    log.info("파트너 조회: id={}, name={}, region={}", partner.getId(), partner.getName(), partner.getRegion());
 
-    // 1. 파트너가 응답 가능한 모든 요청을 조회 (AUCTION or DIRECT to me)
-    List<EstimateRequest> requests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
+    // 2. 파트너의 서비스 지역에 맞는 견적 요청만 조회
+    // 2. 파트너의 서비스 지역에 맞는 견적 요청만 조회
+    List<EstimateRequest> requests;
+    String region = partner.getRegion();
+
+    // 만약 region이 없고 serviceArea가 있다면 대체 사용 (호환성)
+    if ((region == null || region.trim().isEmpty()) && partner.getServiceArea() != null) {
+      region = partner.getServiceArea();
+    }
+
+    if (region != null && !region.trim().isEmpty()) {
+      // 주소 문자열 파싱: 공백 기준으로 잘라서 앞 1~2어절만 사용
+      // 예: "서울 강남구 가로수길 5" -> "서울 강남구" -> Pattern "^서울 강남구"
+      String[] parts = region.trim().split("\\s+");
+      String searchKeyword = parts[0];
+      // 만약 "서울 상세주소..." 처럼 2어절 이상이면 2어절까지 포함하여 정확도 높임 (선택사항, 일단은 시/도 단위가 안전할 수 있음 ->
+      // 여기서는 2어절까지 시도)
+      if (parts.length >= 2) {
+        searchKeyword += " " + parts[1];
+      }
+
+      String regionPattern = "^" + searchKeyword;
+      requests = estimateRequestRepository.findAvailableRequestsForVendorByRegion(vendorId, regionPattern);
+      log.info("지역 필터링 적용: 원본 region='{}', 키워드='{}', 매칭={}건", region, searchKeyword, requests.size());
+    } else {
+      // 지역이 미설정된 경우: 모든 요청 조회
+      requests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
+      log.warn("파트너 지역 미설정: 모든 견적 요청 조회 ({}건)", requests.size());
+    }
 
     // 2. 배치 조회(Bulk Fetching)를 위한 ID 수집 및 데이터 로드
     // 모든 요청에 대한 ID 목록
@@ -113,7 +147,7 @@ public class VendorService {
               .pdfUrl(layout != null ? layout.getPdfUrl() : null)
               .imageUrl(layout != null ? layout.getImageUrl() : null)
               .customerName(customerName)
-              .customerPhone(customerPhone) // 💡 고객 전화번호 추가
+              .customerPhone(customerPhone) // 고객 전화번호 추가
               .moveDate(request.getMoveDate())
               .moveType(request.getMoveType())
               .fromAddress(request.getFromAddress())
@@ -163,6 +197,7 @@ public class VendorService {
         .vendorMessage(request.getVendorMessage())
         .estimatedDuration(request.getEstimatedDuration())
         .availableTime(request.getAvailableTime())
+        .workersCount(request.getWorkersCount())
         .quotedAt(LocalDateTime.now())
         .build();
 
@@ -318,6 +353,7 @@ public class VendorService {
    * @param vendorId 현재 로그인한 파트너 ID
    * @return VendorDashboardResponse DTO
    */
+
   @Transactional(readOnly = true)
   public VendorDashboardResponse getDashboardSummary(String vendorId) {
 
@@ -325,7 +361,7 @@ public class VendorService {
     Partner partner = partnerRepository.findById(vendorId)
         .orElseThrow(() -> new NoSuchElementException("파트너 ID를 찾을 수 없습니다: " + vendorId));
 
-    // 2. 💡 [수정] 포트폴리오 개수 및 최근 목록 조회 (DB에서 3개만 가져오도록 최적화)
+    // 2. 💡 포트폴리오 개수 및 최근 목록 조회 (DB에서 3개만 가져오도록 최적화)
     int portfolioCount = (int) portfolioRepository.countAllByVendorId(vendorId);
 
     // PageRequest를 사용하여 DB 레벨에서 3개만 조회
@@ -343,7 +379,7 @@ public class VendorService {
 
     int submittedQuoteCount = (int) quoteRepository.countAllByVendorId(vendorId);
 
-    // 4. 💡 [수정] 통계 지표 계산 (N+1 쿼리 해결)
+    // 4. 통계 지표 계산 (N+1 쿼리 해결)
     int totalRequests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId).size();
 
     // 내가 제출한 모든 견적 조회
@@ -361,7 +397,7 @@ public class VendorService {
     int acceptedQuotes = 0;
     long monthlyRevenue = 0;
 
-    // 💡 Map을 사용하여 O(1) 조회
+    // Map을 사용하여 O(1) 조회
     for (Quote quote : myQuotes) {
       EstimateRequest request = requestMap.get(quote.getEstimateRequestId());
       // request가 존재하고, 상태가 완료(COMPLETED)이며, 최종 낙찰자가 나(vendorId)인 경우
@@ -372,10 +408,108 @@ public class VendorService {
       }
     }
 
-    // 5. VendorDashboardResponse DTO 생성 및 반환
+    // 5. 통계 카드 데이터 생성 (DashboardStat 리스트)
+    List<VendorDashboardResponse.DashboardStat> dashboardStats = new ArrayList<>();
+
+    // 신규 견적 요청
+    dashboardStats.add(VendorDashboardResponse.DashboardStat.builder()
+        .label("신규 견적 요청")
+        .value(String.valueOf(openEstimateCount))
+        .unit("건")
+        .change(openEstimateCount > 0 ? "+2" : "0") // ✅ 조건부 처리
+        .trend(openEstimateCount > 0 ? "up" : "down")
+        .icon("FileText")
+        .color("#6366F1")
+        .build());
+
+    // 제출한 견적서
+    dashboardStats.add(VendorDashboardResponse.DashboardStat.builder()
+        .label("제출한 견적서")
+        .value(String.valueOf(submittedQuoteCount))
+        .unit("건")
+        .change(submittedQuoteCount > 0 ? "+5" : "0") // ✅ 조건부
+        .trend(submittedQuoteCount > 0 ? "up" : "down")
+        .icon("CheckCircle")
+        .color("#10B981")
+        .build());
+
+    // 월 매출
+    dashboardStats.add(VendorDashboardResponse.DashboardStat.builder()
+        .label("월 매출")
+        .value(String.format("%.1f", monthlyRevenue / 1_000_000.0))
+        .unit("백만원")
+        .change(monthlyRevenue > 0 ? "+12%" : "0%") // ✅ 조건부
+        .trend(monthlyRevenue > 0 ? "up" : "down")
+        .icon("DollarSign")
+        .color("#F59E0B")
+        .build());
+
+    // 6. 최근 견적 요청 데이터 생성 (요청 5개만)
+    List<VendorDashboardResponse.RecentRequest> recentRequestsList = new ArrayList<>();
+    List<EstimateRequest> recentEstimateRequests;
+
+    if (partner.getRegion() != null && !partner.getRegion().trim().isEmpty()) {
+      String regionPattern = "^" + partner.getRegion();
+      recentEstimateRequests = estimateRequestRepository
+          .findAvailableRequestsForVendorByRegion(vendorId, regionPattern)
+          .stream()
+          .limit(5)
+          .collect(Collectors.toList());
+    } else {
+      recentEstimateRequests = estimateRequestRepository
+          .findAvailableRequestsForVendor(vendorId)
+          .stream()
+          .limit(5)
+          .collect(Collectors.toList());
+    }
+
+    // 견적 요청을 RecentRequest DTO로 변환
+    for (EstimateRequest req : recentEstimateRequests) {
+      String statusLabel;
+      String statusColor;
+
+      switch (req.getStatus()) {
+        case REQUESTED:
+          statusLabel = "신규";
+          statusColor = "#6366F1";
+          break;
+        case IN_PROGRESS:
+          statusLabel = "검토중";
+          statusColor = "#F59E0B";
+          break;
+        case COMPLETED:
+          statusLabel = "완료";
+          statusColor = "#10B981";
+          break;
+        default:
+          statusLabel = "기타";
+          statusColor = "#64748B";
+      }
+
+      // 요청일로부터 마감 일수 계산
+      long daysUntilDeadline = ChronoUnit.DAYS.between(
+          LocalDate.now(),
+          req.getMoveDate());
+      String deadlineText = daysUntilDeadline == 0 ? "오늘"
+          : daysUntilDeadline == 1 ? "1일 남음"
+              : daysUntilDeadline + "일 남음";
+
+      recentRequestsList.add(VendorDashboardResponse.RecentRequest.builder()
+          .id(req.getId())
+          .location(req.getFromAddress())
+          .date(req.getRequestedAt().format(DateTimeFormatter.ofPattern("yyyy.MM.dd")))
+          .status(statusLabel)
+          .statusColor(statusColor)
+          .moveType(req.getMoveType())
+          .size(req.getVolumeInfo() != null ? req.getVolumeInfo() : "미정")
+          .deadline(deadlineText)
+          .build());
+    }
+
+    // 7. VendorDashboardResponse DTO 생성 및 반환
     return VendorDashboardResponse.builder()
         .vendorId(partner.getId())
-        .vendorName(partner.getName())
+        .companyName(partner.getName())
         .averageRating(partner.getRating())
         .reviewCount(partner.getReviewCount())
         .portfolioCount(portfolioCount)
@@ -385,11 +519,13 @@ public class VendorService {
         .acceptedQuotes(acceptedQuotes)
         .monthlyRevenue(monthlyRevenue)
         .recentPortfolios(recentPortfolios)
+        .stats(dashboardStats) // ✅ 추가
+        .recentRequests(recentRequestsList) // ✅ 추가
         .build();
   }
 
   /**
-   * 일반 사용자에게 제공되는 파트너 목록을 동적 필터링, 검색, 정렬하여 조회합니다. (변경 없음)
+   * 일반 사용자에게 제공되는 파트너 목록을 동적 필터링, 검색, 정렬하여 조회
    */
   @Transactional(readOnly = true)
   public PartnerPageResponse getFilteredAndSortedPartners(
@@ -444,7 +580,8 @@ public class VendorService {
     // 💡 디버깅: 리뷰 데이터 확인
     System.out.println("📊 [getPartnerDetail] vendorId: " + vendorId);
     System.out.println("📊 [getPartnerDetail] reviews 개수: " + reviews.size());
-    reviews.forEach(r -> System.out.println("  - Review ID: " + r.getId() + ", vendorId: " + r.getVendorId() + ", rating: " + r.getRating()));
+    reviews.forEach(r -> System.out
+        .println("  - Review ID: " + r.getId() + ", vendorId: " + r.getVendorId() + ", rating: " + r.getRating()));
 
     Map<Integer, Long> ratingDistribution = reviewRepository.getRatingDistributionByVendorId(vendorId);
 
