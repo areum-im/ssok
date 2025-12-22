@@ -11,6 +11,9 @@ class ReviewSubmitModal extends StatefulWidget {
   /// 견적 요청 ID
   final String estimateRequestId;
 
+  /// 파트너 ID
+  final String partnerId;
+
   /// 업체명
   final String companyName;
 
@@ -20,6 +23,7 @@ class ReviewSubmitModal extends StatefulWidget {
   const ReviewSubmitModal({
     super.key,
     required this.estimateRequestId,
+    required this.partnerId,
     required this.companyName,
     required this.onSuccess,
   });
@@ -71,9 +75,10 @@ class _ReviewSubmitModalState extends State<ReviewSubmitModal> {
       // [백엔드 연동] 리뷰 제출
       await _reviewService.submitReview(
         estimateRequestId: widget.estimateRequestId,
+        partnerId: widget.partnerId,
         rating: _rating,
-        content: _contentController.text.trim(),
-        photoUrls: _photoUrls.isNotEmpty ? _photoUrls : null,
+        comment: _contentController.text.trim(),
+        imageUrls: _photoUrls.isNotEmpty ? _photoUrls : null,
       );
 
       if (mounted) {

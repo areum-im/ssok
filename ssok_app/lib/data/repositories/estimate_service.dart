@@ -1,6 +1,7 @@
 import '../models/estimate_request.dart';
 import '../../core/network/dio_client.dart';
 import '../../core/network/api_constants.dart';
+import 'package:dio/dio.dart';
 
 /// 견적 요청 관련 API 서비스
 class EstimateService {
@@ -179,6 +180,39 @@ class EstimateService {
     } catch (e) {
       print('[EstimateService] 완료 사진 조회 실패: $e');
       throw Exception('완료 사진 조회 실패: $e');
+    }
+  }
+
+  /// 이사 완료 사진 업로드
+  /// [백엔드 연동] POST /api/v1/estimates/upload-completion-photo
+  /// @param filePath - 업로드할 이미지 파일 경로
+  /// @return 업로드된 이미지 URL
+  Future<String> uploadCompletionPhoto(String filePath) async {
+    try {
+      print('[EstimateService] 사진 업로드 시작 - filePath: $filePath');
+
+      // FormData 생성
+      final formData = FormData.fromMap({
+        'image': await MultipartFile.fromFile(
+          filePath,
+          filename: filePath.split('/').last,
+        ),
+      });
+
+      // 업로드 요청
+      final response = await _dioClient.dio.post(
+        '${ApiConstants.estimateRequests}/upload-completion-photo',
+        data: formData,
+      );
+
+      print('[EstimateService] 사진 업로드 완료: ${response.data}');
+
+      // 응답에서 imageUrl 추출
+      final imageUrl = response.data['imageUrl'] as String;
+      return imageUrl;
+    } catch (e) {
+      print('[EstimateService] 사진 업로드 실패: $e');
+      throw Exception('사진 업로드 실패: $e');
     }
   }
 }

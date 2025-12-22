@@ -90,11 +90,16 @@ class _MoveCompletionPageState extends State<MoveCompletionPage> {
   }
 
   void _showReviewModal(String companyName) {
+    // partnerId 가져오기
+    final partnerId =
+        (_requestDetail?['selectedQuote']?['vendorId'] as String?) ?? '';
+
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => ReviewSubmitModal(
         estimateRequestId: widget.estimateId,
+        partnerId: partnerId,
         companyName: companyName,
         onSuccess: () {
           // 리뷰 작성 완료 후 목록으로 이동
@@ -124,9 +129,19 @@ class _MoveCompletionPageState extends State<MoveCompletionPage> {
     final status = _requestDetail?['status'] as String?;
     final isBalancePaid = status == 'BALANCE_PAID' || status == 'COMPLETED';
 
-    // 실제 견적 금액
+    // 실제 견적 금액 (디버깅 로그 추가)
+    print('[MoveCompletionPage] _requestDetail: $_requestDetail');
+    print(
+      '[MoveCompletionPage] selectedQuote: ${_requestDetail?['selectedQuote']}',
+    );
+
     final quotePrice =
-        (_requestDetail?['selectedQuote']?['quotePrice'] as int?) ?? 1000000;
+        (_requestDetail?['selectedQuote']?['quotePrice'] as int?) ??
+        (_requestDetail?['quotePrice'] as int?) ??
+        0;
+
+    print('[MoveCompletionPage] quotePrice: $quotePrice');
+
     final depositAmount = (quotePrice * 0.1).round();
     final balanceAmount = (quotePrice * 0.9).round();
 
@@ -193,7 +208,7 @@ class _MoveCompletionPageState extends State<MoveCompletionPage> {
             const SizedBox(height: 24),
 
             // 결제 버튼 또는 완료 메시지
-            if (isBalancePaid)
+            if (isBalancePaid) ...[
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -221,8 +236,32 @@ class _MoveCompletionPageState extends State<MoveCompletionPage> {
                     ),
                   ],
                 ),
-              )
-            else
+              ),
+              const SizedBox(height: 16),
+              // 리뷰 작성 버튼 추가
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    final companyName =
+                        (_requestDetail?['selectedQuote']?['vendorName']
+                            as String?) ??
+                        '업체명';
+                    _showReviewModal(companyName);
+                  },
+                  icon: const Icon(Icons.rate_review),
+                  label: const Text('리뷰 작성하기'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ] else
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(

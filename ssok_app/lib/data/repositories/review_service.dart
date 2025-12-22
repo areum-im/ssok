@@ -78,23 +78,26 @@ class ReviewService {
   /// POST /api/v1/reviews
   /// @requires 인증 필요 (JWT)
   /// @param estimateRequestId - 견적 요청 ID
+  /// @param partnerId - 파트너 ID
   /// @param rating - 별점 (1-5)
-  /// @param content - 리뷰 내용
-  /// @param photoUrls - 사진 URL 리스트 (선택)
+  /// @param comment - 리뷰 내용
+  /// @param imageUrls - 사진 URL 리스트 (선택)
   Future<ReviewResponse> submitReview({
     required String estimateRequestId,
+    required String partnerId,
     required int rating,
-    required String content,
-    List<String>? photoUrls,
+    required String comment,
+    List<String>? imageUrls,
   }) async {
     try {
       final response = await _dioClient.dio.post(
         '/reviews',
         data: {
           'estimateRequestId': estimateRequestId,
+          'partnerId': partnerId,
           'rating': rating,
-          'content': content,
-          if (photoUrls != null && photoUrls.isNotEmpty) 'photoUrls': photoUrls,
+          'comment': comment,
+          if (imageUrls != null && imageUrls.isNotEmpty) 'imageUrls': imageUrls,
         },
       );
       return ReviewResponse.fromJson(response.data);

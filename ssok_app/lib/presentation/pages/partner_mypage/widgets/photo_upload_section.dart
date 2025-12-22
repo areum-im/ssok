@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../core/network/dio_client.dart';
+import '../../../../data/repositories/estimate_service.dart';
 
 /// 사진 업로드 섹션 (재사용 가능)
 ///
@@ -29,23 +31,32 @@ class PhotoUploadSection extends StatefulWidget {
 class _PhotoUploadSectionState extends State<PhotoUploadSection> {
   final List<String> _photoUrls = [];
   final ImagePicker _picker = ImagePicker();
+  final EstimateService _estimateService = EstimateService(DioClient());
+  bool _isUploading = false;
 
   Future<void> _pickPhotos() async {
-    try {
-      // [TODO: 백엔드 연동] 실제 이미지 업로드 API 구현 필요
-      // 현재는 임시로 더미 URL 추가
+    if (_isUploading) return; // 업로드 중이면 무시
 
-      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+    try {
+      setState(() => _isUploading = true);
+
+      // 이미지 선택
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1920,
+        maxHeight: 1920,
+        imageQuality: 85,
+      );
 
       if (image != null) {
-        // 임시: 로컬 파일 경로를 URL처럼 사용
-        // 실제로는 서버에 업로드 후 URL을 받아야 함
-        final dummyUrl =
-            'https://example.com/photo${_photoUrls.length + 1}.jpg';
+        // [백엔드 연동] 실제 이미지 업로드
+        final imageUrl = await _estimateService.uploadCompletionPhoto(
+          image.path,
+        );
 
         setState(() {
           if (_photoUrls.length < widget.maxPhotos) {
-            _photoUrls.add(dummyUrl);
+            _photoUrls.add(imageUrl);
             widget.onPhotosChanged(_photoUrls);
           }
         });
@@ -53,8 +64,9 @@ class _PhotoUploadSectionState extends State<PhotoUploadSection> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('사진이 추가되었습니다 (임시)'),
-              duration: Duration(seconds: 1),
+              content: Text('사진이 업로드되었습니다'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 2),
             ),
           );
         }
@@ -62,8 +74,12 @@ class _PhotoUploadSectionState extends State<PhotoUploadSection> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('사진 선택 실패: $e'), backgroundColor: Colors.red),
+          SnackBar(content: Text('사진 업로드 실패: $e'), backgroundColor: Colors.red),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUploading = false);
       }
     }
   }
@@ -97,7 +113,9 @@ class _PhotoUploadSectionState extends State<PhotoUploadSection> {
 
         // 사진 선택 버튼
         OutlinedButton.icon(
-          onPressed: _photoUrls.length < widget.maxPhotos ? _pickPhotos : null,
+          onPressed: _photoUrls.length < widget.maxPhotos && !_isUploading
+              ? _pickPhotos
+              : null,
           icon: const Icon(Icons.add_photo_alternate),
           label: Text(
             _photoUrls.isEmpty
@@ -131,21 +149,47 @@ class _PhotoUploadSectionState extends State<PhotoUploadSection> {
                 ),
                 child: Stack(
                   children: [
-                    // 사진 아이콘 (실제로는 이미지 표시)
-                    Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.image, size: 40, color: Colors.grey[400]),
-                          const SizedBox(height: 4),
-                          Text(
-                            '사진 ${index + 1}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey[600],
+                    // 실제 이미지 표시
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        entry.value,
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Center(
+                            child: CircularProgressIndicator(
+                              value: loadingProgress.expectedTotalBytes != null
+                                  ? loadingProgress.cumulativeBytesLoaded /
+                                        loadingProgress.expectedTotalBytes!
+                                  : null,
                             ),
-                          ),
-                        ],
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.error,
+                                  size: 40,
+                                  color: Colors.red[400],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '로드 실패',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.red[600],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       ),
                     ),
 

@@ -424,7 +424,19 @@ public class EstimateRequestService {
             throw new AccessDeniedException("해당 견적 요청에 접근할 권한이 없습니다.");
         }
 
-        return EstimateRequestResponse.of(request);
+        EstimateRequestResponse response = EstimateRequestResponse.of(request);
+
+        // 💡 [추가] 선택된 견적 정보 조회 및 추가
+        if (request.getSelectedQuoteId() != null) {
+            Quote selectedQuote = quoteRepository.findById(request.getSelectedQuoteId()).orElse(null);
+            if (selectedQuote != null) {
+                Partner partner = partnerRepository.findById(selectedQuote.getVendorId()).orElse(null);
+                com.ssok.movequote.ssok.domain.User vendor = userRepository.findById(selectedQuote.getVendorId()).orElse(null);
+                response.setSelectedQuote(com.ssok.movequote.ssok.dto.QuoteResponse.of(selectedQuote, partner, vendor));
+            }
+        }
+
+        return response;
     }
 
     /**

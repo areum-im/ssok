@@ -2,6 +2,12 @@ package com.ssok.movequote.ssok.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +18,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController; // Map import 추가
+import org.springframework.web.multipart.MultipartFile;
 
 import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.EstimateRequestResponse;
@@ -281,5 +289,54 @@ public class EstimateRequestController {
         List<String> photos = estimateRequestService.getCompletionPhotos(id, user.getId());
 
         return ResponseEntity.ok(photos);
+    }
+
+    /**
+     * POST /api/v1/estimates/upload-completion-photo : 이사 완료 사진 업로드
+     * 파트너가 이사 완료 사진을 업로드합니다.
+     */
+    @PostMapping("/upload-completion-photo")
+    public ResponseEntity<Map<String, String>> uploadCompletionPhoto(
+            @RequestParam("image") MultipartFile file) {
+
+        try {
+            if (file.isEmpty()) {
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "파일이 비어있습니다."));
+            }
+
+            if (file.getSize() > 10 * 1024 * 1024) { // 10MB 제한
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "파일 크기는 10MB 이하여야 합니다."));
+            }
+
+            String contentType = file.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "이미지 파일만 업로드 가능합니다."));
+            }
+
+            String originalFilename = file.getOriginalFilename();
+            String extension = originalFilename != null && originalFilename.contains(".")
+                ? originalFilename.substring(originalFilename.lastIndexOf("."))
+                : "";
+            String filename = UUID.randomUUID().toString() + extension;
+
+            Path uploadPath = Paths.get("uploads/completion");
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+            }
+
+            Path filePath = uploadPath.resolve(filename);
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+            String imageUrl = "http://10.100.203.41:8080/uploads/completion/" + filename;
+
+            return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
+
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("error", "파일 업로드 중 오류가 발생했습니다: " + e.getMessage()));
+        }
     }
 }
