@@ -59,6 +59,213 @@ export const drawLabel = (ctx: CanvasRenderingContext2D, text: string, x: number
   ctx.restore();
 };
 
+// 🆕 스마트 가이드라인 그리기 (가구 정렬용)
+export const drawSmartGuides = (
+  ctx: CanvasRenderingContext2D,
+  movingFurniture: Furniture,
+  allFurniture: Furniture[],
+  walls: Wall[],
+  scale: number
+) => {
+  const SNAP_THRESHOLD = 15; // 스냅 감지 거리 (픽셀)
+  const guides: { type: 'vertical' | 'horizontal'; position: number; distance?: number }[] = [];
+
+  // 다른 가구들과의 정렬 체크
+  allFurniture.forEach(furniture => {
+    if (furniture.id === movingFurniture.id) return;
+
+    // X축 정렬 (수직 가이드라인)
+    if (Math.abs(furniture.position.x - movingFurniture.position.x) < SNAP_THRESHOLD) {
+      guides.push({ type: 'vertical', position: furniture.position.x });
+    }
+
+    // Y축 정렬 (수평 가이드라인)
+    if (Math.abs(furniture.position.y - movingFurniture.position.y) < SNAP_THRESHOLD) {
+      guides.push({ type: 'horizontal', position: furniture.position.y });
+    }
+
+    // 거리 표시 (가장 가까운 가구와의 거리)
+    const distance = Math.sqrt(
+      Math.pow(furniture.position.x - movingFurniture.position.x, 2) +
+      Math.pow(furniture.position.y - movingFurniture.position.y, 2)
+    );
+
+    if (distance < 200 && distance > 10) {
+      // 200px 이내, 10px 이상일 때만 표시
+      const midX = (furniture.position.x + movingFurniture.position.x) / 2;
+      const midY = (furniture.position.y + movingFurniture.position.y) / 2;
+
+      ctx.save();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 1 / scale;
+      ctx.setLineDash([3 / scale, 3 / scale]);
+
+      ctx.beginPath();
+      ctx.moveTo(furniture.position.x, furniture.position.y);
+      ctx.lineTo(movingFurniture.position.x, movingFurniture.position.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 거리 라벨
+      const distanceCm = (distance / 0.5).toFixed(0); // px to cm
+      drawLabel(ctx, `${distanceCm}cm`, midX, midY, scale);
+
+      ctx.restore();
+    }
+  });
+
+  // 벽과의 거리 표시
+  walls.forEach(wall => {
+    // 점과 선분 사이의 최단 거리 계산
+    const A = movingFurniture.position.x - wall.start.x;
+    const B = movingFurniture.position.y - wall.start.y;
+    const C = wall.end.x - wall.start.x;
+    const D = wall.end.y - wall.start.y;
+
+    const dot = A * C + B * D;
+    const len_sq = C * C + D * D;
+    let param = -1;
+    if (len_sq !== 0) param = dot / len_sq;
+
+    let nearestX, nearestY;
+
+    if (param < 0) {
+      nearestX = wall.start.x;
+      nearestY = wall.start.y;
+    } else if (param > 1) {
+      nearestX = wall.end.x;
+      nearestY = wall.end.y;
+    } else {
+      nearestX = wall.start.x + param * C;
+      nearestY = wall.start.y + param * D;
+    }
+
+    const distance = Math.sqrt(
+      Math.pow(movingFurniture.position.x - nearestX, 2) +
+      Math.pow(movingFurniture.position.y - nearestY, 2)
+    );
+
+    // 벽과 100px 이내일 때만 거리 표시
+    if (distance < 100 && distance > 5) {
+      ctx.save();
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 1 / scale;
+      ctx.setLineDash([3 / scale, 3 / scale]);
+
+      ctx.beginPath();
+      ctx.moveTo(nearestX, nearestY);
+      ctx.lineTo(movingFurniture.position.x, movingFurniture.position.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const midX = (nearestX + movingFurniture.position.x) / 2;
+      const midY = (nearestY + movingFurniture.position.y) / 2;
+
+      const distanceCm = (distance / 0.5).toFixed(0); // px to cm
+      drawLabel(ctx, `${distanceCm}cm`, midX, midY, scale);
+
+      ctx.restore();
+    }
+  });
+
+  // 가이드라인 그리기
+  ctx.save();
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 1 / scale;
+  ctx.setLineDash([5 / scale, 5 / scale]);
+
+  guides.forEach(guide => {
+    ctx.beginPath();
+    if (guide.type === 'vertical') {
+      // 화면 전체를 가로지르는 수직선
+      ctx.moveTo(guide.position, -10000);
+      ctx.lineTo(guide.position, 10000);
+    } else {
+      // 화면 전체를 가로지르는 수평선
+      ctx.moveTo(-10000, guide.position);
+      ctx.lineTo(10000, guide.position);
+    }
+    ctx.stroke();
+  });
+
+  ctx.setLineDash([]);
+  ctx.restore();
+};
+
+// 🆕 실시간 치수 표시 (벽 그리기/조절 시)
+export const drawLiveDimension = (
+  ctx: CanvasRenderingContext2D,
+  start: Point2D,
+  end: Point2D,
+  scale: number,
+  color: string = '#ef4444'
+) => {
+  const length = Math.sqrt(
+    Math.pow(end.x - start.x, 2) + Math.pow(end.y - start.y, 2)
+  );
+
+  const lengthCm = (length / 0.5).toFixed(0); // px to cm
+  const lengthM = (length / 50).toFixed(2); // px to m
+
+  const midX = (start.x + end.x) / 2;
+  const midY = (start.y + end.y) / 2;
+
+  // 각도 계산
+  const angle = Math.atan2(end.y - start.y, end.x - start.x);
+  const angleDeg = ((angle * 180 / Math.PI) + 360) % 360;
+
+  // 라벨 위치 조정 (선과 겹치지 않도록)
+  const offsetDistance = 20 / scale;
+  const labelX = midX + Math.cos(angle + Math.PI / 2) * offsetDistance;
+  const labelY = midY + Math.sin(angle + Math.PI / 2) * offsetDistance;
+
+  // 치수선 그리기
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1 / scale;
+  ctx.setLineDash([3 / scale, 3 / scale]);
+
+  // 보조선 (양 끝에서 수직으로)
+  const perpAngle = angle + Math.PI / 2;
+  const tickLength = 10 / scale;
+
+  ctx.beginPath();
+  ctx.moveTo(start.x + Math.cos(perpAngle) * tickLength, start.y + Math.sin(perpAngle) * tickLength);
+  ctx.lineTo(start.x - Math.cos(perpAngle) * tickLength, start.y - Math.sin(perpAngle) * tickLength);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(end.x + Math.cos(perpAngle) * tickLength, end.y + Math.sin(perpAngle) * tickLength);
+  ctx.lineTo(end.x - Math.cos(perpAngle) * tickLength, end.y - Math.sin(perpAngle) * tickLength);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // 치수 라벨 (cm와 m 모두 표시)
+  const labelText = parseFloat(lengthCm) < 100 ? `${lengthCm}cm` : `${lengthM}m (${lengthCm}cm)`;
+
+  ctx.save();
+  ctx.font = `bold ${14 / scale}px sans-serif`;
+  const metrics = ctx.measureText(labelText);
+  const padding = 6 / scale;
+  const width = metrics.width + padding * 2;
+  const height = 24 / scale;
+
+  // 배경 (강조된 스타일)
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(labelX - width / 2, labelY - height / 2, width, height, 4 / scale);
+  ctx.fill();
+
+  // 텍스트
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(labelText, labelX, labelY);
+  ctx.restore();
+};
+
 // 방 그리기
 export const drawRooms = (ctx: CanvasRenderingContext2D, rooms: Room[],
   selectedId: string | null, scale: number) => {
@@ -397,9 +604,8 @@ export const drawTempWall = (ctx: CanvasRenderingContext2D, start: Point2D, end:
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // 길이 표시
-  const length = Math.sqrt(Math.pow(end.x - start.x, 2) + Math.pow(end.y - start.y, 2)) / 50;
-  drawLabel(ctx, `${length.toFixed(1)}m`, (start.x + end.x) / 2, (start.y + end.y) / 2, scale);
+  // 🆕 실시간 치수 표시 사용
+  drawLiveDimension(ctx, start, end, scale, '#ef4444');
 
   // 끝점 표시
   drawPoint(ctx, end, '#ef4444', scale);
@@ -431,3 +637,58 @@ export const drawRoomVertices = (
   });
 };
 
+// 🆕 감지된 닫힌 공간 그리기 (방 생성 가능한 영역 하이라이트)
+export const drawDetectedSpaces = (
+  ctx: CanvasRenderingContext2D,
+  spaces: Point2D[][],
+  highlightedIndex: number | null,
+  scale: number
+) => {
+  spaces.forEach((space, index) => {
+    if (space.length < 3) return;
+
+    const isHighlighted = index === highlightedIndex;
+
+    ctx.fillStyle = isHighlighted
+      ? 'rgba(34, 197, 94, 0.15)'
+      : 'rgba(59, 130, 246, 0.08)';
+
+    ctx.beginPath();
+    ctx.moveTo(space[0].x, space[0].y);
+    for (let i = 1; i < space.length; i++) {
+      ctx.lineTo(space[i].x, space[i].y);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = isHighlighted ? '#22c55e' : '#3b82f6';
+    ctx.lineWidth = (isHighlighted ? 2 : 1) / scale;
+    ctx.setLineDash([8 / scale, 4 / scale]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (isHighlighted) {
+      const centerX = space.reduce((sum, p) => sum + p.x, 0) / space.length;
+      const centerY = space.reduce((sum, p) => sum + p.y, 0) / space.length;
+
+      ctx.save();
+      ctx.font = `bold ${14 / scale}px sans-serif`;
+      const text = '더블클릭하여 방 생성';
+      const metrics = ctx.measureText(text);
+      const padding = 8 / scale;
+      const width = metrics.width + padding * 2;
+      const height = 28 / scale;
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.roundRect(centerX - width / 2, centerY - height / 2, width, height, 6 / scale);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, centerX, centerY);
+      ctx.restore();
+    }
+  });
+};

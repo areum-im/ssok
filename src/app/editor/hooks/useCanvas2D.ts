@@ -1,1052 +1,1179 @@
-import { useState, useEffect, useRef } from 'react';
-import { useEditorStore, Point2D, Wall, Room, Furniture, Opening } from '@/store/editorStore';
+import { useEffect, useRef } from 'react';
+import { useEditorStore, Point2D, Wall, Room } from '@/store/editorStore';
 import { toWorld, isPointInPolygon } from '../utils/geometry';
-import { mergeWalls, isSameWall } from '../utils/wallDeduplication';
+import { mergeWalls } from '../utils/wallDeduplication';
 
+// 분리된 훅들 import
+import { useCanvasState } from './useCanvasState';
+import { useWallDrawing } from './useWallDrawing';
+import { useRoomDrawing } from './useRoomDrawing';
+import { useFurnitureManagement } from './useFurnitureManagement';
+import { useOpeningManagement } from './useOpeningManagement';
+import { useKeyboardControls } from './useKeyboardControls';
+import { useClosedSpaceDetection } from './useClosedSpaceDetection';
+import { reconcileRooms } from '../utils/roomReconciliation';
+
+/**
+ * 메인 캔버스 2D 훅
+ * 모든 하위 훅들을 통합하여 캔버스 에디터 기능 제공
+ */
 export const useCanvas2D = (onDelete?: (id: string) => void) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+    // 1. 캔버스 상태 (줌/팬)
+    const canvasState = useCanvasState();
 
-  const onDeleteRef = useRef(onDelete);
-  useEffect(() => {
-    onDeleteRef.current = onDelete;
-  }, [onDelete]);
+    // 2. 벽 그리기
+    const wallDrawing = useWallDrawing();
 
-  // 벽 그리기용 임시 상태
-  const [tempWallPoint, setTempWallPoint] = useState<Point2D | null>(null);
-  const [tempWallEnd, setTempWallEnd] = useState<Point2D | null>(null);
+    // 3. 방 그리기
+    const roomDrawing = useRoomDrawing();
 
-  // 방 그리기용 드래그 상태
-  const [isDraggingRoom, setIsDraggingRoom] = useState(false);
-  const [roomStartPoint, setRoomStartPoint] = useState<Point2D | null>(null);
-  const [roomEndPoint, setRoomEndPoint] = useState<Point2D | null>(null);
+    // 4. 가구 관리
+    const furnitureManagement = useFurnitureManagement();
 
-  // 다각형 방 그리기 상태
-  const [isPolygonMode, setIsPolygonMode] = useState(false);
-  const [polygonPoints, setPolygonPoints] = useState<Point2D[]>([]);
+    // 5. 문/창문 관리
+    const openingManagement = useOpeningManagement();
 
-  // 문/창문 미리보기 상태
-  const [tempOpening, setTempOpening] = useState<{
-    wallId: string;
-    type: 'door' | 'window';
-    position: number;
-    width: number;
-    point: Point2D; // 화면 표시용 절대 좌표
-  } | null>(null);
+    // 6. 닫힌 공간 감지
+    const closedSpaceDetection = useClosedSpaceDetection();
 
-  // 가구 이동용 상태
-  const [isDraggingFurniture, setIsDraggingFurniture] = useState(false);
-  const [dragOffset, setDragOffset] = useState<Point2D>({ x: 0, y: 0 });
+    // Zustand 스토어
+    const {
+        walls,
+        rooms,
+        furniture,
+        editMode,
+        selectedId,
+        setEditMode,
+        setSelectedId,
+        addWall,
+        addRoom,
+        addFurniture,
+        updateWall,
+        updateFurniture,
+        deleteFurniture,
+        deleteWall,
+        deleteRoom,
+        saveHistory,
+        history,
+    } = useEditorStore();
 
-  // 방 크기 조절용 상태
-  const [isResizingRoom, setIsResizingRoom] = useState(false);
-  const [resizingRoomId, setResizingRoomId] = useState<string | null>(null);
-  const [resizingPointIndex, setResizingPointIndex] = useState<number | null>(null);
-
-  // 줌/팬 상태
-  const [scale, setScale] = useState(1);
-  const [offset, setOffset] = useState<Point2D>({ x: 0, y: 0 });
-  const [isPanning, setIsPanning] = useState(false);
-  const [panStart, setPanStart] = useState<Point2D | null>(null);
-  const [isSpacePressed, setIsSpacePressed] = useState(false);
-
-  // 화면 중심 좌표 계산
-  const getViewCenter = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0 };
-
-    // 캔버스 크기 가져오기 (부모 요소 기준)
-    const parent = canvas.parentElement;
-    const width = parent ? parent.offsetWidth : canvas.width;
-    const height = parent ? parent.offsetHeight : canvas.height;
-
-    // 화면 중심점 (스크린 좌표)
-    const screenX = width / 2;
-    const screenY = height / 2;
-
-    // 월드 좌표로 변환
-    return toWorld(screenX, screenY, scale, offset);
-  };
-
-  // Zustand 스토어에서 상태 가져오기
-  const {
-    walls, rooms, furniture,
-    editMode, selectedId,
-    setEditMode, setSelectedId,
-    addWall, addRoom, addFurniture, updateFurniture, updateWall,
-    deleteWall, deleteFurniture, deleteRoom
-  } = useEditorStore();
-
-  // 드롭 핸들러 (가구 배치)
-  const handleDrop = (e: React.DragEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const screenX = e.clientX - rect.left;
-    const screenY = e.clientY - rect.top;
-    const { x, y } = toWorld(screenX, screenY, scale, offset);
-
-    const furnitureId = e.dataTransfer.getData('furnitureId');
-    const furnitureName = e.dataTransfer.getData('furnitureName');
-
-    if (furnitureId && furnitureName) {
-      // 기본 크기 설정 (cm)
-      let width = 100;
-      let depth = 60;
-      let height = 80;
-
-      // 타입별 기본 크기
-      if (furnitureId === 'bed') { width = 160; depth = 200; height = 50; }
-      if (furnitureId === 'sofa') { width = 200; depth = 90; height = 85; }
-      if (furnitureId === 'wardrobe') { width = 120; depth = 60; height = 200; }
-      if (furnitureId === 'desk') { width = 120; depth = 60; height = 75; }
-
-      const newFurniture: Furniture = {
-        id: `furniture-${Date.now()}`,
-        type: furnitureId,
-        name: furnitureName,
-        position: { x, y },
-        rotation: 0,
-        width,
-        depth,
-        height,
-      };
-
-      addFurniture(newFurniture);
-      setEditMode('select');
-      setSelectedId(newFurniture.id);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-  };
-
-
-  // 방의 꼭짓점 근처를 클릭했는지 확인하는 함수
-  const findNearestRoomVertex = (x: number, y: number, threshold: number = 15) => {
-    // 선택된 방이 있을 때만 체크
-    if (!selectedId) return null;
-
-    const selectedRoom = rooms.find(r => r.id === selectedId);
-    if (!selectedRoom) return null;
-
-    // 각 꼭짓점과의 거리 계산
-    for (let i = 0; i < selectedRoom.points.length; i++) {
-      const point = selectedRoom.points[i];
-      const distance = Math.sqrt(
-        Math.pow(x - point.x, 2) + Math.pow(y - point.y, 2)
-      );
-
-      // threshold 이내의 거리라면 해당 꼭짓점 반환
-      if (distance <= threshold) {
-        return { roomId: selectedRoom.id, pointIndex: i };
-      }
-    }
-    return null;
-  }
-
-  // 마우스 다운 핸들러
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const screenX = e.clientX - rect.left;
-    const screenY = e.clientY - rect.top;
-
-    // 팬 기능 (Space 키 또는 휠 클릭)
-    if (isSpacePressed || e.button === 1) {
-      setIsPanning(true);
-      setPanStart({ x: screenX, y: screenY });
-      return;
-    }
-
-    let { x, y } = toWorld(screenX, screenY, scale, offset);
-
-    // 0. 가구 선택 우선 처리 (스마트 선택)
-    // 문이나 창문 모드가 아닐 때만 실행되도록 조건 추가
-    if (editMode !== 'door' && editMode !== 'window') {
-      // 🔧 furniture가 undefined이거나 배열이 아닌 경우 방어
-      if (furniture && Array.isArray(furniture)) {
-        const clickedFurniture = furniture.slice().reverse().find(item => {
-          const halfWidth = item.width / 2;
-          const halfDepth = item.depth / 2;
-          return (
-            x >= item.position.x - halfWidth &&
-            x <= item.position.x + halfWidth &&
-            y >= item.position.y - halfDepth &&
-            y <= item.position.y + halfDepth
-          );
-        });
-
-        if (clickedFurniture) {
-          // 가구를 클릭했다면 무조건 선택 모드로 전환하고 드래그 시작
-          setEditMode('select');
-          setSelectedId(clickedFurniture.id);
-          setIsDraggingFurniture(true);
-          setDragOffset({
-            x: x - clickedFurniture.position.x,
-            y: y - clickedFurniture.position.y
-          });
-          return;
+    // 초기 히스토리 저장
+    const isInitialHistorySaved = useRef(false);
+    useEffect(() => {
+        if (!isInitialHistorySaved.current && history.length === 0) {
+            saveHistory();
+            isInitialHistorySaved.current = true;
         }
-      }
-    }
+    }, [saveHistory, history.length]);
 
-    // 벽 그리기 모드일 때 스냅 적용
-    if (editMode === 'wall') {
-      const SNAP_THRESHOLD = 25; // [수정됨] 15 → 25: 더 강한 자석 효과
-      let snapped = false;
-
-      // 1. 꼭짓점 스냅 (우선순위 높음)
-      for (const wall of walls) {
-        if (Math.abs(x - wall.start.x) < SNAP_THRESHOLD && Math.abs(y - wall.start.y) < SNAP_THRESHOLD) {
-          x = wall.start.x;
-          y = wall.start.y;
-          snapped = true;
-          break;
+    // 6. 키보드 단축키
+    useKeyboardControls(
+        selectedId,
+        setSelectedId,
+        onDelete,
+        () => {
+            // Escape 핸들러
+            wallDrawing.setTempWallPoint(null);
+            openingManagement.setTempOpening(null);
+            roomDrawing.setIsDraggingRoom(false);
+            roomDrawing.setRoomStartPoint(null);
+            roomDrawing.setRoomEndPoint(null);
+            roomDrawing.setPolygonPoints([]);
+            furnitureManagement.setIsDraggingFurniture(false);
+        },
+        (id) => {
+            // 회전 핸들러
+            furnitureManagement.rotateFurniture(id);
         }
-        if (Math.abs(x - wall.end.x) < SNAP_THRESHOLD && Math.abs(y - wall.end.y) < SNAP_THRESHOLD) {
-          x = wall.end.x;
-          y = wall.end.y;
-          snapped = true;
-          break;
-        }
-      }
+    );
 
-      // 2. 직선 보정 (자석 효과) - 꼭짓점 스냅이 안 되었을 때만
-      if (!snapped && tempWallPoint) {
-        if (Math.abs(x - tempWallPoint.x) < SNAP_THRESHOLD) x = tempWallPoint.x;
-        if (Math.abs(y - tempWallPoint.y) < SNAP_THRESHOLD) y = tempWallPoint.y;
-      }
-    }
+    // 7. Space 키 이벤트 (팬 모드)
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.code === 'Space' && !e.repeat) {
+                canvasState.setIsSpacePressed(true);
+            }
+        };
+        const handleKeyUp = (e: KeyboardEvent) => {
+            if (e.code === 'Space') {
+                canvasState.setIsSpacePressed(false);
+                canvasState.setIsPanning(false);
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('keyup', handleKeyUp);
+        };
+    }, []);
 
-    // 문/창문 그리기 모드
-    if (editMode === 'door' || editMode === 'window') {
-      if (tempOpening) {
-        // 해당 벽에 오프닝 추가
-        const targetWall = walls.find(w => w.id === tempOpening.wallId);
-        if (targetWall) {
-          const newOpening: Opening = {
-            id: `opening-${Date.now()}`,
-            type: tempOpening.type,
-            position: tempOpening.position,
-            width: tempOpening.width,
-          };
+    // 8. 휠 줌 핸들러
+    useEffect(() => {
+        const canvas = canvasState.canvasRef.current;
+        if (!canvas) return;
 
-          const updatedOpenings = targetWall.openings ? [...targetWall.openings, newOpening] : [newOpening];
-          updateWall(targetWall.id, { openings: updatedOpenings });
+        const handleWheel = (e: WheelEvent) => {
+            e.preventDefault();
+            const zoomSensitivity = 0.001;
+            const delta = -e.deltaY * zoomSensitivity;
+            const newScale = Math.min(Math.max(0.1, canvasState.scale + delta), 5);
 
-          // 같은 위치에 있는 다른 벽들에도 오프닝 추가 (겹친 벽 처리)
-          const overlappingWalls = walls.filter(w =>
-            w.id !== targetWall.id && isSameWall(w, targetWall)
-          );
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
 
-          overlappingWalls.forEach(wall => {
-            const duplicateOpening: Opening = {
-              id: `opening-${Date.now()}-${wall.id}`,
-              type: tempOpening.type,
-              position: tempOpening.position,
-              width: tempOpening.width,
+            const worldX = (mouseX - canvasState.offset.x) / canvasState.scale;
+            const worldY = (mouseY - canvasState.offset.y) / canvasState.scale;
+
+            const newOffset = {
+                x: mouseX - worldX * newScale,
+                y: mouseY - worldY * newScale,
             };
-            const wallOpenings = wall.openings ? [...wall.openings, duplicateOpening] : [duplicateOpening];
-            updateWall(wall.id, { openings: wallOpenings });
-          });
 
-          // console.log(`✅ 오프닝 추가: 메인 벽 + 겹친 벽 ${overlappingWalls.length}개`);
-        }
-      }
-      return;
-    }
-
-    const point: Point2D = { x, y };
-
-    // 선택 모드일 때 가구 선택 체크
-    if (editMode === 'select') {
-      // 1. 가구 선택 (우선순위)
-      const clickedFurniture = [...furniture].reverse().find(item => {
-        const widthPx = item.width * 0.5;
-        const depthPx = item.depth * 0.5;
-        const halfW = widthPx / 2;
-        const halfD = depthPx / 2;
-
-        return (
-          x >= item.position.x - halfW &&
-          x <= item.position.x + halfW &&
-          y >= item.position.y - halfD &&
-          y <= item.position.y + halfD
-        );
-      });
-
-      if (clickedFurniture) {
-        setSelectedId(clickedFurniture.id);
-        setIsDraggingFurniture(true);
-        setDragOffset({
-          x: x - clickedFurniture.position.x,
-          y: y - clickedFurniture.position.y
-        });
-        return;
-      }
-
-      // 1.5 문/창문 선택(벽보다 우선순위 높음)
-      let clickedOpeningId: string | null = null;
-
-      // 모든 벽을 돌면서 문/창문이 클릭되었는지 확인
-      for (const wall of walls) {
-        if (!wall.openings) continue;
-
-        for (const opening of wall.openings) {
-          const dx = wall.end.x - wall.start.x;
-          const dy = wall.end.y - wall.start.y;
-          const openingX = wall.start.x + dx * opening.position;
-          const openingY = wall.start.y + dy * opening.position;
-
-          // 클릭한 위치와 문/창문 중심 사이의 거리 
-          const dist = Math.sqrt(Math.pow(x - openingX, 2) + Math.pow(y - openingY, 2));
-
-          // 25px 이내면 선택된 것으로 간주
-          if (dist < 25) {
-            clickedOpeningId = opening.id;
-            break;
-          }
-        }
-        if (clickedOpeningId) break;
-      }
-
-      if (clickedOpeningId) {
-        setSelectedId(clickedOpeningId);
-        return; // 문/창문을 선택했으면 여기서 끝
-      }
-
-      // 2. 방 꼭짓점 선택 (벽 선택보다 먼저 실행)
-      // 선택된 방이 없더라도 모든 방의 꼭짓점을 검사하여 리사이징 시작
-      for (const room of rooms) {
-        for (let i = 0; i < room.points.length; i++) {
-          const vertex = room.points[i];
-          // 마우스와 꼭짓점 사이의 거리 계산
-          const dist = Math.sqrt(Math.pow(x - vertex.x, 2) + Math.pow(y - vertex.y, 2));
-
-          // 20px 이내 클릭 시 (감지 범위)
-          if (dist <= 20) {
-            console.log("방 꼭짓점 감지됨:", room.name, i);
-
-            setSelectedId(room.id); // 해당 방을 선택 상태로 변경
-            setIsResizingRoom(true); // 리사이징 모드 활성화
-            setResizingRoomId(room.id); // 리사이징할 방 ID 설정
-            setResizingPointIndex(i); // 리사이징할 꼭짓점 인덱스 설정
-            return; // 벽 선택 로직으로 넘어가지 않고 여기서 종료
-          }
-        }
-      }
-
-      // 3. 벽 선택 (가구가 선택되지 않았을 때)
-      const clickedWall = walls.find(wall => {
-        // 점과 선분 사이의 거리 계산 (Point to Line Segment Distance)
-        const A = x - wall.start.x;
-        const B = y - wall.start.y;
-        const C = wall.end.x - wall.start.x;
-        const D = wall.end.y - wall.start.y;
-
-        const dot = A * C + B * D;
-        const len_sq = C * C + D * D;
-        let param = -1;
-        if (len_sq !== 0) // in case of 0 length line
-          param = dot / len_sq;
-
-        let xx, yy;
-
-        if (param < 0) {
-          xx = wall.start.x;
-          yy = wall.start.y;
-        }
-        else if (param > 1) {
-          xx = wall.end.x;
-          yy = wall.end.y;
-        }
-        else {
-          xx = wall.start.x + param * C;
-          yy = wall.start.y + param * D;
-        }
-
-        const dx = x - xx;
-        const dy = y - yy;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        return distance < 10; // 10px 이내 클릭 시 선택
-      });
-
-      if (clickedWall) {
-        setSelectedId(clickedWall.id);
-      } else {
-        // 4. 방 선택 (벽도 선택되지 않았을 때)
-        const clickedRoom = rooms.find(room =>
-          isPointInPolygon({ x, y }, room.points)
-        );
-
-        if (clickedRoom) {
-          setSelectedId(clickedRoom.id);
-        } else {
-          setSelectedId(null);
-        }
-      }
-    }
-
-    // 벽 그리기 모드
-    if (editMode === 'wall') {
-      if (!tempWallPoint) {
-        setTempWallPoint(point);
-      } else {
-        const newWall: Wall = {
-          id: `wall-${Date.now()}`,
-          start: tempWallPoint,
-          end: point,
-          thickness: 15,
+            canvasState.setScale(newScale);
+            canvasState.setOffset(newOffset);
         };
 
-        // [추가됨] 중복 벽 체크
-        const isDuplicate = walls.some(existingWall => isSameWall(existingWall, newWall));
+        canvas.addEventListener('wheel', handleWheel, { passive: false });
+        return () => {
+            canvas.removeEventListener('wheel', handleWheel);
+        };
+    }, [canvasState.scale, canvasState.offset]);
 
-        if (isDuplicate) {
-          console.log('🔄 중복 벽 감지 - 추가하지 않음:', { start: newWall.start, end: newWall.end });
-          alert('이미 같은 위치에 벽이 있습니다!');
-          setTempWallPoint(null);
-          return;
+    // ==================== 마우스 이벤트 핸들러 ====================
+
+    /**
+     * 드롭 핸들러 (가구 배치)
+     */
+    const handleDrop = (e: React.DragEvent<HTMLCanvasElement>) => {
+        const canvas = canvasState.canvasRef.current;
+        if (!canvas) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const screenX = e.clientX - rect.left;
+        const screenY = e.clientY - rect.top;
+        const worldPos = toWorld(screenX, screenY, canvasState.scale, canvasState.offset);
+
+        const newFurniture = furnitureManagement.handleFurnitureDrop(e, worldPos);
+        if (newFurniture) {
+            setEditMode('select');
+            setSelectedId(newFurniture.id);
+        }
+    };
+
+    const handleDragOver = (e: React.DragEvent<HTMLCanvasElement>) => {
+        e.preventDefault();
+    };
+
+    /**
+     * 마우스 다운 핸들러
+     */
+    const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
+        const canvas = canvasState.canvasRef.current;
+        if (!canvas) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const screenX = e.clientX - rect.left;
+        const screenY = e.clientY - rect.top;
+
+        // 팬 기능 (Space 키 또는 휠 클릭)
+        if (canvasState.isSpacePressed || e.button === 1) {
+            canvasState.setIsPanning(true);
+            canvasState.setPanStart({ x: screenX, y: screenY });
+            return;
         }
 
-        addWall(newWall);
-        setTempWallPoint(null);
-      }
-    }
+        let { x, y } = toWorld(screenX, screenY, canvasState.scale, canvasState.offset);
 
-    // 방 그리기 모드
-    if (editMode === 'room') {
-      if (isPolygonMode) {
-        // 다각형 모드: 클릭 시에도 스냅 적용
-        const SNAP_THRESHOLD = 15;
-        let snappedX = x;
-        let snappedY = y;
-        let isSnapped = false;
+        // 벽 길이 조절 (가장 우선)
+        if (selectedId && !furnitureManagement.isDraggingFurniture) {
+            const selectedWall = walls.find(w => w.id === selectedId);
+            if (selectedWall) {
+                const SNAP_THRESHOLD = 10;
+                let clickedPointType: 'start' | 'end' | null = null;
+                let clickedPoint: Point2D | null = null;
 
-        // 1. 시작점 스냅 (닫기 위해)
-        if (polygonPoints.length > 2) {
-          const startPoint = polygonPoints[0];
-          if (Math.abs(x - startPoint.x) < SNAP_THRESHOLD && Math.abs(y - startPoint.y) < SNAP_THRESHOLD) {
-            snappedX = startPoint.x;
-            snappedY = startPoint.y;
-            isSnapped = true;
-          }
+                if (Math.abs(x - selectedWall.start.x) < SNAP_THRESHOLD && Math.abs(y - selectedWall.start.y) < SNAP_THRESHOLD) {
+                    clickedPointType = 'start';
+                    clickedPoint = selectedWall.start;
+                } else if (Math.abs(x - selectedWall.end.x) < SNAP_THRESHOLD && Math.abs(y - selectedWall.end.y) < SNAP_THRESHOLD) {
+                    clickedPointType = 'end';
+                    clickedPoint = selectedWall.end;
+                }
+
+                if (clickedPointType && clickedPoint) {
+                    const connected: { wallId: string; pointType: 'start' | 'end' }[] = [];
+                    const EPSILON = 1;
+
+                    walls.forEach(w => {
+                        if (Math.abs(w.start.x - clickedPoint!.x) < EPSILON && Math.abs(w.start.y - clickedPoint!.y) < EPSILON) {
+                            connected.push({ wallId: w.id, pointType: 'start' });
+                        }
+                        if (Math.abs(w.end.x - clickedPoint!.x) < EPSILON && Math.abs(w.end.y - clickedPoint!.y) < EPSILON) {
+                            connected.push({ wallId: w.id, pointType: 'end' });
+                        }
+                    });
+
+                    if (connected.length > 0) {
+                        wallDrawing.setIsResizingWall(true);
+                        wallDrawing.setConnectedWalls(connected);
+                        return;
+                    }
+                }
+            }
         }
 
-        // 2. 축 스냅 (직선 그리기) - 시작점 스냅이 안 되었을 때만
-        if (!isSnapped && polygonPoints.length > 0) {
-          const lastPoint = polygonPoints[polygonPoints.length - 1];
-          // X축 정렬 (수직선)
-          if (Math.abs(x - lastPoint.x) < SNAP_THRESHOLD) {
-            snappedX = lastPoint.x;
-          }
-          // Y축 정렬 (수평선)
-          if (Math.abs(y - lastPoint.y) < SNAP_THRESHOLD) {
-            snappedY = lastPoint.y;
-          }
+        // 가구 선택 우선 처리
+        if (editMode !== 'door' && editMode !== 'window') {
+            const clickedFurniture = furnitureManagement.findClickedFurniture(x, y);
+            if (clickedFurniture) {
+                setEditMode('select');
+                setSelectedId(clickedFurniture.id);
+                furnitureManagement.startDraggingFurniture(clickedFurniture.id, { x, y });
+                return;
+            }
         }
 
-        const snappedPoint = { x: snappedX, y: snappedY };
+        // 벽 그리기 모드 - 스냅 적용
+        if (editMode === 'wall') {
+            const snapped = wallDrawing.snapToWallEndpoint(x, y);
+            x = snapped.x;
+            y = snapped.y;
 
-        // 다각형 모드
-        if (polygonPoints.length === 0) {
-          setPolygonPoints([snappedPoint]);
-        } else {
-          // 시작점 근처 클릭 시 닫기 (완료)
-          const startPoint = polygonPoints[0];
-          const dist = Math.sqrt(Math.pow(snappedPoint.x - startPoint.x, 2) + Math.pow(snappedPoint.y - startPoint.y, 2));
+            // 선분 스냅 체크
+            const segmentSnap = wallDrawing.snapToWallSegment(x, y);
+            if (segmentSnap.shouldSplit && segmentSnap.targetWall) {
+                const wall = segmentSnap.targetWall;
+                const splitPoint = segmentSnap.point;
 
-          if (dist < 5 && polygonPoints.length >= 3) { // 거리 체크를 더 엄격하게 (이미 스냅되었으므로)
-            // 방 생성
-            const newRoom: Room = {
-              id: `room-${Date.now()}`,
-              name: `방 ${rooms.length + 1}`,
-              points: polygonPoints,
-              color: 'rgba(96, 165, 250, 0.2)',
-            };
-            addRoom(newRoom);
+                deleteWall(wall.id);
+                const wall1: Wall = { ...wall, id: `wall-${Date.now()}-1`, end: splitPoint };
+                const wall2: Wall = { ...wall, id: `wall-${Date.now()}-2`, start: splitPoint };
+                addWall(wall1);
+                addWall(wall2);
 
-            // 벽 생성 (중복 제거 적용)
-            const newWalls: Wall[] = polygonPoints.map((point, index) => {
-              const nextPoint = polygonPoints[(index + 1) % polygonPoints.length];
-              return {
-                id: `wall-${Date.now()}-${index}`,
-                start: point,
-                end: nextPoint,
-                thickness: 15,
-                roomId: newRoom.id, // 벽에 방 ID 연결
-              };
+                // 🆕 방 동기화 (Reconciliation)
+                const currentWalls = useEditorStore.getState().walls;
+                const currentRooms = useEditorStore.getState().rooms;
+
+                const { roomsToDelete, roomsToCreate, roomsToUpdate, wallUpdates } = reconcileRooms(currentWalls, currentRooms);
+
+                if (roomsToDelete.length > 0) roomsToDelete.forEach(id => deleteRoom(id));
+                if (roomsToCreate.length > 0) roomsToCreate.forEach(r => addRoom(r));
+                if (roomsToUpdate.length > 0) {
+                    useEditorStore.setState(state => ({
+                        rooms: state.rooms.map(r => {
+                            const updated = roomsToUpdate.find(u => u.id === r.id);
+                            return updated ? updated : r;
+                        })
+                    }));
+                }
+                if (wallUpdates.length > 0) wallUpdates.forEach(u => updateWall(u.wallId, { roomId: u.roomId }));
+
+                x = splitPoint.x;
+                y = splitPoint.y;
+            } else if (!wallDrawing.tempWallPoint) {
+                // 축 스냅
+                const axisSnapped = wallDrawing.snapToAxis(x, y, wallDrawing.tempWallPoint);
+                x = axisSnapped.x;
+                y = axisSnapped.y;
+            }
+        }
+
+        // 문/창문 그리기 모드
+        if (editMode === 'door' || editMode === 'window') {
+            openingManagement.placeOpening();
+            return;
+        }
+
+        const point: Point2D = { x, y };
+
+        // 선택 모드
+        if (editMode === 'select') {
+            // 가구 선택
+            const clickedFurniture = furnitureManagement.findClickedFurniture(x, y);
+            if (clickedFurniture) {
+                setSelectedId(clickedFurniture.id);
+                furnitureManagement.startDraggingFurniture(clickedFurniture.id, { x, y });
+                return;
+            }
+
+            // 문/창문 선택
+            const clickedOpeningId = openingManagement.findClickedOpening(x, y);
+            if (clickedOpeningId) {
+                setSelectedId(clickedOpeningId);
+                return;
+            }
+
+            // 방 꼭짓점 선택
+            for (const room of rooms) {
+                for (let i = 0; i < room.points.length; i++) {
+                    const vertex = room.points[i];
+                    const dist = Math.sqrt(Math.pow(x - vertex.x, 2) + Math.pow(y - vertex.y, 2));
+
+                    if (dist <= 20) {
+                        setSelectedId(room.id);
+                        roomDrawing.setIsResizingRoom(true);
+                        roomDrawing.setResizingRoomId(room.id);
+                        roomDrawing.setResizingPointIndex(i);
+                        return;
+                    }
+                }
+            }
+
+            // 벽 선택
+            const clickedWall = walls.find(wall => {
+                const A = x - wall.start.x;
+                const B = y - wall.start.y;
+                const C = wall.end.x - wall.start.x;
+                const D = wall.end.y - wall.start.y;
+
+                const dot = A * C + B * D;
+                const len_sq = C * C + D * D;
+                let param = -1;
+                if (len_sq !== 0) param = dot / len_sq;
+
+                let xx, yy;
+                if (param < 0) {
+                    xx = wall.start.x;
+                    yy = wall.start.y;
+                } else if (param > 1) {
+                    xx = wall.end.x;
+                    yy = wall.end.y;
+                } else {
+                    xx = wall.start.x + param * C;
+                    yy = wall.start.y + param * D;
+                }
+
+                const dx = x - xx;
+                const dy = y - yy;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                return distance < 10;
             });
 
-            // 중복 제거된 벽만 추가
-            const mergedWalls = mergeWalls(walls, newWalls);
-            const wallsToAdd = mergedWalls.slice(walls.length); // 실제로 추가된 벽만 추출
-            wallsToAdd.forEach(wall => addWall(wall));
-
-            setPolygonPoints([]);
-          } else {
-            // 점 추가
-            setPolygonPoints([...polygonPoints, snappedPoint]);
-          }
-        }
-      } else {
-        // 사각형 드래그 모드
-        setIsDraggingRoom(true);
-        setRoomStartPoint(point);
-        setRoomEndPoint(point);
-      }
-    }
-  };
-
-  // 마우스 이동 핸들러
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const screenX = e.clientX - rect.left;
-    const screenY = e.clientY - rect.top;
-
-    // 팬 이동
-    if (isPanning && panStart) {
-      const dx = screenX - panStart.x;
-      const dy = screenY - panStart.y;
-      setOffset({
-        x: offset.x + dx,
-        y: offset.y + dy,
-      });
-      setPanStart({ x: screenX, y: screenY });
-      return;
-    }
-
-    let { x, y } = toWorld(screenX, screenY, scale, offset);
-
-
-
-    // 벽 그리기 모드일 때 스냅 적용 (미리보기)
-    if (editMode === 'wall') {
-      const SNAP_THRESHOLD = 15;
-
-      // 1. 꼭짓점 스냅 (우선순위 높음)
-      for (const wall of walls) {
-        if (Math.abs(x - wall.start.x) < SNAP_THRESHOLD && Math.abs(y - wall.start.y) < SNAP_THRESHOLD) {
-          x = wall.start.x;
-          y = wall.start.y;
-          break;
-        }
-        if (Math.abs(x - wall.end.x) < SNAP_THRESHOLD && Math.abs(y - wall.end.y) < SNAP_THRESHOLD) {
-          x = wall.end.x;
-          y = wall.end.y;
-          break;
-        }
-      }
-
-      // 2. 직선 보정 (자석 효과) - 시작점이 있을 때만
-      if (tempWallPoint) {
-        if (Math.abs(x - tempWallPoint.x) < SNAP_THRESHOLD) x = tempWallPoint.x;
-        if (Math.abs(y - tempWallPoint.y) < SNAP_THRESHOLD) y = tempWallPoint.y;
-      }
-
-      // 현재 마우스 위치 업데이트 (벽 끝점 미리보기용)
-      setTempWallEnd({ x, y });
-    } else {
-      setTempWallEnd(null);
-    }
-
-    // 문/창문 그리기 모드 (미리보기)
-    if (editMode === 'door' || editMode === 'window') {
-      let nearestWall: Wall | null = null;
-      let minDistance = Infinity;
-      let projectionPoint: Point2D | null = null;
-      let projectionRatio = 0;
-
-      // 가장 가까운 벽 찾기
-      walls.forEach(wall => {
-        // 점과 선분 사이의 거리 및 투영점 계산
-        const A = x - wall.start.x;
-        const B = y - wall.start.y;
-        const C = wall.end.x - wall.start.x;
-        const D = wall.end.y - wall.start.y;
-
-        const dot = A * C + B * D;
-        const len_sq = C * C + D * D;
-        let param = -1;
-        if (len_sq !== 0) param = dot / len_sq;
-
-        let xx, yy;
-
-        if (param < 0) {
-          xx = wall.start.x;
-          yy = wall.start.y;
-          param = 0;
-        }
-        else if (param > 1) {
-          xx = wall.end.x;
-          yy = wall.end.y;
-          param = 1;
-        }
-        else {
-          xx = wall.start.x + param * C;
-          yy = wall.start.y + param * D;
-        }
-
-        const dx = x - xx;
-        const dy = y - yy;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 20 && distance < minDistance) { // 20px 이내
-          minDistance = distance;
-          nearestWall = wall;
-          projectionPoint = { x: xx, y: yy };
-          projectionRatio = param;
-        }
-      });
-
-      if (nearestWall && projectionPoint) {
-        setTempOpening({
-          wallId: (nearestWall as Wall).id,
-          type: editMode,
-          position: projectionRatio,
-          width: editMode === 'door' ? 90 : 120, // 기본 크기: 문 90cm, 창문 120cm
-          point: projectionPoint
-        });
-      } else {
-        setTempOpening(null);
-      }
-    } else {
-      setTempOpening(null);
-    }
-
-    // 가구 이동
-    if (isDraggingFurniture && selectedId) {
-      updateFurniture(selectedId, {
-        position: {
-          x: x - dragOffset.x,
-          y: y - dragOffset.y
-        }
-      });
-      return;
-    }
-
-    // 방 크기 조절
-    if (isResizingRoom && resizingRoomId && resizingPointIndex !== null) {
-      const room = rooms.find(r => r.id === resizingRoomId);
-      if (room) {
-        const newPoints = [...room.points];
-        newPoints[resizingPointIndex] = { x, y };
-
-        // 방의 점들을 업데이트 (useEditorStore에 updateRoom 함수가 있다고 가정)
-        const updatedRoom = { ...room, points: newPoints };
-
-        // 스토어 업데이트 (직접 수정)
-        useEditorStore.setState(state => ({
-          rooms: state.rooms.map(r =>
-            r.id === resizingRoomId ? updatedRoom : r
-          )
-        }));
-      }
-      return;
-    }
-
-    // 방 그리기 - 드래그 중
-    if (editMode === 'room') {
-      if (isPolygonMode) {
-        // 다각형 모드: 스냅 적용
-        const SNAP_THRESHOLD = 15;
-        let snappedX = x;
-        let snappedY = y;
-        let isSnapped = false;
-
-        // 1. 시작점 스냅 (닫기 위해)
-        if (polygonPoints.length > 2) {
-          const startPoint = polygonPoints[0];
-          if (Math.abs(x - startPoint.x) < SNAP_THRESHOLD && Math.abs(y - startPoint.y) < SNAP_THRESHOLD) {
-            snappedX = startPoint.x;
-            snappedY = startPoint.y;
-            isSnapped = true;
-          }
-        }
-
-        // 2. 축 스냅 (직선 그리기) - 시작점 스냅이 안 되었을 때만
-        if (!isSnapped && polygonPoints.length > 0) {
-          const lastPoint = polygonPoints[polygonPoints.length - 1];
-          // X축 정렬 (수직선)
-          if (Math.abs(x - lastPoint.x) < SNAP_THRESHOLD) {
-            snappedX = lastPoint.x;
-          }
-          // Y축 정렬 (수평선)
-          if (Math.abs(y - lastPoint.y) < SNAP_THRESHOLD) {
-            snappedY = lastPoint.y;
-          }
-        }
-
-        setTempWallPoint({ x: snappedX, y: snappedY }); // 다각형 모드에서는 tempWallPoint를 미리보기 점으로 사용
-      } else if (isDraggingRoom && roomStartPoint) {
-        setRoomEndPoint({ x, y });
-      }
-    }
-
-    // 모든 모드 검사가 끝난 후, 공통적으로 커서를 업데이트
-    if (!isDraggingRoom && !isDraggingFurniture && !isPanning && !isSpacePressed) {
-      const canvas = canvasRef.current;
-      let cursorStyle = 'default';
-
-      // 1. 꼭짓점 감지 (가장 우선)
-      let isOnVertex = false;
-      for (const room of rooms) {
-        for (const point of room.points) {
-          const dist = Math.sqrt(Math.pow(x - point.x, 2) + Math.pow(y - point.y, 2));
-          if (dist <= 20) {
-            cursorStyle = 'crosshair';
-            isOnVertex = true;
-            break;
-          }
-        }
-        if (isOnVertex) break;
-      }
-
-
-      // 2. 가구 감지 (꼭짓점이 아닐 때)
-      if (!isOnVertex) {
-        // editMode가 문/창문 그리기 모드가 아닐 때만 가구 위에서 move 커서 보여주기
-        if (editMode !== 'door' && editMode !== 'window') {
-          const hoveredFurniture = furniture.slice().reverse().find(item => {
-            const widthPx = item.width; // width는 중심 기준 전체 크기라고 가정
-            const depthPx = item.depth;
-            const halfW = item.width / 2;
-            const halfD = item.depth / 2;
-
-            return (
-              x >= item.position.x - halfW &&
-              x <= item.position.x + halfW &&
-              y >= item.position.y - halfD &&
-              y <= item.position.y + halfD
-            );
-          });
-          if (hoveredFurniture) cursorStyle = 'move';
-        }
-
-        // 3. 커서 적용
-        if (canvas) {
-          canvas.style.cursor = cursorStyle;
-        }
-      }
-    }
-  };
-
-  // 마우스 업 핸들러
-  const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    setIsPanning(false);
-    setPanStart(null);
-
-    // 방 크기 조절 종료
-    if (isResizingRoom) {
-      setIsResizingRoom(false);
-      setResizingRoomId(null);
-      setResizingPointIndex(null);
-
-      // 크기 조절이 끝난 후 연결된 벽도 업데이트 해야 함
-      if (resizingRoomId) {
-        const room = rooms.find(r => r.id === resizingRoomId);
-        if (room) {
-          // 방에 연결된 벽들을 찾아서 업데이트
-          const roomWalls = walls.filter(w => w.roomId === resizingRoomId);
-
-          roomWalls.forEach((wall, index) => {
-            const point = room.points[index];
-            const nextPoint = room.points[(index + 1) % room.points.length];
-
-            if (point && nextPoint) {
-              updateWall(wall.id, {
-                start: point,
-                end: nextPoint
-              });
+            if (clickedWall) {
+                setSelectedId(clickedWall.id);
+                wallDrawing.setIsMovingWall(true);
+                wallDrawing.setMovingWallId(clickedWall.id);
+                wallDrawing.setLastMousePos({ x, y });
+                wallDrawing.setDraggingConnections(wallDrawing.findConnectedWalls(clickedWall));
+                return;
             }
-          });
-        }
-      }
-    }
 
-    // 가구 드래그 종료
-    if (isDraggingFurniture) {
-      setIsDraggingFurniture(false);
-    }
-
-    if (editMode === 'room' && isDraggingRoom && roomStartPoint && roomEndPoint) {
-      // 최소 크기 체크 (너무 작은 사각형은 무시)
-      const width = Math.abs(roomEndPoint.x - roomStartPoint.x);
-      const height = Math.abs(roomEndPoint.y - roomStartPoint.y);
-
-      if (width > 20 && height > 20) {
-        // 사각형의 네 꼭짓점 계산
-        const minX = Math.min(roomStartPoint.x, roomEndPoint.x);
-        const maxX = Math.max(roomStartPoint.x, roomEndPoint.x);
-        const minY = Math.min(roomStartPoint.y, roomEndPoint.y);
-        const maxY = Math.max(roomStartPoint.y, roomEndPoint.y);
-
-        const newRoom: Room = {
-          id: `room-${Date.now()}`,
-          name: `방 ${rooms.length + 1}`,
-          points: [
-            { x: minX, y: minY },      // 왼쪽 위
-            { x: maxX, y: minY },      // 오른쪽 위
-            { x: maxX, y: maxY },      // 오른쪽 아래
-            { x: minX, y: maxY },      // 왼쪽 아래
-          ],
-          color: 'rgba(96, 165, 250, 0.2)',
-        };
-
-        addRoom(newRoom);
-
-        // 벽 생성 (사각형, 중복 제거 적용)
-        const points = newRoom.points;
-        const newWalls: Wall[] = points.map((point, index) => {
-          const nextPoint = points[(index + 1) % points.length];
-          return {
-            id: `wall-${Date.now()}-${index}`,
-            start: point,
-            end: nextPoint,
-            thickness: 15,
-            roomId: newRoom.id, // 벽에 방 ID 연결
-          };
-        });
-
-        // 중복 제거된 벽만 추가
-        const mergedWalls = mergeWalls(walls, newWalls);
-        const wallsToAdd = mergedWalls.slice(walls.length); // 실제로 추가된 벽만 추출
-        wallsToAdd.forEach(wall => addWall(wall));
-      }
-
-      // 초기화
-      setIsDraggingRoom(false);
-      setRoomStartPoint(null);
-      setRoomEndPoint(null);
-    }
-  };
-
-  // 키보드 이벤트 (회전, 삭제)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setTempWallPoint(null);
-        setTempOpening(null);
-        setIsDraggingRoom(false);
-        setRoomStartPoint(null);
-        setRoomEndPoint(null);
-        setPolygonPoints([]);
-        setIsDraggingFurniture(false);
-        setSelectedId(null);
-      }
-
-      // 가구 회전 (R 키)
-      if ((e.key === 'r' || e.key === 'R') && selectedId) {
-        const item = furniture.find(f => f.id === selectedId);
-        if (item) {
-          updateFurniture(selectedId, { rotation: (item.rotation + 90) % 360 });
-        }
-      }
-
-      // 삭제 (Delete/Backspace)
-      // 단, 입력 필드에 포커스가 있을 때는 무시
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
-        // 입력 필드에 포커스가 있으면 삭제 동작 무시
-        const activeElement = document.activeElement;
-        if (activeElement && (
-          activeElement.tagName === 'INPUT' ||
-          activeElement.tagName === 'TEXTAREA'
-        )) {
-          return; // 입력 필드에서는 삭제 단축키 무시
-        }
-
-        // 가구 삭제
-        const furnitureItem = furniture.find(f => f.id === selectedId);
-        if (furnitureItem) {
-          deleteFurniture(selectedId);
-          if (onDeleteRef.current) onDeleteRef.current(selectedId);
-          setSelectedId(null);
-          return;
-        }
-
-        // 문/창문 삭제 코드 
-        if (selectedId && selectedId.startsWith('opening-')) {
-          // 모든 벽을 뒤져서 해당 오프닝이 있는 벽 찾기
-          walls.forEach(wall => {
-            if (wall.openings && wall.openings.some(o => o.id === selectedId)) {
-
-              // 그 벽에서 해당 오프닝만 쏙 빼기
-              const newOpenings = wall.openings.filter(o => o.id !== selectedId);
-              updateWall(wall.id, { openings: newOpenings });
+            // 방 선택
+            const clickedRoom = rooms.find(room => isPointInPolygon({ x, y }, room.points));
+            if (clickedRoom) {
+                setSelectedId(clickedRoom.id);
+            } else {
+                setSelectedId(null);
             }
-          });
-          setSelectedId(null);
-          return;
         }
 
-        // 방 삭제 (방이 선택된 경우)
-        const selectedRoom = rooms.find(r => r.id === selectedId);
-        if (selectedRoom) {
-          // 1. 해당 방에 속한 모든 벽 삭제
-          const roomWalls = walls.filter(w => w.roomId === selectedRoom.id);
-          roomWalls.forEach(w => deleteWall(w.id));
-
-          // 방 안에 있는 가구들 찾아서 삭제하가
-          // 가구의 위치(items.position)가 방의 다각형(selectedRoom.points) 안에 있는지 확인
-          const furnitureInRoom = furniture.filter(item =>
-            isPointInPolygon(item.position, selectedRoom.points)
-          );
-
-          furnitureInRoom.forEach(item => {
-            deleteFurniture(item.id); // 스토어에서 삭제
-
-            // 인벤토리 복구 등을 위해 삭제 콜백도 호출해줘야 함 
-            if (onDeleteRef.current) {
-              onDeleteRef.current(item.id);
+        // 벽 그리기
+        if (editMode === 'wall') {
+            if (!wallDrawing.tempWallPoint) {
+                wallDrawing.setTempWallPoint(point);
+            } else {
+                wallDrawing.createWall(wallDrawing.tempWallPoint, point);
+                wallDrawing.setTempWallPoint(null);
             }
-          });
-
-          // 2. 방 삭제 
-          deleteRoom(selectedRoom.id);
-
-          if (onDeleteRef.current) onDeleteRef.current(selectedId);
-          setSelectedId(null);
-          return;
         }
 
-        // 벽 삭제
-        const wallItem = walls.find(w => w.id === selectedId);
-        if (wallItem) {
-          // 이 벽이 방에 속해있는지 확인
-          if (wallItem.roomId) {
-            const { roomId } = wallItem;
-            // 이 방에 속한 다른 벽이 있는지 확인
-            const otherWallsInRoom = walls.filter(w => w.roomId === roomId && w.id !== wallItem.id);
+        // 방 그리기
+        if (editMode === 'room') {
+            if (roomDrawing.isPolygonMode) {
+                const snappedPoint = roomDrawing.snapPolygonPoint(x, y);
 
-            // 이 벽이 마지막 벽이라면, 방도 함께 삭제
-            if (otherWallsInRoom.length === 0) {
-              deleteRoom(roomId);
+                if (roomDrawing.polygonPoints.length === 0) {
+                    roomDrawing.setPolygonPoints([snappedPoint]);
+                } else {
+                    if (roomDrawing.shouldClosePolygon(snappedPoint)) {
+                        const newRoom = roomDrawing.createPolygonRoom(roomDrawing.polygonPoints);
+                        if (newRoom) {
+                            const newWalls: Wall[] = roomDrawing.polygonPoints.map((point, index) => {
+                                const nextPoint = roomDrawing.polygonPoints[(index + 1) % roomDrawing.polygonPoints.length];
+                                return {
+                                    id: `wall-${Date.now()}-${index}`,
+                                    start: point,
+                                    end: nextPoint,
+                                    thickness: 15,
+                                    roomId: newRoom.id,
+                                };
+                            });
+
+                            const mergedWalls = mergeWalls(walls, newWalls);
+                            const wallsToAdd = mergedWalls.slice(walls.length);
+                            wallsToAdd.forEach(wall => addWall(wall));
+
+                            // 🆕 방 동기화 (Reconciliation)
+                            const currentWalls = useEditorStore.getState().walls;
+                            const currentRooms = useEditorStore.getState().rooms;
+
+                            const { roomsToDelete, roomsToCreate, roomsToUpdate, wallUpdates } = reconcileRooms(currentWalls, currentRooms);
+
+                            if (roomsToDelete.length > 0) roomsToDelete.forEach(id => deleteRoom(id));
+                            if (roomsToCreate.length > 0) roomsToCreate.forEach(r => addRoom(r));
+                            if (roomsToUpdate.length > 0) {
+                                useEditorStore.setState(state => ({
+                                    rooms: state.rooms.map(r => {
+                                        const updated = roomsToUpdate.find(u => u.id === r.id);
+                                        return updated ? updated : r;
+                                    })
+                                }));
+                            }
+                            if (wallUpdates.length > 0) wallUpdates.forEach(u => updateWall(u.wallId, { roomId: u.roomId }));
+
+                            saveHistory(); // 방과 벽 생성 후 히스토리 저장
+                        }
+                        roomDrawing.setPolygonPoints([]);
+                    } else {
+                        roomDrawing.setPolygonPoints([...roomDrawing.polygonPoints, snappedPoint]);
+                    }
+                }
+            } else {
+                roomDrawing.setIsDraggingRoom(true);
+                roomDrawing.setRoomStartPoint(point);
+                roomDrawing.setRoomEndPoint(point);
             }
-          }
-          deleteWall(selectedId);
-          setSelectedId(null);
-          return;
         }
-      }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedId, furniture, walls, updateFurniture, deleteFurniture, deleteWall, deleteRoom]);
+    /**
+     * 마우스 이동 핸들러
+     */
+    const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+        const canvas = canvasState.canvasRef.current;
+        if (!canvas) return;
 
-  // 가구 회전 핸들러 (외부 노출용)
-  const handleRotateFurniture = () => {
-    if (selectedId) {
-      const item = furniture.find(f => f.id === selectedId);
-      if (item) {
-        updateFurniture(selectedId, { rotation: (item.rotation + 90) % 360 });
-      }
-    }
-  };
+        const rect = canvas.getBoundingClientRect();
+        const screenX = e.clientX - rect.left;
+        const screenY = e.clientY - rect.top;
 
-  // Space 키 이벤트 리스너
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !e.repeat) {
-        setIsSpacePressed(true);
-      }
+        // 팬 이동
+        if (canvasState.isPanning && canvasState.panStart) {
+            const dx = screenX - canvasState.panStart.x;
+            const dy = screenY - canvasState.panStart.y;
+            canvasState.setOffset({
+                x: canvasState.offset.x + dx,
+                y: canvasState.offset.y + dy,
+            });
+            canvasState.setPanStart({ x: screenX, y: screenY });
+            return;
+        }
+
+        let { x, y } = toWorld(screenX, screenY, canvasState.scale, canvasState.offset);
+
+        // 벽 길이 조절
+        if (wallDrawing.isResizingWall && wallDrawing.connectedWalls.length > 0) {
+            const SNAP_THRESHOLD = 15;
+            let newX = x;
+            let newY = y;
+
+            for (const wall of walls) {
+                const isMovingStart = wallDrawing.connectedWalls.some(cw => cw.wallId === wall.id && cw.pointType === 'start');
+                const isMovingEnd = wallDrawing.connectedWalls.some(cw => cw.wallId === wall.id && cw.pointType === 'end');
+
+                if (!isMovingStart) {
+                    if (Math.abs(x - wall.start.x) < SNAP_THRESHOLD && Math.abs(y - wall.start.y) < SNAP_THRESHOLD) {
+                        newX = wall.start.x;
+                        newY = wall.start.y;
+                        break;
+                    }
+                }
+                if (!isMovingEnd) {
+                    if (Math.abs(x - wall.end.x) < SNAP_THRESHOLD && Math.abs(y - wall.end.y) < SNAP_THRESHOLD) {
+                        newX = wall.end.x;
+                        newY = wall.end.y;
+                        break;
+                    }
+                }
+            }
+
+            const pointsToMove: { oldX: number, oldY: number, newX: number, newY: number }[] = [];
+
+            wallDrawing.connectedWalls.forEach(info => {
+                const wall = walls.find(w => w.id === info.wallId);
+                if (wall) {
+                    const oldPoint = wall[info.pointType];
+                    pointsToMove.push({
+                        oldX: oldPoint.x,
+                        oldY: oldPoint.y,
+                        newX: newX,
+                        newY: newY
+                    });
+
+                    updateWall(info.wallId, {
+                        [info.pointType]: { x: newX, y: newY }
+                    });
+                }
+            });
+
+            // 방 동기화 (roomId 기반)
+            const affectedRoomIds = new Set<string>();
+            wallDrawing.connectedWalls.forEach(info => {
+                const wall = walls.find(w => w.id === info.wallId);
+                if (wall?.roomId) affectedRoomIds.add(wall.roomId);
+            });
+
+            if (affectedRoomIds.size > 0) {
+                useEditorStore.setState(state => ({
+                    rooms: state.rooms.map(room => {
+                        if (!affectedRoomIds.has(room.id)) return room;
+
+                        // 해당 방의 모든 벽 찾기
+                        const roomWalls = walls.filter(w => w.roomId === room.id);
+
+                        // 벽들의 끝점으로 방의 점 재구성
+                        const newPoints: Point2D[] = [];
+                        const visited = new Set<string>();
+
+                        if (roomWalls.length > 0) {
+                            let currentWall = roomWalls[0];
+                            let currentPoint = currentWall.start;
+                            newPoints.push({ ...currentPoint });
+                            visited.add(currentWall.id);
+
+                            while (visited.size < roomWalls.length) {
+                                const nextWall = roomWalls.find(w => {
+                                    if (visited.has(w.id)) return false;
+                                    const EPSILON = 5;
+                                    return (Math.abs(w.start.x - currentPoint.x) < EPSILON && Math.abs(w.start.y - currentPoint.y) < EPSILON) ||
+                                        (Math.abs(w.end.x - currentPoint.x) < EPSILON && Math.abs(w.end.y - currentPoint.y) < EPSILON);
+                                });
+
+                                if (!nextWall) break;
+                                visited.add(nextWall.id);
+
+                                const EPSILON = 5;
+                                if (Math.abs(nextWall.start.x - currentPoint.x) < EPSILON && Math.abs(nextWall.start.y - currentPoint.y) < EPSILON) {
+                                    currentPoint = nextWall.end;
+                                } else {
+                                    currentPoint = nextWall.start;
+                                }
+
+                                newPoints.push({ ...currentPoint });
+                            }
+
+                            if (newPoints.length > 1) {
+                                newPoints.pop();
+                            }
+                        }
+
+                        return newPoints.length >= 3 ? { ...room, points: newPoints } : room;
+                    })
+                }));
+            }
+            return;
+        }
+
+        // 벽 통째로 이동
+        if (wallDrawing.isMovingWall && wallDrawing.movingWallId && wallDrawing.lastMousePos) {
+            let dx = x - wallDrawing.lastMousePos.x;
+            let dy = y - wallDrawing.lastMousePos.y;
+
+            const targetWall = walls.find(w => w.id === wallDrawing.movingWallId);
+            if (targetWall) {
+                const GRID_SNAP = 10;
+
+                const currentTargetStartX = targetWall.start.x + dx;
+                const currentTargetStartY = targetWall.start.y + dy;
+
+                const snappedStartX = Math.round(currentTargetStartX / GRID_SNAP) * GRID_SNAP;
+                const snappedStartY = Math.round(currentTargetStartY / GRID_SNAP) * GRID_SNAP;
+
+                const effectiveDx = snappedStartX - targetWall.start.x;
+                const effectiveDy = snappedStartY - targetWall.start.y;
+
+                updateWall(wallDrawing.movingWallId, {
+                    start: { x: targetWall.start.x + effectiveDx, y: targetWall.start.y + effectiveDy },
+                    end: { x: targetWall.end.x + effectiveDx, y: targetWall.end.y + effectiveDy }
+                });
+
+                wallDrawing.draggingConnections.start.forEach(conn => {
+                    const w = walls.find(wall => wall.id === conn.wallId);
+                    if (w) {
+                        const currentPoint = w[conn.pointType];
+                        updateWall(conn.wallId, {
+                            [conn.pointType]: { x: currentPoint.x + effectiveDx, y: currentPoint.y + effectiveDy }
+                        });
+                    }
+                });
+
+                wallDrawing.draggingConnections.end.forEach(conn => {
+                    const w = walls.find(wall => wall.id === conn.wallId);
+                    if (w) {
+                        const currentPoint = w[conn.pointType];
+                        updateWall(conn.wallId, {
+                            [conn.pointType]: { x: currentPoint.x + effectiveDx, y: currentPoint.y + effectiveDy }
+                        });
+                    }
+                });
+
+                wallDrawing.draggingConnections.mid.forEach(conn => {
+                    const w = walls.find(wall => wall.id === conn.wallId);
+                    if (w) {
+                        const currentPoint = w[conn.pointType];
+                        updateWall(conn.wallId, {
+                            [conn.pointType]: { x: currentPoint.x + effectiveDx, y: currentPoint.y + effectiveDy }
+                        });
+                    }
+                });
+
+                // 방 동기화 (roomId 기반)
+                const affectedRoomIds = new Set<string>();
+
+                // 움직인 벽들의 roomId 수집
+                if (targetWall.roomId) affectedRoomIds.add(targetWall.roomId);
+                [...wallDrawing.draggingConnections.start, ...wallDrawing.draggingConnections.end, ...wallDrawing.draggingConnections.mid].forEach(conn => {
+                    const w = walls.find(wall => wall.id === conn.wallId);
+                    if (w?.roomId) affectedRoomIds.add(w.roomId);
+                });
+
+                if (affectedRoomIds.size > 0) {
+                    useEditorStore.setState(state => ({
+                        rooms: state.rooms.map(room => {
+                            if (!affectedRoomIds.has(room.id)) return room;
+
+                            // 해당 방의 모든 벽 찾기
+                            const roomWalls = walls.filter(w => w.roomId === room.id);
+
+                            // 벽들의 끝점으로 방의 점 재구성
+                            const newPoints: Point2D[] = [];
+                            const visited = new Set<string>();
+
+                            if (roomWalls.length > 0) {
+                                let currentWall = roomWalls[0];
+                                let currentPoint = currentWall.start;
+                                newPoints.push({ ...currentPoint });
+                                visited.add(currentWall.id);
+
+                                while (visited.size < roomWalls.length) {
+                                    // 현재 점에 연결된 다음 벽 찾기
+                                    const nextWall = roomWalls.find(w => {
+                                        if (visited.has(w.id)) return false;
+                                        const EPSILON = 5;
+                                        return (Math.abs(w.start.x - currentPoint.x) < EPSILON && Math.abs(w.start.y - currentPoint.y) < EPSILON) ||
+                                            (Math.abs(w.end.x - currentPoint.x) < EPSILON && Math.abs(w.end.y - currentPoint.y) < EPSILON);
+                                    });
+
+                                    if (!nextWall) break;
+
+                                    visited.add(nextWall.id);
+
+                                    // 다음 점 결정
+                                    const EPSILON = 5;
+                                    if (Math.abs(nextWall.start.x - currentPoint.x) < EPSILON && Math.abs(nextWall.start.y - currentPoint.y) < EPSILON) {
+                                        currentPoint = nextWall.end;
+                                    } else {
+                                        currentPoint = nextWall.start;
+                                    }
+
+                                    newPoints.push({ ...currentPoint });
+                                }
+
+                                // 마지막 점 제거 (시작점과 같음)
+                                if (newPoints.length > 1) {
+                                    newPoints.pop();
+                                }
+                            }
+
+                            return newPoints.length >= 3 ? { ...room, points: newPoints } : room;
+                        })
+                    }));
+                }
+            }
+
+            wallDrawing.setLastMousePos({ x, y });
+            return;
+        }
+
+        // 벽 그리기 모드 미리보기
+        if (editMode === 'wall') {
+            const SNAP_THRESHOLD = 15;
+
+            for (const wall of walls) {
+                if (Math.abs(x - wall.start.x) < SNAP_THRESHOLD && Math.abs(y - wall.start.y) < SNAP_THRESHOLD) {
+                    x = wall.start.x;
+                    y = wall.start.y;
+                    break;
+                }
+                if (Math.abs(x - wall.end.x) < SNAP_THRESHOLD && Math.abs(y - wall.end.y) < SNAP_THRESHOLD) {
+                    x = wall.end.x;
+                    y = wall.end.y;
+                    break;
+                }
+            }
+
+            if (wallDrawing.tempWallPoint) {
+                if (e.shiftKey) {
+                    const snapped = wallDrawing.snapToAngle(x, y, wallDrawing.tempWallPoint);
+                    x = snapped.x;
+                    y = snapped.y;
+                } else {
+                    if (Math.abs(x - wallDrawing.tempWallPoint.x) < SNAP_THRESHOLD) x = wallDrawing.tempWallPoint.x;
+                    if (Math.abs(y - wallDrawing.tempWallPoint.y) < SNAP_THRESHOLD) y = wallDrawing.tempWallPoint.y;
+                }
+            }
+
+            wallDrawing.setTempWallEnd({ x, y });
+        } else {
+            wallDrawing.setTempWallEnd(null);
+        }
+
+        // 문/창문 그리기 모드 미리보기
+        if (editMode === 'door' || editMode === 'window') {
+            openingManagement.updateOpeningPreview(x, y, editMode);
+        } else {
+            openingManagement.setTempOpening(null);
+        }
+
+        // 가구 이동
+        if (furnitureManagement.isDraggingFurniture && selectedId) {
+            furnitureManagement.moveFurniture(selectedId, { x, y });
+            return;
+        }
+
+        // 방 크기 조절
+        if (roomDrawing.isResizingRoom && roomDrawing.resizingRoomId && roomDrawing.resizingPointIndex !== null) {
+            const room = rooms.find(r => r.id === roomDrawing.resizingRoomId);
+            if (room) {
+                const newPoints = [...room.points];
+                newPoints[roomDrawing.resizingPointIndex] = { x, y };
+
+                useEditorStore.setState(state => ({
+                    rooms: state.rooms.map(r =>
+                        r.id === roomDrawing.resizingRoomId ? { ...r, points: newPoints } : r
+                    )
+                }));
+            }
+            return;
+        }
+
+        // 방 그리기 - 드래그 중
+        if (editMode === 'room') {
+            if (roomDrawing.isPolygonMode) {
+                const snappedPoint = roomDrawing.snapPolygonPoint(x, y);
+                wallDrawing.setTempWallPoint(snappedPoint);
+            } else if (roomDrawing.isDraggingRoom && roomDrawing.roomStartPoint) {
+                roomDrawing.setRoomEndPoint({ x, y });
+            }
+        }
+
+        // 커서 업데이트
+        if (!roomDrawing.isDraggingRoom && !furnitureManagement.isDraggingFurniture && !canvasState.isPanning && !canvasState.isSpacePressed) {
+            let cursorStyle = 'default';
+
+            // 꼭짓점 감지
+            let isOnVertex = false;
+            for (const room of rooms) {
+                for (const point of room.points) {
+                    const dist = Math.sqrt(Math.pow(x - point.x, 2) + Math.pow(y - point.y, 2));
+                    if (dist <= 20) {
+                        cursorStyle = 'crosshair';
+                        isOnVertex = true;
+                        break;
+                    }
+                }
+                if (isOnVertex) break;
+            }
+
+            // 가구 감지
+            if (!isOnVertex && editMode !== 'door' && editMode !== 'window') {
+                const hoveredFurniture = furnitureManagement.findClickedFurniture(x, y);
+                if (hoveredFurniture) cursorStyle = 'move';
+            }
+
+            if (canvas) {
+                canvas.style.cursor = cursorStyle;
+            }
+        }
+
+        // 닫힌 공간 하이라이트 (select 모드일 때만)
+        if (editMode === 'select' && closedSpaceDetection.detectedSpaces.length > 0) {
+            const spaceIndex = closedSpaceDetection.findSpaceAtPoint(x, y);
+            closedSpaceDetection.setHighlightedSpaceIndex(spaceIndex);
+        } else {
+            closedSpaceDetection.setHighlightedSpaceIndex(null);
+        }
     };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        setIsSpacePressed(false);
-        setIsPanning(false);
-      }
+
+    /**
+     * 마우스 업 핸들러
+     */
+    const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
+        canvasState.setIsPanning(false);
+        canvasState.setPanStart(null);
+
+        // 벽 이동 종료
+        if (wallDrawing.isMovingWall) {
+            const SNAP_THRESHOLD = 15;
+            const wallsToMerge = [
+                wallDrawing.movingWallId,
+                ...wallDrawing.draggingConnections.start.map(c => c.wallId),
+                ...wallDrawing.draggingConnections.end.map(c => c.wallId),
+                ...wallDrawing.draggingConnections.mid.map(c => c.wallId)
+            ];
+            const uniqueWalls = Array.from(new Set(wallsToMerge)).filter(id => id !== null) as string[];
+
+            uniqueWalls.forEach(id => {
+                const wall = walls.find(w => w.id === id);
+                if (!wall) return;
+
+                const otherPoints: Point2D[] = [];
+                walls.forEach(w => {
+                    if (!uniqueWalls.includes(w.id)) {
+                        otherPoints.push(w.start);
+                        otherPoints.push(w.end);
+                    }
+                });
+
+                let newStart: Point2D | null = null;
+                let newEnd: Point2D | null = null;
+
+                for (const p of otherPoints) {
+                    if (Math.abs(wall.start.x - p.x) < SNAP_THRESHOLD && Math.abs(wall.start.y - p.y) < SNAP_THRESHOLD) {
+                        newStart = p;
+                        break;
+                    }
+                }
+                for (const p of otherPoints) {
+                    if (Math.abs(wall.end.x - p.x) < SNAP_THRESHOLD && Math.abs(wall.end.y - p.y) < SNAP_THRESHOLD) {
+                        newEnd = p;
+                        break;
+                    }
+                }
+
+                if (newStart || newEnd) {
+                    updateWall(id, {
+                        start: newStart || wall.start,
+                        end: newEnd || wall.end
+                    });
+
+                    // 🆕 방 동기화 (Reconciliation)
+                    const { roomsVal, updateRoom } = { roomsVal: useEditorStore.getState().rooms, updateRoom: (id: string, r: Room) => useEditorStore.setState(state => ({ rooms: state.rooms.map(room => room.id === id ? r : room) })) };
+                    const currentWalls = useEditorStore.getState().walls;
+                    const { roomsToDelete, roomsToCreate, roomsToUpdate, wallUpdates } = reconcileRooms(currentWalls, roomsVal);
+
+                    if (roomsToDelete.length > 0) roomsToDelete.forEach(id => deleteRoom(id));
+                    if (roomsToCreate.length > 0) roomsToCreate.forEach(r => addRoom(r));
+                    if (roomsToUpdate.length > 0) {
+                        useEditorStore.setState(state => ({
+                            rooms: state.rooms.map(r => {
+                                const updated = roomsToUpdate.find(u => u.id === r.id);
+                                return updated ? updated : r;
+                            })
+                        }));
+                    }
+                    if (wallUpdates.length > 0) wallUpdates.forEach(u => updateWall(u.wallId, { roomId: u.roomId }));
+                }
+            });
+
+            wallDrawing.setIsMovingWall(false);
+            wallDrawing.setMovingWallId(null);
+            wallDrawing.setLastMousePos(null);
+            wallDrawing.setDraggingConnections({ start: [], end: [], mid: [] });
+            saveHistory();
+        }
+
+        // 벽 길이 조절 종료
+        if (wallDrawing.isResizingWall) {
+            const SNAP_THRESHOLD = 15;
+            const uniqueWalls = Array.from(new Set(wallDrawing.connectedWalls.map(c => c.wallId)));
+
+            uniqueWalls.forEach(id => {
+                const wall = useEditorStore.getState().walls.find(w => w.id === id);
+                if (!wall) return;
+
+                const currentWalls = useEditorStore.getState().walls;
+                const otherWalls = currentWalls.filter(w => !uniqueWalls.includes(w.id));
+
+                let newStart: Point2D | null = null;
+                let newEnd: Point2D | null = null;
+
+                for (const other of otherWalls) {
+                    if (Math.abs(wall.start.x - other.start.x) < SNAP_THRESHOLD && Math.abs(wall.start.y - other.start.y) < SNAP_THRESHOLD) { newStart = other.start; break; }
+                    if (Math.abs(wall.start.x - other.end.x) < SNAP_THRESHOLD && Math.abs(wall.start.y - other.end.y) < SNAP_THRESHOLD) { newStart = other.end; break; }
+                }
+                for (const other of otherWalls) {
+                    if (Math.abs(wall.end.x - other.start.x) < SNAP_THRESHOLD && Math.abs(wall.end.y - other.start.y) < SNAP_THRESHOLD) { newEnd = other.start; break; }
+                    if (Math.abs(wall.end.x - other.end.x) < SNAP_THRESHOLD && Math.abs(wall.end.y - other.end.y) < SNAP_THRESHOLD) { newEnd = other.end; break; }
+                }
+
+                const trySplitAndSnap = (point: Point2D): Point2D | null => {
+                    for (const other of otherWalls) {
+                        const A = point.x - other.start.x;
+                        const B = point.y - other.start.y;
+                        const C = other.end.x - other.start.x;
+                        const D = other.end.y - other.start.y;
+                        const dot = A * C + B * D;
+                        const len_sq = C * C + D * D;
+                        let param = -1;
+                        if (len_sq !== 0) param = dot / len_sq;
+
+                        const MARGIN = 0.05;
+                        if (param > MARGIN && param < 1 - MARGIN) {
+                            const xx = other.start.x + param * C;
+                            const yy = other.start.y + param * D;
+                            const dist = Math.sqrt(Math.pow(point.x - xx, 2) + Math.pow(point.y - yy, 2));
+
+                            if (dist < SNAP_THRESHOLD) {
+                                const splitPoint = { x: xx, y: yy };
+
+                                deleteWall(other.id);
+
+                                const wall1: Wall = { ...other, id: `wall-${Date.now()}-1`, end: splitPoint };
+                                const wall2: Wall = { ...other, id: `wall-${Date.now()}-2`, start: splitPoint };
+
+                                addWall(wall1);
+                                addWall(wall2);
+
+                                if (other.roomId) {
+                                    const room = rooms.find(r => r.id === other.roomId);
+                                    if (room) {
+                                        const pts = room.points;
+                                        let insertIdx = -1;
+                                        for (let i = 0; i < pts.length; i++) {
+                                            const p1 = pts[i];
+                                            const p2 = pts[(i + 1) % pts.length];
+                                            const m1 = (Math.abs(p1.x - other.start.x) < 2 && Math.abs(p1.y - other.start.y) < 2) &&
+                                                (Math.abs(p2.x - other.end.x) < 2 && Math.abs(p2.y - other.end.y) < 2);
+                                            const m2 = (Math.abs(p1.x - other.end.x) < 2 && Math.abs(p1.y - other.end.y) < 2) &&
+                                                (Math.abs(p2.x - other.start.x) < 2 && Math.abs(p2.y - other.start.y) < 2);
+                                            if (m1 || m2) {
+                                                insertIdx = i + 1;
+                                                break;
+                                            }
+                                        }
+
+                                        if (insertIdx !== -1) {
+                                            const newPoints = [...pts];
+                                            newPoints.splice(insertIdx, 0, splitPoint);
+                                            useEditorStore.setState(state => ({
+                                                rooms: state.rooms.map(r => r.id === room.id ? { ...r, points: newPoints } : r)
+                                            }));
+                                        }
+                                    }
+                                }
+                                return splitPoint;
+                            }
+                        }
+                    }
+                    return null;
+                };
+
+                if (!newStart) {
+                    const splitPoint = trySplitAndSnap(wall.start);
+                    if (splitPoint) newStart = splitPoint;
+                }
+                if (!newEnd) {
+                    const splitPoint = trySplitAndSnap(wall.end);
+                    if (splitPoint) newEnd = splitPoint;
+                }
+
+                if (newStart || newEnd) {
+                    const updatedStart = newStart || wall.start;
+                    const updatedEnd = newEnd || wall.end;
+
+                    if (updatedStart.x !== wall.start.x || updatedStart.y !== wall.start.y ||
+                        updatedEnd.x !== wall.end.x || updatedEnd.y !== wall.end.y) {
+
+                        updateWall(id, { start: updatedStart, end: updatedEnd });
+
+                        // 🆕 방 동기화 (Reconciliation)
+                        const currentWalls = useEditorStore.getState().walls;
+                        const currentRooms = useEditorStore.getState().rooms;
+
+                        const { roomsToDelete, roomsToCreate, roomsToUpdate, wallUpdates } = reconcileRooms(currentWalls, currentRooms);
+
+                        if (roomsToDelete.length > 0) roomsToDelete.forEach(id => deleteRoom(id));
+                        if (roomsToCreate.length > 0) roomsToCreate.forEach(r => addRoom(r));
+                        if (roomsToUpdate.length > 0) {
+                            useEditorStore.setState(state => ({
+                                rooms: state.rooms.map(r => {
+                                    const updated = roomsToUpdate.find(u => u.id === r.id);
+                                    return updated ? updated : r;
+                                })
+                            }));
+                        }
+                        if (wallUpdates.length > 0) wallUpdates.forEach(u => updateWall(u.wallId, { roomId: u.roomId }));
+                    }
+                }
+            });
+
+            wallDrawing.setIsResizingWall(false);
+            wallDrawing.setConnectedWalls([]);
+            saveHistory();
+        }
+
+        // 방 크기 조절 종료
+        if (roomDrawing.isResizingRoom) {
+            roomDrawing.setIsResizingRoom(false);
+            roomDrawing.setResizingRoomId(null);
+            roomDrawing.setResizingPointIndex(null);
+
+            if (roomDrawing.resizingRoomId) {
+                const room = rooms.find(r => r.id === roomDrawing.resizingRoomId);
+                if (room) {
+                    const roomWalls = walls.filter(w => w.roomId === roomDrawing.resizingRoomId);
+
+                    roomWalls.forEach((wall, index) => {
+                        const point = room.points[index];
+                        const nextPoint = room.points[(index + 1) % room.points.length];
+
+                        if (point && nextPoint) {
+                            updateWall(wall.id, {
+                                start: point,
+                                end: nextPoint
+                            });
+                        }
+                    });
+                }
+            }
+            saveHistory();
+        }
+
+        // 가구 드래그 종료
+        furnitureManagement.stopDraggingFurniture();
+
+        // 방 그리기 종료
+        if (editMode === 'room' && roomDrawing.isDraggingRoom && roomDrawing.roomStartPoint && roomDrawing.roomEndPoint) {
+            const newRoom = roomDrawing.createRectangleRoom(roomDrawing.roomStartPoint, roomDrawing.roomEndPoint);
+            if (newRoom) {
+                const points = newRoom.points;
+                const newWalls: Wall[] = points.map((point, index) => {
+                    const nextPoint = points[(index + 1) % points.length];
+                    return {
+                        id: `wall-${Date.now()}-${index}`,
+                        start: point,
+                        end: nextPoint,
+                        thickness: 15,
+                        roomId: newRoom.id,
+                    };
+                });
+
+                const mergedWalls = mergeWalls(walls, newWalls);
+                const wallsToAdd = mergedWalls.slice(walls.length);
+                wallsToAdd.forEach(wall => addWall(wall));
+
+                // 🆕 방 동기화 (Reconciliation)
+                const currentWalls = useEditorStore.getState().walls;
+                const currentRooms = useEditorStore.getState().rooms;
+
+                const { roomsToDelete, roomsToCreate, roomsToUpdate, wallUpdates } = reconcileRooms(currentWalls, currentRooms);
+
+                if (roomsToDelete.length > 0) roomsToDelete.forEach(id => deleteRoom(id));
+                if (roomsToCreate.length > 0) roomsToCreate.forEach(r => addRoom(r));
+                if (roomsToUpdate.length > 0) {
+                    useEditorStore.setState(state => ({
+                        rooms: state.rooms.map(r => {
+                            const updated = roomsToUpdate.find(u => u.id === r.id);
+                            return updated ? updated : r;
+                        })
+                    }));
+                }
+                if (wallUpdates.length > 0) wallUpdates.forEach(u => updateWall(u.wallId, { roomId: u.roomId }));
+
+                saveHistory(); // 방과 벽 생성 후 히스토리 저장
+            }
+
+            roomDrawing.setIsDraggingRoom(false);
+            roomDrawing.setRoomStartPoint(null);
+            roomDrawing.setRoomEndPoint(null);
+        }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, []);
 
-  // 휠 줌 핸들러 (Native Event Listener for non-passive)
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const zoomSensitivity = 0.001;
-      const delta = -e.deltaY * zoomSensitivity;
-      const newScale = Math.min(Math.max(0.1, scale + delta), 5); // 0.1x ~ 5x
-
-      const rect = canvas.getBoundingClientRect();
-      const mouseX = e.clientX - rect.left;
-      const mouseY = e.clientY - rect.top;
-
-      // 현재 마우스 위치의 월드 좌표
-      const worldX = (mouseX - offset.x) / scale;
-      const worldY = (mouseY - offset.y) / scale;
-
-      // 새로운 오프셋 계산 (마우스 위치가 유지되도록)
-      const newOffset = {
-        x: mouseX - worldX * newScale,
-        y: mouseY - worldY * newScale,
-      };
-
-      setScale(newScale);
-      setOffset(newOffset);
+    // 가구 회전 핸들러 (외부 노출용)
+    const handleRotateFurniture = () => {
+        if (selectedId) {
+            furnitureManagement.rotateFurniture(selectedId);
+        }
     };
 
-    canvas.addEventListener('wheel', handleWheel, { passive: false });
+    // 더블클릭 핸들러 (닫힌 공간에서 방 생성)
+    const handleDoubleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+        if (editMode !== 'select') return;
+        if (!closedSpaceDetection.detectedSpaces.length) return;
 
-    return () => {
-      canvas.removeEventListener('wheel', handleWheel);
+        const canvas = canvasState.canvasRef.current;
+        if (!canvas) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const screenX = e.clientX - rect.left;
+        const screenY = e.clientY - rect.top;
+        const { x, y } = toWorld(screenX, screenY, canvasState.scale, canvasState.offset);
+
+        const spaceIndex = closedSpaceDetection.findSpaceAtPoint(x, y);
+        if (spaceIndex !== null) {
+            closedSpaceDetection.createRoomFromSpace(spaceIndex);
+        }
     };
-  }, [scale, offset]);
 
-  return {
-    canvasRef,
-    // State
-    tempWallPoint, setTempWallPoint,
-    tempWallEnd, setTempWallEnd,
-    tempOpening, setTempOpening,
-    isDraggingRoom, setIsDraggingRoom,
-    roomStartPoint, setRoomStartPoint,
-    roomEndPoint, setRoomEndPoint,
-    isPolygonMode, setIsPolygonMode,
-    polygonPoints, setPolygonPoints,
-    isDraggingFurniture, setIsDraggingFurniture,
-    scale, setScale,
-    offset, setOffset,
-    isPanning, setIsPanning,
-    isSpacePressed,
-    isResizingRoom,
-    resizingRoomId,
-    resizingPointIndex,
-    getViewCenter, // Export function
+    return {
+        canvasRef: canvasState.canvasRef,
 
-    // Store
-    walls, rooms, furniture,
-    editMode, selectedId,
-    setEditMode, setSelectedId,
+        // State
+        tempWallPoint: wallDrawing.tempWallPoint,
+        setTempWallPoint: wallDrawing.setTempWallPoint,
+        tempWallEnd: wallDrawing.tempWallEnd,
+        setTempWallEnd: wallDrawing.setTempWallEnd,
+        tempOpening: openingManagement.tempOpening,
+        setTempOpening: openingManagement.setTempOpening,
+        isDraggingRoom: roomDrawing.isDraggingRoom,
+        setIsDraggingRoom: roomDrawing.setIsDraggingRoom,
+        roomStartPoint: roomDrawing.roomStartPoint,
+        setRoomStartPoint: roomDrawing.setRoomStartPoint,
+        roomEndPoint: roomDrawing.roomEndPoint,
+        setRoomEndPoint: roomDrawing.setRoomEndPoint,
+        isPolygonMode: roomDrawing.isPolygonMode,
+        setIsPolygonMode: roomDrawing.setIsPolygonMode,
+        polygonPoints: roomDrawing.polygonPoints,
+        setPolygonPoints: roomDrawing.setPolygonPoints,
+        isDraggingFurniture: furnitureManagement.isDraggingFurniture,
+        setIsDraggingFurniture: furnitureManagement.setIsDraggingFurniture,
+        scale: canvasState.scale,
+        setScale: canvasState.setScale,
+        offset: canvasState.offset,
+        setOffset: canvasState.setOffset,
+        isPanning: canvasState.isPanning,
+        setIsPanning: canvasState.setIsPanning,
+        isSpacePressed: canvasState.isSpacePressed,
+        isResizingRoom: roomDrawing.isResizingRoom,
+        resizingRoomId: roomDrawing.resizingRoomId,
+        resizingPointIndex: roomDrawing.resizingPointIndex,
+        getViewCenter: canvasState.getViewCenter,
 
-    // Handlers
-    handleDrop,
-    handleDragOver,
-    handleMouseDown,
-    handleMouseMove,
-    handleMouseUp,
-    handleRotateFurniture,
+        // Store
+        walls,
+        rooms,
+        furniture,
+        editMode,
+        selectedId,
+        setEditMode,
+        setSelectedId,
 
-    // Store Actions
-    addWall, addRoom, addFurniture,
-    updateFurniture, updateWall, deleteFurniture, deleteWall,
-    // handleWheel removed (handled internally)
-  };
+        // Handlers
+        handleDrop,
+        handleDragOver,
+        handleMouseDown,
+        handleMouseMove,
+        handleMouseUp,
+        handleDoubleClick,
+        handleRotateFurniture,
+
+        // Closed Space Detection
+        detectedSpaces: closedSpaceDetection.detectedSpaces,
+        highlightedSpaceIndex: closedSpaceDetection.highlightedSpaceIndex,
+
+        // Store Actions
+        addWall,
+        addRoom,
+        addFurniture,
+        updateWall,
+        updateFurniture,
+        deleteFurniture,
+        deleteWall,
+        deleteRoom,
+    };
 };

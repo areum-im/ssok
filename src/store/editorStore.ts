@@ -100,6 +100,14 @@ interface EditorState {
     furniture: Furniture[];
   };
 
+  // 히스토리 관리
+  history: { walls: Wall[]; rooms: Room[]; furniture: Furniture[] }[];
+  future: { walls: Wall[]; rooms: Room[]; furniture: Furniture[] }[];
+
+  saveHistory: () => void;
+  undo: () => void;
+  redo: () => void;
+
   // 초기화
   reset: () => void;
 
@@ -108,22 +116,84 @@ interface EditorState {
 }
 
 export const useEditorStore = create<EditorState>((set, get) => ({
-  // 초기 상태
+  // 초기 데이터
   walls: [],
   rooms: [],
   furniture: [],
+
+  history: [],
+  future: [],
+
   viewMode: "2d",
-  editMode: null,
+  editMode: "select", // 기본값은 선택 모드
   selectedId: null,
-  wallHeight: 240, // 기본 2.4m
+  wallHeight: 240, // 기본 벽 높이 240cm
 
   setWallHeight: (height) => set({ wallHeight: height }),
 
+  // --- 히스토리 액션 ---
+  saveHistory: () => {
+    const { walls, rooms, furniture, history } = get();
+    // 깊은 복사로 현재 상태 스냅샷 생성
+    const snapshot = JSON.parse(JSON.stringify({ walls, rooms, furniture }));
+
+    // 최대 히스토리 제한 (예: 30단계)
+    const newHistory = [...history, snapshot].slice(-30);
+
+    set({
+      history: newHistory,
+      future: [] // 새로운 변경이 일어나면 Redo 스택은 초기화
+    });
+    // console.log("💾 History Saved. Total:", newHistory.length);
+  },
+
+  undo: () => {
+    const { history, future, walls, rooms, furniture } = get();
+    if (history.length === 0) return;
+
+    // 현재 상태를 future에 백업
+    const currentSnapshot = JSON.parse(JSON.stringify({ walls, rooms, furniture }));
+    const previousSnapshot = history[history.length - 1];
+    const newHistory = history.slice(0, -1);
+
+    set({
+      walls: previousSnapshot.walls,
+      rooms: previousSnapshot.rooms,
+      furniture: previousSnapshot.furniture,
+      history: newHistory,
+      future: [currentSnapshot, ...future],
+      // 선택 상태 초기화 (안전하게)
+      selectedId: null,
+      editMode: 'select'
+    });
+    // console.log("⏪ Undo Performed");
+  },
+
+  redo: () => {
+    const { history, future, walls, rooms, furniture } = get();
+    if (future.length === 0) return;
+
+    // 현재 상태를 history에 백업
+    const currentSnapshot = JSON.parse(JSON.stringify({ walls, rooms, furniture }));
+    const nextSnapshot = future[0];
+    const newFuture = future.slice(1);
+
+    set({
+      walls: nextSnapshot.walls,
+      rooms: nextSnapshot.rooms,
+      furniture: nextSnapshot.furniture,
+      history: [...history, currentSnapshot],
+      future: newFuture,
+      selectedId: null,
+      editMode: 'select'
+    });
+    // console.log("⏩ Redo Performed");
+  },
+  // --------------------
+
   // 벽 관련 액션
   addWall: (wall) =>
-    set((state) => ({
-      walls: [...state.walls, wall],
-    })),
+    set((state) => ({ walls: [...state.walls, wall] })),
 
   updateWall: (id, wallUpdate) =>
     set((state) => ({
@@ -139,9 +209,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   // 방 관련 액션
   addRoom: (room) =>
-    set((state) => ({
-      rooms: [...state.rooms, room],
-    })),
+    set((state) => ({ rooms: [...state.rooms, room] })),
 
   updateRoom: (id, roomUpdate) =>
     set((state) => ({
@@ -156,24 +224,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })),
 
   // 가구 관련 액션
-  addFurniture: (furniture) =>
+  addFurniture: (item) =>
+    set((state) => ({ furniture: [...state.furniture, item] })),
+
+  updateFurniture: (id, itemUpdate) =>
     set((state) => ({
-      furniture: [...state.furniture, furniture],
+      furniture: state.furniture.map((item) =>
+        item.id === id ? { ...item, ...itemUpdate } : item
+      ),
     })),
-
-  updateFurniture: (id, furnitureUpdate) =>
-    set((state) => {
-      // 디버깅: position 업데이트 로그
-      if (furnitureUpdate.position) {
-        console.log(`🔧 가구 위치 업데이트: ID=${id}, position=`, furnitureUpdate.position);
-      }
-
-      return {
-        furniture: state.furniture.map((item) =>
-          item.id === id ? { ...item, ...furnitureUpdate } : item
-        ),
-      };
-    }),
 
   deleteFurniture: (id) =>
     set((state) => ({
@@ -182,7 +241,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   // 뷰/편집 모드
   setViewMode: (mode) => set({ viewMode: mode }),
-  setEditMode: (mode) => set({ editMode: mode }),
+  setEditMode: (mode) => set({ editMode: mode, selectedId: null }),
   setSelectedId: (id) => set({ selectedId: id }),
 
   // 데이터 로드/저장
@@ -191,6 +250,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       walls: data.walls,
       rooms: data.rooms,
       furniture: data.furniture,
+      history: [], // 로드 시 히스토리 초기화
+      future: []
     }),
 
   getLayoutData: () => {
