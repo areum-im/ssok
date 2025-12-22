@@ -21,6 +21,18 @@ class ReviewService {
     }
   }
 
+  /// 모든 리뷰 목록 조회 (전체 이용후기)
+  /// GET /api/v1/reviews/all
+  Future<List<ReviewResponse>> getAllReviews() async {
+    try {
+      final response = await _dioClient.dio.get('/reviews/all');
+      final List<dynamic> data = response.data;
+      return data.map((json) => ReviewResponse.fromJson(json)).toList();
+    } catch (e) {
+      throw Exception('리뷰를 불러오는데 실패했습니다: $e');
+    }
+  }
+
   /// 특정 파트너의 리뷰 목록 조회
   /// GET /api/v1/reviews/vendor/{vendorId}
   Future<List<ReviewResponse>> getReviewsByVendor(String vendorId) async {

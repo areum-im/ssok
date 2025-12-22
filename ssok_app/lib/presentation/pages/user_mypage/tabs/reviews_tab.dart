@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../../../../data/models/review.dart';
 import '../../../../data/repositories/review_service.dart';
 import '../../../../core/network/dio_client.dart';
@@ -48,18 +49,15 @@ class _ReviewsTabState extends State<ReviewsTab> {
   List<ReviewResponse> get _sortedReviews {
     final sorted = List<ReviewResponse>.from(_reviews);
     sorted.sort((a, b) {
-      final dateA = DateTime.parse(a.createdAt);
-      final dateB = DateTime.parse(b.createdAt);
       return _sortOrder == 'latest'
-          ? dateB.compareTo(dateA)
-          : dateA.compareTo(dateB);
+          ? b.createdAt.compareTo(a.createdAt)
+          : a.createdAt.compareTo(b.createdAt);
     });
     return sorted;
   }
 
-  String _formatDate(String isoDate) {
-    final date = DateTime.parse(isoDate);
-    return '${date.year}.${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
+  String _formatDate(DateTime date) {
+    return DateFormat('yyyy.MM.dd').format(date);
   }
 
   void _toggleReply(String reviewId) {

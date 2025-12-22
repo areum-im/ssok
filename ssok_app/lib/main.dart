@@ -17,15 +17,22 @@ import 'presentation/pages/request/request_page.dart';
 import 'presentation/pages/partners/partners_page.dart';
 import 'presentation/pages/partner_detail/partner_detail_page.dart';
 import 'presentation/pages/user_mypage/quotes_detail_page.dart';
+import 'presentation/pages/reviews/reviews_page.dart';
 
 void main() {
   // Provider 설정과 함께 앱 실행
   runApp(
     MultiProvider(
       providers: [
+        // DioClient Provider (전역 HTTP 클라이언트)
+        Provider(
+          create: (_) => DioClient(),
+        ),
         // AuthProvider 설정 (웹의 AuthContext.Provider와 동일)
         ChangeNotifierProvider(
-          create: (_) => AuthProvider(AuthService(DioClient())),
+          create: (context) => AuthProvider(
+            AuthService(context.read<DioClient>()),
+          ),
         ),
         // 나중에 다른 Provider 추가 가능
         // ChangeNotifierProvider(create: (_) => LayoutProvider(...)),
@@ -63,6 +70,7 @@ class MyApp extends StatelessWidget {
         '/mypage': (context) => const UserMyPage(), // 유저 마이페이지
         '/partner/mypage': (context) => const PartnerMyPage(), // 파트너 마이페이지
         '/partners': (context) => const PartnersPage(), // 업체 목록
+        '/reviews': (context) => const ReviewsPage(), // 이용후기
       },
       onGenerateRoute: (settings) {
         // 동적 라우트 처리

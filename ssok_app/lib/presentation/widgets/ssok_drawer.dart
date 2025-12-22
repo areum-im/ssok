@@ -79,7 +79,7 @@ class SSoKDrawer extends StatelessWidget {
             title: const Text('이용후기'),
             onTap: () {
               Navigator.pop(context);
-              // [TODO] 후기로 이동
+              Navigator.pushNamed(context, '/reviews');
             },
           ),
 

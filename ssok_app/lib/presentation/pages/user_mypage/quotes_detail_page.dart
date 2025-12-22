@@ -3,6 +3,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../data/repositories/estimate_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/payment_modal.dart';
+import '../../widgets/deposit_payment_modal.dart';
 
 /// 견적 상세 페이지 (웹: QuotesTab.tsx)
 /// 역경매 방식: 여러 업체의 견적을 비교
@@ -397,6 +398,10 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
   /// 업체 선택 처리
   Future<void> _handleQuoteSelection(String quoteId) async {
     try {
+      // 선택한 견적 정보 가져오기
+      final selectedQuote = _quotes.firstWhere((q) => q['id'] == quoteId);
+
+      // 먼저 업체 선택 API 호출
       print(
         '[QuotesDetailPage] 업체 선택 시작 - requestId: ${widget.requestId}, quoteId: $quoteId',
       );
@@ -404,15 +409,26 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
       await _estimateService.selectQuote(widget.requestId, quoteId);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('업체가 성공적으로 선택되었습니다!'),
-            backgroundColor: Colors.green,
+        // 선택 성공 후 선입금 모달 표시
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => DepositPaymentModal(
+            estimateId: widget.requestId,
+            companyName: selectedQuote['companyName'] ?? '업체',
+            quotePrice: (selectedQuote['quotePrice'] as num?)?.toInt() ?? 0,
+            onSuccess: () {
+              // 선입금 완료 후 페이지 새로고침
+              _fetchRequestDetail();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('업체 선택 및 선입금이 완료되었습니다!'),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
           ),
         );
-
-        // 목록으로 돌아가기
-        Navigator.pop(context);
       }
     } catch (e) {
       print('[QuotesDetailPage] 업체 선택 실패: $e');
