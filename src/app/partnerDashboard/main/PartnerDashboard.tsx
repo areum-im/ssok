@@ -50,6 +50,13 @@ export default function PartnerDashboard() {
   // API에서 받아온 데이터를 저장할 state
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
 
+  // 숫자를 쉼표 구분자와 함께 포맷팅하는 함수
+  const formatCurrency = (value: string | number): string => {
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    if (isNaN(numValue)) return value.toString();
+    return numValue.toLocaleString('ko-KR');
+  };
+
   // 통계 데이터
   const stats = [
     {
@@ -195,7 +202,8 @@ export default function PartnerDashboard() {
                       className="text-[#1E293B] text-xl md:text-2xl"
                       style={{ fontFamily: 'GmarketSans, sans-serif', color: stat.color }}
                     >
-                      {stat.value}
+                      {stat.label === '월 매출' ? `${formatCurrency(stat.value)}원` : stat.value}
+                      {stat.label !== '월 매출' && <span className="text-base ml-1">{stat.unit}</span>}
                     </p>
                   </div>
                 </div>

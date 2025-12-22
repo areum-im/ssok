@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useEffect } from 'react';
+import { fetchMyProfile } from '@/app/api/userService';
+import { useAuth } from '@/context/AuthContext';
 import { motion } from 'framer-motion';
 import {
   Building2,
@@ -112,10 +115,55 @@ export default function PartnerProfileAndSettings({ onNavigate, initialSection =
     }
   };
 
-  // Mock Data
+  // 실제 API 데이터 가져오기
+  const { user } = useAuth();
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        setIsLoading(true);
+        await fetchMyProfile(); // AuthContext에 이미 저장됨
+      } catch (error) {
+        console.error('프로필 조회 실패:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadProfile();
+  }, []);
+
+  // 로딩 중
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#6366F1] mx-auto mb-4"></div>
+          <p className="text-[#64748B]">프로필 정보를 불러오는 중...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Mock Data (UI용) + 실제 API 데이터 병합
   const partnerData = {
-    id: 'P001',
-    name: '믿음이사',
+    // 실제 API 데이터 (기본 정보) - AuthContext의 user 사용
+    id: user?.id || 'P001',
+    name: user?.companyName || '업체명 없음',
+    email: user?.email || 'email@example.com',
+    phone: user?.contact || '전화번호 없음',
+    businessHours: user?.workingHours || '영업시간 미설정',
+    businessNumber: user?.businessRegistrationNumber || '사업자번호 없음',
+    ownerName: user?.name || '대표자명 없음',
+    introduction: user?.longDescription || '업체 소개가 없습니다.',
+    address: user?.serviceArea || '주소 없음',
+    detailedAddress: user?.address || user?.serviceArea || '상세주소 없음',
+    detailedEmail: user?.email || 'email@example.com',
+    experience: user?.experience || '경력 정보 없음',
+    teamSize: user?.teamSize || '팀 규모 정보 없음',
+    profileImageUrl: user?.profileImageUrl || null,
+
+    // Mock Data (UI용 - 통계 및 부가 정보)
     logo: '🏠',
     rating: 4.9,
     reviewCount: 342,
@@ -123,20 +171,17 @@ export default function PartnerProfileAndSettings({ onNavigate, initialSection =
     yearsInBusiness: 20,
     responseRate: 98,
     avgResponseTime: '2시간',
-    phone: '02-1234-5678',
-    email: 'mideum@moving.com',
-    businessHours: '평일 08:00 - 20:00 / 주말 09:00 - 18:00',
-    address: '서울특별시 강남구 테헤란로 123',
-    businessNumber: '123-45-67890',
-    ownerName: '김믿음',
-    detailedAddress: '서울특별시 강남구 테헤란로 123, 믿음빌딩 3층',
-    detailedEmail: 'admin@mideum-moving.com',
-    introduction: '믿음이사는 20년의 노하우로 고객님의 소중한 짐을 안전하게 운반합니다. 전문 포장 자재 사용, 보험 가입, 숙련된 인력으로 믿을 수 있는 이사 서비스를 제공합니다.',
     isCertified: true,
     isHot: true,
     services: ['포장이사', '일반이사', '원룸이사', '사무실이사', '보관이사'],
     additionalServices: ['전문 포장', '청소 서비스', '가전 설치', '폐기물 처리', '보관 서비스', '피아노 운반'],
-    regionGroups: [
+    regionGroups: user?.serviceArea ? [
+      {
+        area: user.serviceArea.split(' ')[0] || '서울',
+        count: 1,
+        districts: [user.serviceArea.split(' ')[1] || '전체']
+      }
+    ] : [
       {
         area: '서울',
         count: 4,
@@ -148,10 +193,11 @@ export default function PartnerProfileAndSettings({ onNavigate, initialSection =
         districts: ['성남시', '용인시', '하남시']
       }
     ],
+    // UI용 Mock Data (유지)
     features: [
-      { icon: Shield, title: '손해보험 가입', description: '최대 5,000만원 보상' },
+      { icon: Shield, title: '손해보험 가입', description: user?.insurance || '최대 5,000만원 보상' },
       { icon: Truck, title: '다양한 차량 보유', description: '1톤~5톤 트럭 완비' },
-      { icon: Users, title: '숙련된 인력', description: '평균 경력 10년 이상' },
+      { icon: Users, title: '숙련된 인력', description: user?.teamSize ? `팀 규모: ${user.teamSize}` : '평균 경력 10년 이상' },
       { icon: Package, title: '전문 포장 자재', description: '친환경 포장 재료 사용' }
     ],
     certificationsWithDate: [
@@ -307,6 +353,9 @@ export default function PartnerProfileAndSettings({ onNavigate, initialSection =
                 >
                   {activeTab === 'info' && (
                     <ProfileBasicInfo
+                      companyName={partnerData.name}
+                      phone={partnerData.phone}
+                      businessHours={partnerData.businessHours}
                       introduction={partnerData.introduction}
                       features={partnerData.features}
                       certificationsWithDate={partnerData.certificationsWithDate}

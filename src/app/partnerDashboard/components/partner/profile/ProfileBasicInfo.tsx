@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
+import { updateMyProfile } from '@/app/api/userService';
+import { UserUpdateRequest } from '@/types';
+import { useAuth } from '@/context/AuthContext';
 import {
   Clock,
   Award,
@@ -59,6 +62,9 @@ interface AccountSettings {
 }
 
 interface ProfileBasicInfoProps {
+  companyName: string;
+  phone: string;
+  businessHours: string;
   introduction: string;
   features: Feature[];
   certificationsWithDate: Certification[];
@@ -70,6 +76,9 @@ interface ProfileBasicInfoProps {
 }
 
 export function ProfileBasicInfo({
+  companyName: initialCompanyName,
+  phone: initialPhone,
+  businessHours: initialBusinessHours,
   introduction,
   features,
   certificationsWithDate,
@@ -80,12 +89,24 @@ export function ProfileBasicInfo({
   onNavigate
 }: ProfileBasicInfoProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
-  const [weekdayStart, setWeekdayStart] = useState('08:00');
-  const [weekdayEnd, setWeekdayEnd] = useState('20:00');
+
+  // 영업시간 파싱
+  const parseBusinessHours = (hours: string) => {
+    // "09:00 ~ 18:00" 형식 파싱
+    if (hours && hours.includes('~')) {
+      const [start, end] = hours.split('~').map(t => t.trim());
+      return { weekdayStart: start, weekdayEnd: end };
+    }
+    return { weekdayStart: '08:00', weekdayEnd: '20:00' };
+  };
+
+  const parsedHours = parseBusinessHours(initialBusinessHours);
+  const [weekdayStart, setWeekdayStart] = useState(parsedHours.weekdayStart);
+  const [weekdayEnd, setWeekdayEnd] = useState(parsedHours.weekdayEnd);
   const [weekendStart, setWeekendStart] = useState('09:00');
   const [weekendEnd, setWeekendEnd] = useState('18:00');
-  const [contactState, setContactState] = useState('02-1234-5678');
-  const [companyName, setCompanyName] = useState('SSoK 파트너스');
+  const [contactState, setContactState] = useState(initialPhone);
+  const [companyName, setCompanyName] = useState(initialCompanyName);
   const [introductionState, setIntroductionState] = useState(introduction);
   const [isEditingCompany, setIsEditingCompany] = useState(false);
   const [isEditingHours, setIsEditingHours] = useState(false);
@@ -113,14 +134,31 @@ export function ProfileBasicInfo({
     return phoneRegex.test(phone);
   };
 
+  const { updateUser } = useAuth();
+
   const handleEditCompany = () => {
     setIsEditingCompany(!isEditingCompany);
   };
 
-  const handleSaveCompany = () => {
-    console.log('업체 정보 저장:', { companyName, introduction: introductionState });
-    setIsEditingCompany(false);
-    alert('변경사항을 저장하였습니다!');
+  const handleSaveCompany = async () => {
+    try {
+      const updateData: UserUpdateRequest = {
+        companyName: companyName,
+        longDescription: introductionState
+      };
+
+      const updatedUser = await updateMyProfile(updateData);
+
+      // AuthContext의 사용자 정보 즉시 업데이트
+      updateUser(updatedUser);
+
+      setIsEditingCompany(false);
+
+      alert('변경사항을 저장하였습니다!');
+    } catch (error) {
+      console.error('업체 정보 저장 실패:', error);
+      alert('저장에 실패했습니다. 다시 시도해주세요.');
+    }
   };
 
   const handleCancelCompany = () => {
@@ -215,44 +253,46 @@ export function ProfileBasicInfo({
             </div>
           </div>
 
-          {/* 저장/취소 버튼 */}
-          {isEditingCompany && (
-            <div className="flex gap-3 justify-end">
-              <SSoKButton variant="ghost" onClick={handleCancelCompany}>
-                취소
-              </SSoKButton>
-              <SSoKButton variant="primary" onClick={handleSaveCompany}>
-                저장
-              </SSoKButton>
+          {/* 우측: 주요 특징 + 저장/취소 버튼 */}
+          <div className="flex flex-col justify-between">
+            <div>
+              <h3 className="text-[#1E293B] text-base font-medium mb-3">
+                주요 특징
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {features.map((feature, index) => (
+                  <div
+                    key={index}
+                    className="flex items-start gap-3 p-3 bg-[#F8FAFC] rounded-xl"
+                  >
+                    <div className="p-2 bg-[#6366F1]/10 rounded-xl flex-shrink-0">
+                      <feature.icon className="w-4 h-4 text-[#6366F1]" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4
+                        className="text-[#1E293B] text-sm mb-0.5"
+                        style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                      >
+                        {feature.title}
+                      </h4>
+                      <p className="text-[#64748B] text-xs line-clamp-2">{feature.description}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          )}
 
-          {/* 우측: 주요 특징 */}
-          <div>
-            <h3 className="text-[#1E293B] text-base font-medium mb-3">
-              주요 특징
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {features.map((feature, index) => (
-                <div
-                  key={index}
-                  className="flex items-start gap-3 p-3 bg-[#F8FAFC] rounded-xl"
-                >
-                  <div className="p-2 bg-[#6366F1]/10 rounded-xl flex-shrink-0">
-                    <feature.icon className="w-4 h-4 text-[#6366F1]" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4
-                      className="text-[#1E293B] text-sm mb-0.5"
-                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                    >
-                      {feature.title}
-                    </h4>
-                    <p className="text-[#64748B] text-xs line-clamp-2">{feature.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            {/* 저장/취소 버튼 - 우측 하단 */}
+            {isEditingCompany && (
+              <div className="flex gap-3 justify-end mt-4">
+                <SSoKButton variant="ghost" onClick={handleCancelCompany}>
+                  취소
+                </SSoKButton>
+                <SSoKButton variant="primary" onClick={handleSaveCompany}>
+                  저장
+                </SSoKButton>
+              </div>
+            )}
           </div>
         </div>
       </SSoKCard>

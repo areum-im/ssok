@@ -36,6 +36,19 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
   const [workDuration, setWorkDuration] = useState('');
   const [workersCount, setWorkersCount] = useState(''); // 작업 인원 수
 
+  // 숫자에 쉼표 구분자 추가
+  const formatNumber = (value: string): string => {
+    const numbers = value.replace(/[^\d]/g, '');
+    if (!numbers) return '';
+    return parseInt(numbers).toLocaleString('ko-KR');
+  };
+
+  // 견적 금액 입력 핸들러
+  const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatNumber(e.target.value);
+    setEstimatedPrice(formatted);
+  };
+
 
   // AI 분석 상태
   const [aiAnalysisData, setAiAnalysisData] = useState<any>(null);
@@ -342,7 +355,8 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
     e.preventDefault();
 
     // 유효성 검사
-    if (!estimatedPrice || parseInt(estimatedPrice) <= 0) {
+    const priceNumber = parseInt(estimatedPrice.replace(/,/g, ''));
+    if (!estimatedPrice || priceNumber <= 0) {
       toast.error('견적 금액을 입력해주세요');
       return;
     }
@@ -361,7 +375,7 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
       // 요청 데이터 로그
       console.log('📤 견적 제출 요청:', {
         requestId: request.id,
-        quotePrice: parseInt(estimatedPrice),
+        quotePrice: parseInt(estimatedPrice.replace(/,/g, '')),
         estimatedDuration: workDuration
       });
 
@@ -375,7 +389,7 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
         credentials: 'include',
         body: JSON.stringify({
           requestId: request.id,
-          quotePrice: parseInt(estimatedPrice),
+          quotePrice: parseInt(estimatedPrice.replace(/,/g, '')),
           vendorMessage: serviceDetails || undefined,
           estimatedDuration: workDuration,
           availableTime: specialNotes || undefined,
@@ -863,21 +877,21 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                 </h3>
               </div>
 
-              {/* 견적 금액 & 예상 작업 시간 - 한 줄 배치 */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+              {/* 견적 금액, 예상 작업 시간, 작업 인원 수 - 한 줄 배치 */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
                 {/* 견적 금액 */}
                 <div>
                   <label className="block text-[#1E293B] text-sm md:text-base mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                     견적 금액 <span className="text-[#EF4444]">*</span>
                   </label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 w-4 h-4 md:w-5 md:h-5 text-[#64748B]" />
+                    <span className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-[#64748B] text-sm md:text-base">₩</span>
                     <input
                       type="text"
                       value={estimatedPrice}
-                      onChange={(e) => setEstimatedPrice(e.target.value)}
+                      onChange={handlePriceChange}
                       placeholder="예: 1,500,000"
-                      className="w-full pl-10 md:pl-12 pr-12 md:pr-16 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all"
+                      className="w-full pl-8 md:pl-10 pr-12 md:pr-16 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       required
                     />
@@ -903,10 +917,8 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                     />
                   </div>
                 </div>
-              </div>
 
-              {/* 작업 인원 수 */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+                {/* 작업 인원 수 */}
                 <div>
                   <label className="block text-[#1E293B] text-sm md:text-base mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                     작업 인원 수 <span className="text-[#EF4444]">*</span>
@@ -930,7 +942,6 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                     💡 AI 추천: {Math.max(2, Math.ceil((request.totalVolume || 0) / 5))}명
                   </p>
                 </div>
-                <div></div>
               </div>
 
               {/* 서비스 상세 내용 & 특이사항(선택) - 한 줄 배치 */}
