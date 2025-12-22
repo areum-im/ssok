@@ -42,13 +42,27 @@ public class NotificationController {
    */
   @GetMapping
   public ResponseEntity<List<NotificationResponse>> getNotifications(@AuthenticationPrincipal User user) {
-    // 서비스에서 알림 목록 조회와 동시에 모두 읽음 처리
-    List<Notification> notifications = notificationService.getAndMarkAllAsRead(user.getId());
+    try {
+      System.out.println("📋 알림 조회 요청 - User: " + (user != null ? user.getId() : "null"));
 
-    List<NotificationResponse> responses = notifications.stream()
-        .map(NotificationResponse::of)
-        .collect(Collectors.toList());
+      if (user == null) {
+        System.err.println("❌ 인증되지 않은 사용자");
+        return ResponseEntity.status(401).build();
+      }
 
-    return ResponseEntity.ok(responses);
+      // 서비스에서 알림 목록 조회와 동시에 모두 읽음 처리
+      List<Notification> notifications = notificationService.getAndMarkAllAsRead(user.getId());
+
+      List<NotificationResponse> responses = notifications.stream()
+          .map(NotificationResponse::of)
+          .collect(Collectors.toList());
+
+      System.out.println("✅ 알림 목록 반환 완료: " + responses.size() + "개");
+      return ResponseEntity.ok(responses);
+    } catch (Exception e) {
+      System.err.println("❌ 알림 조회 중 오류: " + e.getMessage());
+      e.printStackTrace();
+      return ResponseEntity.status(500).build();
+    }
   }
 }

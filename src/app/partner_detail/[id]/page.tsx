@@ -1,74 +1,81 @@
 // src/app/partner_detail/[id]/page.tsx
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Star, Phone, MapPin, Clock } from 'lucide-react';
+import {
+  ArrowLeft,
+  Star,
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  Shield,
+  Award,
+  CheckCircle2,
+  Flame,
+  Trophy,
+  Package,
+  Truck,
+  Building2,
+  ThumbsUp,
+  MessageSquare,
+  Share2,
+  Heart,
+  Calendar,
+  Users,
+  TrendingUp,
+  FileText,
+  ChevronRight,
+  Image as ImageIcon,
+  ChevronDown,
+} from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { SSoKButton } from '@/components/design-system/SSoKButton';
-import { SSoKAlert } from '@/components/design-system/SSoKAlert';
+import { SSoKCard } from '@/components/design-system/SSoKCard';
+import { SSoKBadge } from '@/components/design-system/SSoKBadge';
 import { SSoKModal } from '@/components/design-system/SSoKModal';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { ReviewCardNew } from '@/app/review/components/ReviewCardNew';
+import { SSoKAlert } from '@/components/design-system/SSoKAlert';
+import { motion } from 'framer-motion';
 import { PartnerDetail, ReviewResponse } from '@/types';
 import { getPartnerDetails } from '@/app/api/partnerService';
 import { getReviewsByVendor } from '@/app/api/reviewService';
 import PortfolioModal from '../components/PortfolioModal';
+import { MOCK_PARTNER_DATA } from '../constants/mockData';
+
+type TabType = 'overview' | 'reviews' | 'portfolio' | 'faq';
 
 export default function PartnerDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { isAuthenticated } = useAuth();
   const id = params?.id as string;
-  const [showLoginModal, setShowLoginModal] = useState(false);
 
+  // State
   const [partner, setPartner] = useState<PartnerDetail | null>(null);
   const [reviews, setReviews] = useState<ReviewResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  // 포트폴리오 모달 상태
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  
+  // Portfolio modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedPortfolioIndex, setSelectedPortfolioIndex] = useState(0);
 
-  // 리뷰 정렬 및 필터링 상태 추가
-  const [reviewSort, setReviewSort] = useState<'latest' | 'rating_desc' | 'rating_asc'>('latest');
-  const [ratingFilter, setRatingFilter] = useState<number>(0); // 0 = 전체
-
+  // Fetch data
   useEffect(() => {
     if (!id) return;
 
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        // [백엔드 연동] 실제 서비스 함수를 사용하도록 수정
         const partnerData = await getPartnerDetails(id);
         const reviewsData = await getReviewsByVendor(id);
 
-        // 🔍 디버깅: 포트폴리오 데이터 확인
-        console.log('📊 Partner Data:', partnerData);
-        console.log('⭐ Rating 확인:');
-        console.log('  - rating:', partnerData.rating);
-        console.log('  - averageRating:', partnerData.averageRating);
-        console.log('  - reviewCount:', partnerData.reviewCount);
-        console.log('  - ratingDistribution:', partnerData.ratingDistribution);
-        console.log('📝 Reviews 확인:');
-        console.log('  - reviews 개수:', reviewsData.length);
-        console.log('  - reviews 데이터:', reviewsData);
-        console.log('📸 Portfolios Count:', partnerData.portfolios?.length);
-        console.log('📸 Portfolios Detail:', partnerData.portfolios);
-        partnerData.portfolios?.forEach((p, idx) => {
-          console.log(`  Portfolio ${idx}:`, p.title, 'Images:', p.imageUrls?.length, p.imageUrls);
-        });
-
         setPartner(partnerData);
         setReviews(reviewsData);
-
       } catch (error) {
         console.error('데이터를 불러오는 중 오류가 발생했습니다:', error);
       } finally {
@@ -88,296 +95,605 @@ export default function PartnerDetailPage() {
     }
   };
 
-  // 정렬 및 필터링된 리뷰 목록 생성
-  const sortedAndFilteredReviews = React.useMemo(() => {
-    let result = [...reviews];
-
-    // 1. 필터링
-    if (ratingFilter > 0) {
-      result = result.filter(review => review.rating === ratingFilter);
-    }
-
-    // 2. 정렬
-    result.sort((a, b) => {
-      switch (reviewSort) {
-        case 'rating_desc':
-          return b.rating - a.rating;
-        case 'rating_asc':
-          return a.rating - b.rating;
-        case 'latest':
-        default:
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-    });
-
-    return result;
-  }, [reviews, ratingFilter, reviewSort]);
-
-
+  // Loading state
   if (isLoading) {
-    return <div className="flex items-center justify-center h-screen bg-background">로딩 중...</div>;
+    return (
+      <div className="flex items-center justify-center h-screen bg-background">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary" />
+      </div>
+    );
   }
 
+  // Error state
   if (!partner) {
-    return <div className="flex items-center justify-center h-screen bg-background">업체 정보를 찾을 수 없습니다.</div>;
+    return (
+      <div className="flex items-center justify-center h-screen bg-background">
+        <div className="text-center">
+          <p className="text-lg text-muted-foreground">업체 정보를 찾을 수 없습니다.</p>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="bg-background min-h-screen font-sans">
-      {/* 파트너 프로필 섹션 */}
-      <div className="bg-card p-6 md:p-8">
-        <div className="max-w-5xl mx-auto">
-          <div className="flex flex-col md:flex-row items-start gap-6">
-            <img
-              src={partner.profileImageUrl}
-              alt={`${partner.name} 프로필 이미지`}
-              className="w-24 h-24 md:w-32 md:h-32 rounded-full border-4 border-white shadow-lg"
-            />
-            <div className="flex-1">
-              <h1 className="text-3xl md:text-4xl font-bold text-foreground">{partner.name}</h1>
-              <p className="mt-2 text-base text-muted-foreground">{partner.description}</p>
-              <div className="mt-4 flex items-center gap-4 text-sm">
-                <div className="flex items-center gap-1.5 text-foreground">
-                  <Star className="w-5 h-5 text-yellow-500 fill-yellow-500" />
-                  {/* 💡 averageRating 우선 사용, 없으면 rating, 둘 다 없으면 N/A */}
-                  <span className="font-bold">
-                    {partner.averageRating !== undefined
-                      ? partner.averageRating.toFixed(1)
-                      : partner.rating
-                        ? partner.rating.toFixed(1)
-                        : 'N/A'}
-                  </span>
-                  <span className="text-muted-foreground">({partner.reviewCount}개 리뷰)</span>
-                </div>
-                <span className="text-muted-foreground">|</span>
-                <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <Phone className="w-4 h-4" />
-                  <span>{partner.contact || '연락처 정보 없음'}</span>
-                </div>
+    <div className="min-h-screen bg-background">
+      {/* Sticky Header */}
+      <header className="sticky top-0 z-30 bg-card/95 backdrop-blur-sm border-b border-border/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-4">
+              <SSoKButton
+                variant="ghost"
+                onClick={() => router.back()}
+                className="w-10 h-10 p-0"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </SSoKButton>
+              <div className="hidden sm:block">
+                <h2 className="text-foreground font-semibold">{partner.name}</h2>
               </div>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <SSoKButton
+                variant="ghost"
+                onClick={() => setIsFavorite(!isFavorite)}
+                className="w-10 h-10 p-0"
+              >
+                <Heart className={`w-5 h-5 transition-colors ${isFavorite ? 'fill-red-500 text-red-500' : ''}`} />
+              </SSoKButton>
+              <SSoKButton variant="ghost" className="hidden sm:flex w-10 h-10 p-0">
+                <Share2 className="w-5 h-5" />
+              </SSoKButton>
+              <SSoKButton variant="primary" onClick={handleRequestQuote}>
+                견적 요청
+              </SSoKButton>
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* 메인 컨텐츠 영역 */}
-      <div className="max-w-5xl mx-auto py-8 px-4">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* 왼쪽: 상세 정보 및 리뷰 */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* 포트폴리오 이미지 섹션 */}
-            {partner.portfolios && partner.portfolios.length > 0 && (
-              <div>
-                <h2 className="text-2xl font-bold text-foreground mb-4">포트폴리오</h2>
-
-                {/* 갤러리형 그리드 시작 */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-auto md:h-[400px]">
-
-                  {/* 1. 가장 큰 메인 이미지 (왼쪽) */}
-                  {partner.portfolios[0] && partner.portfolios[0].imageUrls && partner.portfolios[0].imageUrls.length > 0 && (
-                    <div
-                      className="relative h-[300px] md:h-[400px] rounded-xl overflow-hidden cursor-pointer group"
-                      onClick={() => {
-                        setSelectedPortfolioIndex(0);
-                        setIsModalOpen(true);
-                      }}
-                    >
-                      <img
-                        src={partner.portfolios[0].imageUrls[0]}
-                        alt="메인 포트폴리오"
-                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Hero Section */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="mb-6"
+        >
+          <SSoKCard>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Left: Company Info */}
+              <div className="lg:col-span-2">
+                <div className="flex flex-col sm:flex-row gap-6">
+                  {/* Logo */}
+                  <div className="flex-shrink-0">
+                    <div className="w-24 h-24 sm:w-32 sm:h-32 rounded-xl bg-accent flex items-center justify-center overflow-hidden">
+                      {partner.profileImageUrl ? (
+                        <img src={partner.profileImageUrl} alt={partner.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-5xl sm:text-6xl">🏢</span>
+                      )}
                     </div>
-                  )}
+                  </div>
 
-                  {/* 2. 오른쪽 작은 이미지들 (2개) */}
-                  <div className="grid grid-cols-2 md:grid-cols-1 gap-4 h-auto md:h-[400px]">
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-start gap-3 mb-3">
+                      <h1 className="text-2xl sm:text-3xl font-bold text-foreground">{partner.name}</h1>
+                      {MOCK_PARTNER_DATA.tags.slice(0, 3).map((tag) => (
+                        <SSoKBadge
+                          key={tag}
+                          variant={
+                            tag === 'SSoK인증' ? 'primary' :
+                            tag === 'HOT' ? 'warning' :
+                            tag === '지역TOP' ? 'success' :
+                            'default'
+                          }
+                          icon={
+                            tag === 'SSoK인증' ? <Shield className="w-3.5 h-3.5" /> :
+                            tag === 'HOT' ? <Flame className="w-3.5 h-3.5" /> :
+                            tag === '지역TOP' ? <Trophy className="w-3.5 h-3.5" /> :
+                            <Award className="w-3.5 h-3.5" />
+                          }
+                        >
+                          {tag}
+                        </SSoKBadge>
+                      ))}
+                    </div>
 
-                    {/* 우상단 이미지 */}
-                    {partner.portfolios[1] && partner.portfolios[1].imageUrls && partner.portfolios[1].imageUrls.length > 0 && (
-                      <div
-                        className="relative h-[150px] md:h-[190px] rounded-xl overflow-hidden cursor-pointer group"
-                        onClick={() => {
-                          setSelectedPortfolioIndex(1);
-                          setIsModalOpen(true);
-                        }}
-                      >
-                        <img
-                          src={partner.portfolios[1].imageUrls[0]}
-                          alt="서브 포트폴리오 1"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
+                    {/* Rating & Stats */}
+                    <div className="flex flex-wrap items-center gap-4 mb-4">
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1">
+                          <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+                          <span className="text-lg font-bold text-foreground">
+                            {partner.averageRating !== undefined 
+                              ? partner.averageRating.toFixed(1) 
+                              : partner.rating?.toFixed(1) || 'N/A'}
+                          </span>
+                        </div>
+                        <span className="text-sm text-muted-foreground">({partner.reviewCount}개 리뷰)</span>
                       </div>
-                    )}
-
-                    {/* 우하단 이미지 (+더보기 오버레이) */}
-                    {partner.portfolios[2] && partner.portfolios[2].imageUrls && partner.portfolios[2].imageUrls.length > 0 && (
-                      <div
-                        className="relative h-[150px] md:h-[190px] rounded-xl overflow-hidden cursor-pointer group"
-                        onClick={() => {
-                          setSelectedPortfolioIndex(2);
-                          setIsModalOpen(true);
-                        }}
-                      >
-                        <img
-                          src={partner.portfolios[2].imageUrls[0]}
-                          alt="서브 포트폴리오 2"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-
-                        {/* 4개 이상일 때만 나오는 검은색 막 (더보기) */}
-                        {partner.portfolios.length > 3 && (
-                          <div className="absolute inset-0 bg-black/60 flex items-center justify-center pointer-events-none">
-                            <span className="text-white font-bold text-xl">
-                              +{partner.portfolios.length - 3}장 더보기
-                            </span>
-                          </div>
-                        )}
+                      <div className="h-4 w-px bg-border" />
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <CheckCircle2 className="w-4 h-4 text-green-600" />
+                        <span>완료 {partner.completedProjects || 0}건</span>
                       </div>
-                    )}
+                    </div>
+
+                    {/* Description */}
+                    <p className="text-sm text-muted-foreground">
+                      {partner.description}
+                    </p>
                   </div>
                 </div>
               </div>
-            )}
 
-            {/* 업체 소개 */}
-            <div>
-              <h2 className="text-2xl font-bold text-foreground mb-4">업체 소개</h2>
-              <p className="text-base text-foreground leading-relaxed whitespace-pre-wrap">
-                {partner.longDescription}
-              </p>
-            </div>
-
-            {/* 리뷰 목록 */}
-            <div>
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-2xl font-bold text-foreground">
-                  리뷰 <span className="text-primary">{sortedAndFilteredReviews.length}</span>개
-                </h2>
-                <Select value={reviewSort} onValueChange={(value) => setReviewSort(value as any)}>
-                  <SelectTrigger className="w-[140px]">
-                    <SelectValue placeholder="정렬" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="latest">최신순</SelectItem>
-                    <SelectItem value="rating_desc">별점 높은 순</SelectItem>
-                    <SelectItem value="rating_asc">별점 낮은 순</SelectItem>
-                  </SelectContent>
-                </Select>
+              {/* Right: Service Regions */}
+              <div className="lg:col-span-1">
+                <h3 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <MapPin className="w-5 h-5" />
+                  서비스 지역
+                </h3>
+                <div className="p-4 rounded-xl bg-accent/50 border border-border/30">
+                  <p className="text-sm text-foreground">{partner.serviceArea}</p>
+                </div>
               </div>
+            </div>
+          </SSoKCard>
+        </motion.div>
 
-              {ratingFilter > 0 && (
-                <div className="mb-4">
-                  <span className="inline-flex items-center gap-x-2 bg-primary/10 text-primary text-sm font-medium px-3 py-1 rounded-full">
-                    {ratingFilter}점 리뷰만 보기
-                    <button
-                      onClick={() => setRatingFilter(0)}
-                      className="group relative -mr-1 h-5 w-5 rounded-full hover:bg-primary/20"
-                    >
-                      <span className="absolute inset-0 flex items-center justify-center">
-                        <svg viewBox="0 0 14 14" className="h-3.5 w-3.5 text-primary/70 group-hover:text-primary">
-                          <path d="M4 4l6 6m0-6l-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"></path>
-                        </svg>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column - Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Tab Navigation */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+              className="sticky top-[64px] z-20 bg-background/95 backdrop-blur-sm py-3"
+            >
+              <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+                {[
+                  { id: 'overview', label: '개요', icon: FileText },
+                  { id: 'reviews', label: '리뷰', icon: MessageSquare, badge: reviews.length },
+                  { id: 'portfolio', label: '포트폴리오', icon: ImageIcon },
+                  { id: 'faq', label: 'FAQ', icon: Award },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id as TabType)}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap transition-all duration-200 ${
+                      activeTab === tab.id
+                        ? 'bg-primary text-white shadow-lg shadow-primary/20'
+                        : 'bg-card border border-border/30 text-muted-foreground hover:bg-accent hover:text-foreground'
+                    }`}
+                  >
+                    <tab.icon className="w-4 h-4" />
+                    <span className="text-sm font-medium">{tab.label}</span>
+                    {tab.badge && (
+                      <span className={`px-2 py-0.5 text-xs rounded-full ${
+                        activeTab === tab.id ? 'bg-white/20' : 'bg-primary/10 text-primary'
+                      }`}>
+                        {tab.badge}
                       </span>
-                    </button>
-                  </span>
-                </div>
-              )}
-
-              <div className="space-y-4">
-                {sortedAndFilteredReviews.length > 0 ? (
-                  sortedAndFilteredReviews.map((review, index) => (
-                    <ReviewCardNew
-                      key={review.reviewId}
-                      review={review}
-                      onClick={() => { /* 리뷰 상세 모달 열기 (미구현) */ }}
-                      animationDelay={index * 0.05}
-                      isHelpfulClicked={false} // [백엔드 연동] TODO: 사용자의 '도움돼요' 여부
-                      onHelpfulClick={() => { /* '도움돼요' 토글 (미구현) */ }}
-                      onKeywordClick={() => { /* 키워드 필터링 (미구현) */ }}
-                      onPartnerNameClick={() => { }}
-                      onServiceTypeClick={() => { }}
-                      onRegionClick={() => { }}
-                    />
-                  ))
-                ) : (
-                  <div className="text-center py-16 text-muted-foreground">
-                    <p>{ratingFilter > 0 ? '선택하신 별점의 리뷰가 없습니다.' : '아직 작성된 리뷰가 없습니다.'}</p>
-                  </div>
-                )}
+                    )}
+                  </button>
+                ))}
               </div>
-            </div>
-          </div>
+            </motion.div>
 
-          {/* 오른쪽: 요약 정보 카드 */}
-          <aside className="lg:col-span-1">
-            <div className="sticky top-24">
-              {/* 최신 리뷰 */}
-              <div className="bg-card p-6 rounded-xl shadow mb-6">
-                <h3 className="text-xl font-bold text-foreground mb-4">최신 리뷰</h3>
-                {reviews.length > 0 ? (
-                  <div className="space-y-4">
-                    {reviews.slice(0, 3).map((review) => (
-                      <div key={review.reviewId} className="border-b border-border pb-4 last:border-0 last:pb-0">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-semibold text-sm text-foreground">{review.reviewerName}</span>
-                          <div className="flex items-center gap-1">
-                            <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                            <span className="text-sm font-medium text-foreground">{review.rating}</span>
+            {/* Overview Tab */}
+            {activeTab === 'overview' && (
+              <motion.div
+                key="overview"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+                className="space-y-6"
+              >
+                {/* Company Info */}
+                <SSoKCard>
+                  <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <Building2 className="w-5 h-5" />
+                    업체 소개
+                  </h3>
+                  <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed mb-6">
+                    {partner.longDescription || partner.description}
+                  </p>
+                  
+                  {/* Features Grid */}
+                  <div className="pt-6 border-t border-border/30">
+                    <h4 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+                      <Star className="w-5 h-5" />
+                      주요 특징
+                    </h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {MOCK_PARTNER_DATA.features.map((feature, index) => (
+                        <div
+                          key={index}
+                          className="flex gap-3 p-4 rounded-xl bg-accent hover:bg-accent/70 transition-colors duration-200"
+                        >
+                          <div className="flex-shrink-0">
+                            <span className="text-2xl">{feature.icon}</span>
+                          </div>
+                          <div>
+                            <h5 className="text-sm font-semibold text-foreground mb-1">{feature.title}</h5>
+                            <p className="text-xs text-muted-foreground">{feature.description}</p>
                           </div>
                         </div>
-                        <p className="text-sm text-muted-foreground line-clamp-2">{review.content}</p>
-                        <span className="text-xs text-muted-foreground mt-1 block">
-                          {new Date(review.createdAt).toLocaleDateString('ko-KR')}
-                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </SSoKCard>
+
+                {/* Services & Vehicles */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Services */}
+                  <SSoKCard>
+                    <h3 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+                      <Package className="w-5 h-5" />
+                      제공 서비스
+                    </h3>
+                    <div className="space-y-3">
+                      {MOCK_PARTNER_DATA.services.map((service, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center justify-between p-4 rounded-xl border border-border/30 hover:border-primary/30 hover:bg-accent/30 transition-all duration-200"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className="text-2xl">{service.icon}</span>
+                            <div>
+                              <h4 className="text-sm font-semibold text-foreground">{service.name}</h4>
+                              <p className="text-xs text-muted-foreground">{service.description}</p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-sm font-semibold text-primary">{service.price}</div>
+                            <div className="text-xs text-muted-foreground">시작가</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </SSoKCard>
+
+                  {/* Vehicles */}
+                  <SSoKCard>
+                    <h3 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+                      <Truck className="w-5 h-5" />
+                      보유 차량
+                    </h3>
+                    <div className="space-y-3">
+                      {MOCK_PARTNER_DATA.vehicles.map((vehicle, index) => (
+                        <div
+                          key={index}
+                          className="p-4 rounded-xl border border-border/30 hover:border-primary/30 hover:bg-accent/30 transition-all duration-200"
+                        >
+                          <div className="flex items-center gap-3 mb-2">
+                            <span className="text-2xl">{vehicle.icon}</span>
+                            <h4 className="text-sm font-semibold text-foreground">{vehicle.type}</h4>
+                          </div>
+                          <div className="flex items-center justify-between pl-11">
+                            <span className="text-xs text-muted-foreground">{vehicle.description}</span>
+                            <span className="text-sm font-medium text-primary">{vehicle.count}대 보유</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </SSoKCard>
+                </div>
+
+                {/* Certifications */}
+                <SSoKCard>
+                  <h3 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <Award className="w-5 h-5" />
+                    인증 및 자격
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {MOCK_PARTNER_DATA.certifications.map((cert, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between p-3 rounded-lg border border-border/30 hover:border-primary/20 hover:bg-accent/30 transition-all duration-200"
+                      >
+                        <div className="flex items-center gap-3">
+                          <CheckCircle2 className="w-5 h-5 text-green-600 flex-shrink-0" />
+                          <span className="text-sm text-foreground">{cert.name}</span>
+                        </div>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap ml-2">{cert.date}</span>
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="text-center text-sm text-muted-foreground py-4">
-                    아직 작성된 리뷰가 없습니다.
-                  </div>
-                )}
-              </div>
-              <div className="bg-card p-6 rounded-xl shadow">
-                <h3 className="text-xl font-bold text-foreground mb-4">서비스 정보</h3>
-                <ul className="space-y-3 text-sm">
-                  <li className="flex items-start">
-                    <MapPin className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" />
-                    <span className="font-semibold mr-2 text-foreground">서비스 지역:</span>
-                    <span className="text-muted-foreground">{partner.serviceArea}</span>
-                  </li>
-                  <li className="flex items-start">
-                    <Clock className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" />
-                    <span className="font-semibold mr-2 text-foreground">영업 시간:</span>
-                    <span className="text-muted-foreground">{partner.workingHours}</span>
-                  </li>
-                  {partner.businessNumber && (
-                    <li className="flex items-start">
-                      <svg className="w-4 h-4 mr-3 mt-0.5 text-muted-foreground flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                      </svg>
-                      <span className="font-semibold mr-2 text-foreground">사업자 번호:</span>
-                      <span className="text-muted-foreground">{partner.businessNumber}</span>
-                    </li>
-                  )}
-                  {/* 추가 정보들 */}
-                </ul>
-                <div className="mt-6 pt-6 border-t border-border">
-                  <button
-                    onClick={handleRequestQuote}
-                    className="w-full bg-primary text-primary-foreground font-bold py-3 rounded-lg hover:bg-primary/90 transition-colors"
-                  >
-                    견적 요청하기
-                  </button>
-                </div>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </div>
+                </SSoKCard>
+              </motion.div>
+            )}
 
-      {/* 포트폴리오 모달 */}
+            {/* Reviews Tab */}
+            {activeTab === 'reviews' && (
+              <motion.div
+                key="reviews"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <SSoKCard>
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                      <MessageSquare className="w-5 h-5" />
+                      고객 리뷰
+                    </h3>
+                    <div className="flex items-center gap-2">
+                      <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+                      <span className="text-lg font-bold text-foreground">
+                        {partner.averageRating !== undefined 
+                          ? partner.averageRating.toFixed(1) 
+                          : partner.rating?.toFixed(1) || 'N/A'}
+                      </span>
+                      <span className="text-sm text-muted-foreground">/ 5.0</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    {reviews.length > 0 ? (
+                      reviews.map((review) => (
+                        <div
+                          key={review.reviewId}
+                          className="p-4 rounded-xl border border-border/30 hover:border-primary/20 hover:bg-accent/30 transition-all duration-200"
+                        >
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold">
+                                {review.reviewerName[0]}
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className="text-sm font-semibold text-foreground">{review.reviewerName}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <div className="flex">
+                                    {[...Array(5)].map((_, i) => (
+                                      <Star
+                                        key={i}
+                                        className={`w-3.5 h-3.5 ${
+                                          i < review.rating
+                                            ? 'fill-yellow-400 text-yellow-400'
+                                            : 'text-border'
+                                        }`}
+                                      />
+                                    ))}
+                                  </div>
+                                  <span className="text-xs text-muted-foreground">
+                                    {new Date(review.createdAt).toLocaleDateString('ko-KR')}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <p className="text-sm text-muted-foreground leading-relaxed mb-3">{review.content}</p>
+                          <div className="flex items-center gap-4">
+                            <button className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors">
+                              <ThumbsUp className="w-3.5 h-3.5" />
+                              <span>도움돼요</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-12 text-muted-foreground">
+                        <p className="text-sm">아직 작성된 리뷰가 없습니다.</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {reviews.length > 0 && (
+                    <div className="mt-6 text-center">
+                      <SSoKButton variant="ghost" className="px-4">
+                        더보기
+                        <ChevronRight className="w-4 h-4 ml-1" />
+                      </SSoKButton>
+                    </div>
+                  )}
+                </SSoKCard>
+              </motion.div>
+            )}
+
+            {/* Portfolio Tab */}
+            {activeTab === 'portfolio' && (
+              <motion.div
+                key="portfolio"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <SSoKCard>
+                  <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <ImageIcon className="w-5 h-5" />
+                    이사 포트폴리오
+                  </h3>
+                  {partner.portfolios && partner.portfolios.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {partner.portfolios.map((item, index) => (
+                        <div
+                          key={item.id}
+                          onClick={() => {
+                            setSelectedPortfolioIndex(index);
+                            setIsModalOpen(true);
+                          }}
+                          className="group relative aspect-[4/3] rounded-xl bg-accent overflow-hidden border border-border/30 hover:border-primary/30 transition-all duration-200 cursor-pointer"
+                        >
+                          {item.imageUrls && item.imageUrls.length > 0 ? (
+                            <img 
+                              src={item.imageUrls[0]} 
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <span className="text-6xl">📦</span>
+                            </div>
+                          )}
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+                          <div className="absolute bottom-0 left-0 right-0 p-4 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                            <div className="text-sm font-semibold mb-1">{item.title}</div>
+                            <div className="text-xs opacity-90">{item.description}</div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <p className="text-sm">등록된 포트폴리오가 없습니다.</p>
+                    </div>
+                  )}
+                </SSoKCard>
+              </motion.div>
+            )}
+
+            {/* FAQ Tab */}
+            {activeTab === 'faq' && (
+              <motion.div
+                key="faq"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <SSoKCard>
+                  <h3 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5" />
+                    자주 묻는 질문
+                  </h3>
+                  <div className="space-y-2">
+                    {MOCK_PARTNER_DATA.faqs.map((faq, index) => (
+                      <div
+                        key={index}
+                        className="border border-border/30 rounded-xl overflow-hidden"
+                      >
+                        <button
+                          onClick={() => setExpandedFaq(expandedFaq === index ? null : index)}
+                          className="w-full flex items-center justify-between p-4 hover:bg-accent transition-colors duration-200 text-left"
+                        >
+                          <span className="text-sm font-medium text-foreground pr-4">
+                            {faq.question}
+                          </span>
+                          <ChevronDown
+                            className={`w-5 h-5 text-muted-foreground flex-shrink-0 transition-transform duration-200 ${
+                              expandedFaq === index ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                        {expandedFaq === index && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="px-4 pb-4"
+                          >
+                            <p className="text-sm text-muted-foreground leading-relaxed">{faq.answer}</p>
+                          </motion.div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </SSoKCard>
+              </motion.div>
+            )}
+          </div>
+
+          {/* Right Column - Sidebar */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-[120px] space-y-6">
+              {/* Contact Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.2 }}
+              >
+                <SSoKCard>
+                  <h3 className="text-base font-semibold text-foreground mb-4">연락처 정보</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-3">
+                      <Phone className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                      <div>
+                        <div className="text-xs text-muted-foreground mb-1">전화번호</div>
+                        <a href={`tel:${partner.contact}`} className="text-sm text-foreground hover:text-primary transition-colors">
+                          {partner.contact || '연락처 정보 없음'}
+                        </a>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3">
+                      <Clock className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                      <div>
+                        <div className="text-xs text-muted-foreground mb-1">운영시간</div>
+                        <p className="text-sm text-foreground">{partner.workingHours}</p>
+                      </div>
+                    </div>
+                  </div>
+                </SSoKCard>
+              </motion.div>
+
+              {/* CTA Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.3 }}
+              >
+                <SSoKCard className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+                  <div className="text-center">
+                    <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                      <Calendar className="w-8 h-8 text-primary" />
+                    </div>
+                    <h3 className="text-base font-semibold text-foreground mb-2">견적이 필요하신가요?</h3>
+                    <p className="text-sm text-muted-foreground mb-4">
+                      무료 방문 견적으로 정확한 비용을 확인하세요
+                    </p>
+                    <SSoKButton variant="primary" className="w-full" onClick={handleRequestQuote}>
+                      견적 요청하기
+                    </SSoKButton>
+                  </div>
+                </SSoKCard>
+              </motion.div>
+
+              {/* Stats Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.4 }}
+              >
+                <SSoKCard>
+                  <h3 className="text-base font-semibold text-foreground mb-4">업체 통계</h3>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-accent">
+                      <div className="flex items-center gap-2">
+                        <Users className="w-4 h-4 text-primary" />
+                        <span className="text-sm text-muted-foreground">누적 이용</span>
+                      </div>
+                      <span className="text-sm font-semibold text-foreground">{MOCK_PARTNER_DATA.stats.totalProjects.toLocaleString()}건</span>
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-accent">
+                      <div className="flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4 text-green-600" />
+                        <span className="text-sm text-muted-foreground">재이용률</span>
+                      </div>
+                      <span className="text-sm font-semibold text-foreground">{MOCK_PARTNER_DATA.stats.reusageRate}%</span>
+                    </div>
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-accent">
+                      <div className="flex items-center gap-2">
+                        <Award className="w-4 h-4 text-yellow-500" />
+                        <span className="text-sm text-muted-foreground">평균 응답</span>
+                      </div>
+                      <span className="text-sm font-semibold text-foreground">{MOCK_PARTNER_DATA.stats.avgResponseTime}</span>
+                    </div>
+                  </div>
+                </SSoKCard>
+              </motion.div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {/* Portfolio Modal */}
       {partner.portfolios && partner.portfolios.length > 0 && (
         <PortfolioModal
           isOpen={isModalOpen}
@@ -387,7 +703,7 @@ export default function PartnerDetailPage() {
         />
       )}
 
-      {/* 로그인 유도 모달 */}
+      {/* Login Modal */}
       <SSoKModal
         isOpen={showLoginModal}
         onClose={() => setShowLoginModal(false)}
@@ -396,7 +712,7 @@ export default function PartnerDetailPage() {
         <div className="space-y-6">
           <SSoKAlert>
             <p>견적 요청을 계속하려면 로그인이 필요합니다.</p>
-            <p className="mt-2 text-sm text-muted">로그인 후 간편하게 견적을 요청해보세요.</p>
+            <p className="mt-2 text-sm text-muted-foreground">로그인 후 간편하게 견적을 요청해보세요.</p>
           </SSoKAlert>
           <div className="flex gap-3 justify-end">
             <SSoKButton type="button" variant="ghost" onClick={() => setShowLoginModal(false)}>
@@ -411,29 +727,3 @@ export default function PartnerDetailPage() {
     </div>
   );
 }
-
-const RatingDistributionChart = ({ distribution, onBarClick }: { distribution: { [key: number]: number }, onBarClick: (rating: number) => void }) => {
-  const total = Object.values(distribution).reduce((sum, count) => sum + count, 0);
-  if (total === 0) return <div className="text-center text-sm text-muted-foreground py-4">리뷰 데이터가 없습니다.</div>;
-
-  return (
-    <div className="space-y-1.5">
-      {[5, 4, 3, 2, 1].map(star => {
-        const count = distribution[star] || 0;
-        const percentage = total > 0 ? (count / total) * 100 : 0;
-        return (
-          <div key={star} className="flex items-center gap-2 group cursor-pointer" onClick={() => onBarClick(star)}>
-            <div className="text-sm text-muted-foreground w-6 text-right">{star}점</div>
-            <div className="flex-1 bg-gray-200 rounded-full h-3 overflow-hidden group-hover:opacity-80 transition-opacity">
-              <div
-                className="bg-yellow-400 h-full rounded-full transition-all duration-300"
-                style={{ width: `${percentage}%` }}
-              />
-            </div>
-            <div className="text-sm text-muted-foreground w-8 text-left">{count}</div>
-          </div>
-        );
-      })}
-    </div>
-  );
-};

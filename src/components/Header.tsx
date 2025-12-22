@@ -8,7 +8,7 @@ import Link from "next/link";
 
 
 import { useAuth } from "@/context/AuthContext";
-import NotificationBell from "@/app/partnerMyPage/components/notifications/NotificationBell";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
@@ -94,8 +94,8 @@ export default function Header() {
             {isAuthenticated && user ? (
               // [로그인 후]
               <div className="flex items-center gap-4">
-                {/* ✅ VENDOR인 경우에만 알림 벨 표시 */}
-                {user.role === "VENDOR" && <NotificationBell />}
+                {/* ✅ 모든 사용자에게 알림 벨 표시 */}
+                <NotificationBell />
 
                 {/* ✅ user role에 따라 myPage 링크 설정 적용 완료 */}
                 <Link href={getMyPageLink()}>
@@ -194,12 +194,10 @@ export default function Header() {
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
                       <div className="flex items-center gap-3 px-2 py-2">
-                        {/* ✅ VENDOR인 경우에만 알림 벨 표시 */}
-                        {user.role === "VENDOR" && (
-                          <div className="mr-2">
-                            <NotificationBell />
-                          </div>
-                        )}
+                        {/* ✅ 모든 사용자에게 알림 벨 표시 */}
+                        <div className="mr-2">
+                          <NotificationBell />
+                        </div>
                         <img
                           src={user.profileImageUrl || defaultProfileImage}
                           alt={user.nickname || "사용자"}

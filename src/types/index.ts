@@ -255,11 +255,13 @@ export interface Partner {
   rating: number;
   averageRating?: number; // 💡 백엔드 PartnerDetailResponse의 averageRating 필드 대응
   reviewCount: number;
+  completedProjects?: number; // 💡 완료된 프로젝트 수 (HeroSection에서 사용)
   services: string[];
   description: string;
   profileImageUrl?: string; // 추가
   location?: string; // 위치 정보 (UI에서 사용)
   serviceArea?: string; // 서비스 지역 추가 (백엔드 PartnerResponse에 대응)
+  longDescription?: string; // 상세 설명 추가
 }
 
 /** [응답] 파트너 목록 조회 응답 (PartnerResponse 포함) */

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   User,
@@ -24,8 +25,17 @@ type TabType = 'overview' | 'designs' | 'quotes' | 'reviews' | 'settings';
 
 export default function UserMyPage() {
   const { user, isAuthenticated } = useAuth();
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [isMobile, setIsMobile] = useState(false);
+
+  // URL 쿼리 파라미터에서 탭 읽기
+  useEffect(() => {
+    const tab = searchParams.get('tab') as TabType;
+    if (tab && ['overview', 'designs', 'quotes', 'reviews', 'settings'].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   // 3D 디자인(레이아웃) 상태
   const [designs, setDesigns] = useState<LayoutResponse[]>([]);
