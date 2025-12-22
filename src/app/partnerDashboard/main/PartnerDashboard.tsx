@@ -6,7 +6,7 @@ import {
   FileText,
   CheckCircle,
   Clock,
-  DollarSign,
+  Coins,
   ArrowUpRight,
   ArrowDownRight,
   Calendar,
@@ -93,6 +93,20 @@ export default function PartnerDashboard() {
     fetchDashboardData();
   }, []); // 빈 배열 = 처음 한 번만 실행
 
+  // 통계 label에 따라 아이콘과 색상 매핑
+  const getIconAndColor = (label: string): { icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>, color: string } => {
+    const iconMap: Record<string, { icon: any, color: string }> = {
+      '신규 견적 요청': { icon: FileText, color: '#6366F1' },
+      '견적 요청 수신': { icon: FileText, color: '#6366F1' },
+      '제출한 견적': { icon: CheckCircle, color: '#10B981' },
+      '견적 제출': { icon: CheckCircle, color: '#10B981' },
+      '월 매출': { icon: Coins, color: '#F59E0B' },
+      '평균 응답 시간': { icon: Clock, color: '#8B5CF6' },
+    };
+
+    return iconMap[label] || { icon: FileText, color: '#6366F1' };
+  };
+
   // 최근 견적 요청
   const recentRequests = [
     {
@@ -164,8 +178,17 @@ export default function PartnerDashboard() {
           ) : (
             // 데이터 로드 완료 후 표시
             (() => {
-              // API 데이터 3개 + Mock 데이터 1개 합치기
-              const apiStats = dashboardData?.stats || [];
+              // API 데이터에 아이콘과 색상 추가
+              const apiStats = (dashboardData?.stats || []).map((stat: any) => {
+                const { icon, color } = getIconAndColor(stat.label);
+                return {
+                  ...stat,
+                  icon,
+                  color: color || stat.color, // 백엔드에서 색상이 있으면 우선 사용
+                };
+              });
+
+              // API 데이터 + Mock 데이터 합치기
               const allStats = [...apiStats, ...stats];
 
               return allStats.map((stat: DashboardStat, index: number) => (
