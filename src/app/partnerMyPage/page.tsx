@@ -24,12 +24,26 @@ function PartnerMyPageContent() {
   const [activeTab, setActiveTab] = useState<TabType>("overview");
   const [isMobile, setIsMobile] = useState(false);
 
+  console.log('🎨 [파트너] 렌더링 - activeTab:', activeTab);
+
   // URL 쿼리 파라미터에서 탭 읽기
   useEffect(() => {
-    if (!searchParams) return;
+    if (!searchParams) {
+      console.log('⚠️ [파트너] searchParams가 없음');
+      return;
+    }
     const tab = searchParams.get('tab') as TabType;
+    console.log('🔍 [파트너] URL 쿼리 파라미터 - tab:', tab);
+    console.log('🔍 [파트너] 변경 전 activeTab:', activeTab);
     if (tab && ['overview', 'requests', 'sentQuotes', 'reviews', 'portfolio', 'settings'].includes(tab)) {
+      console.log('✅ [파트너] 탭 변경 시도:', activeTab, '->', tab);
       setActiveTab(tab);
+      // 변경 직후 확인
+      setTimeout(() => {
+        console.log('🔍 [파트너] 변경 후 activeTab 확인 (비동기)');
+      }, 100);
+    } else {
+      console.log('❌ [파트너] 유효하지 않은 탭:', tab);
     }
   }, [searchParams]);
 
