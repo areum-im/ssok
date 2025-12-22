@@ -6,7 +6,7 @@ import Logo from "./Logo";
 import { Menu, X, Receipt, FileText, CheckCircle, Image, User, Settings, LogOut } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import NotificationBell from "@/app/partnerMyPage/components/notifications/NotificationBell";
+import NotificationBell from "../components/notifications/NotificationBell";
 
 export default function PartnerHeader() {
     const [isScrolled, setIsScrolled] = useState(false);
