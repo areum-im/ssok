@@ -82,6 +82,7 @@ export default function DepositPaymentModal({
     }
   };
 
+  console.log('🔥 DepositPaymentModal 렌더링:', { isOpen, estimateId, quoteId, companyName, quotePrice });
   return (
     <AnimatePresence>
       {isOpen && (

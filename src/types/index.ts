@@ -528,6 +528,7 @@ export interface ReviewResponse {
   content: string;
   rating: number;
   imageUrls?: string[] | null; // 리뷰 이미지 URL 목록
+  estimateRequestId?: string; // ✅ 견적 요청 ID (연결용)
 
   // ✅ UI에서 필요한 추가 필드들
   partnerName?: string | null; // 파트너(업체) 이름

@@ -1,12 +1,13 @@
+"use client";
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
   MapPin,
   Calendar,
-  DollarSign,
+  DollarSign as DollarSignIcon,
   Clock,
-  CheckCircle,
+  CheckCircle as CheckCircleIcon,
   XCircle,
   FileText,
   Edit,
@@ -35,6 +36,7 @@ import {
   Download,
   Phone
 } from 'lucide-react';
+import MoveCompletionModal from './MoveCompletionModal';
 
 // 도면 배치도 모달 컴포넌트
 function FloorPlanModal({ onClose }: { onClose: () => void }) {
@@ -560,7 +562,7 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
               <div className="space-y-2">
                 {services.map((service, index) => (
                   <div key={index} className="flex items-center gap-3 p-3 bg-[#F8FAFC] rounded-lg">
-                    {service.included ? <CheckCircle className="w-5 h-5 text-[#10B981]" /> : <XCircle className="w-5 h-5 text-[#E2E8F0]" />}
+                    {service.included ? <CheckCircleIcon className="w-5 h-5 text-[#10B981]" /> : <XCircle className="w-5 h-5 text-[#E2E8F0]" />}
                     <span className={service.included ? 'text-[#1E293B]' : 'text-[#64748B]'}>{service.name}</span>
                   </div>
                 ))}
@@ -568,6 +570,46 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
             </div>
             <div className="bg-gradient-to-br from-[#6366F1]/5 to-[#6366F1]/10 rounded-xl p-5 border-2 border-[#6366F1]/20">
               <h3 className="text-[#1E293B] text-lg mb-4" style={{ fontFamily: 'GmarketSans, sans-serif' }}>견적 금액 상세</h3>
+
+              {/* 선입금 결제 완료 표시 (SELECTED, DEPOSIT_PAID, MOVE_COMPLETED, BALANCE_PAID, COMPLETED 상태) */}
+              {(() => {
+                const upperStatus = quote.status?.toUpperCase();
+                const isDepositPaid = upperStatus === 'SELECTED' || upperStatus === 'DEPOSIT_PAID' || upperStatus === 'MOVE_COMPLETED' || upperStatus === 'BALANCE_PAID' || upperStatus === 'COMPLETED';
+
+                // quote.amount에서 숫자 추출 (₩100,000 -> 100000)
+                const numericAmount = parseInt(quote.amount.replace(/[^\d]/g, ''), 10) || 0;
+                const depositAmount = Math.floor(numericAmount * 0.1);
+                const balanceAmount = numericAmount - depositAmount;
+
+                return isDepositPaid ? (
+                  <div className="mb-4 bg-green-50 border-2 border-green-300 rounded-xl p-4 space-y-3">
+                    {/* 선입금 결제 완료 헤더 */}
+                    <div className="flex items-center gap-2 pb-2 border-b border-green-200">
+                      <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                        <CheckCircleIcon className="w-4 h-4 text-white" />
+                      </div>
+                      <span className="text-green-800 font-bold text-base" style={{ fontFamily: 'GmarketSans, sans-serif' }}>선입금 결제 완료</span>
+                    </div>
+
+                    {/* 선입금 금액 */}
+                    <div className="flex items-center justify-between">
+                      <span className="text-green-700 font-medium">선입금 (10%)</span>
+                      <span className="text-green-700 font-bold text-lg" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        ₩{depositAmount.toLocaleString()}
+                      </span>
+                    </div>
+
+                    {/* 잔금 금액 */}
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-[#64748B]">잔금 (90%)</span>
+                      <span className="font-medium" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        ₩{balanceAmount.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                ) : null;
+              })()}
+
               <div className="space-y-3 mb-4">
                 {breakdown.map((item, index) => (
                   <div key={index} className="flex items-center justify-between">
@@ -590,6 +632,28 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
         <div className="sticky bottom-0 bg-white border-t border-[#E2E8F0] p-6 z-10 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
           <div className="flex justify-end gap-3">
             <motion.button onClick={onClose} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="px-6 py-2 bg-[#F8FAFC] text-[#64748B] rounded-xl border-2 border-[#E2E8F0] hover:bg-white transition-all" style={{ fontFamily: 'GmarketSans, sans-serif' }}>닫기</motion.button>
+
+            {/* 이사 완료 버튼 (SELECTED 또는 DEPOSIT_PAID 상태) */}
+            {(() => {
+              const upperStatus = quote.status?.toUpperCase();
+              return (upperStatus === 'SELECTED' || upperStatus === 'DEPOSIT_PAID') && (
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    // 이사 완료 모달 열기
+                    const event = new CustomEvent('openMoveCompletionModal', { detail: quote });
+                    window.dispatchEvent(event);
+                  }}
+                  className="px-6 py-2 bg-[#10B981] text-white rounded-xl shadow-lg hover:bg-[#059669] transition-all flex items-center gap-2"
+                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                >
+                  <CheckCircleIcon className="w-4 h-4" />
+                  이사 완료 처리
+                </motion.button>
+              );
+            })()}
+
             {quote.status === 'pending' && (
               <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="px-6 py-2 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all" style={{ fontFamily: 'GmarketSans, sans-serif' }}>견적서 수정하기</motion.button>
             )}
@@ -639,8 +703,21 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
   const [selectedQuote, setSelectedQuote] = useState<any>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isFloorPlanModalOpen, setIsFloorPlanModalOpen] = useState(false);
+  const [isMoveCompletionModalOpen, setIsMoveCompletionModalOpen] = useState(false); // 이사 완료 모달 상태
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 4;
+
+  // 이사 완료 모달 열기 이벤트 리스너
+  React.useEffect(() => {
+    const handleOpenModal = (event: any) => {
+      setIsMoveCompletionModalOpen(true);
+    };
+
+    window.addEventListener('openMoveCompletionModal', handleOpenModal);
+    return () => {
+      window.removeEventListener('openMoveCompletionModal', handleOpenModal);
+    };
+  }, []);
 
   const filterOptions = [
     { id: 'all', label: '전체', count: quotes.length },
@@ -657,7 +734,7 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
       label: '수락됨',
       count: quotes.filter(q => {
         const status = q.status?.toUpperCase();
-        return status === 'ACCEPTED' || status === 'SELECTED';
+        return status === 'ACCEPTED' || status === 'SELECTED' || status === 'DEPOSIT_PAID';
       }).length
     },
     {
@@ -671,7 +748,10 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
     {
       id: 'completed',
       label: '완료됨',
-      count: quotes.filter(q => q.status?.toUpperCase() === 'COMPLETED').length
+      count: quotes.filter(q => {
+        const status = q.status?.toUpperCase();
+        return status === 'COMPLETED' || status === 'MOVE_COMPLETED' || status === 'BALANCE_PAID';
+      }).length
     },
   ];
 
@@ -684,7 +764,7 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
           return false;
         }
       } else if (activeFilter === 'accepted') {
-        if (!(status === 'ACCEPTED' || status === 'SELECTED')) {
+        if (!(status === 'ACCEPTED' || status === 'SELECTED' || status === 'DEPOSIT_PAID')) {
           return false;
         }
       } else if (activeFilter === 'rejected') {
@@ -692,7 +772,7 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
           return false;
         }
       } else if (activeFilter === 'completed') {
-        if (status !== 'COMPLETED') {
+        if (!(status === 'COMPLETED' || status === 'MOVE_COMPLETED' || status === 'BALANCE_PAID')) {
           return false;
         }
       }
@@ -714,7 +794,7 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
       return '#10B981'; // 수락됨 - 초록색
     } else if (upperStatus === 'REJECTED' || upperStatus === 'CANCELED') {
       return '#EF4444'; // 거절됨 - 빨간색
-    } else if (upperStatus === 'COMPLETED') {
+    } else if (upperStatus === 'COMPLETED' || upperStatus === 'MOVE_COMPLETED' || upperStatus === 'BALANCE_PAID') {
       return '#6366F1'; // 완료됨 - 파란색
     }
     return '#64748B'; // 기본 - 회색
@@ -723,11 +803,11 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
   const getStatusIcon = (status: string) => {
     const upperStatus = status?.toUpperCase();
     if (upperStatus === 'ACCEPTED' || upperStatus === 'SELECTED') {
-      return CheckCircle; // 수락됨
+      return CheckCircleIcon; // 수락됨
     } else if (upperStatus === 'REJECTED' || upperStatus === 'CANCELED') {
       return XCircle; // 거절됨
     } else if (upperStatus === 'COMPLETED') {
-      return CheckCircle; // 완료됨
+      return CheckCircleIcon; // 완료됨
     }
     return Clock; // 대기중 (PENDING, REQUESTED)
   };
@@ -1074,6 +1154,21 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
       <AnimatePresence>
         {isFloorPlanModalOpen && (
           <FloorPlanModal onClose={() => setIsFloorPlanModalOpen(false)} />
+        )}
+      </AnimatePresence>
+
+      {/* Move Completion Modal */}
+      <AnimatePresence>
+        {isMoveCompletionModalOpen && selectedQuote && (
+          <MoveCompletionModal
+            quote={selectedQuote}
+            onClose={() => setIsMoveCompletionModalOpen(false)}
+            onComplete={() => {
+              if (onQuotesRefresh) {
+                onQuotesRefresh();
+              }
+            }}
+          />
         )}
       </AnimatePresence>
     </div>

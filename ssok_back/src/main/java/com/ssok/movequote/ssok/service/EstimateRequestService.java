@@ -920,6 +920,14 @@ public class EstimateRequestService {
         return firstPart;
     }
 
+    /**
+     * 💡 [NEW] 견적 요청 난이도 분석
+     * FastAPI의 /analyze-request-complexity 엔드포인트를 호출합니다.
+     */
+    public GeminiRequestAnalysisResult analyzeRequestComplexity(ComplexityAnalysisRequest request) {
+        return fastApiClient.analyzeRequestComplexity(request);
+    }
+
     // --------------------------------------------------------------------------
     // 💡 [NEW] 2단계 결제 시스템 Service 메서드
     // --------------------------------------------------------------------------
@@ -1003,14 +1011,21 @@ public class EstimateRequestService {
             throw new AccessDeniedException("해당 견적 요청에 대한 권한이 없습니다.");
         }
 
-        // 상태 검증: MOVE_COMPLETED 상태에서만 잔금 가능
-        if (request.getStatus() != EstimateRequest.Status.MOVE_COMPLETED) {
+        // 상태 검증: MOVE_COMPLETED 또는 COMPLETED 상태에서만 잔금 가능
+        if (request.getStatus() != EstimateRequest.Status.MOVE_COMPLETED && request.getStatus() != EstimateRequest.Status.COMPLETED) {
             throw new IllegalStateException("이사 완료 후에만 잔금 처리할 수 있습니다.");
         }
 
         // 상태를 BALANCE_PAID로 변경
         request.setStatus(EstimateRequest.Status.BALANCE_PAID);
         EstimateRequest savedRequest = estimateRequestRepository.save(request);
+
+        // 💡 [알림 생성] 파트너에게 잔금 결제 완료 알림 전송
+        if (request.getFinalVendorId() != null) {
+            String message = "고객님이 잔금 결제를 완료했습니다! 정산 내역을 확인하세요.";
+            notificationService.createNotification(request.getFinalVendorId(), Notification.RecipientRole.VENDOR,
+                    Notification.NotificationType.QUOTE_SUCCESS, message, request.getId());
+        }
 
         return EstimateRequestResponse.of(savedRequest);
     }
