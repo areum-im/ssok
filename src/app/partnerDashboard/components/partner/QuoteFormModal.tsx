@@ -36,6 +36,14 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
   const [workDuration, setWorkDuration] = useState('');
   const [workersCount, setWorkersCount] = useState(''); // 작업 인원 수
 
+  // 에러 상태 관리
+  const [errors, setErrors] = useState({
+    price: '',
+    duration: '',
+    workers: '',
+    details: ''
+  });
+
   // 숫자에 쉼표 구분자 추가
   const formatNumber = (value: string): string => {
     const numbers = value.replace(/[^\d]/g, '');
@@ -354,20 +362,42 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // 에러 초기화
+    const newErrors = {
+      price: '',
+      duration: '',
+      workers: '',
+      details: ''
+    };
+
+    let hasError = false;
+
     // 유효성 검사
     const priceNumber = parseInt(estimatedPrice.replace(/,/g, ''));
     if (!estimatedPrice || priceNumber <= 0) {
-      toast.error('견적 금액을 입력해주세요');
-      return;
+      newErrors.price = '견적 금액을 입력해주세요';
+      hasError = true;
     }
 
     if (!workDuration) {
-      toast.error('예상 작업 시간을 입력해주세요');
-      return;
+      newErrors.duration = '예상 작업 시간을 입력해주세요';
+      hasError = true;
     }
 
     if (!workersCount || parseInt(workersCount) <= 0) {
-      toast.error('작업 인원 수를 입력해주세요');
+      newErrors.workers = '작업 인원 수를 입력해주세요';
+      hasError = true;
+    }
+
+    if (!serviceDetails || serviceDetails.trim() === '') {
+      newErrors.details = '서비스 상세 내용을 입력해주세요';
+      hasError = true;
+    }
+
+    // 에러가 있으면 상태 업데이트하고 종료
+    if (hasError) {
+      setErrors(newErrors);
+      toast.error('필수 입력 항목을 확인해주세요');
       return;
     }
 
@@ -880,7 +910,10 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
               {/* 견적 금액, 예상 작업 시간, 작업 인원 수 - 한 줄 배치 */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
                 {/* 견적 금액 */}
-                <div>
+                <motion.div
+                  animate={errors.price ? { x: [0, -10, 10, -10, 0] } : {}}
+                  transition={{ duration: 0.4 }}
+                >
                   <label className="block text-[#1E293B] text-sm md:text-base mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                     견적 금액 <span className="text-[#EF4444]">*</span>
                   </label>
@@ -889,18 +922,31 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                     <input
                       type="text"
                       value={estimatedPrice}
-                      onChange={handlePriceChange}
+                      onChange={(e) => {
+                        handlePriceChange(e);
+                        if (errors.price) setErrors(prev => ({ ...prev, price: '' }));
+                      }}
                       placeholder="예: 1,500,000"
-                      className="w-full pl-8 md:pl-10 pr-12 md:pr-16 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all"
+                      className={`w-full pl-8 md:pl-10 pr-12 md:pr-16 py-3 md:py-4 bg-[#F8FAFC] border-2 rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all ${errors.price ? 'border-red-500' : 'border-[#E2E8F0]'
+                        }`}
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       required
                     />
                     <span className="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 text-[#64748B] text-sm md:text-base">원</span>
                   </div>
-                </div>
+                  {errors.price && (
+                    <p className="text-red-500 text-xs mt-1.5 ml-1 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {errors.price}
+                    </p>
+                  )}
+                </motion.div>
 
                 {/* 작업 소요 시간 */}
-                <div>
+                <motion.div
+                  animate={errors.duration ? { x: [0, -10, 10, -10, 0] } : {}}
+                  transition={{ duration: 0.4 }}
+                >
                   <label className="block text-[#1E293B] text-sm md:text-base mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                     예상 작업 시간 <span className="text-[#EF4444]">*</span>
                   </label>
@@ -909,17 +955,30 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                     <input
                       type="text"
                       value={workDuration}
-                      onChange={(e) => setWorkDuration(e.target.value)}
+                      onChange={(e) => {
+                        setWorkDuration(e.target.value);
+                        if (errors.duration) setErrors(prev => ({ ...prev, duration: '' }));
+                      }}
                       placeholder="예: 6-8시간"
-                      className="w-full pl-10 md:pl-12 pr-4 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all"
+                      className={`w-full pl-10 md:pl-12 pr-4 py-3 md:py-4 bg-[#F8FAFC] border-2 rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all ${errors.duration ? 'border-red-500' : 'border-[#E2E8F0]'
+                        }`}
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       required
                     />
                   </div>
-                </div>
+                  {errors.duration && (
+                    <p className="text-red-500 text-xs mt-1.5 ml-1 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {errors.duration}
+                    </p>
+                  )}
+                </motion.div>
 
                 {/* 작업 인원 수 */}
-                <div>
+                <motion.div
+                  animate={errors.workers ? { x: [0, -10, 10, -10, 0] } : {}}
+                  transition={{ duration: 0.4 }}
+                >
                   <label className="block text-[#1E293B] text-sm md:text-base mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                     작업 인원 수 <span className="text-[#EF4444]">*</span>
                   </label>
@@ -928,39 +987,63 @@ export default function QuoteFormModal({ isOpen, onClose, onSubmitSuccess, reque
                     <input
                       type="number"
                       value={workersCount}
-                      onChange={(e) => setWorkersCount(e.target.value)}
+                      onChange={(e) => {
+                        setWorkersCount(e.target.value);
+                        if (errors.workers) setErrors(prev => ({ ...prev, workers: '' }));
+                      }}
                       placeholder="예: 3"
                       min="1"
                       max="20"
-                      className="w-full pl-10 md:pl-12 pr-12 md:pr-16 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all"
+                      className={`w-full pl-10 md:pl-12 pr-12 md:pr-16 py-3 md:py-4 bg-[#F8FAFC] border-2 rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all ${errors.workers ? 'border-red-500' : 'border-[#E2E8F0]'
+                        }`}
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
                       required
                     />
                     <span className="absolute right-3 md:right-4 top-1/2 -translate-y-1/2 text-[#64748B] text-sm md:text-base">명</span>
                   </div>
-                  <p className="text-xs text-[#64748B] mt-1.5 ml-1">
-                    💡 AI 추천: {Math.max(2, Math.ceil((request.totalVolume || 0) / 5))}명
-                  </p>
-                </div>
+                  {errors.workers ? (
+                    <p className="text-red-500 text-xs mt-1.5 ml-1 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {errors.workers}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[#64748B] mt-1.5 ml-1">
+                      💡 AI 추천: {Math.max(2, Math.ceil((request.totalVolume || 0) / 5))}명
+                    </p>
+                  )}
+                </motion.div>
               </div>
 
               {/* 서비스 상세 내용 & 특이사항(선택) - 한 줄 배치 */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
                 {/* 서비스 상세 내용 */}
-                <div>
+                <motion.div
+                  animate={errors.details ? { x: [0, -10, 10, -10, 0] } : {}}
+                  transition={{ duration: 0.4 }}
+                >
                   <label className="block text-[#1E293B] text-sm md:text-base mb-2" style={{ fontFamily: 'GmarketSans, sans-serif' }}>
                     서비스 상세 내용 <span className="text-[#EF4444]">*</span>
                   </label>
                   <textarea
                     value={serviceDetails}
-                    onChange={(e) => setServiceDetails(e.target.value)}
+                    onChange={(e) => {
+                      setServiceDetails(e.target.value);
+                      if (errors.details) setErrors(prev => ({ ...prev, details: '' }));
+                    }}
                     placeholder="포함된 서비스 내용을 상세히 작성해주세요.&#10;예: 포장, 운반, 배치, 정리, 포장재 제공 등"
                     rows={5}
-                    className="w-full px-3 md:px-4 py-3 md:py-4 bg-[#F8FAFC] border-2 border-[#E2E8F0] rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all resize-none"
+                    className={`w-full px-3 md:px-4 py-3 md:py-4 bg-[#F8FAFC] border-2 rounded-xl text-[#1E293B] text-sm md:text-base placeholder:text-[#64748B] focus:outline-none focus:border-[#6366F1] transition-all resize-none ${errors.details ? 'border-red-500' : 'border-[#E2E8F0]'
+                      }`}
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                     required
                   />
-                </div>
+                  {errors.details && (
+                    <p className="text-red-500 text-xs mt-1.5 ml-1 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {errors.details}
+                    </p>
+                  )}
+                </motion.div>
 
                 {/* 특이사항 */}
                 <div>

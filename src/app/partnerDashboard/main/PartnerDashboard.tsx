@@ -234,7 +234,7 @@ export default function PartnerDashboard() {
             </div>
 
             <div className="space-y-4">
-              {(dashboardData?.recentRequests || recentRequests).map((request: RecentRequest, index: number) => (
+              {(dashboardData?.recentRequests || recentRequests).slice(0, 3).map((request: RecentRequest, index: number) => (
                 <div
                   key={request.id}
                   className="p-6 bg-[#F8FAFC] rounded-xl cursor-pointer hover:shadow-md transition-all"
@@ -352,47 +352,6 @@ export default function PartnerDashboard() {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Quick Actions */}
-        <div
-          className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6"
-        >
-          <button
-            className="bg-[#6366F1] text-white rounded-xl p-6 shadow-lg flex items-center justify-between group"
-          >
-            <span
-              className="text-lg"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
-              신규 요청 확인하기
-            </span>
-            <ArrowUpRight className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-          </button>
-
-          <button
-            className="bg-[#10B981] text-white rounded-xl p-6 shadow-lg flex items-center justify-between group"
-          >
-            <span
-              className="text-lg"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
-              내 견적서 관리
-            </span>
-            <ArrowUpRight className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-          </button>
-
-          <button
-            className="bg-[#8B5CF6] text-white rounded-xl p-6 shadow-lg flex items-center justify-between group"
-          >
-            <span
-              className="text-lg"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
-              정산 내역 보기
-            </span>
-            <ArrowUpRight className="w-6 h-6 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-          </button>
         </div>
       </div>
     </div>

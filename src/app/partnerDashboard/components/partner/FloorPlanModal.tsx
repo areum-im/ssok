@@ -520,6 +520,17 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                           <motion.button
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
+                            onClick={() => setIsZoomed(true)}
+                            className="px-4 py-2 bg-white text-[#6366F1] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] transition-all flex items-center gap-2"
+                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                          >
+                            <ZoomIn className="w-4 h-4" />
+                            <span className="hidden md:inline">확대</span>
+                          </motion.button>
+
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
                             disabled={isDownloading}
                             onClick={async () => {
                               if (!request.imageUrl || isDownloading) return;
@@ -614,26 +625,15 @@ export default function FloorPlanModal({ isOpen, request, onClose, onOpenQuoteFo
                                 setIsDownloading(false);
                               }
                             }}
-                            className="px-4 py-2 bg-white text-[#6366F1] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] transition-all flex items-center gap-2 group"
+                            className="px-4 py-2 bg-[#6366F1] text-white rounded-xl border border-[#6366F1] hover:bg-[#5558E3] transition-all flex items-center gap-2 group"
                             style={{ fontFamily: 'GmarketSans, sans-serif' }}
                           >
                             {isDownloading ? (
-                              <Loader2 className="w-4 h-4 animate-spin text-[#6366F1]" />
+                              <Loader2 className="w-4 h-4 animate-spin text-white" />
                             ) : (
-                              <Wand2 className="w-4 h-4 group-hover:text-[#6366F1] transition-colors" />
+                              <Download className="w-4 h-4 text-white transition-colors" />
                             )}
-                            <span className="hidden md:inline">보정 다운로드</span>
-                          </motion.button>
-
-                          <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => setIsZoomed(true)}
-                            className="px-4 py-2 bg-white text-[#6366F1] rounded-xl border border-[#E2E8F0] hover:bg-[#F8FAFC] transition-all flex items-center gap-2"
-                            style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                          >
-                            <ZoomIn className="w-4 h-4" />
-                            <span className="hidden md:inline">확대</span>
+                            <span className="hidden md:inline">다운로드</span>
                           </motion.button>
                         </div>
                       </div>
