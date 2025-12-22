@@ -26,7 +26,7 @@ export default function PartnerSentQuotes({
   const [is3DModalOpen, setIs3DModalOpen] = useState(false);
 
   // 필터링 로직 개선 - 백엔드 상태값과 필터 값을 매핑
-  const filteredQuotes = quoteFilter === 'all'
+  const baseFilteredQuotes = quoteFilter === 'all'
     ? quotes
     : quotes.filter(q => {
         const status = q.status?.toUpperCase();
@@ -41,6 +41,24 @@ export default function PartnerSentQuotes({
         }
         return false;
       });
+
+  // 💡 알림 관련 상태를 최상단에 정렬 (ACCEPTED, COMPLETED 등)
+  const filteredQuotes = [...baseFilteredQuotes].sort((a, b) => {
+    const aStatus = a.status?.toUpperCase();
+    const bStatus = b.status?.toUpperCase();
+
+    // 1단계: ACCEPTED/COMPLETED 상태 우선
+    const aPriority = ['ACCEPTED', 'SELECTED', 'COMPLETED'].includes(aStatus || '');
+    const bPriority = ['ACCEPTED', 'SELECTED', 'COMPLETED'].includes(bStatus || '');
+
+    if (aPriority && !bPriority) return -1;
+    if (!aPriority && bPriority) return 1;
+
+    // 2단계: 같은 우선순위 내에서는 최신순
+    const aDate = new Date(a.quotedAt || 0);
+    const bDate = new Date(b.quotedAt || 0);
+    return bDate.getTime() - aDate.getTime();
+  });
 
   const [selectedQuoteId, setSelectedQuoteId] = useState<string | null>(null);
 

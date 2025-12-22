@@ -112,7 +112,20 @@ export default function PartnerRequests({
     return regionMatch && moveTypeMatch && searchMatch;
   });
 
-  const allRequests = filteredRequests;
+  // 💡 알림 관련 상태를 최상단에 정렬 (NEW_ESTIMATE_REQUEST, DESIGNATED_REQUEST 등)
+  const sortedRequests = [...filteredRequests].sort((a, b) => {
+    // 1단계: PENDING/ACTIVE 상태 우선 (새로운 요청)
+    const aPriority = ['PENDING', 'ACTIVE'].includes(a.status);
+    const bPriority = ['PENDING', 'ACTIVE'].includes(b.status);
+
+    if (aPriority && !bPriority) return -1;
+    if (!aPriority && bPriority) return 1;
+
+    // 2단계: 같은 우선순위 내에서는 최신순
+    return new Date(b.requestDate).getTime() - new Date(a.requestDate).getTime();
+  });
+
+  const allRequests = sortedRequests;
   const selectedRequest = selectedRequestId
     ? allRequests.find(r => r.id === selectedRequestId)
     : null;
