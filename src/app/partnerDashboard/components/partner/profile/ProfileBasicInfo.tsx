@@ -203,7 +203,6 @@ export function ProfileBasicInfo({
             </p>
           </div>
           <SSoKButton variant="ghost" onClick={handleEditCompany}>
-            <Edit2 className="w-4 h-4 mr-1.5" />
             {isEditingCompany ? '취소' : '수정'}
           </SSoKButton>
         </div>
@@ -315,7 +314,6 @@ export function ProfileBasicInfo({
               </p>
             </div>
             <SSoKButton variant="ghost" onClick={handleEditClick}>
-              <Edit2 className="w-4 h-4 mr-1.5" />
               수정
             </SSoKButton>
           </div>
@@ -438,7 +436,6 @@ export function ProfileBasicInfo({
               </p>
             </div>
             <SSoKButton variant="ghost">
-              <Edit2 className="w-4 h-4 mr-1.5" />
               수정
             </SSoKButton>
           </div>
@@ -475,7 +472,6 @@ export function ProfileBasicInfo({
               자주 묻는 질문
             </h2>
             <SSoKButton variant="ghost">
-              <Edit2 className="w-4 h-4 mr-1.5" />
               관리
             </SSoKButton>
           </div>
@@ -533,7 +529,6 @@ export function ProfileBasicInfo({
               variant="ghost"
               onClick={() => onNavigate('portfolio')}
             >
-              <Eye className="w-4 h-4 mr-1.5" />
               전체 관리
             </SSoKButton>
           </div>

@@ -311,7 +311,6 @@ export default function PartnerPortfolio({ portfolios, onPortfoliosUpdated }: Pa
                                         onClick={() => handleEdit(portfolio)}
                                         className="flex-1 flex items-center justify-center gap-1"
                                     >
-                                        <Edit2 className="w-3.5 h-3.5" />
                                         수정
                                     </SSoKButton>
                                     <SSoKButton
