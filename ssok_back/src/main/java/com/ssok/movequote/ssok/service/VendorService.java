@@ -372,15 +372,46 @@ public class VendorService {
         .map(PortfolioResponse::of)
         .collect(Collectors.toList());
 
-    // 3. 견적 관련 건수 조회 (변경 없음)
-    int openEstimateCount = (int) estimateRequestRepository.countByFinalVendorIdAndStatus(
-        vendorId,
-        EstimateRequest.Status.REQUESTED);
+    // 3. 견적 관련 건수 조회 - 지역 기반으로 수정
+    // 파트너의 서비스 지역에 맞는 견적 요청 조회
+    List<EstimateRequest> availableRequests;
+    String region = partner.getRegion();
+
+    // region이 없고 serviceArea가 있다면 대체 사용
+    if ((region == null || region.trim().isEmpty()) && partner.getServiceArea() != null) {
+      region = partner.getServiceArea();
+    }
+
+    if (region != null && !region.trim().isEmpty()) {
+      // 주소 파싱: 시/도 + 구/시 추출
+      String[] parts = region.trim().split("\\s+");
+      String searchKeyword = parts[0];
+      if (parts.length >= 2) {
+        searchKeyword += " " + parts[1];
+      }
+      String regionPattern = "^" + searchKeyword;
+      availableRequests = estimateRequestRepository.findAvailableRequestsForVendorByRegion(vendorId, regionPattern);
+    } else {
+      availableRequests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId);
+    }
+
+    // 이미 견적을 제출한 요청 ID 수집
+    Set<String> submittedRequestIds = quoteRepository.findAllByVendorIdOrderByQuotedAtDesc(vendorId)
+        .stream()
+        .map(Quote::getEstimateRequestId)
+        .collect(Collectors.toSet());
+
+    // 아직 견적을 제출하지 않은 요청만 필터링
+    List<EstimateRequest> newRequests = availableRequests.stream()
+        .filter(req -> !submittedRequestIds.contains(req.getId()))
+        .collect(Collectors.toList());
+
+    int openEstimateCount = newRequests.size();
 
     int submittedQuoteCount = (int) quoteRepository.countAllByVendorId(vendorId);
 
     // 4. 통계 지표 계산 (N+1 쿼리 해결)
-    int totalRequests = estimateRequestRepository.findAvailableRequestsForVendor(vendorId).size();
+    int totalRequests = availableRequests.size();
 
     // 내가 제출한 모든 견적 조회
     List<Quote> myQuotes = quoteRepository.findAllByVendorIdOrderByQuotedAtDesc(vendorId);
@@ -444,24 +475,13 @@ public class VendorService {
         .color("#F59E0B")
         .build());
 
-    // 6. 최근 견적 요청 데이터 생성 (요청 5개만)
+    // 6. 최근 견적 요청 데이터 생성 (아직 견적 제출하지 않은 요청 5개만)
     List<VendorDashboardResponse.RecentRequest> recentRequestsList = new ArrayList<>();
-    List<EstimateRequest> recentEstimateRequests;
 
-    if (partner.getRegion() != null && !partner.getRegion().trim().isEmpty()) {
-      String regionPattern = "^" + partner.getRegion();
-      recentEstimateRequests = estimateRequestRepository
-          .findAvailableRequestsForVendorByRegion(vendorId, regionPattern)
-          .stream()
-          .limit(5)
-          .collect(Collectors.toList());
-    } else {
-      recentEstimateRequests = estimateRequestRepository
-          .findAvailableRequestsForVendor(vendorId)
-          .stream()
-          .limit(5)
-          .collect(Collectors.toList());
-    }
+    // newRequests에서 최근 5개만 선택 (이미 제출한 견적 제외됨)
+    List<EstimateRequest> recentEstimateRequests = newRequests.stream()
+        .limit(5)
+        .collect(Collectors.toList());
 
     // 견적 요청을 RecentRequest DTO로 변환
     for (EstimateRequest req : recentEstimateRequests) {

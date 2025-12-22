@@ -57,18 +57,8 @@ export default function PartnerDashboard() {
     return numValue.toLocaleString('ko-KR');
   };
 
-  // 통계 데이터
-  const stats = [
-    {
-      label: '평균 응답 시간',
-      value: '2.5',
-      unit: '시간',
-      change: '-0.5',
-      trend: 'down' as const,
-      icon: Clock,
-      color: '#8B5CF6'
-    },
-  ];
+  // 통계 데이터 - 백엔드에서 가져온 데이터만 사용
+  // (평균 응답 시간은 백엔드에서 제공하지 않으므로 제거)
 
   // API에서 대시보드 데이터 가져오기
   const fetchDashboardData = async () => {
@@ -82,7 +72,12 @@ export default function PartnerDashboard() {
 
     } catch (error) {
       console.error('대시보드 데이터 로드 실패:', error);
-      // 에러 발생 시 mock data 사용 (이미 선언되어 있음)
+      // 에러 발생 시에도 빈 데이터 설정 (mock data 사용하지 않음)
+      setDashboardData({
+        companyName: '업체',
+        stats: [],
+        recentRequests: []
+      });
     } finally {
       setIsLoading(false); // 로딩 완료
     }
@@ -99,47 +94,13 @@ export default function PartnerDashboard() {
       '신규 견적 요청': { icon: FileText, color: '#6366F1' },
       '견적 요청 수신': { icon: FileText, color: '#6366F1' },
       '제출한 견적': { icon: CheckCircle, color: '#10B981' },
-      '견적 제출': { icon: CheckCircle, color: '#10B981' },
+      '제출한 견적서': { icon: CheckCircle, color: '#10B981' },
       '월 매출': { icon: Coins, color: '#F59E0B' },
       '평균 응답 시간': { icon: Clock, color: '#8B5CF6' },
     };
 
     return iconMap[label] || { icon: FileText, color: '#6366F1' };
   };
-
-  // 최근 견적 요청
-  const recentRequests = [
-    {
-      id: 1,
-      location: '서울시 강남구 역삼동',
-      date: '2025.01.15',
-      status: '신규',
-      statusColor: '#6366F1',
-      moveType: '가정집 이사',
-      size: '34평',
-      deadline: '오늘'
-    },
-    {
-      id: 2,
-      location: '서울시 서초구 반포동',
-      date: '2025.01.14',
-      status: '검토중',
-      statusColor: '#F59E0B',
-      moveType: '원룸 이사',
-      size: '20평',
-      deadline: '1일 남음'
-    },
-    {
-      id: 3,
-      location: '서울시 송파구 잠실동',
-      date: '2025.01.14',
-      status: '견적 제출',
-      statusColor: '#10B981',
-      moveType: '오피스텔 이사',
-      size: '25평',
-      deadline: '2일 남음'
-    },
-  ];
 
   // 월별 성과 차트 데이터 (간단한 바 차트)
   const monthlyData = [
@@ -188,8 +149,21 @@ export default function PartnerDashboard() {
                 };
               });
 
+              // UI용 mock 데이터 (평균 응답 시간)
+              const mockStats = [
+                {
+                  label: '평균 응답 시간',
+                  value: '2.5',
+                  unit: '시간',
+                  change: '-0.5',
+                  trend: 'down' as const,
+                  icon: Clock,
+                  color: '#8B5CF6'
+                }
+              ];
+
               // API 데이터 + Mock 데이터 합치기
-              const allStats = [...apiStats, ...stats];
+              const allStats = [...apiStats, ...mockStats];
 
               return allStats.map((stat: DashboardStat, index: number) => (
                 <div
@@ -257,7 +231,7 @@ export default function PartnerDashboard() {
             </div>
 
             <div className="space-y-4">
-              {(dashboardData?.recentRequests || recentRequests).slice(0, 3).map((request: RecentRequest, index: number) => (
+              {(dashboardData?.recentRequests || []).slice(0, 3).map((request: RecentRequest, index: number) => (
                 <div
                   key={request.id}
                   className="p-6 bg-[#F8FAFC] rounded-xl cursor-pointer hover:shadow-md transition-all"

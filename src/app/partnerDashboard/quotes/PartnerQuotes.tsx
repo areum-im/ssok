@@ -217,22 +217,16 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
   const difficultyConfig = getDifficultyConfig(calculatedDifficulty);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+    <div
       className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
-      <motion.div
-        initial={{ scale: 0.95, opacity: 0, y: 20 }}
-        animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.95, opacity: 0, y: 20 }}
+      <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-[#E2E8F0] p-6 flex items-center justify-between z-10">
+        <div className="bg-white border-b border-[#E2E8F0] p-6 flex items-center justify-between flex-shrink-0">
           <div>
             <h2
               className="text-[#1E293B] text-2xl mb-1"
@@ -241,7 +235,7 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
               견적서 상세
             </h2>
             <p className="text-[#64748B] text-sm">
-              견적서 #{quote.id} · 제출일: {quote.submittedAt}
+              제출일: {quote.submittedAt}
             </p>
           </div>
           <button
@@ -252,7 +246,7 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-6 space-y-6 overflow-y-auto flex-1">
           {/* Status Badge */}
           <div className="flex items-center justify-between">
             <span
@@ -629,7 +623,7 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 bg-white border-t border-[#E2E8F0] p-6 z-10 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+        <div className="bg-white border-t border-[#E2E8F0] p-6 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] flex-shrink-0">
           <div className="flex justify-end gap-3">
             <motion.button onClick={onClose} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="px-6 py-2 bg-[#F8FAFC] text-[#64748B] rounded-xl border-2 border-[#E2E8F0] hover:bg-white transition-all" style={{ fontFamily: 'GmarketSans, sans-serif' }}>닫기</motion.button>
 
@@ -662,8 +656,8 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
             )}
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
