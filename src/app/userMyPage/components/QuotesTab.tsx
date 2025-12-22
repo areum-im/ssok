@@ -695,14 +695,14 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           <div className="flex-1 space-y-4 overflow-y-auto pr-2">
             {reverseAuctions
               .sort((a, b) => {
-                // 💡 [1단계] COMPLETED 상태를 최우선으로 정렬
-                const aCompleted = a.status === 'COMPLETED';
-                const bCompleted = b.status === 'COMPLETED';
+                // 💡 [1단계] 알림 관련 우선순위 상태 (COMPLETED, ACTIVE 등)
+                const aPriority = ['COMPLETED', 'ACTIVE', 'IN_PROGRESS'].includes(a.status);
+                const bPriority = ['COMPLETED', 'ACTIVE', 'IN_PROGRESS'].includes(b.status);
 
-                if (aCompleted && !bCompleted) return -1;
-                if (!aCompleted && bCompleted) return 1;
+                if (aPriority && !bPriority) return -1;
+                if (!aPriority && bPriority) return 1;
 
-                // 같은 상태끼리는 최신순 정렬
+                // 2단계: 같은 우선순위 내에서는 최신순 정렬
                 const dateA = new Date(a.createdAt);
                 const dateB = new Date(b.createdAt);
                 return dateB.getTime() - dateA.getTime();
@@ -797,14 +797,14 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           <div className="flex-1 space-y-4 overflow-y-auto pr-2">
             {directQuotes
               .sort((a, b) => {
-                // 💡 [1단계] COMPLETED 상태를 최우선으로 정렬
-                const aCompleted = a.status === 'COMPLETED';
-                const bCompleted = b.status === 'COMPLETED';
+                // 💡 [1단계] 알림 관련 우선순위 상태 (COMPLETED, ACCEPTED 등)
+                const aPriority = ['COMPLETED', 'ACCEPTED'].includes(a.status);
+                const bPriority = ['COMPLETED', 'ACCEPTED'].includes(b.status);
 
-                if (aCompleted && !bCompleted) return -1;
-                if (!aCompleted && bCompleted) return 1;
+                if (aPriority && !bPriority) return -1;
+                if (!aPriority && bPriority) return 1;
 
-                // 같은 상태끼리는 최신순 정렬
+                // 2단계: 같은 우선순위 내에서는 최신순 정렬
                 const dateA = new Date(a.createdAt);
                 const dateB = new Date(b.createdAt);
                 return dateB.getTime() - dateA.getTime();
