@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useNotificationStore } from '@/store/notificationStore';
+import { Notification } from '@/types/notification';
 import NotificationItem from './NotificationItem';
 import { SSoKCard } from '@/components/design-system/SSoKCard';
 import { Inbox } from 'lucide-react';
@@ -32,34 +33,41 @@ export default function NotificationDropdown({
    * 알림 액션 버튼 클릭 핸들러
    * referenceId가 있으면 해당 페이지로 이동
    */
-  const handleNotificationAction = (notification: any) => {
-    onClose(); // 드롭다운 닫기
-
-    // referenceId에 따라 적절한 페이지로 이동
-    if (notification.referenceId) {
-      // 견적 요청 관련 알림인 경우
-      if (
-        notification.type === 'NEW_ESTIMATE_REQUEST' ||
-        notification.type === 'DESIGNATED_REQUEST'
-      ) {
-        // TODO: 견적 요청 상세 페이지로 이동
-        // router.push(`/partnerMyPage/requests/${notification.referenceId}`);
-        console.log('견적 요청 상세 페이지로 이동:', notification.referenceId);
+  const handleNotificationAction = (notification: Notification) => {
+  onClose();
+  if (!notification.referenceId) return;
+  switch (notification.type) {
+    // VENDOR (파트너) 알림
+    case 'NEW_ESTIMATE_REQUEST':
+    case 'DESIGNATED_REQUEST':
+      router.push('/partnerMyPage?tab=requests');
+      break;
+    case 'QUOTE_SUCCESS':
+      router.push('/partnerMyPage?tab=sentQuotes');
+      break;
+    case 'NEW_REVIEW':
+      router.push('/partnerMyPage?tab=reviews');
+      break;
+    case 'PORTFOLIO_VIEW_COUNT':
+      router.push('/partnerMyPage?tab=portfolio');
+      break;
+    // USER (일반 고객) 알림
+    case 'NEW_QUOTE_ARRIVED':
+    case 'QUOTE_SELECTED':
+    case 'MOVE_COMPLETED':
+    case 'QUOTE_REQUEST_CLOSED':
+      router.push('/userMyPage?tab=quotes');
+      break;
+    case 'REVIEW_REQUEST':
+    case 'REVIEW_REPLY':
+      router.push('/userMyPage?tab=reviews');
+      break;
+    default:
+      if (process.env.NODE_ENV === 'development') {
+        console.log('알 수 없는 알림 타입:', notification.type);
       }
-      // 견적 낙찰 관련 알림인 경우
-      else if (notification.type === 'QUOTE_SUCCESS') {
-        // TODO: 낙찰된 견적 페이지로 이동
-        // router.push(`/partnerMyPage/quotes/${notification.referenceId}`);
-        console.log('낙찰 견적 페이지로 이동:', notification.referenceId);
-      }
-      // 리뷰 관련 알림인 경우
-      else if (notification.type === 'NEW_REVIEW') {
-        // TODO: 리뷰 페이지로 이동
-        // router.push(`/partnerMyPage/reviews/${notification.referenceId}`);
-        console.log('리뷰 페이지로 이동:', notification.referenceId);
-      }
-    }
-  };
+  }
+};
 
   return (
     <>
@@ -81,7 +89,7 @@ export default function NotificationDropdown({
           <div className="overflow-y-auto max-h-[400px] bg-white">
             {isLoading ? (
               <div className="flex items-center justify-center py-8">
-                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-[#6366F1]" />
+                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
               </div>
             ) : notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-center px-4">
@@ -103,13 +111,8 @@ export default function NotificationDropdown({
           {notifications.length > 0 && (
             <div className="px-4 py-2 border-t border-gray-100 bg-gray-50">
               <button
-                onClick={() => {
-                  onClose();
-                  // TODO: 전체 알림 페이지로 이동
-                  // router.push('/partnerMyPage/notifications');
-                  console.log('전체 알림 페이지로 이동');
-                }}
-                className="w-full text-xs text-[#6366F1] hover:text-[#5558E3] transition-colors font-medium text-center py-1"
+                onClick={onClose}
+                className="w-full text-xs text-primary hover:text-primary/80 transition-colors font-medium text-center py-1"
               >
                 닫기
               </button>
