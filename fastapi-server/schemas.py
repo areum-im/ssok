@@ -18,6 +18,10 @@ class LayoutAnalysisResult(BaseModel):
 class GeminiRequestAnalysisResult(BaseModel):
     classifiedTags: List[str]
     summarizedRequests: str
+    furnitureAnalysis: Optional[Dict[str, Any]] = None  # 가구 분석 결과
+    difficultyLevel: Optional[str] = None  # 난이도 레벨: high, medium, low
+    difficultyScore: Optional[int] = None  # 난이도 점수: 0-100
+    recommendations: Optional[List[str]] = None  # AI 추천사항 (최대 4개)
 
 # -----------------------------------------------------------
 # API 요청 모델 (Request Payloads)
@@ -36,6 +40,7 @@ class ComplexityAnalysisRequest(BaseModel):
     moveType: str  # 이사 유형 추가
     fromBuildingInfo: BuildingInfo
     toBuildingInfo: BuildingInfo
+    furnitureList: Optional[List[Dict[str, Any]]] = []  # 가구 목록 추가
 
 # 3. 가격 적정성 분석 요청 (analyzePriceAdequacy)
 class PriceAnalysisRequest(BaseModel):

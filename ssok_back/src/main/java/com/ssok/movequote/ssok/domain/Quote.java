@@ -32,6 +32,7 @@ public class Quote {
   private String vendorMessage; // 파트너가 고객에게 전달하는 메시지
   private String estimatedDuration; // 예상 소요 시간 (예: "4-5시간")
   private String availableTime; // 작업 가능 시간 (예: "오전 9시")
+  private Integer workersCount; // 작업 인원 수
 
   // =======================================================
   // 💡 [이사 완료 관련 필드] - 2단계 결제 시스템

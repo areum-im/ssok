@@ -124,9 +124,9 @@ export interface SceneObject {
   position: { x: number; y: number; z: number };
   rotation: { x: number; y: number; z: number };
   scale: { x: number; y: number; z: number };
-  stackable?: boolean; // [추가]
-  surface?: boolean; // [추가]
-  nestable?: boolean; // [추가]
+  stackable?: boolean;
+  surface?: boolean;
+  nestable?: boolean;
   dimensions?: {
     width: number;
     depth: number;
@@ -553,10 +553,9 @@ export interface HelpfulToggleResponse {
 // ===========================================
 
 /** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
-/** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
 export interface VendorDashboardResponse {
   vendorId: string;
-  vendorName: string;
+  companyName: string;
   averageRating: number;
   reviewCount: number; // totalReviews -> reviewCount
   openEstimateCount: number; // pendingRequests -> openEstimateCount
@@ -661,6 +660,7 @@ export interface SentQuoteResponse {
   quotedAt: string;
   quotedAtFormatted: string;
   estimatedDuration?: string; // 추가
+  workersCount?: number; // 작업 인원 수
   estimateRequestId: string;
   customerName: string;
   layoutName: string;
@@ -714,6 +714,7 @@ export interface PartnerEstimateDisplayData {
   toAddress: string;
   moveDate: string;
   requestDate: string;
+  requestedAt?: string;
   quotesReceived?: number;
   status: string;
   customerPhone: string;
@@ -739,4 +740,6 @@ export interface PartnerEstimateDisplayData {
   estimatedTravelTime?: string;
   classifiedTags?: string[];
   summarizedRequests?: string;
+  requestMethod?: 'AUCTION' | 'DIRECT'; // 요청 방식: 역경매 또는 직접선택
+  layoutData?: any; // 3D 레이아웃 데이터 (furniture, walls, rooms 포함)
 }

@@ -162,11 +162,18 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })),
 
   updateFurniture: (id, furnitureUpdate) =>
-    set((state) => ({
-      furniture: state.furniture.map((item) =>
-        item.id === id ? { ...item, ...furnitureUpdate } : item
-      ),
-    })),
+    set((state) => {
+      // 디버깅: position 업데이트 로그
+      if (furnitureUpdate.position) {
+        console.log(`🔧 가구 위치 업데이트: ID=${id}, position=`, furnitureUpdate.position);
+      }
+
+      return {
+        furniture: state.furniture.map((item) =>
+          item.id === id ? { ...item, ...furnitureUpdate } : item
+        ),
+      };
+    }),
 
   deleteFurniture: (id) =>
     set((state) => ({
@@ -200,19 +207,40 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   // 가구 초기화
   initializeFurniture: (selectedItems: FurnitureItem[]) => {
-    const newFurniture: Furniture[] = selectedItems.map((item) => ({
-      id: `furniture-${Date.now()}-${Math.random()
-        .toString(36)
-        .substring(2, 9)}`, // Unique ID
-      type: item.type || item.category || 'box', // item.type 우선, 없으면 category 사용
-      name: item.name,
-      position: { x: 0, y: 0 }, // Default position, will be adjusted in editor
-      rotation: 0,
-      width: item.width || 100, // FurnitureItem에서 width 가져오기, 없으면 기본값
-      depth: item.depth || 100, // FurnitureItem에서 depth 가져오기, 없으면 기본값
-      height: item.height || 100, // FurnitureItem에서 height 가져오기, 없으면 기본값
-      memo: undefined,
-    }));
+    // 캔버스 크기 (기본값: 800x600)
+    const canvasWidth = 800;
+    const canvasHeight = 600;
+
+    // 중앙 영역 (캔버스의 30~70% 범위)
+    const centerMinX = canvasWidth * 0.3;
+    const centerMaxX = canvasWidth * 0.7;
+    const centerMinY = canvasHeight * 0.3;
+    const centerMaxY = canvasHeight * 0.7;
+
+    const newFurniture: Furniture[] = selectedItems.map((item, index) => {
+      // 원형으로 분산 배치 (중앙 기준)
+      const angle = (index * (360 / selectedItems.length)) * (Math.PI / 180);
+      const radius = Math.min(canvasWidth, canvasHeight) * 0.2; // 캔버스의 20% 반경
+      const centerX = canvasWidth / 2;
+      const centerY = canvasHeight / 2;
+
+      const x = centerX + radius * Math.cos(angle);
+      const y = centerY + radius * Math.sin(angle);
+
+      return {
+        id: `furniture-${Date.now()}-${Math.random()
+          .toString(36)
+          .substring(2, 9)}`, // Unique ID
+        type: item.type || item.category || 'box', // item.type 우선, 없으면 category 사용
+        name: item.name,
+        position: { x: Math.round(x), y: Math.round(y) }, // 원형 분산 배치
+        rotation: 0,
+        width: item.width || 100, // FurnitureItem에서 width 가져오기, 없으면 기본값
+        depth: item.depth || 100, // FurnitureItem에서 depth 가져오기, 없으면 기본값
+        height: item.height || 100, // FurnitureItem에서 height 가져오기, 없으면 기본값
+        memo: undefined,
+      };
+    });
     set({ furniture: newFurniture });
   },
 }));

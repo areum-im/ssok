@@ -18,8 +18,13 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/v1/:path*",
-        // 백엔드 서버 주소입니다. (localhost 대신 127.0.0.1 사용)
+        // Spring Boot 백엔드 서버 (8080 포트)
         destination: "http://127.0.0.1:8080/api/v1/:path*",
+      },
+      {
+        source: "/api/:path*",
+        // FastAPI 서버 (8000 포트) - Gemini AI 분석
+        destination: "http://127.0.0.1:8000/api/:path*",
       },
     ];
   },
