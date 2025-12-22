@@ -548,9 +548,9 @@ public class EstimateRequestService {
         estimateRequestRepository.save(request);
 
         // 💡 [알림 생성] 고객에게 이사 완료 알림 전송
-        String notificationMessage = "이사가 완료되었습니다! 서비스에 대한 리뷰를 작성해주세요.";
+        String notificationMessage = "이사가 완료되었습니다! 이제 리뷰를 작성하실 수 있습니다.";
         notificationService.createNotification(request.getUserId(), Notification.RecipientRole.USER,
-                Notification.NotificationType.QUOTE_SUCCESS, notificationMessage, request.getId());
+                Notification.NotificationType.REVIEW_REQUEST, notificationMessage, request.getId());
     }
 
     // --------------------------------------------------------------------------

@@ -32,8 +32,13 @@ export default function UserMyPage() {
   // URL 쿼리 파라미터에서 탭 읽기
   useEffect(() => {
     const tab = searchParams.get('tab') as TabType;
+    console.log('🔍 URL 쿼리 파라미터 - tab:', tab);
+    console.log('🔍 현재 activeTab:', activeTab);
     if (tab && ['overview', 'designs', 'quotes', 'reviews', 'settings'].includes(tab)) {
+      console.log('✅ 탭 변경:', tab);
       setActiveTab(tab);
+    } else {
+      console.log('❌ 유효하지 않은 탭:', tab);
     }
   }, [searchParams]);
 

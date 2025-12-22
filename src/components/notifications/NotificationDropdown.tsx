@@ -59,6 +59,8 @@ export default function NotificationDropdown({
       router.push('/userMyPage?tab=quotes');
       break;
     case 'REVIEW_REQUEST':
+      router.push('/userMyPage?tab=quotes');
+      break;
     case 'REVIEW_REPLY':
       router.push('/userMyPage?tab=reviews');
       break;
