@@ -395,7 +395,7 @@ export const RequestFormProvider = ({ children }: { children: ReactNode }) => {
           additionalVolume: boxVolume,
         };
 
-        // 🌟🌟🌟 이 로그를 통해 requestPayload의 모든 값이 유효한지 확인하세요. 🌟🌟🌟
+        // 이 로그를 통해 requestPayload의 모든 값이 유효한지 확인하세요.
         console.log(
           "📦 [Final Request Payload]:",
           JSON.stringify(requestPayload, null, 2)

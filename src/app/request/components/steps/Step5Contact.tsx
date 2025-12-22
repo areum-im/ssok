@@ -240,41 +240,6 @@ export default function Step5Contact() {
                   </p>
                 )}
               </div>
-
-              {/* 이동 거리 (AI 분석 정보) */}
-              <div className="bg-[#F8FAFC] rounded-xl p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <MapPin className="w-5 h-5 text-[#6366F1]" />
-                  <span
-                    className="text-[#1E293B]"
-                    style={{ fontFamily: "GmarketSans, sans-serif" }}
-                  >
-                    총 이동 거리
-                  </span>
-                </div>
-                {isLoadingDistance ? (
-                  <p
-                    className="text-[#64748B] ml-7 animate-pulse"
-                    style={{ fontFamily: "GmarketSans, sans-serif" }}
-                  >
-                    계산 중...
-                  </p>
-                ) : formData.distanceKm ? (
-                  <p
-                    className="text-[#1E293B] ml-7"
-                    style={{ fontFamily: "GmarketSans, sans-serif" }}
-                  >
-                    약 {formData.distanceKm.toFixed(1)} km
-                  </p>
-                ) : (
-                  <p
-                    className="text-[#64748B] ml-7"
-                    style={{ fontFamily: "GmarketSans, sans-serif" }}
-                  >
-                    정보 없음
-                  </p>
-                )}
-              </div>
             </div>
           </div>
         </div>
@@ -514,90 +479,8 @@ export default function Step5Contact() {
         </div>
       </div>
 
-      {/* 견적 방식 & AI 분석 정보 & 추가 요청사항 (하단) */}
+      {/* 견적 방식 & 추가 요청사항 (하단) */}
       <div className="grid md:grid-cols-2 gap-6">
-        {/* AI 분석 정보 */}
-        <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-          <h2
-            className="text-[#1E293B] mb-4 flex items-center gap-2"
-            style={{ fontFamily: "GmarketSans, sans-serif" }}
-          >
-            <FileText className="w-6 h-6 text-[#6366F1]" />
-            AI 분석 정보
-          </h2>
-          <div className="space-y-3">
-            {/* 난이도 태그 */}
-            <div className="py-2 border-b border-[#E2E8F0]">
-              <span
-                className="text-[#64748B]"
-                style={{ fontFamily: "GmarketSans, sans-serif" }}
-              >
-                난이도 태그
-              </span>
-              {isLoadingComplexity ? (
-                <span
-                  className="text-[#64748B] ml-2 animate-pulse"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  분석 중...
-                </span>
-              ) : formData.classifiedTags &&
-                formData.classifiedTags.length > 0 ? (
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {formData.classifiedTags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className="px-2 py-1 bg-[#6366F1]/10 text-[#6366F1] rounded-lg text-sm"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      #{tag}
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <span
-                  className="text-[#64748B] ml-2"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  정보 없음
-                </span>
-              )}
-            </div>
-
-            {/* 요청 요약 */}
-            <div className="py-2">
-              <span
-                className="text-[#64748B]"
-                style={{ fontFamily: "GmarketSans, sans-serif" }}
-              >
-                요청 요약
-              </span>
-              {isLoadingComplexity ? (
-                <span
-                  className="text-[#64748B] ml-2 animate-pulse"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  분석 중...
-                </span>
-              ) : formData.summarizedRequests ? (
-                <p
-                  className="text-[#1E293B] mt-2 whitespace-pre-wrap"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  {formData.summarizedRequests}
-                </p>
-              ) : (
-                <span
-                  className="text-[#64748B] ml-2"
-                  style={{ fontFamily: "GmarketSans, sans-serif" }}
-                >
-                  정보 없음
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
         {/* 견적 방식 */}
         <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
           <h2
