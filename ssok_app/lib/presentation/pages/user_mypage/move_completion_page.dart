@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../data/repositories/estimate_service.dart';
 import '../../widgets/balance_payment_modal.dart';
+import '../../widgets/review_submit_modal.dart';
 import 'widgets/completion_photo_gallery.dart';
 import 'widgets/completion_message_card.dart';
 
@@ -67,16 +68,44 @@ class _MoveCompletionPageState extends State<MoveCompletionPage> {
   void _showBalancePaymentModal() {
     if (_requestDetail == null) return;
 
+    // 실제 견적 금액 가져오기
+    final quotePrice =
+        (_requestDetail!['selectedQuote']?['quotePrice'] as int?) ?? 0;
+    final companyName =
+        (_requestDetail!['selectedQuote']?['vendorName'] as String?) ?? '업체명';
+
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (context) => BalancePaymentModal(
         estimateId: widget.estimateId,
-        companyName: '업체명', // TODO: 실제 업체명
-        quotePrice: 1000000, // TODO: 실제 금액
+        companyName: companyName,
+        quotePrice: quotePrice,
         onSuccess: () {
-          // TODO: 리뷰 모달 표시
-          Navigator.pop(context);
+          // 잔금 결제 완료 후 리뷰 모달 표시
+          _showReviewModal(companyName);
+        },
+      ),
+    );
+  }
+
+  void _showReviewModal(String companyName) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => ReviewSubmitModal(
+        estimateRequestId: widget.estimateId,
+        companyName: companyName,
+        onSuccess: () {
+          // 리뷰 작성 완료 후 목록으로 이동
+          Navigator.of(context).popUntil((route) => route.isFirst);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('리뷰가 등록되었습니다! 이용해주셔서 감사합니다.'),
+              backgroundColor: Colors.green,
+              duration: Duration(seconds: 3),
+            ),
+          );
         },
       ),
     );
@@ -90,6 +119,16 @@ class _MoveCompletionPageState extends State<MoveCompletionPage> {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
+
+    // 상태 확인
+    final status = _requestDetail?['status'] as String?;
+    final isBalancePaid = status == 'BALANCE_PAID' || status == 'COMPLETED';
+
+    // 실제 견적 금액
+    final quotePrice =
+        (_requestDetail?['selectedQuote']?['quotePrice'] as int?) ?? 1000000;
+    final depositAmount = (quotePrice * 0.1).round();
+    final balanceAmount = (quotePrice * 0.9).round();
 
     return Scaffold(
       appBar: AppBar(title: const Text('이사 완료 확인')),
@@ -143,33 +182,63 @@ class _MoveCompletionPageState extends State<MoveCompletionPage> {
               ),
               child: Column(
                 children: [
-                  _buildPriceRow('총 금액', 1000000, false),
+                  _buildPriceRow('총 금액', quotePrice, false),
                   const SizedBox(height: 8),
-                  _buildPriceRow('선입금', -100000, true),
+                  _buildPriceRow('선입금', -depositAmount, true),
                   const Divider(height: 24),
-                  _buildPriceRow('잔금', 900000, false, isHighlight: true),
+                  _buildPriceRow('잔금', balanceAmount, false, isHighlight: true),
                 ],
               ),
             ),
             const SizedBox(height: 24),
 
-            // 결제 버튼
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _showBalancePaymentModal,
-                icon: const Icon(Icons.payment),
-                label: const Text('잔금 결제하기'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+            // 결제 버튼 또는 완료 메시지
+            if (isBalancePaid)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.green.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.green),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '잔금 결제 완료',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green[700],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _showBalancePaymentModal,
+                  icon: const Icon(Icons.payment),
+                  label: const Text('잔금 결제하기'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),

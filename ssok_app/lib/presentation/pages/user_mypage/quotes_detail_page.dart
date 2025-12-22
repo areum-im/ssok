@@ -4,6 +4,7 @@ import '../../../data/repositories/estimate_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/payment_modal.dart';
 import '../../widgets/deposit_payment_modal.dart';
+import 'move_completion_page.dart';
 
 /// 견적 상세 페이지 (웹: QuotesTab.tsx)
 /// 역경매 방식: 여러 업체의 견적을 비교
@@ -75,6 +76,12 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
         appBar: AppBar(title: const Text('견적 상세')),
         body: const Center(child: CircularProgressIndicator()),
       );
+    }
+
+    // MOVE_COMPLETED 상태: 이사 완료 확인 페이지로 이동
+    final status = _requestDetail!['status'] as String?;
+    if (status == 'MOVE_COMPLETED' || status == 'BALANCE_PAID') {
+      return MoveCompletionPage(estimateId: widget.requestId);
     }
 
     // 견적 상세보기 모드

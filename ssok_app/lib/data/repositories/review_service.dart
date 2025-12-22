@@ -64,11 +64,42 @@ class ReviewService {
     Map<String, dynamic> reviewData,
   ) async {
     try {
-      final response =
-          await _dioClient.dio.put('/reviews/$reviewId', data: reviewData);
+      final response = await _dioClient.dio.put(
+        '/reviews/$reviewId',
+        data: reviewData,
+      );
       return ReviewResponse.fromJson(response.data);
     } catch (e) {
       throw Exception('리뷰 수정에 실패했습니다: $e');
+    }
+  }
+
+  /// 리뷰 작성
+  /// POST /api/v1/reviews
+  /// @requires 인증 필요 (JWT)
+  /// @param estimateRequestId - 견적 요청 ID
+  /// @param rating - 별점 (1-5)
+  /// @param content - 리뷰 내용
+  /// @param photoUrls - 사진 URL 리스트 (선택)
+  Future<ReviewResponse> submitReview({
+    required String estimateRequestId,
+    required int rating,
+    required String content,
+    List<String>? photoUrls,
+  }) async {
+    try {
+      final response = await _dioClient.dio.post(
+        '/reviews',
+        data: {
+          'estimateRequestId': estimateRequestId,
+          'rating': rating,
+          'content': content,
+          if (photoUrls != null && photoUrls.isNotEmpty) 'photoUrls': photoUrls,
+        },
+      );
+      return ReviewResponse.fromJson(response.data);
+    } catch (e) {
+      throw Exception('리뷰 작성에 실패했습니다: $e');
     }
   }
 }
