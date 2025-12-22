@@ -25,6 +25,7 @@ import {
   drawRoomVertices, // 방 꼭짓점 그리기
   drawSmartGuides, // 🆕 스마트 가이드
   drawLiveDimension, // 🆕 실시간 치수
+  drawDetectedSpaces, // 🆕 닫힌 공간 감지
 } from "../../utils/canvasDrawing";
 import {
   ArrowLeft,
@@ -154,6 +155,14 @@ export default function FloorPlanEditor({
   const [floorPlanName, setFloorPlanName] = useState(""); // 입력된 도면 이름
   const [isCompleteModalOpen, setCompleteModalOpen] = useState(false); // [추가됨] CompleteModal 상태
   const [isEstimateMode, setIsEstimateMode] = useState(false); // [추가됨] 견적 요청 모드 여부
+  const [currentLayoutName, setCurrentLayoutName] = useState(""); // [추가됨] 현재 도면 이름 관리
+
+  // 도면 로드 시 이름 동기화
+  React.useEffect(() => {
+    if (floorPlan?.name) {
+      setCurrentLayoutName(floorPlan.name);
+    }
+  }, [floorPlan]);
 
   // 최신 상태를 추적하기 위한 Refs 생성 및 동기화 (삭제 오류 해결용)
   const placedItemsRef = useRef(placedItems);
@@ -215,6 +224,7 @@ export default function FloorPlanEditor({
     handleMouseDown,
     handleMouseMove,
     handleMouseUp,
+    handleDoubleClick,
     handleDrop,
     handleDragOver,
     handleRotateFurniture,
@@ -241,6 +251,8 @@ export default function FloorPlanEditor({
     getViewCenter,
     walls, // ✅ useCanvas2D에서 가져오기
     rooms, // ✅ useCanvas2D에서 가져오기
+    detectedSpaces, // 🆕 닫힌 공간 감지
+    highlightedSpaceIndex, // 🆕 하이라이트된 공간
   } = useCanvas2D(onCanvasDelete);
 
   const { viewMode, setViewMode, wallHeight, setWallHeight } = useEditorStore();
@@ -541,6 +553,12 @@ export default function FloorPlanEditor({
 
       drawGrid(ctx, startX, startY, endX, endY, scale);
       drawRooms(ctx, rooms, selectedId, scale);
+
+      // 🆕 닫힌 공간 하이라이트 (방 생성 가능한 영역)
+      if (detectedSpaces && detectedSpaces.length > 0) {
+        drawDetectedSpaces(ctx, detectedSpaces, highlightedSpaceIndex, scale);
+      }
+
       drawFurniture(ctx, canvasFurniture, selectedId, scale);
 
       // 선택된 방의 꼭짓점 그리기
@@ -614,6 +632,8 @@ export default function FloorPlanEditor({
     viewMode,
     canvasUpdateTrigger, // 🔧 강제 리렌더링 트리거
     isDraggingFurniture, // 🆕 스마트 가이드 업데이트용
+    detectedSpaces, // 🆕 닫힌 공간 감지
+    highlightedSpaceIndex, // 🆕 하이라이트된 공간
   ]);
 
   const hasExistingPlan = floorPlan && (floorPlan.uv || floorPlan.floorPlanUrl);
@@ -766,9 +786,9 @@ export default function FloorPlanEditor({
 
   // 견적 요청 버튼 클릭 시 실행될 함수
   const handleEstimateClick = () => {
-    setFloorPlanName(""); // 이름 초기화
-    setIsEstimateMode(true); // 견적 요청 모드
-    setShowNameModal(true);
+    // [수정됨] 모달 없이 바로 저장 및 이동
+    // 현재 이름이 있으면 사용, 없으면 자동 생성됨
+    handleSave(currentLayoutName || floorPlan?.name, true);
   };
 
   // 모달에서 이름을 입력하고 [저장하기] 눌렀을 때 실행될 함수
@@ -923,7 +943,7 @@ export default function FloorPlanEditor({
       const layoutDataString = JSON.stringify(saveData);
 
       // 레이아웃 이름 설정 로직
-      let layoutName = nameParam;
+      let layoutName = nameParam || currentLayoutName || floorPlan?.name;
       if (!layoutName) {
         const now = new Date();
         layoutName = `도면 ${now.getFullYear()}-${String(
@@ -960,11 +980,13 @@ export default function FloorPlanEditor({
       let savedLayoutId = lastSavedId;
       if (lastSavedId) {
         const response = await updateLayout(lastSavedId, request);
+        setCurrentLayoutName(response.name || layoutName); // 이름 업데이트
         console.log("Layout updated successfully:", response);
       } else {
         const response = await saveLayout(request);
         savedLayoutId = response.id;
         setLastSavedId(response.id);
+        setCurrentLayoutName(response.name || layoutName); // 이름 업데이트
         console.log("Layout saved successfully:", response);
       }
 
@@ -1682,6 +1704,7 @@ export default function FloorPlanEditor({
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
                 onMouseUp={handleMouseUp}
+                onDoubleClick={handleDoubleClick}
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 style={{

@@ -636,3 +636,59 @@ export const drawRoomVertices = (
     ctx.stroke();
   });
 };
+
+// 🆕 감지된 닫힌 공간 그리기 (방 생성 가능한 영역 하이라이트)
+export const drawDetectedSpaces = (
+  ctx: CanvasRenderingContext2D,
+  spaces: Point2D[][],
+  highlightedIndex: number | null,
+  scale: number
+) => {
+  spaces.forEach((space, index) => {
+    if (space.length < 3) return;
+
+    const isHighlighted = index === highlightedIndex;
+
+    ctx.fillStyle = isHighlighted
+      ? 'rgba(34, 197, 94, 0.15)'
+      : 'rgba(59, 130, 246, 0.08)';
+
+    ctx.beginPath();
+    ctx.moveTo(space[0].x, space[0].y);
+    for (let i = 1; i < space.length; i++) {
+      ctx.lineTo(space[i].x, space[i].y);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = isHighlighted ? '#22c55e' : '#3b82f6';
+    ctx.lineWidth = (isHighlighted ? 2 : 1) / scale;
+    ctx.setLineDash([8 / scale, 4 / scale]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (isHighlighted) {
+      const centerX = space.reduce((sum, p) => sum + p.x, 0) / space.length;
+      const centerY = space.reduce((sum, p) => sum + p.y, 0) / space.length;
+
+      ctx.save();
+      ctx.font = `bold ${14 / scale}px sans-serif`;
+      const text = '더블클릭하여 방 생성';
+      const metrics = ctx.measureText(text);
+      const padding = 8 / scale;
+      const width = metrics.width + padding * 2;
+      const height = 28 / scale;
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.roundRect(centerX - width / 2, centerY - height / 2, width, height, 6 / scale);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, centerX, centerY);
+      ctx.restore();
+    }
+  });
+};

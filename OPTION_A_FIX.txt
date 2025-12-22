@@ -1,0 +1,38 @@
+// ✅ Option A 적용 가이드
+// useRoomDrawing.ts의 135-186줄을 아래 코드로 교체하세요
+
+// ✅ Option A: 겹치는 방 삭제만 하기 (재분할 없음)
+const { deleteRoom } = useEditorStore.getState();
+
+const newRoomCenter = {
+    x: newRoom.points.reduce((sum, p) => sum + p.x, 0) / newRoom.points.length,
+    y: newRoom.points.reduce((sum, p) => sum + p.y, 0) / newRoom.points.length
+};
+
+console.log(`\n🏗️ [Option A] 방 "${newRoom.name}" 생성 - 겹침 체크`);
+
+let deletedCount = 0;
+rooms.forEach(room => {
+    if (room.id === newRoom.id) return;
+
+    // 새 방의 중심이 기존 방 내부에 있는지 확인
+    let inside = false;
+    for (let i = 0, j = room.points.length - 1; i < room.points.length; j = i++) {
+        const xi = room.points[i].x, yi = room.points[i].y;
+        const xj = room.points[j].x, yj = room.points[j].y;
+        const intersect = ((yi > newRoomCenter.y) !== (yj > newRoomCenter.y))
+            && (newRoomCenter.x < (xj - xi) * (newRoomCenter.y - yi) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+    }
+
+    if (inside) {
+        console.log(`  ⚠️ "${room.name}"과 겹침 → 삭제`);
+        deleteRoom(room.id);
+        deletedCount++;
+    }
+});
+
+if (deletedCount > 0) {
+    console.log(`  ✅ ${deletedCount}개 방 삭제 완료`);
+    console.log(`  💡 나머지 공간은 더블클릭으로 생성하세요!`);
+}

@@ -1,0 +1,18 @@
+// 새 방과 겹치는 기존 방들 찾기 - 중심점 기반
+const newRoomCenter = {
+    x: newRoom.points.reduce((sum, p) => sum + p.x, 0) / newRoom.points.length,
+    y: newRoom.points.reduce((sum, p) => sum + p.y, 0) / newRoom.points.length
+};
+
+console.log(`\n🔍 방 "${newRoom.name}" 생성 - 중심: (${newRoomCenter.x.toFixed(1)}, ${newRoomCenter.y.toFixed(1)})`);
+
+const overlappingRooms = rooms.filter(room => {
+    if (room.id === newRoom.id) return false;
+    
+    // 새 방의 중심이 기존 방 내부에 있으면 겹침
+    const isInside = isPointInPolygon(newRoomCenter, room.points);
+    if (isInside) {
+        console.log(`  ⚠️ "${room.name}" 내부에 생성됨`);
+    }
+    return isInside;
+});
