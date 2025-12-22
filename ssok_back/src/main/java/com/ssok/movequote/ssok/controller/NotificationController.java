@@ -27,7 +27,12 @@ public class NotificationController {
    */
   @GetMapping("/unread/count")
   public ResponseEntity<NotificationCountResponse> getUnreadCount(@AuthenticationPrincipal User user) {
-    long count = notificationService.countUnreadNotifications(user.getId());
+    // User의 Role을 RecipientRole로 변환
+    Notification.RecipientRole recipientRole = user.getRole().name().equals("VENDOR")
+        ? Notification.RecipientRole.VENDOR
+        : Notification.RecipientRole.USER;
+
+    long count = notificationService.countUnreadNotifications(user.getId(), recipientRole);
 
     NotificationCountResponse response = NotificationCountResponse.builder()
         .unreadCount(count)
@@ -50,8 +55,15 @@ public class NotificationController {
         return ResponseEntity.status(401).build();
       }
 
-      // 서비스에서 알림 목록 조회와 동시에 모두 읽음 처리
-      List<Notification> notifications = notificationService.getAndMarkAllAsRead(user.getId());
+      // User의 Role을 RecipientRole로 변환
+      Notification.RecipientRole recipientRole = user.getRole().name().equals("VENDOR")
+          ? Notification.RecipientRole.VENDOR
+          : Notification.RecipientRole.USER;
+
+      System.out.println("📋 사용자 역할: " + recipientRole);
+
+      // 서비스에서 특정 역할의 알림 목록 조회와 동시에 모두 읽음 처리
+      List<Notification> notifications = notificationService.getAndMarkAllAsRead(user.getId(), recipientRole);
 
       List<NotificationResponse> responses = notifications.stream()
           .map(NotificationResponse::of)
