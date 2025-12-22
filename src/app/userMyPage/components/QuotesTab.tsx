@@ -33,7 +33,7 @@ import { SSoKButton } from "@/components/design-system/SSoKButton";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
 import { ReverseAuctionResponse, DirectQuoteResponse, ReviewSaveRequest } from "@/types"; // 타입 정의 필요
 import { selectEstimateQuote } from "@/app/api/requestService"; // selectEstimateQuote 임포트
-import PaymentModal from "@/app/result/components/quotes/PaymentModal"; // 결제 모달 추가
+import DepositPaymentModal from "@/app/result/components/quotes/DepositPaymentModal"; // 선입금 모달로 변경
 import { ReviewFormModal } from "@/app/review/components/ReviewFormModal"; // 리뷰 모달 추가
 import { createReview } from "@/app/api/reviewService"; // 리뷰 API 추가
 
@@ -538,7 +538,7 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
 
                       {/* 하단 액션 버튼 */}
                       <div className="px-6 py-4 border-t border-border/30 space-y-2">
-                        {selectedQuote.status === 'COMPLETED' ? (
+                        {(selectedQuote.status === 'BALANCE_PAID' || selectedQuote.status === 'COMPLETED') ? (
                           <>
                             <SSoKButton
                               variant="primary"
@@ -553,7 +553,25 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                               이사가 완료되었습니다. 서비스는 어떠셨나요?
                             </div>
                           </>
-                        ) : selectedQuote.status === 'ACCEPTED' ? (
+                        ) : selectedQuote.status === 'MOVE_COMPLETED' ? (
+                          <>
+                            <SSoKButton
+                              variant="primary"
+                              className="w-full py-3"
+                              onClick={() => {
+                                // TODO: 잔금 결제 모달 표시
+                                alert('잔금 결제 기능은 준비중입니다.');
+                              }}
+                            >
+                              <CheckCircle2 className="w-4 h-4 mr-1.5" />
+                              잔금 결제하기
+                            </SSoKButton>
+                            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
+                              <CheckCircle2 className="w-4 h-4 inline mr-2" />
+                              이사가 완료되었습니다! 잔금을 결제해주세요.
+                            </div>
+                          </>
+                        ) : (selectedQuote.status === 'ACCEPTED' || selectedQuote.status === 'SELECTED' || selectedQuote.status === 'DEPOSIT_PAID') ? (
                           <SSoKButton
                             variant="outline"
                             className="w-full py-3 border-[#6366F1] text-[#6366F1] bg-[#6366F1]/5 cursor-default"
@@ -626,14 +644,16 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           </div>
         </div>
 
-        {/* 결제 모달 (상세 화면용) */}
-        <PaymentModal
+        {/* 선입금 결제 모달 (상세 화면용) */}
+        <DepositPaymentModal
           isOpen={showPaymentModal}
           onClose={() => {
             setShowPaymentModal(false);
             setPendingQuoteSelection(null);
           }}
-          onConfirm={handlePaymentConfirm}
+          onSuccess={handlePaymentConfirm}
+          estimateId={pendingQuoteSelection?.auctionId || ""}
+          quoteId={pendingQuoteSelection?.quoteId || ""}
           companyName={pendingQuoteSelection?.companyName || ""}
           quotePrice={pendingQuoteSelection?.amount || 0}
         />
@@ -1524,14 +1544,16 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
         )}
       </div>
 
-      {/* 결제 모달 */}
-      <PaymentModal
+      {/* 선입금 결제 모달 */}
+      <DepositPaymentModal
         isOpen={showPaymentModal}
         onClose={() => {
           setShowPaymentModal(false);
           setPendingQuoteSelection(null);
         }}
-        onConfirm={handlePaymentConfirm}
+        onSuccess={handlePaymentConfirm}
+        estimateId={pendingQuoteSelection?.auctionId || ""}
+        quoteId={pendingQuoteSelection?.quoteId || ""}
         companyName={pendingQuoteSelection?.companyName || ""}
         quotePrice={pendingQuoteSelection?.amount || 0}
       />

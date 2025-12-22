@@ -193,7 +193,7 @@ export interface ReverseAuctionResponse {
     amount: number; // 견적 금액
     createdAt: string; // 견적 생성일 (ISO Date String)
     moveDate?: string; // 이사 날짜 (ISO Date String) - 추가
-    status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED"; // 견적 상태
+    status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED" | "SELECTED" | "DEPOSIT_PAID" | "MOVE_COMPLETED" | "BALANCE_PAID"; // 견적 상태
     rating: number; // 업체 평점
     reviewCount: number; // 업체 리뷰 수
     estimatedDuration: string; // 예상 소요 시간
@@ -221,7 +221,7 @@ export interface DirectQuoteResponse {
   createdAt: string; // 요청일 (ISO Date String)
   quotedAt?: string; // 견적 제출일 (ISO Date String) - 추가
   amount: number | null; // 견적 금액 (아직 받지 않았으면 null)
-  status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED"; // 견적 상태
+  status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED" | "SELECTED" | "DEPOSIT_PAID" | "MOVE_COMPLETED" | "BALANCE_PAID"; // 견적 상태
   rating?: number; // 업체 평점 - 추가
   reviewCount?: number; // 업체 리뷰 수 - 추가
   estimatedDuration?: string | null; // 예상 소요 시간

@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface PageHeaderProps {
-  status: 'REQUESTED' | 'SELECTED' | 'CANCELED' | 'COMPLETED';
+  status: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'DEPOSIT_PAID' | 'MOVE_COMPLETED' | 'BALANCE_PAID' | 'CANCELED';
   quoteCount: number;
 }
 

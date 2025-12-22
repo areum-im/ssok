@@ -299,6 +299,24 @@ export default function SentQuoteDetailView({
                   </span>
                 </div>
 
+                {/* 선입금/잔금 정보 (SELECTED 또는 DEPOSIT_PAID 상태일 때) */}
+                {(quote.status === 'SELECTED' || quote.status === 'DEPOSIT_PAID' || quote.status === 'MOVE_COMPLETED' || quote.status === 'BALANCE_PAID' || quote.status === 'COMPLETED') && quote.quotePrice && (
+                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 space-y-2">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-green-700 font-medium">✓ 선입금 (10%)</span>
+                      <span className="text-green-700 font-bold">
+                        {Math.floor(quote.quotePrice * 0.1).toLocaleString()}원
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted">잔금 (90%)</span>
+                      <span className="font-medium">
+                        {(quote.quotePrice - Math.floor(quote.quotePrice * 0.1)).toLocaleString()}원
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <span className="text-xs text-muted block mb-1">예상 소요 시간</span>
@@ -623,17 +641,16 @@ export default function SentQuoteDetailView({
 
           <SSoKButton
             variant="outline"
-            className={`${
-              quote.status === 'SELECTED' ||
-              quote.status === 'accepted' ||
-              quote.status === 'COMPLETED' ||
-              quote.status === 'pending' ||
-              quote.status === 'REQUESTED' ||
-              quote.status === 'rejected' ||
-              quote.status === 'CANCELED'
+            className={`${quote.status === 'SELECTED' ||
+                quote.status === 'accepted' ||
+                quote.status === 'COMPLETED' ||
+                quote.status === 'pending' ||
+                quote.status === 'REQUESTED' ||
+                quote.status === 'rejected' ||
+                quote.status === 'CANCELED'
                 ? 'flex-1'
                 : 'w-full'
-            } py-3 text-base`}
+              } py-3 text-base`}
             onClick={onClose}
             disabled={isCompleting}
           >
