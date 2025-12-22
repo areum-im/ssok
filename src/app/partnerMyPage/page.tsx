@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { User, Receipt, Send, MessageSquare, Settings, Image } from "lucide-react";
 import { SSoKCard } from "@/components/design-system/SSoKCard";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
 import { useAuth } from "@/context/AuthContext";
+import { useSearchParams } from "next/navigation";
 import { getVendorDashboard, getVendorEstimates, getMySentQuotes, getVendorReviews, replyToReview, deleteReply, getMyPortfolios } from "@/app/api/vendorService";
 import { VendorDashboardResponse, VendorEstimateListResponse, ReviewResponse, PortfolioResponse } from "@/types";
 import PartnerOverview from "./components/PartnerOverview";
@@ -18,22 +18,20 @@ import Link from "next/link";
 
 type TabType = "overview" | "requests" | "sentQuotes" | "reviews" | "portfolio" | "settings";
 
-export default function PartnerMyPage() {
+function PartnerMyPageContent() {
   const { user, isAuthenticated } = useAuth();
-
-  // URL 쿼리 파라미터에서 탭 읽기
   const searchParams = useSearchParams();
-  const tabFromUrl = (searchParams?.get("tab") as TabType | null) || null;
-
-  const [activeTab, setActiveTab] = useState<TabType>(tabFromUrl || "overview");
+  const [activeTab, setActiveTab] = useState<TabType>("overview");
   const [isMobile, setIsMobile] = useState(false);
 
-  // URL 파라미터가 변경되면 activeTab 업데이트
+  // URL 쿼리 파라미터에서 탭 읽기
   useEffect(() => {
-    if (tabFromUrl && tabFromUrl !== activeTab) {
-      setActiveTab(tabFromUrl);
+    if (!searchParams) return;
+    const tab = searchParams.get('tab') as TabType;
+    if (tab && ['overview', 'requests', 'sentQuotes', 'reviews', 'portfolio', 'settings'].includes(tab)) {
+      setActiveTab(tab);
     }
-  }, [tabFromUrl]);
+  }, [searchParams]);
 
   // API 데이터 상태
   const [dashboardData, setDashboardData] = useState<VendorDashboardResponse | null>(null);
@@ -627,5 +625,19 @@ export default function PartnerMyPage() {
         }
       `}</style>
     </div>
+  );
+}
+
+export default function PartnerMyPage() {
+  return (
+    <Suspense fallback={
+      <div className="w-full min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-muted-foreground">데이터를 불러오는 중...</p>
+        </div>
+      </div>
+    }>
+      <PartnerMyPageContent />
+    </Suspense>
   );
 }

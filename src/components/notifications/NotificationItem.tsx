@@ -9,7 +9,8 @@ import {
   DollarSign,
   UserCheck,
   Eye,
-  Bell
+  Bell,
+  Truck
 } from 'lucide-react';
 import { Clock } from 'lucide-react';
 
@@ -24,17 +25,19 @@ interface NotificationItemProps {
 function getNotificationIcon(type: string) {
   switch (type) {
     case NotificationType.NEW_ESTIMATE_REQUEST:
-      return <Bell className="w-5 h-5 text-[#6366F1]" />;
+      return <Bell className="w-5 h-5 text-primary" />;
     case NotificationType.DESIGNATED_REQUEST:
-      return <UserCheck className="w-5 h-5 text-[#6366F1]" />;
+      return <UserCheck className="w-5 h-5 text-primary" />;
     case NotificationType.QUOTE_SUCCESS:
-      return <CheckCircle className="w-5 h-5 text-[#10B981]" />;
+      return <CheckCircle className="w-5 h-5 text-success" />;
     case NotificationType.NEW_REVIEW:
-      return <Star className="w-5 h-5 text-[#F59E0B]" />;
+      return <Star className="w-5 h-5 text-warning" />;
     case NotificationType.PORTFOLIO_VIEW_COUNT:
-      return <Eye className="w-5 h-5 text-[#8B5CF6]" />;
+      return <Eye className="w-5 h-5 text-purple-500" />;
+    case NotificationType.MOVE_COMPLETED:
+      return <Truck className="w-5 h-5 text-success" />;
     default:
-      return <Bell className="w-5 h-5 text-[#6366F1]" />;
+      return <Bell className="w-5 h-5 text-primary" />;
   }
 }
 
@@ -45,13 +48,14 @@ function getNotificationBgColor(type: string) {
   switch (type) {
     case NotificationType.NEW_ESTIMATE_REQUEST:
     case NotificationType.DESIGNATED_REQUEST:
-      return 'bg-[#6366F1]/10';
+      return 'bg-primary/10';
     case NotificationType.QUOTE_SUCCESS:
-      return 'bg-[#10B981]/10';
+    case NotificationType.MOVE_COMPLETED:
+      return 'bg-success/10';
     case NotificationType.NEW_REVIEW:
-      return 'bg-[#F59E0B]/10';
+      return 'bg-warning/10';
     case NotificationType.PORTFOLIO_VIEW_COUNT:
-      return 'bg-[#8B5CF6]/10';
+      return 'bg-purple-500/10';
     default:
       return 'bg-gray-100';
   }
@@ -72,6 +76,8 @@ function getNotificationTitle(type: string): string {
       return '새로운 리뷰 등록';
     case NotificationType.PORTFOLIO_VIEW_COUNT:
       return '견적 마감 임박';
+    case NotificationType.MOVE_COMPLETED:
+      return '이사 완료';
     default:
       return '알림';
   }
@@ -90,6 +96,8 @@ function getActionButtonText(type: string): string {
       return '확인';
     case NotificationType.NEW_REVIEW:
       return '답변하기';
+    case NotificationType.MOVE_COMPLETED:
+      return '확인';
     default:
       return '보기';
   }
@@ -138,7 +146,7 @@ export default function NotificationItem({ notification, onAction }: Notificatio
               {getNotificationTitle(notification.type)}
             </h4>
             {!notification.isRead && (
-              <div className="w-1.5 h-1.5 rounded-full bg-[#6366F1] flex-shrink-0 mt-1" />
+              <div className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0 mt-1" />
             )}
           </div>
           <p className="text-xs text-gray-600 leading-relaxed mb-1.5">
@@ -159,7 +167,7 @@ export default function NotificationItem({ notification, onAction }: Notificatio
               e.stopPropagation();
               onAction();
             }}
-            className="px-2.5 py-1 bg-[#6366F1] text-white text-[11px] font-medium rounded-md hover:bg-[#5558E3] transition-colors"
+            className="px-2.5 py-1 bg-primary text-white text-[11px] font-medium rounded-md hover:bg-primary/90 transition-colors"
           >
             {getActionButtonText(notification.type)}
           </button>

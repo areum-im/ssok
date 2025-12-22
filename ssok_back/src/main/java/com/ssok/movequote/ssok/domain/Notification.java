@@ -49,6 +49,7 @@ public class Notification {
     QUOTE_SELECTED, // 견적 낙찰 확정
     REVIEW_REQUEST, // 리뷰 작성 요청
     REVIEW_REPLY, // 리뷰 답글 도착
+    MOVE_COMPLETED, // 이사 완료 (기존 데이터 호환용)
 
     // 파트너(VENDOR) 대상
     NEW_ESTIMATE_REQUEST, // 신규 견적 요청 등록
