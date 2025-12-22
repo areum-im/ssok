@@ -172,7 +172,7 @@ public class ReviewController {
             Path filePath = uploadPath.resolve(filename);
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-            String imageUrl = "http://localhost:8080/uploads/" + filename;
+            String imageUrl = "http://10.100.203.41:8080/uploads/" + filename;
 
             return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
 

@@ -10,44 +10,51 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { QuoteResponse } from '@/types/request';
-import PaymentModal from './PaymentModal';
+import DepositPaymentModal from './DepositPaymentModal';
 import { selectEstimateQuote } from '@/app/api/requestService';
 
 interface QuoteDetailPanelProps {
   quote: QuoteResponse | null;
   onClose: () => void;
   estimateId: string;
+  requestStatus?: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'DEPOSIT_PAID' | 'MOVE_COMPLETED' | 'BALANCE_PAID' | 'CANCELED';
   onVendorSelected?: () => void;
 }
 
-export default function QuoteDetailPanel({ quote, onClose, estimateId, onVendorSelected }: QuoteDetailPanelProps) {
+export default function QuoteDetailPanel({ quote, onClose, estimateId, requestStatus, onVendorSelected }: QuoteDetailPanelProps) {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [isSelecting, setIsSelecting] = useState(false);
 
   console.log('QuoteDetailPanel received quote:', quote); // Debug log
+  console.log('QuoteDetailPanel requestStatus:', requestStatus); // Debug log
 
   if (!quote) return null;
 
+  // 이미 선택되었거나 완료된 견적인지 확인
+  const isAlreadySelected = requestStatus === 'SELECTED' || requestStatus === 'COMPLETED' || requestStatus === 'DEPOSIT_PAID';
+
   const handleSelectClick = () => {
+    console.log('🔵 handleSelectClick 호출됨');
+    console.log('🔵 requestStatus:', requestStatus);
+    console.log('🔵 isAlreadySelected:', isAlreadySelected);
+
+    if (isAlreadySelected) {
+      alert('이미 업체를 선택하셨습니다.');
+      return;
+    }
+
+    console.log('🔵 모달 표시 시작');
     setShowPaymentModal(true);
   };
 
-  const handlePaymentConfirm = async () => {
-    setIsSelecting(true);
-    try {
-      await selectEstimateQuote(estimateId, quote.id);
-      alert('✔️ 업체 선택이 완료되었습니다!');
-      setShowPaymentModal(false);
-      if (onVendorSelected) {
-        onVendorSelected();
-      }
-      onClose();
-    } catch (error) {
-      console.error('업체 선택 실패:', error);
-      alert('업체 선택에 실패했습니다. 다시 시도해주세요.');
-    } finally {
-      setIsSelecting(false);
+  const handlePaymentSuccess = () => {
+    alert('✔️ 선입금 결제가 완료되었습니다!');
+    setShowPaymentModal(false);
+    if (onVendorSelected) {
+      onVendorSelected();
     }
+    onClose();
+    window.location.reload();
   };
 
   // 가격 포맷팅
@@ -173,11 +180,14 @@ export default function QuoteDetailPanel({ quote, onClose, estimateId, onVendorS
           <div className="px-4 sm:px-6 py-4 border-t border-[#A3B3C1]/30 space-y-2">
             <button
               onClick={handleSelectClick}
-              disabled={isSelecting}
-              className="w-full py-3 bg-[#6366F1] text-white font-medium rounded-xl hover:bg-[#5558E3] transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isSelecting || isAlreadySelected}
+              className={`w-full py-3 font-medium rounded-xl transition-colors flex items-center justify-center gap-2 ${isAlreadySelected
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                : 'bg-[#6366F1] text-white hover:bg-[#5558E3]'
+                }`}
             >
               <CheckCircle2 className="w-4 h-4" />
-              {isSelecting ? '처리 중...' : '이 업체 선택하기'}
+              {isAlreadySelected ? '이미 선택된 견적입니다' : isSelecting ? '처리 중...' : '이 업체 선택하기'}
             </button>
             <div className="grid grid-cols-2 gap-2">
               <button className="py-2 bg-white text-[#64748B] font-medium rounded-xl border border-[#A3B3C1]/30 hover:border-[#6366F1] hover:text-[#6366F1] transition-colors flex items-center justify-center gap-2">
@@ -201,11 +211,13 @@ export default function QuoteDetailPanel({ quote, onClose, estimateId, onVendorS
         />
       )}
 
-      {/* Payment Modal */}
-      <PaymentModal
+      {/* Deposit Payment Modal */}
+      <DepositPaymentModal
         isOpen={showPaymentModal}
         onClose={() => setShowPaymentModal(false)}
-        onConfirm={handlePaymentConfirm}
+        onSuccess={handlePaymentSuccess}
+        estimateId={estimateId}
+        quoteId={quote.id}
         companyName={quote.companyName}
         quotePrice={quote.quotePrice}
       />

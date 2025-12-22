@@ -4,6 +4,7 @@ import '../../../../data/repositories/vendor_service.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../../../data/models/vendor.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../widgets/completion_button.dart';
 
 /// 파트너 견적 요청 관리 탭
 /// 웹: src/app/partnerMyPage/components/PartnerRequests.tsx
@@ -19,7 +20,8 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
   List<VendorEstimateListResponse> _requests = [];
   bool _isLoading = true;
   String _typeFilter = 'all'; // 'all', 'AUCTION', 'DIRECT'
-  String _statusFilter = 'all'; // 'all', 'REQUESTED', 'IN_PROGRESS', 'COMPLETED', 'SELECTED', 'CANCELED'
+  String _statusFilter =
+      'all'; // 'all', 'REQUESTED', 'IN_PROGRESS', 'COMPLETED', 'SELECTED', 'CANCELED'
 
   // 확장된 카드 추적
   String? _expandedRequestId;
@@ -98,7 +100,9 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
         print('⚠️ [RequestsTab] 견적 요청이 비어있습니다');
       } else {
         for (var req in requests) {
-          print('  - ${req.requestMethod}: ${req.customerName} (${req.status})');
+          print(
+            '  - ${req.requestMethod}: ${req.customerName} (${req.status})',
+          );
         }
       }
 
@@ -110,9 +114,9 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
       print('❌ [RequestsTab] API 호출 실패: $e');
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('견적 요청을 불러오는데 실패했습니다: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('견적 요청을 불러오는데 실패했습니다: $e')));
       }
     }
   }
@@ -133,17 +137,17 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
     final priceText = _getPriceController(request.id!).text;
 
     if (priceText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('견적 금액을 입력해주세요')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('견적 금액을 입력해주세요')));
       return;
     }
 
     final price = int.tryParse(priceText.replaceAll(',', ''));
     if (price == null || price <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('올바른 금액을 입력해주세요')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('올바른 금액을 입력해주세요')));
       return;
     }
 
@@ -198,10 +202,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
       print('❌ [RequestsTab] 견적 제출 실패: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('견적 제출 실패: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('견적 제출 실패: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -236,7 +237,10 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                   items: const [
                     DropdownMenuItem(value: 'all', child: Text('전체')),
@@ -260,7 +264,10 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                   items: const [
                     DropdownMenuItem(value: 'all', child: Text('전체')),
@@ -284,9 +291,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
         // 견적 요청 목록
         Expanded(
           child: _filteredRequests.isEmpty
-              ? const Center(
-                  child: Text('조건에 맞는 견적 요청이 없습니다'),
-                )
+              ? const Center(child: Text('조건에 맞는 견적 요청이 없습니다'))
               : RefreshIndicator(
                   onRefresh: _fetchRequests,
                   child: ListView.builder(
@@ -332,8 +337,10 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: request.requestMethod == 'AUCTION'
                               ? Colors.blue.withOpacity(0.1)
@@ -389,7 +396,11 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                   if (request.fromAddress != null && request.toAddress != null)
                     Row(
                       children: [
-                        const Icon(Icons.location_on, size: 20, color: Colors.grey),
+                        const Icon(
+                          Icons.location_on,
+                          size: 20,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
@@ -403,9 +414,16 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.calendar_today, size: 20, color: Colors.grey),
+                        const Icon(
+                          Icons.calendar_today,
+                          size: 20,
+                          color: Colors.grey,
+                        ),
                         const SizedBox(width: 8),
-                        Text(request.moveDate!, style: const TextStyle(fontSize: 14)),
+                        Text(
+                          request.moveDate!,
+                          style: const TextStyle(fontSize: 14),
+                        ),
                       ],
                     ),
                   ],
@@ -419,9 +437,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
             Container(
               decoration: BoxDecoration(
                 color: Colors.grey[50],
-                border: Border(
-                  top: BorderSide(color: Colors.grey[300]!),
-                ),
+                border: Border(top: BorderSide(color: Colors.grey[300]!)),
               ),
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -434,7 +450,11 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                   ],
                   if (request.additionalRequests != null &&
                       request.additionalRequests!.isNotEmpty) ...[
-                    _buildDetailRow(Icons.notes, '특별 요청사항', request.additionalRequests!),
+                    _buildDetailRow(
+                      Icons.notes,
+                      '특별 요청사항',
+                      request.additionalRequests!,
+                    ),
                     const SizedBox(height: 8),
                   ],
 
@@ -442,10 +462,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
 
                   const Text(
                     '견적 제출',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
 
@@ -523,7 +540,10 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                       DropdownMenuItem(value: '13:00', child: Text('오후 01:00')),
                       DropdownMenuItem(value: '14:00', child: Text('오후 02:00')),
                       DropdownMenuItem(value: '15:00', child: Text('오후 03:00')),
-                      DropdownMenuItem(value: 'flexible', child: Text('시간 협의 가능')),
+                      DropdownMenuItem(
+                        value: 'flexible',
+                        child: Text('시간 협의 가능'),
+                      ),
                     ],
                     onChanged: (value) {
                       if (value != null) {
@@ -622,6 +642,19 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                 ],
               ),
             ),
+
+          // 이사 완료 버튼 (DEPOSIT_PAID 상태일 때만 표시)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: CompletionButton(
+              estimateId: request.id ?? '',
+              status: request.status ?? '',
+              onCompleted: () {
+                // 완료 후 목록 새로고침
+                _fetchRequests();
+              },
+            ),
+          ),
         ],
       ),
     );
@@ -646,10 +679,7 @@ class _PartnerRequestsTabState extends State<PartnerRequestsTab> {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                value,
-                style: const TextStyle(fontSize: 14),
-              ),
+              Text(value, style: const TextStyle(fontSize: 14)),
             ],
           ),
         ),
@@ -725,9 +755,9 @@ class _ThousandsSeparatorInputFormatter extends TextInputFormatter {
     }
 
     final formatted = number.toString().replaceAllMapped(
-          RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]},',
-        );
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
 
     return TextEditingValue(
       text: formatted,

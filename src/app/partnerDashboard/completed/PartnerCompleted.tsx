@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+"use client";
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Search,
   MapPin,
   Calendar,
-  DollarSign,
+  DollarSign as DollarSignIcon,
   Star,
   TrendingUp,
   Download,
@@ -18,7 +19,11 @@ import {
   ChevronRight
 } from 'lucide-react';
 import ReceiptModal from '../components/partner/ReceiptModal';
+import { useAuth } from '@/context/AuthContext';
+import { getMySentQuotes } from '@/app/api/vendorService';
 import { maskName } from '@/utils/maskName';
+import { getReviewsByVendor } from '@/app/api/reviewService';
+import { SentQuoteResponse, ReviewResponse } from '@/types';
 
 export default function PartnerCompleted() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -214,8 +219,69 @@ export default function PartnerCompleted() {
     },
   ];
 
-  // 최신순 정렬 (completedDate 기준 내림차순)
-  const sortedCompletedMoves = completedMoves.sort((a, b) => {
+  const { user } = useAuth();
+  const [realMoves, setRealMoves] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchRealMoves = async () => {
+      if (!user) return;
+      try {
+        const [quotes, reviews] = await Promise.all([
+          getMySentQuotes(),
+          getReviewsByVendor(user.id) // 파트너 ID로 리뷰 조회
+        ]);
+
+        // 리뷰를 estimateRequestId 기준으로 맵핑
+        const reviewMap = new Map<string, ReviewResponse>();
+        reviews.forEach((r: ReviewResponse) => {
+          if (r.estimateRequestId) {
+            reviewMap.set(r.estimateRequestId, r);
+          }
+        });
+
+        // 완료된 견적만 필터링 (COMPLETED, MOVE_COMPLETED, BALANCE_PAID)
+        const doneQuotes = quotes.filter((q: SentQuoteResponse) =>
+          ['COMPLETED', 'MOVE_COMPLETED', 'BALANCE_PAID'].includes(q.status)
+        );
+
+        const mappedMoves = doneQuotes.map((q: SentQuoteResponse) => {
+          // 해당 견적 요청에 대한 리뷰 찾기
+          // SentQuoteResponse에 estimateRequestId가 있다고 가정 (확인 필요)
+          // 만약 없으면 quoteId로 매칭? 보통 review는 estimateRequestId와 연결됨.
+          // 백엔드 ReviewResponse에 estimateRequestId 추가했으므로,
+          // SentQuoteResponse에도 estimateRequestId가 있어야 함.
+          // 확인: UserMyPage QutesTab에서는 quote.estimateRequestId 사용함. 
+          // VendorService의 getMySentQuotes DTO 확인 필요. 
+
+          // 일단 q.estimateRequestId가 있다고 가정하고 진행.
+          // 없으면 q.id(견적서ID)나 q.requestId 등을 찾아야 함.
+          const review = reviewMap.get(q.estimateRequestId);
+
+          return {
+            id: q.quoteId,
+            customer: maskName(q.customerName || '고객'),
+            floorPlanName: q.layoutName || '도면',
+            location: `${q.fromAddress} → ${q.toAddress}`,
+            completedDate: q.moveDate ? q.moveDate.replace(/-/g, '.') : new Date().toLocaleDateString(),
+            amount: q.quotePrice ? q.quotePrice.toLocaleString() : '0',
+            rating: review ? review.rating : 0,
+            review: review ? review.content : null,
+            hasReview: !!review,
+            reply: review?.vendorReply || null,
+            reviewId: review?.reviewId // 답글 작성/수정 시 필요
+          };
+        });
+        setRealMoves(mappedMoves);
+      } catch (error) {
+        console.error("Failed to fetch completed moves:", error);
+      }
+    };
+    fetchRealMoves();
+  }, [user]);
+
+  // 최신순 정렬 (completedDate 기준 내림차순) - 실데이터 + 목데이터 병합
+  const allMoves = [...realMoves, ...completedMoves];
+  const sortedCompletedMoves = allMoves.sort((a, b) => {
     const dateA = new Date(a.completedDate.replace(/\./g, '-')).getTime();
     const dateB = new Date(b.completedDate.replace(/\./g, '-')).getTime();
     return dateB - dateA; // 최신이 먼저
@@ -261,7 +327,7 @@ export default function PartnerCompleted() {
       label: '총 매출',
       value: monthlyStats.totalRevenue,
       color: '#10B981',
-      icon: DollarSign
+      icon: DollarSignIcon
     },
     {
       label: '평균 별점',

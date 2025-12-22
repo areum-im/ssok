@@ -1,5 +1,55 @@
 # 🧠 Gemini AI 분석 기능 연동 가이드 (gemini.md)
 
+## 📱 최근 작업 (2025-12-22)
+
+### ✅ 이사 완료 프로세스 구현 완료
+
+**목표**: 파트너의 이사 완료 처리부터 유저의 잔금 결제까지 전체 흐름 완성
+
+**구현 내용**:
+1. **파트너 측**:
+   - `sent_quotes_tab.dart`에 `CompletionButton` 추가
+   - DEPOSIT_PAID 상태일 때 "이사 완료" 버튼 표시
+   - 사진 업로드 및 완료 메시지 입력
+
+2. **유저 측**:
+   - `quotes_detail_page.dart`에서 MOVE_COMPLETED 상태 감지
+   - 자동으로 `MoveCompletionPage`로 이동
+   - 실제 견적 금액 표시 (하드코딩 제거)
+   - 잔금 결제 후 중복 결제 방지
+   - 결제 완료 후 목록으로 이동 + 성공 메시지
+
+**변경 파일**:
+- `ssok_app/lib/presentation/pages/partner_mypage/tabs/sent_quotes_tab.dart`
+- `ssok_app/lib/presentation/pages/user_mypage/quotes_detail_page.dart`
+- `ssok_app/lib/presentation/pages/user_mypage/move_completion_page.dart`
+
+**효과**: 파트너와 유저 간 이사 완료 프로세스가 완전히 연결됨
+
+---
+
+### ✅ 앱 3D 도면 로딩 최적화 - 2D 폴백 UI 구현 완료
+
+**문제**: 앱에서 3D 도면이 "로딩 중..."으로만 표시되고 렌더링되지 않음
+
+**해결책**: 2D 이미지 폴백 UI 구현
+1. API에서 썸네일 이미지(`imageUrl`) 가져오기
+2. AppBar에 2D/3D 전환 토글 버튼 추가
+3. 확대/축소 가능한 2D 이미지 뷰 위젯 구현
+4. `_use3DView` 상태에 따른 뷰 전환 로직
+5. 3D 로딩 실패 시 자동으로 2D로 전환
+6. **네트워크 타임아웃 처리**: `ERR_CONNECTION_TIMED_OUT` 등의 에러 발생 시 자동 2D 전환
+7. **UX 개선**: 에러 화면 대신 바로 2D 이미지 표시 + 상단 배너 알림
+8. **Base64 이미지 지원**: `data:image/png;base64,...` 형식의 이미지 디코딩 및 표시
+9. **네트워크 연결 개선**: Next.js 서버를 `0.0.0.0`에 바인딩, 앱에서 실제 네트워크 IP(`10.100.203.41`) 사용
+10. **에러 핸들링 개선**: 사소한 리소스 에러는 무시하고 중요한 에러만 2D로 전환
+
+**변경 파일**: `ssok_app/lib/presentation/pages/webview/layout_3d_view_page.dart`
+
+**효과**: 사용자가 3D 로딩 실패 시에도 2D 이미지로 도면을 확인할 수 있음
+
+---
+
 본 문서는 **Spring Boot 백엔드와 FastAPI AI 서버**를 연동하여  
 프론트엔드에 **Gemini AI 기반 지능형 분석 기능**을 제공하기 위한 개발자 가이드입니다.
 

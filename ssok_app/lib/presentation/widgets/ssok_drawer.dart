@@ -45,21 +45,25 @@ class SSoKDrawer extends StatelessWidget {
                   ),
           ),
 
-          // 메뉴 항목들
-          ListTile(
-            leading: const Icon(Icons.view_in_ar),
-            title: const Text('배치도 만들기'),
-            onTap: () {
-              Navigator.pop(context);
-              // [TODO] 에디터로 이동
-            },
-          ),
           ListTile(
             leading: const Icon(Icons.request_quote),
             title: const Text('이사 견적 받기'),
             onTap: () {
               Navigator.pop(context);
-              Navigator.pushNamed(context, '/request');
+
+              // 로그인 여부 확인
+              final authProvider = Provider.of<AuthProvider>(
+                context,
+                listen: false,
+              );
+
+              if (authProvider.isAuthenticated) {
+                // 로그인 되어 있으면 견적 요청 페이지로 이동
+                Navigator.pushNamed(context, '/request');
+              } else {
+                // 로그인 안되어 있으면 로그인 페이지로 이동
+                Navigator.pushNamed(context, '/login');
+              }
             },
           ),
           ListTile(
@@ -75,7 +79,7 @@ class SSoKDrawer extends StatelessWidget {
             title: const Text('이용후기'),
             onTap: () {
               Navigator.pop(context);
-              // [TODO] 후기로 이동
+              Navigator.pushNamed(context, '/reviews');
             },
           ),
 

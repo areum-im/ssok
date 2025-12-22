@@ -34,6 +34,13 @@ public class Quote {
   private String availableTime; // 작업 가능 시간 (예: "오전 9시")
   private Integer workersCount; // 작업 인원 수
 
+  // =======================================================
+  // 💡 [이사 완료 관련 필드] - 2단계 결제 시스템
+  // =======================================================
+  private java.util.List<String> completionPhotos; // 이사 완료 사진 URL 리스트
+  private LocalDateTime moveCompletedAt; // 이사 완료 시간
+  private String completionMessage; // 파트너 완료 메시지
+
   @CreatedDate
   private LocalDateTime quotedAt; // 견적 제출 시간
 

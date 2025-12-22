@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'dart:convert'; // base64 디코딩용
+import 'dart:typed_data'; // Uint8List
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../widgets/ssok_app_bar.dart';
+import '../../widgets/ssok_drawer.dart';
 import 'constants/partner_constants.dart';
 import '../../../data/models/partner.dart';
 import '../../../core/network/dio_client.dart';
@@ -195,6 +198,7 @@ class _PartnersPageState extends State<PartnersPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const SSoKAppBar(title: '업체 찾기'),
+      endDrawer: const SSoKDrawer(),
       body: Column(
         children: [
           // 검색 및 필터 영역 (다음 단계에서 구현)
@@ -380,13 +384,12 @@ class _PartnersPageState extends State<PartnersPage> {
       return _buildEmptyState();
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 결과 수 + 정렬 버튼
-          Row(
+    return Column(
+      children: [
+        // 결과 수 + 정렬 버튼 (고정)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
@@ -397,54 +400,62 @@ class _PartnersPageState extends State<PartnersPage> {
               _buildSortButton(),
             ],
           ),
-          const SizedBox(height: 16),
+        ),
 
-          // 업체 카드들
-          ...List.generate(
-            _partners.length,
-            (index) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: _PartnerCard(partner: _partners[index]),
-            ),
+        // 업체 카드 리스트 (ListView.builder로 최적화)
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            itemCount: _partners.length + (_hasMore || !_partners.isEmpty ? 1 : 0),
+            itemBuilder: (context, index) {
+              // 마지막 아이템 = 더보기 버튼 또는 완료 메시지
+              if (index == _partners.length) {
+                if (_hasMore) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Center(
+                      child: TextButton.icon(
+                        onPressed: _isLoading ? null : _loadMore,
+                        icon: _isLoading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.expand_more),
+                        label: Text(
+                          _isLoading
+                              ? '로딩 중...'
+                              : '더보기 (${_partners.length} / $_totalElements)',
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF6366F1),
+                        ),
+                      ),
+                    ),
+                  );
+                } else {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Center(
+                      child: Text(
+                        '모든 업체를 확인했습니다',
+                        style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                      ),
+                    ),
+                  );
+                }
+              }
+
+              // 파트너 카드
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _PartnerCard(partner: _partners[index]),
+              );
+            },
           ),
-
-          // 더보기 버튼
-          if (_hasMore) ...[
-            const SizedBox(height: 8),
-            Center(
-              child: TextButton.icon(
-                onPressed: _isLoading ? null : _loadMore,
-                icon: _isLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.expand_more),
-                label: Text(
-                  _isLoading
-                      ? '로딩 중...'
-                      : '더보기 (${_partners.length} / $_totalElements)',
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: const Color(0xFF6366F1),
-                ),
-              ),
-            ),
-          ],
-
-          // 마지막 페이지 메시지
-          if (!_hasMore && _partners.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Center(
-              child: Text(
-                '모든 업체를 확인했습니다',
-                style: TextStyle(color: Colors.grey[500], fontSize: 13),
-              ),
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -1187,30 +1198,70 @@ class _PartnerCard extends StatelessWidget {
   Widget _buildImage(String imageUrl, String fallbackEmoji) {
     try {
       // data:image/gif;base64,... 형식 체크
-      if (imageUrl.startsWith('data:image')) {
-        // base64 데이터 추출
+      if (imageUrl.startsWith('data:image/gif')) {
+        // 임시: GIF는 너무 커서 이모지만 표시
+        return Center(
+          child: Text(
+            fallbackEmoji,
+            style: const TextStyle(fontSize: 32),
+          ),
+        );
+      } else if (imageUrl.startsWith('data:image')) {
+        // 다른 base64 이미지 (PNG, JPG 등) - 비동기로 처리
         final base64Data = imageUrl.split(',').last;
-        final bytes = base64Decode(base64Data);
 
-        return Image.memory(
-          bytes,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
-            return Center(
-              child: Text(fallbackEmoji, style: const TextStyle(fontSize: 32)),
+        return FutureBuilder<Uint8List>(
+          future: Future(() => base64Decode(base64Data)),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.done) {
+              if (snapshot.hasData) {
+                return Image.memory(
+                  snapshot.data!,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true, // 깜빡임 방지
+                  errorBuilder: (context, error, stackTrace) {
+                    return Center(
+                      child: Text(
+                        fallbackEmoji,
+                        style: const TextStyle(fontSize: 32),
+                      ),
+                    );
+                  },
+                );
+              } else {
+                return Center(
+                  child: Text(
+                    fallbackEmoji,
+                    style: const TextStyle(fontSize: 32),
+                  ),
+                );
+              }
+            }
+            // 디코딩 중 로딩 표시
+            return const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
             );
           },
         );
       } else {
-        // 일반 URL
-        return Image.network(
-          imageUrl,
+        // 일반 URL - 캐싱 사용
+        return CachedNetworkImage(
+          imageUrl: imageUrl,
           fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
-            return Center(
-              child: Text(fallbackEmoji, style: const TextStyle(fontSize: 32)),
-            );
-          },
+          placeholder: (context, url) => const Center(
+            child: SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+          errorWidget: (context, url, error) => Center(
+            child: Text(fallbackEmoji, style: const TextStyle(fontSize: 32)),
+          ),
         );
       }
     } catch (e) {

@@ -235,3 +235,31 @@ export async function optimizeSlogan(request: SloganOptimizationRequest): Promis
     throw new Error(message);
   }
 }
+
+/**
+ * 이사 완료 처리
+ * PATCH /api/v1/estimates/{id}/complete
+ * @requires ROLE_VENDOR
+ * @param estimateId - 견적 요청 ID
+ * @param data - 완료 메시지 및 사진 URL 목록
+ */
+export interface MoveCompletionRequest {
+  completionMessage: string;
+  photoUrls?: string[];
+}
+
+export async function completeMoveEstimate(
+  estimateId: string,
+  data: MoveCompletionRequest
+): Promise<void> {
+  try {
+    console.log('[이사 완료 API 호출]', { estimateId, data });
+    await api.patch(`/estimates/${estimateId}/complete`, data);
+    console.log('[이사 완료 API 성공]');
+  } catch (error: any) {
+    const message =
+      error.response?.data?.message || '이사 완료 처리 중 오류가 발생했습니다.';
+    console.error('Complete Move Estimate Error:', error);
+    throw new Error(message);
+  }
+}

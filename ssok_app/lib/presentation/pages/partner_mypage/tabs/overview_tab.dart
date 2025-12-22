@@ -31,29 +31,29 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
     setState(() => _isLoading = true);
 
     try {
-      print('📊 [OverviewTab] 대시보드 API 호출 시작...');
+      debugPrint('📊 [OverviewTab] 대시보드 API 호출 시작...');
       final dashboard = await _vendorService.getVendorDashboard();
-      print('📊 [OverviewTab] 대시보드 데이터:');
-      print('  - 파트너: ${dashboard.vendorName}');
-      print('  - 현재 견적 요청: ${dashboard.openEstimateCount}');
-      print('  - 제출한 견적: ${dashboard.submittedQuoteCount}');
-      print('  - 수락된 견적: ${dashboard.acceptedQuotes}');
-      print('  - 총 리뷰: ${dashboard.reviewCount}');
-      print('  - 평균 평점: ${dashboard.averageRating}');
-      print('  - 포트폴리오: ${dashboard.portfolioCount}');
-      print('  - 월 매출: ${dashboard.monthlyRevenue}');
+      debugPrint('📊 [OverviewTab] 대시보드 데이터:');
+      debugPrint('  - 파트너: ${dashboard.vendorName}');
+      debugPrint('  - 현재 견적 요청: ${dashboard.openEstimateCount}');
+      debugPrint('  - 제출한 견적: ${dashboard.submittedQuoteCount}');
+      debugPrint('  - 수락된 견적: ${dashboard.acceptedQuotes}');
+      debugPrint('  - 총 리뷰: ${dashboard.reviewCount}');
+      debugPrint('  - 평균 평점: ${dashboard.averageRating}');
+      debugPrint('  - 포트폴리오: ${dashboard.portfolioCount}');
+      debugPrint('  - 월 매출: ${dashboard.monthlyRevenue}');
 
       setState(() {
         _dashboard = dashboard;
         _isLoading = false;
       });
     } catch (e) {
-      print('❌ [OverviewTab] API 호출 실패: $e');
+      debugPrint('❌ [OverviewTab] API 호출 실패: $e');
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('대시보드를 불러오는데 실패했습니다: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('대시보드를 불러오는데 실패했습니다: $e')));
       }
     }
   }
@@ -102,10 +102,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
             // 제목
             const Text(
               '대시보드',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -160,7 +157,8 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                 ),
                 _buildStatCard(
                   title: '월 매출',
-                  value: '₩${(_dashboard!.monthlyRevenue ?? 0).toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
+                  value:
+                      '₩${(_dashboard!.monthlyRevenue ?? 0).toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
                   icon: Icons.attach_money,
                   color: Colors.teal,
                 ),
@@ -206,7 +204,8 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                             Row(
                               children: [
                                 Text(
-                                  (_dashboard!.averageRating ?? 0.0).toStringAsFixed(1),
+                                  (_dashboard!.averageRating ?? 0.0)
+                                      .toStringAsFixed(1),
                                   style: const TextStyle(
                                     fontSize: 32,
                                     fontWeight: FontWeight.bold,
@@ -247,13 +246,11 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
             const SizedBox(height: 24),
 
             // 최근 포트폴리오 섹션
-            if (_dashboard!.recentPortfolios != null && _dashboard!.recentPortfolios!.isNotEmpty) ...[
+            if (_dashboard!.recentPortfolios != null &&
+                _dashboard!.recentPortfolios!.isNotEmpty) ...[
               const Text(
                 '최근 포트폴리오',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -271,7 +268,11 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.photo, size: 48, color: Colors.grey[400]),
+                            Icon(
+                              Icons.photo,
+                              size: 48,
+                              color: Colors.grey[400],
+                            ),
                             const Spacer(),
                             Text(
                               portfolio.title ?? '포트폴리오',
@@ -320,10 +321,7 @@ class _PartnerOverviewTabState extends State<PartnerOverviewTab> {
                   Expanded(
                     child: Text(
                       title,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey,
-                      ),
+                      style: const TextStyle(fontSize: 14, color: Colors.grey),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

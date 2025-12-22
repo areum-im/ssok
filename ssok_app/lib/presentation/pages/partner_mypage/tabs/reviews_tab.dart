@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import '../../../../providers/auth_provider.dart';
 import '../../../../data/repositories/vendor_service.dart';
 import '../../../../core/network/dio_client.dart';
@@ -283,7 +284,7 @@ class _PartnerReviewsTabState extends State<PartnerReviewsTab> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            review.createdAt.substring(0, 10),
+                            DateFormat('yyyy-MM-dd').format(review.createdAt),
                             style: const TextStyle(
                               fontSize: 12,
                               color: Colors.grey,
@@ -447,7 +448,7 @@ class _PartnerReviewsTabState extends State<PartnerReviewsTab> {
                                 ),
                                 if (review.repliedAt != null)
                                   Text(
-                                    review.repliedAt!.substring(0, 10),
+                                    DateFormat('yyyy-MM-dd').format(review.repliedAt!),
                                     style: const TextStyle(
                                       fontSize: 10,
                                       color: Colors.grey,

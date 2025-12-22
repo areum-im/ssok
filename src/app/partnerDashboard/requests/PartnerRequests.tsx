@@ -1,3 +1,4 @@
+"use client";
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -7,7 +8,7 @@ import {
   Calendar,
   Package,
   Clock,
-  FileText,
+  FileText as FileTextIcon,
   ChevronDown,
   Eye,
   Users,
@@ -773,7 +774,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
                 {/* 도면 배치도 이름 */}
                 {request.design && (
                   <div className="flex items-center gap-1.5 mb-3 px-3 py-2 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0]">
-                    <FileText className="w-3.5 h-3.5 text-[#6366F1]" />
+                    <FileTextIcon className="w-3.5 h-3.5 text-[#6366F1]" />
                     <span
                       className="text-xs text-[#64748B]"
                       style={{ fontFamily: 'GmarketSans, sans-serif' }}
@@ -936,7 +937,7 @@ export default function PartnerRequests({ onNavigateToQuotes }: PartnerRequestsP
         {/* Empty State */}
         {filteredRequests.length === 0 && (
           <div className="bg-white rounded-xl p-16 shadow-lg border border-[#E2E8F0] text-center">
-            <FileText className="w-16 h-16 text-[#64748B] mx-auto mb-4" />
+            <FileTextIcon className="w-16 h-16 text-[#64748B] mx-auto mb-4" />
             <h3
               className="text-[#1E293B] text-xl mb-2"
               style={{ fontFamily: 'GmarketSans, sans-serif' }}

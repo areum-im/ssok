@@ -9,6 +9,7 @@ import 'presentation/pages/login/login_selection_page.dart';
 import 'presentation/pages/login/company_login_page.dart';
 import 'presentation/pages/signup/signup_page.dart';
 import 'presentation/pages/signup/company_signup_page.dart';
+import 'presentation/pages/splash/splash_screen.dart';
 import 'presentation/pages/home/home_page.dart';
 import 'presentation/pages/user_mypage/user_mypage.dart';
 import 'presentation/pages/partner_mypage/partner_mypage.dart';
@@ -16,15 +17,22 @@ import 'presentation/pages/request/request_page.dart';
 import 'presentation/pages/partners/partners_page.dart';
 import 'presentation/pages/partner_detail/partner_detail_page.dart';
 import 'presentation/pages/user_mypage/quotes_detail_page.dart';
+import 'presentation/pages/reviews/reviews_page.dart';
 
 void main() {
   // Provider 설정과 함께 앱 실행
   runApp(
     MultiProvider(
       providers: [
+        // DioClient Provider (전역 HTTP 클라이언트)
+        Provider(
+          create: (_) => DioClient(),
+        ),
         // AuthProvider 설정 (웹의 AuthContext.Provider와 동일)
         ChangeNotifierProvider(
-          create: (_) => AuthProvider(AuthService(DioClient())),
+          create: (context) => AuthProvider(
+            AuthService(context.read<DioClient>()),
+          ),
         ),
         // 나중에 다른 Provider 추가 가능
         // ChangeNotifierProvider(create: (_) => LayoutProvider(...)),
@@ -48,8 +56,9 @@ class MyApp extends StatelessWidget {
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.light, // 기본은 라이트 모드
       // 라우팅 설정
-      initialRoute: '/',
+      initialRoute: '/splash',
       routes: {
+        '/splash': (context) => const SplashScreen(), // 스플래시 화면
         '/': (context) => const HomePage(), // 홈 (랜딩 페이지)
         '/login': (context) => const LoginSelectionPage(), // 선택 화면
         '/login/personal': (context) => const LoginPage(), // 개인 로그인
@@ -61,6 +70,7 @@ class MyApp extends StatelessWidget {
         '/mypage': (context) => const UserMyPage(), // 유저 마이페이지
         '/partner/mypage': (context) => const PartnerMyPage(), // 파트너 마이페이지
         '/partners': (context) => const PartnersPage(), // 업체 목록
+        '/reviews': (context) => const ReviewsPage(), // 이용후기
       },
       onGenerateRoute: (settings) {
         // 동적 라우트 처리

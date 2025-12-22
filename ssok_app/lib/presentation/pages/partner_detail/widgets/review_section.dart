@@ -280,17 +280,15 @@ class _ReviewSectionState extends State<ReviewSection> {
           return a.rating.compareTo(b.rating);
         case 'latest':
         default:
-          return DateTime.parse(b.createdAt)
-              .compareTo(DateTime.parse(a.createdAt));
+          return b.createdAt.compareTo(a.createdAt);
       }
     });
 
     return result;
   }
 
-  String _formatDate(String isoDate) {
+  String _formatDate(DateTime date) {
     try {
-      final date = DateTime.parse(isoDate);
       final now = DateTime.now();
       final diff = now.difference(date);
 
@@ -302,7 +300,7 @@ class _ReviewSectionState extends State<ReviewSection> {
         return '${date.year}.${date.month}.${date.day}';
       }
     } catch (e) {
-      return isoDate;
+      return '${date.year}.${date.month}.${date.day}';
     }
   }
 }

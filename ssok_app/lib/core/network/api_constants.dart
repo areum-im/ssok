@@ -4,7 +4,8 @@
 class ApiConstants {
   // ===== 베이스 URL =====
   // [TODO] 실제 배포 시 서버 URL로 변경 필요
-  static const String baseUrl = 'http://10.0.2.2:8080'; // Android 에뮬레이터용
+  // static const String baseUrl = 'http://10.0.2.2:8080'; // Android 에뮬레이터용
+  static const String baseUrl = 'http://10.100.203.41:8080'; // 실제 폰 테스트용 (PC IP)
   // static const String baseUrl = 'http://localhost:8080'; // iOS 시뮬레이터용
   // static const String baseUrl = 'https://api.ssok.com'; // 실제 배포 서버
 

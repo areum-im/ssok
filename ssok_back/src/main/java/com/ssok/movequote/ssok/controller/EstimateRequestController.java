@@ -2,6 +2,12 @@ package com.ssok.movequote.ssok.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +18,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController; // Map import 추가
+import org.springframework.web.multipart.MultipartFile;
 
 import com.ssok.movequote.ssok.domain.User;
 import com.ssok.movequote.ssok.dto.EstimateRequestResponse;
@@ -171,24 +179,7 @@ public class EstimateRequestController {
     }
 
     // --------------------------------------------------------------------------
-    // 4. 💡 [NEW] 이사 완료 처리
-    // --------------------------------------------------------------------------
-    /**
-     * PATCH /api/v1/estimates/{id}/complete : 이사를 완료 처리합니다. 업체(파트너)가 이사 작업을
-     * 완료했음을 표시합니다.
-     */
-    @PatchMapping("/{id}/complete")
-    public ResponseEntity<Void> completeMove(
-            @PathVariable String id,
-            @AuthenticationPrincipal User user) {
-
-        estimateRequestService.completeMove(id, user.getId());
-
-        return ResponseEntity.noContent().build(); // 204 No Content
-    }
-
-    // --------------------------------------------------------------------------
-    // 4. 💡 [NEW] 물량 분석 (FastAPI 연동)
+    // 6. 💡 [NEW] 2단계 결제 시스템 API
     // --------------------------------------------------------------------------
     /**
      * POST /api/v1/estimates/analyze-logistics : 3D 레이아웃 데이터를 분석하여 총 부피와 예상 트럭
@@ -204,4 +195,148 @@ public class EstimateRequestController {
         return ResponseEntity.ok(result);
     }
 
+    // --------------------------------------------------------------------------
+    // 5. 💡 [NEW] 견적 요청 난이도 분석 (FastAPI 연동)
+    // --------------------------------------------------------------------------
+    /**
+     * POST /api/v1/estimates/analyze-complexity : 견적 요청 난이도를 분석합니다.
+     * FastAPI의 /analyze-request-complexity 엔드포인트를 호출합니다.
+     */
+    @PostMapping("/analyze-complexity")
+    public ResponseEntity<com.ssok.movequote.ssok.client.dto.GeminiRequestAnalysisResult> analyzeRequestComplexity(
+            @RequestBody com.ssok.movequote.ssok.client.dto.ComplexityAnalysisRequest request) {
+
+        com.ssok.movequote.ssok.client.dto.GeminiRequestAnalysisResult result = estimateRequestService.analyzeRequestComplexity(request);
+
+        return ResponseEntity.ok(result);
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. 💡 [NEW] 2단계 결제 시스템 API
+    // --------------------------------------------------------------------------
+    /**
+     * PATCH /api/v1/estimates/{id}/deposit : 선입금 완료 처리 (Mock)
+     * 상태를 DEPOSIT_PAID로 변경합니다.
+     */
+    @PatchMapping("/{id}/deposit")
+    public ResponseEntity<EstimateRequestResponse> processDeposit(
+            @PathVariable String id,
+            @AuthenticationPrincipal User user) {
+
+        EstimateRequestResponse response = estimateRequestService.processDeposit(id, user.getId());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * PATCH /api/v1/estimates/{id}/complete : 이사 완료 처리 (웹용 - 사진 없음)
+     * 기존 웹 프론트엔드 호환성을 위해 유지합니다.
+     * 상태를 COMPLETED로 변경합니다.
+     */
+    @PatchMapping("/{id}/complete")
+    public ResponseEntity<Void> completeMove(
+            @PathVariable String id,
+            @AuthenticationPrincipal User vendor) {
+
+        estimateRequestService.completeMove(id, vendor.getId());
+
+        return ResponseEntity.noContent().build(); // 204 No Content
+    }
+
+    /**
+     * POST /api/v1/estimates/{id}/complete : 이사 완료 처리 (Flutter용 - 사진 업로드 포함)
+     * 파트너가 이사 완료 사진과 메시지를 업로드하고 상태를 MOVE_COMPLETED로 변경합니다.
+     */
+    @PostMapping("/{id}/complete")
+    public ResponseEntity<EstimateRequestResponse> completeMoveWithPhotos(
+            @PathVariable String id,
+            @Valid @RequestBody com.ssok.movequote.ssok.dto.CompleteMoveRequest request,
+            @AuthenticationPrincipal User vendor) {
+
+        EstimateRequestResponse response = estimateRequestService.completeMoveWithPhotos(
+            id, 
+            vendor.getId(), 
+            request.getCompletionPhotos(), 
+            request.getCompletionMessage()
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * PATCH /api/v1/estimates/{id}/balance : 잔금 완료 처리 (Mock)
+     * 상태를 BALANCE_PAID로 변경합니다.
+     */
+    @PatchMapping("/{id}/balance")
+    public ResponseEntity<EstimateRequestResponse> processBalance(
+            @PathVariable String id,
+            @AuthenticationPrincipal User user) {
+
+        EstimateRequestResponse response = estimateRequestService.processBalance(id, user.getId());
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * GET /api/v1/estimates/{id}/completion-photos : 이사 완료 사진 조회
+     * 선택된 견적의 이사 완료 사진 URL 리스트를 반환합니다.
+     */
+    @GetMapping("/{id}/completion-photos")
+    public ResponseEntity<List<String>> getCompletionPhotos(
+            @PathVariable String id,
+            @AuthenticationPrincipal User user) {
+
+        List<String> photos = estimateRequestService.getCompletionPhotos(id, user.getId());
+
+        return ResponseEntity.ok(photos);
+    }
+
+    /**
+     * POST /api/v1/estimates/upload-completion-photo : 이사 완료 사진 업로드
+     * 파트너가 이사 완료 사진을 업로드합니다.
+     */
+    @PostMapping("/upload-completion-photo")
+    public ResponseEntity<Map<String, String>> uploadCompletionPhoto(
+            @RequestParam("image") MultipartFile file) {
+
+        try {
+            if (file.isEmpty()) {
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "파일이 비어있습니다."));
+            }
+
+            if (file.getSize() > 10 * 1024 * 1024) { // 10MB 제한
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "파일 크기는 10MB 이하여야 합니다."));
+            }
+
+            String contentType = file.getContentType();
+            if (contentType == null || !contentType.startsWith("image/")) {
+                return ResponseEntity.badRequest()
+                    .body(Map.of("error", "이미지 파일만 업로드 가능합니다."));
+            }
+
+            String originalFilename = file.getOriginalFilename();
+            String extension = originalFilename != null && originalFilename.contains(".")
+                ? originalFilename.substring(originalFilename.lastIndexOf("."))
+                : "";
+            String filename = UUID.randomUUID().toString() + extension;
+
+            Path uploadPath = Paths.get("uploads/completion");
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+            }
+
+            Path filePath = uploadPath.resolve(filename);
+            Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+            String imageUrl = "http://10.100.203.41:8080/uploads/completion/" + filename;
+
+            return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
+
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("error", "파일 업로드 중 오류가 발생했습니다: " + e.getMessage()));
+        }
+    }
 }

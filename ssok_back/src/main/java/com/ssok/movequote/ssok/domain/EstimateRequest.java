@@ -89,6 +89,9 @@ public class EstimateRequest {
         IN_PROGRESS("견적 진행 중"),
         COMPLETED("견적 접수 완료"),
         SELECTED("낙찰됨"),
+        DEPOSIT_PAID("선입금 완료"),      // ⭐ 신규: 선입금 완료
+        MOVE_COMPLETED("이사 완료"),       // ⭐ 신규: 이사 완료
+        BALANCE_PAID("잔금 완료"),         // ⭐ 신규: 잔금 완료
         CANCELED("취소됨");
 
         private final String description;

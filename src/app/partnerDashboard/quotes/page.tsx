@@ -67,7 +67,9 @@ export default function QuotesPage() {
             'SELECTED': '수락됨',
             'REJECTED': '거절됨',
             'CANCELED': '거절됨',
-            'COMPLETED': '완료됨'
+            'COMPLETED': '완료됨',
+            'MOVE_COMPLETED': '이사 완료',
+            'BALANCE_PAID': '정산 완료'
         };
         return labels[status] || status;
     }
@@ -76,6 +78,7 @@ export default function QuotesPage() {
     const transformedQuotes = sentQuotes.map(quote => ({
         // 실제 API 데이터 매핑
         id: quote.quoteId,
+        estimateRequestId: quote.estimateRequestId, // 견적 요청 ID (백엔드 필드명과 일치)
         customer: quote.customerName,
         location: `${quote.fromAddress} → ${quote.toAddress}`,
         moveDate: quote.moveDate,
