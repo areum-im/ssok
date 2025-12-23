@@ -21,8 +21,22 @@ class _AddressSearchPageState extends State<AddressSearchPage> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
+          onPageStarted: (String url) {
+            debugPrint('🌐 Page started loading: $url');
+          },
           onPageFinished: (String url) {
-            debugPrint('Page finished loading: $url');
+            debugPrint('✅ Page finished loading: $url');
+          },
+          onWebResourceError: (WebResourceError error) {
+            debugPrint('❌ WebView Error:');
+            debugPrint('  - Error Code: ${error.errorCode}');
+            debugPrint('  - Description: ${error.description}');
+            debugPrint('  - Error Type: ${error.errorType}');
+            debugPrint('  - Is For Main Frame: ${error.isForMainFrame}');
+          },
+          onHttpError: (HttpResponseError error) {
+            debugPrint('❌ HTTP Error:');
+            debugPrint('  - Status Code: ${error.response?.statusCode}');
           },
         ),
       )
@@ -41,9 +55,10 @@ class _AddressSearchPageState extends State<AddressSearchPage> {
       debugPrint('WebView Console: ${message.message}');
     });
 
-    // Next.js 서버에서 HTML 로드 (Android 에뮬레이터는 10.0.2.2)
+    // Next.js 서버에서 HTML 로드 박현우 설정
+    // 에뮬레이터: 10.0.2.2 / 실제 디바이스: PC의 실제 IP 주소
     _controller.loadRequest(
-      Uri.parse('http://10.0.2.2:3000/address-search.html'),
+      Uri.parse('http://10.100.203.41:3000/address-search.html'),
     );
   }
 

@@ -21,6 +21,18 @@ class ReviewService {
     }
   }
 
+  /// 모든 리뷰 목록 조회 (전체 이용후기)
+  /// GET /api/v1/reviews/all
+  Future<List<ReviewResponse>> getAllReviews() async {
+    try {
+      final response = await _dioClient.dio.get('/reviews/all');
+      final List<dynamic> data = response.data;
+      return data.map((json) => ReviewResponse.fromJson(json)).toList();
+    } catch (e) {
+      throw Exception('리뷰를 불러오는데 실패했습니다: $e');
+    }
+  }
+
   /// 특정 파트너의 리뷰 목록 조회
   /// GET /api/v1/reviews/vendor/{vendorId}
   Future<List<ReviewResponse>> getReviewsByVendor(String vendorId) async {
@@ -52,11 +64,45 @@ class ReviewService {
     Map<String, dynamic> reviewData,
   ) async {
     try {
-      final response =
-          await _dioClient.dio.put('/reviews/$reviewId', data: reviewData);
+      final response = await _dioClient.dio.put(
+        '/reviews/$reviewId',
+        data: reviewData,
+      );
       return ReviewResponse.fromJson(response.data);
     } catch (e) {
       throw Exception('리뷰 수정에 실패했습니다: $e');
+    }
+  }
+
+  /// 리뷰 작성
+  /// POST /api/v1/reviews
+  /// @requires 인증 필요 (JWT)
+  /// @param estimateRequestId - 견적 요청 ID
+  /// @param partnerId - 파트너 ID
+  /// @param rating - 별점 (1-5)
+  /// @param comment - 리뷰 내용
+  /// @param imageUrls - 사진 URL 리스트 (선택)
+  Future<ReviewResponse> submitReview({
+    required String estimateRequestId,
+    required String partnerId,
+    required int rating,
+    required String comment,
+    List<String>? imageUrls,
+  }) async {
+    try {
+      final response = await _dioClient.dio.post(
+        '/reviews',
+        data: {
+          'estimateRequestId': estimateRequestId,
+          'partnerId': partnerId,
+          'rating': rating,
+          'comment': comment,
+          if (imageUrls != null && imageUrls.isNotEmpty) 'imageUrls': imageUrls,
+        },
+      );
+      return ReviewResponse.fromJson(response.data);
+    } catch (e) {
+      throw Exception('리뷰 작성에 실패했습니다: $e');
     }
   }
 }
