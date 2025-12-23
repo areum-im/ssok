@@ -334,6 +334,6 @@ export default function PartnerHeader() {
                     </motion.div>
                 )}
             </div>
-        </motion.header >
+        </motion.header>
     );
 }

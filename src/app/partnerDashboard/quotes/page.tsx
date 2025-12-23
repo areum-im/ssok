@@ -55,8 +55,8 @@ export default function QuotesPage() {
             </div>
         );
     }
-    // 로딩 중
-    if (isLoading) return <div>로딩 중...</div>;
+    // 로딩 중일 때도 빈 데이터로 컴포넌트 렌더링 (로딩 UI 제거)
+    // if (isLoading) return <div>로딩 중...</div>;
 
     // 상태 라벨 변환 함수
     function getStatusLabel(status: string): string {
