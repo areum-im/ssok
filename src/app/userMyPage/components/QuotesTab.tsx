@@ -27,14 +27,19 @@ import {
   MessageCircle,
   X,
   CheckCircle2,
+  CreditCard,
 } from "lucide-react";
 import { SSoKCard } from "@/components/SSoKCard";
 import { SSoKButton } from "@/components/design-system/SSoKButton";
 import { SSoKBadge } from "@/components/design-system/SSoKBadge";
-import { ReverseAuctionResponse, DirectQuoteResponse, ReviewSaveRequest } from "@/types"; // 타입 정의 필요
+import {
+  ReverseAuctionResponse,
+  DirectQuoteResponse,
+  ReviewSaveRequest,
+} from "@/types"; // 타입 정의 필요
 import { selectEstimateQuote } from "@/app/api/requestService"; // selectEstimateQuote 임포트
-import PaymentModal from "@/app/result/components/quotes/PaymentModal"; // 결제 모달 추가
-import { ReviewFormModal } from "@/app/review/components/ReviewFormModal"; // 리뷰 모달 추가
+import QuoteModals from "./QuoteModals";
+import QuoteActionButtons from "./QuoteActionButtons"; // 상태별 액션 버튼 컴포넌트
 import { createReview } from "@/app/api/reviewService"; // 리뷰 API 추가
 
 interface QuotesTabProps {
@@ -76,6 +81,15 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     amount: number;
   } | null>(null);
 
+  // 잔금 결제 모달 관련 상태
+  const [showBalanceModal, setShowBalanceModal] = useState(false);
+  const [balancePaymentInfo, setBalancePaymentInfo] = useState<{
+    auctionId: string;
+    companyName: string;
+    amount: number;
+    partnerId: string;
+  } | null>(null);
+
   // 리뷰 모달 관련 상태
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewTarget, setReviewTarget] = useState<{
@@ -85,10 +99,32 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     region?: string; // 도착지 지역
   } | null>(null);
 
+  // showPaymentModal 상태 변화 감지
+  React.useEffect(() => {
+    console.log("🔥 useEffect: showPaymentModal 변경됨!", showPaymentModal);
+  }, [showPaymentModal]);
   // 업체 선택 버튼 클릭 시 결제 모달 열기
-  const handleSelectQuoteClick = (quoteId: string, auctionId: string, companyName: string, amount: number) => {
+  const handleSelectQuoteClick = (
+    quoteId: string,
+    auctionId: string,
+    companyName: string,
+    amount: number
+  ) => {
+    console.log("🔥 handleSelectQuoteClick 호출!", {
+      quoteId,
+      auctionId,
+      companyName,
+      amount,
+    });
+    console.log("🔥 현재 showPaymentModal:", showPaymentModal);
     setPendingQuoteSelection({ quoteId, auctionId, companyName, amount });
     setShowPaymentModal(true);
+    console.log("🔥 showPaymentModal을 true로 설정!");
+
+    //상태 업데이트 확인
+    setTimeout(() => {
+      console.log("🔥 1초 후 showPaymentModal:", showPaymentModal);
+    }, 1000);
   };
 
   // 결제 모달에서 완료 버튼 클릭 시
@@ -96,7 +132,10 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     if (!pendingQuoteSelection) return;
 
     try {
-      await onSelectQuote(pendingQuoteSelection.quoteId, pendingQuoteSelection.auctionId);
+      await onSelectQuote(
+        pendingQuoteSelection.quoteId,
+        pendingQuoteSelection.auctionId
+      );
       setToastMessage({
         message: "업체가 성공적으로 선택되었습니다!",
         type: "success",
@@ -156,7 +195,8 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     } catch (error: any) {
       console.error("리뷰 작성 실패:", error);
       setToastMessage({
-        message: error.message || "리뷰 작성에 실패했습니다. 다시 시도해주세요.",
+        message:
+          error.message || "리뷰 작성에 실패했습니다. 다시 시도해주세요.",
         type: "error",
       });
     } finally {
@@ -334,7 +374,10 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
 
                 // 💡 Debug Logs
                 console.log("QuotesTab selectedQuote:", selectedQuote);
-                console.log("QuotesTab companyInfo:", selectedQuote.companyInfo);
+                console.log(
+                  "QuotesTab companyInfo:",
+                  selectedQuote.companyInfo
+                );
 
                 return (
                   <div
@@ -538,71 +581,46 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
 
                       {/* 하단 액션 버튼 */}
                       <div className="px-6 py-4 border-t border-border/30 space-y-2">
-                        {selectedQuote.status === 'COMPLETED' ? (
-                          <>
-                            <SSoKButton
-                              variant="primary"
-                              className="w-full py-3"
-                              onClick={() => handleReviewClick(auction.id, selectedQuote.vendorId, selectedQuote.companyName)}
-                            >
-                              <Star className="w-4 h-4 mr-1.5" />
-                              리뷰 작성하기
-                            </SSoKButton>
-                            <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
-                              <CheckCircle2 className="w-4 h-4 inline mr-2" />
-                              이사가 완료되었습니다. 서비스는 어떠셨나요?
-                            </div>
-                          </>
-                        ) : selectedQuote.status === 'ACCEPTED' ? (
-                          <SSoKButton
-                            variant="outline"
-                            className="w-full py-3 border-[#6366F1] text-[#6366F1] bg-[#6366F1]/5 cursor-default"
-                            disabled
-                          >
-                            <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                            선택됨
-                          </SSoKButton>
-                        ) : (
-                          <SSoKButton
-                            variant="primary"
-                            className="w-full py-3"
-                            onClick={() =>
-                              handleSelectQuoteClick(
-                                selectedQuote.id,
-                                auction.id,
-                                selectedQuote.companyName,
-                                selectedQuote.amount
-                              )
-                            }
-                          >
-                            <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                            이 업체 선택하기
-                          </SSoKButton>
-                        )}
-                        <div className="grid grid-cols-2 gap-2">
-                          {/* [백엔드 연동] TODO: 문의하기 API 필요 */}
-                          <SSoKButton
-                            variant="ghost"
-                            className="w-full"
-                            onClick={() =>
-                              alert("문의하기 기능은 준비중입니다.")
-                            }
-                          >
-                            <MessageCircle className="w-4 h-4 mr-1.5" />
-                            문의하기
-                          </SSoKButton>
-                          {/* [백엔드 연동] TODO: 전화하기 API 필요 */}
-                          <SSoKButton
-                            variant="ghost"
-                            className="w-full"
-                            onClick={() =>
-                              alert("전화하기 기능은 준비중입니다.")
-                            }
-                          >
-                            <Phone className="w-4 h-4 mr-1.5" />
-                            전화하기
-                          </SSoKButton>
-                        </div>
+                        <QuoteActionButtons
+                          status={selectedQuote.status}
+                          companyName={selectedQuote.companyName}
+                          amount={selectedQuote.amount}
+                          quoteId={selectedQuote.id}
+                          estimateRequestId={auction.id}
+                          vendorId={selectedQuote.vendorId}
+                          onSelectQuote={() => {
+                            handleSelectQuoteClick(
+                              selectedQuote.id,
+                              auction.id,
+                              selectedQuote.companyName,
+                              selectedQuote.amount
+                            );
+                          }}
+                          onDepositPayment={() => {
+                            handleSelectQuoteClick(
+                              selectedQuote.id,
+                              auction.id,
+                              selectedQuote.companyName,
+                              selectedQuote.amount
+                            );
+                          }}
+                          onBalancePayment={() => {
+                            setBalancePaymentInfo({
+                              auctionId: auction.id,
+                              companyName: selectedQuote.companyName,
+                              amount: selectedQuote.amount,
+                              partnerId: selectedQuote.vendorId,
+                            });
+                            setShowBalanceModal(true);
+                          }}
+                          onReviewClick={() => {
+                            handleReviewClick(
+                              auction.id,
+                              selectedQuote.vendorId,
+                              selectedQuote.companyName
+                            );
+                          }}
+                        />
                       </div>
                     </SSoKCard>
                   </div>
@@ -625,28 +643,6 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
             )}
           </div>
         </div>
-
-        {/* 결제 모달 (상세 화면용) */}
-        <PaymentModal
-          isOpen={showPaymentModal}
-          onClose={() => {
-            setShowPaymentModal(false);
-            setPendingQuoteSelection(null);
-          }}
-          onConfirm={handlePaymentConfirm}
-          companyName={pendingQuoteSelection?.companyName || ""}
-          quotePrice={pendingQuoteSelection?.amount || 0}
-        />
-
-        {/* 리뷰 모달 (상세 화면용) */}
-        <ReviewFormModal
-          isOpen={showReviewModal}
-          onClose={() => {
-            setShowReviewModal(false);
-            setReviewTarget(null);
-          }}
-          onSubmit={handleReviewSubmit}
-        />
       </div>
     );
   }
@@ -899,8 +895,14 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                         (a) => a.id === selectedAuctionId
                       );
                       // 선택된 견적이 없으면 첫 번째 견적(최저가)을 자동 선택
-                      if (!selectedCompanyId && selectedAuction?.quotes && selectedAuction.quotes.length > 0) {
-                        const sortedQuotes = [...selectedAuction.quotes].sort((a, b) => a.amount - b.amount);
+                      if (
+                        !selectedCompanyId &&
+                        selectedAuction?.quotes &&
+                        selectedAuction.quotes.length > 0
+                      ) {
+                        const sortedQuotes = [...selectedAuction.quotes].sort(
+                          (a, b) => a.amount - b.amount
+                        );
                         setSelectedCompanyId(sortedQuotes[0].id);
                       }
                       setIsAuctionDetailView(true);
@@ -920,12 +922,122 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                     (a) => a.id === selectedAuctionId
                   );
 
-                  // 완료 상태인 경우 리뷰 작성 패널 표시
-                  if (selectedAuction?.status === 'COMPLETED') {
-                    const completedQuote = selectedAuction.quotes.find(
-                      (q) => q.status === 'COMPLETED'
-                    );
+                  // 🐛 Debugging: Check statuses
+                  console.log("Current Auction Quotes Statuses:", selectedAuction?.quotes.map(q => ({ name: q.companyName, status: q.status })));
 
+                  // 💡 [수정] 이사 완료(MOVE_COMPLETED) 상태 우선 체크 -> 잔금 결제 화면 표시
+                  const moveCompletedQuote = selectedAuction?.quotes.find(
+                    (q) => q.status === "MOVE_COMPLETED"
+                  );
+
+                  if (moveCompletedQuote) {
+                    return (
+                      <div className="h-full flex items-center justify-center">
+                        <SSoKCard className="max-w-md w-full p-8">
+                          <div className="text-center">
+                            <div className="w-20 h-20 rounded-full bg-blue-50 flex items-center justify-center mx-auto mb-6">
+                              <CheckCircle2 className="w-10 h-10 text-blue-600" />
+                            </div>
+                            <h3 className="text-2xl mb-3 text-blue-900">
+                              이사가 완료되었습니다!
+                            </h3>
+                            <p className="text-muted-foreground mb-6">
+                              {moveCompletedQuote.companyName}에서 이사 완료를
+                              알렸습니다.
+                              <br />
+                              확인 후 잔금을 결제해주세요.
+                            </p>
+
+                            {/* 업체 정보 요약 */}
+                            <div className="bg-accent/30 rounded-xl p-5 mb-6 text-left">
+                              <div className="flex items-center gap-3 mb-3">
+                                <Building className="w-5 h-5 text-primary" />
+                                <h4 className="text-lg">
+                                  {moveCompletedQuote.companyName}
+                                </h4>
+                              </div>
+                              <div className="space-y-2 text-sm">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-muted-foreground">
+                                    이사 날짜
+                                  </span>
+                                  <span>
+                                    {moveCompletedQuote.moveDate &&
+                                      new Date(
+                                        moveCompletedQuote.moveDate
+                                      ).toLocaleDateString()}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span className="text-muted-foreground">
+                                    총 견적 금액
+                                  </span>
+                                  <span className="text-muted-foreground">
+                                    {moveCompletedQuote.amount.toLocaleString()}
+                                    원
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between pt-2 border-t border-border/30">
+                                  <span className="text-blue-700 font-medium">
+                                    잔금 (90%)
+                                  </span>
+                                  <span className="text-blue-700 font-bold text-lg">
+                                    {(
+                                      Math.floor(
+                                        (moveCompletedQuote.amount * 0.9) / 10
+                                      ) * 10
+                                    ).toLocaleString()}
+                                    원
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* 잔금 결제 버튼 */}
+                            <SSoKButton
+                              variant="primary"
+                              className="w-full py-3 mb-3"
+                              onClick={() => {
+                                if (selectedAuction) {
+                                  setBalancePaymentInfo({
+                                    auctionId: selectedAuction.id,
+                                    companyName: moveCompletedQuote.companyName,
+                                    amount: moveCompletedQuote.amount,
+                                    partnerId: moveCompletedQuote.vendorId,
+                                  });
+                                  setShowBalanceModal(true);
+                                }
+                              }}
+                            >
+                              <CreditCard className="w-4 h-4 mr-2" />
+                              잔금 결제하기
+                            </SSoKButton>
+
+                            {/* 상세보기 버튼 */}
+                            <SSoKButton
+                              variant="outline"
+                              className="w-full"
+                              onClick={() => {
+                                setSelectedCompanyId(moveCompletedQuote.id);
+                                setIsAuctionDetailView(true);
+                              }}
+                            >
+                              견적 상세 보기
+                            </SSoKButton>
+                          </div>
+                        </SSoKCard>
+                      </div>
+                    );
+                  }
+
+                  // 완료 상태인 경우 리뷰 작성 패널 표시
+                  // 💡 [개선] 경매가 완료되었거나, 잔금 결제가 완료된(BALANCE_PAID) 견적이 있는 경우
+                  const completedQuote = selectedAuction?.quotes.find(
+                    (q) =>
+                      q.status === "COMPLETED" || q.status === "BALANCE_PAID"
+                  );
+
+                  if (selectedAuction?.status === "COMPLETED" || completedQuote) {
                     if (completedQuote) {
                       return (
                         <div className="h-full flex items-center justify-center">
@@ -934,9 +1046,12 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                               <div className="w-20 h-20 rounded-full bg-success/10 flex items-center justify-center mx-auto mb-6">
                                 <CheckCircle2 className="w-10 h-10 text-success" />
                               </div>
-                              <h3 className="text-2xl mb-3">이사가 완료되었습니다!</h3>
+                              <h3 className="text-2xl mb-3">
+                                이사가 완료되었습니다!
+                              </h3>
                               <p className="text-muted-foreground mb-6">
-                                {completedQuote.companyName}와(과) 함께한 이사는 어떠셨나요?
+                                {completedQuote.companyName}와(과) 함께한 이사는
+                                어떠셨나요?
                                 <br />
                                 소중한 후기를 남겨주세요.
                               </p>
@@ -945,18 +1060,26 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                               <div className="bg-accent/30 rounded-xl p-5 mb-6 text-left">
                                 <div className="flex items-center gap-3 mb-3">
                                   <Building className="w-5 h-5 text-primary" />
-                                  <h4 className="text-lg">{completedQuote.companyName}</h4>
+                                  <h4 className="text-lg">
+                                    {completedQuote.companyName}
+                                  </h4>
                                 </div>
                                 <div className="space-y-2 text-sm">
                                   <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">이사 날짜</span>
+                                    <span className="text-muted-foreground">
+                                      이사 날짜
+                                    </span>
                                     <span>
                                       {completedQuote.moveDate &&
-                                        new Date(completedQuote.moveDate).toLocaleDateString()}
+                                        new Date(
+                                          completedQuote.moveDate
+                                        ).toLocaleDateString()}
                                     </span>
                                   </div>
                                   <div className="flex items-center justify-between">
-                                    <span className="text-muted-foreground">견적 금액</span>
+                                    <span className="text-muted-foreground">
+                                      견적 금액
+                                    </span>
                                     <span className="text-primary font-medium">
                                       {completedQuote.amount.toLocaleString()}원
                                     </span>
@@ -964,18 +1087,58 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                                 </div>
                               </div>
 
+                              {/* 잔금 결제 버튼 (COMPLETED 상태에서도 접근 가능하도록 추가) */}
+                              <SSoKButton
+                                variant="outline"
+                                className="w-full mb-3 border-blue-200 text-blue-700 hover:bg-blue-50 hover:border-blue-300"
+                                onClick={() => {
+                                  if (selectedAuction) {
+                                    setBalancePaymentInfo({
+                                      auctionId: selectedAuction.id,
+                                      companyName: completedQuote.companyName,
+                                      amount: completedQuote.amount,
+                                      partnerId: completedQuote.vendorId,
+                                    });
+                                    setShowBalanceModal(true);
+                                  }
+                                }}
+                              >
+                                <CreditCard className="w-4 h-4 mr-2" />
+                                잔금 결제하기
+                              </SSoKButton>
+
                               {/* 리뷰 작성 버튼 */}
                               <SSoKButton
                                 variant="primary"
                                 className="w-full py-3 mb-3"
-                                onClick={() =>
-                                  handleReviewClick(
-                                    selectedAuction.id,
-                                    completedQuote.vendorId,
-                                    completedQuote.companyName,
-                                    selectedAuction.toAddress // 도착지 주소
-                                  )
-                                }
+                                onClick={() => {
+                                  if (selectedAuction) {
+                                    // 💡 [조건] 잔금 결제가 완료된 상태인지 확인
+                                    if (completedQuote.status === "BALANCE_PAID") {
+                                      handleReviewClick(
+                                        selectedAuction.id,
+                                        completedQuote.vendorId,
+                                        completedQuote.companyName,
+                                        selectedAuction.toAddress
+                                      );
+                                    } else {
+                                      // 잔금이 결제되지 않은 경우
+                                      if (
+                                        confirm(
+                                          "리뷰를 작성하려면 잔금 결제가 필요합니다.\n결제창으로 이동하시겠습니까?"
+                                        )
+                                      ) {
+                                        setBalancePaymentInfo({
+                                          auctionId: selectedAuction.id,
+                                          companyName: completedQuote.companyName,
+                                          amount: completedQuote.amount,
+                                          partnerId: completedQuote.vendorId,
+                                        });
+                                        setShowBalanceModal(true);
+                                      }
+                                    }
+                                  }
+                                }}
                               >
                                 <Star className="w-4 h-4 mr-2" />
                                 리뷰 작성하기
@@ -985,7 +1148,11 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                               <SSoKButton
                                 variant="outline"
                                 className="w-full"
-                                onClick={() => router.push(`/partner_detail/${completedQuote.vendorId}`)}
+                                onClick={() =>
+                                  router.push(
+                                    `/partner_detail/${completedQuote.vendorId}`
+                                  )
+                                }
                               >
                                 업체 정보 보기
                               </SSoKButton>
@@ -1069,7 +1236,9 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                                 </div>
                                 <p className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
                                   <Calendar className="w-3 h-3" />
-                                  {new Date(quote.createdAt).toLocaleDateString()}
+                                  {new Date(
+                                    quote.createdAt
+                                  ).toLocaleDateString()}
                                 </p>
                                 <p className="text-2xl text-primary mb-4">
                                   {quote.amount.toLocaleString()}원
@@ -1098,7 +1267,9 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                                     size="sm"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      router.push(`/partner_detail/${quote.vendorId}`);
+                                      router.push(
+                                        `/partner_detail/${quote.vendorId}`
+                                      );
                                     }}
                                   >
                                     상세보기
@@ -1388,113 +1559,46 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                   </div>
 
                   {/* 하단 액션 버튼 */}
-                  <div className="px-6 py-4 border-t border-border/30 space-y-2">
-                    {selectedQuote.status === "COMPLETED" && (
-                      <>
-                        <SSoKButton
-                          variant="primary"
-                          className="w-full py-3"
-                          onClick={() => handleReviewClick(selectedQuote.estimateRequestId, selectedQuote.vendorId, selectedQuote.companyName)}
-                        >
-                          <Star className="w-4 h-4 mr-1.5" />
-                          리뷰 작성하기
-                        </SSoKButton>
-                        <div className="p-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700">
-                          <CheckCircle2 className="w-4 h-4 inline mr-2" />
-                          이사가 완료되었습니다. 서비스는 어떠셨나요?
-                        </div>
-                      </>
-                    )}
-                    {selectedQuote.status === "ACCEPTED" && (
-                      <>
-                        {/* [백엔드 연동] TODO: 이사 확정하기 API 필요 */}
-                        <SSoKButton
-                          variant="primary"
-                          className="w-full py-3"
-                          onClick={() =>
-                            alert("이사 확정하기 기능은 준비중입니다.")
-                          }
-                        >
-                          <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                          이사 확정하기
-                        </SSoKButton>
-                        <div className="grid grid-cols-2 gap-2">
-                          {/* [백엔드 연동] TODO: 문의하기 API 필요 */}
-                          <SSoKButton
-                            variant="ghost"
-                            className="w-full"
-                            onClick={() =>
-                              alert("문의하기 기능은 준비중입니다.")
-                            }
-                          >
-                            <MessageCircle className="w-4 h-4 mr-1.5" />
-                            문의하기
-                          </SSoKButton>
-                          {/* [백엔드 연동] TODO: 전화하기 API 필요 */}
-                          <SSoKButton
-                            variant="ghost"
-                            className="w-full"
-                            onClick={() =>
-                              alert("전화하기 기능은 준비중입니다.")
-                            }
-                          >
-                            <Phone className="w-4 h-4 mr-1.5" />
-                            전화하기
-                          </SSoKButton>
-                        </div>
-                      </>
-                    )}
-                    {selectedQuote.status === "PENDING" && (
-                      <>
-                        <SSoKButton
-                          variant="primary"
-                          className="w-full py-3"
-                          onClick={() =>
-                            handleSelectQuoteClick(
-                              selectedQuote.id,
-                              selectedQuote.estimateRequestId,
-                              selectedQuote.companyName,
-                              selectedQuote.amount || 0
-                            )
-                          }
-                        >
-                          <CheckCircle2 className="w-4 h-4 mr-1.5" />이 견적
-                          수락하기
-                        </SSoKButton>
-                        <div className="grid grid-cols-2 gap-2">
-                          {/* [백엔드 연동] TODO: 문의하기 API 필요 */}
-                          <SSoKButton
-                            variant="ghost"
-                            className="w-full"
-                            onClick={() => alert("문의하기 기능은 준비중입니다.")}
-                          >
-                            <MessageCircle className="w-4 h-4 mr-1.5" />
-                            문의하기
-                          </SSoKButton>
-                          {/* [백엔드 연동] TODO: 전화하기 API 필요 */}
-                          <SSoKButton
-                            variant="ghost"
-                            className="w-full"
-                            onClick={() => alert("전화하기 기능은 준비중입니다.")}
-                          >
-                            <Phone className="w-4 h-4 mr-1.5" />
-                            전화하기
-                          </SSoKButton>
-                        </div>
-                      </>
-                    )}
-                    {selectedQuote.status === "REJECTED" && (
-                      <SSoKButton
-                        variant="outline"
-                        className="w-full"
-                        onClick={() =>
-                          alert("다른 업체 찾기 기능은 준비중입니다.")
-                        }
-                      >
-                        다른 업체 찾기
-                      </SSoKButton>
-                    )}
-                  </div>
+                  <QuoteActionButtons
+                    status={selectedQuote.status}
+                    companyName={selectedQuote.companyName}
+                    amount={selectedQuote.amount || 0}
+                    quoteId={selectedQuote.id}
+                    estimateRequestId={selectedQuote.estimateRequestId}
+                    vendorId={selectedQuote.vendorId}
+                    onSelectQuote={() => {
+                      handleSelectQuoteClick(
+                        selectedQuote.id,
+                        selectedQuote.estimateRequestId,
+                        selectedQuote.companyName,
+                        selectedQuote.amount || 0
+                      );
+                    }}
+                    onDepositPayment={() => {
+                      handleSelectQuoteClick(
+                        selectedQuote.id,
+                        selectedQuote.estimateRequestId,
+                        selectedQuote.companyName,
+                        selectedQuote.amount || 0
+                      );
+                    }}
+                    onBalancePayment={() => {
+                      setBalancePaymentInfo({
+                        auctionId: selectedQuote.estimateRequestId,
+                        companyName: selectedQuote.companyName,
+                        amount: selectedQuote.amount || 0,
+                        partnerId: selectedQuote.vendorId,
+                      });
+                      setShowBalanceModal(true);
+                    }}
+                    onReviewClick={() => {
+                      handleReviewClick(
+                        selectedQuote.estimateRequestId,
+                        selectedQuote.vendorId,
+                        selectedQuote.companyName
+                      );
+                    }}
+                  />
                 </SSoKCard>
               </div>
             );
@@ -1523,30 +1627,47 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           </div>
         )}
       </div>
-
-      {/* 결제 모달 */}
-      <PaymentModal
-        isOpen={showPaymentModal}
-        onClose={() => {
+      {(() => {
+        console.log("🔥 QuoteModals 렌더링:", {
+          showPaymentModal,
+          pendingQuoteSelection,
+        });
+        return null;
+      })()}
+      <QuoteModals
+        showPaymentModal={showPaymentModal}
+        pendingQuoteSelection={pendingQuoteSelection}
+        onClosePaymentModal={() => {
+          console.log("🔥 onClosePaymentModal 호출됨!");
           setShowPaymentModal(false);
           setPendingQuoteSelection(null);
         }}
-        onConfirm={handlePaymentConfirm}
-        companyName={pendingQuoteSelection?.companyName || ""}
-        quotePrice={pendingQuoteSelection?.amount || 0}
-      />
-
-      {/* 리뷰 작성 모달 */}
-      <ReviewFormModal
-        isOpen={showReviewModal}
-        onClose={() => {
+        onPaymentSuccess={handlePaymentConfirm}
+        showBalanceModal={showBalanceModal}
+        balancePaymentInfo={balancePaymentInfo}
+        onCloseBalanceModal={() => {
+          setShowBalanceModal(false);
+          setBalancePaymentInfo(null);
+        }}
+        onBalanceSuccess={() => {
+          setShowBalanceModal(false);
+          if (balancePaymentInfo) {
+            setReviewTarget({
+              estimateRequestId: balancePaymentInfo.auctionId,
+              partnerId: balancePaymentInfo.partnerId,
+              partnerName: balancePaymentInfo.companyName,
+            });
+            setShowReviewModal(true);
+          }
+          onRefresh();
+        }}
+        showReviewModal={showReviewModal}
+        reviewTarget={reviewTarget}
+        onCloseReviewModal={() => {
           setShowReviewModal(false);
           setReviewTarget(null);
         }}
-        onSubmit={handleReviewSubmit}
-        initialPartnerId={reviewTarget?.partnerId}
-        initialPartnerName={reviewTarget?.partnerName}
-        initialRegion={reviewTarget?.region}
+        onReviewSubmit={handleReviewSubmit}
       />
     </div>
   );

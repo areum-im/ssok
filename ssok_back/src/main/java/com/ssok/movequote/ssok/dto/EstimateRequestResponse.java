@@ -34,6 +34,9 @@ public class EstimateRequestResponse {
   private String finalVendorId;
   private LocalDate contractCompletedDate;
 
+  // 💡 [추가] 선택된 견적 정보 (금액 표시용)
+  private QuoteResponse selectedQuote;
+
   // =======================================================
   // 💡 [AI/API Orchestration 결과 필드] - 이 부분을 추가해야 합니다.
   // =======================================================

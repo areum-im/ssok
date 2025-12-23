@@ -26,4 +26,7 @@ public class VendorQuoteSubmitRequest {
 
   // 선택: 작업 가능 시간 (예: "오전 9시")
   private String availableTime;
+
+  // 선택: 작업 인원 수
+  private Integer workersCount;
 }

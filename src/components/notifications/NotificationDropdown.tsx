@@ -40,16 +40,16 @@ export default function NotificationDropdown({
     // VENDOR (파트너) 알림
     case 'NEW_ESTIMATE_REQUEST':
     case 'DESIGNATED_REQUEST':
-      router.push('/partnerMyPage?tab=requests');
+      router.push('/partnerDashboard/requests');
       break;
     case 'QUOTE_SUCCESS':
-      router.push('/partnerMyPage?tab=sentQuotes');
+      router.push('/partnerDashboard/quotes');
       break;
     case 'NEW_REVIEW':
-      router.push('/partnerMyPage?tab=reviews');
+      router.push('/partnerDashboard/completed');
       break;
     case 'PORTFOLIO_VIEW_COUNT':
-      router.push('/partnerMyPage?tab=portfolio');
+      router.push('/partnerDashboard/portfolio');
       break;
     // USER (일반 고객) 알림
     case 'NEW_QUOTE_ARRIVED':

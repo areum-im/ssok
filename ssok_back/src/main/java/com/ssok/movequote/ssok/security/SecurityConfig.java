@@ -88,6 +88,10 @@ public class SecurityConfig {
             // 💡 [AI 파노라마 추가] 비회원도 AI 파노라마 업로드 가능 (POST만)
             .requestMatchers(HttpMethod.POST, "/api/v1/layouts/upload").permitAll()
 
+            // 💡 [이미지 업로드 추가] 이미지 업로드 엔드포인트 허용
+            .requestMatchers(HttpMethod.POST, "/api/v1/reviews/upload-image").permitAll()
+            .requestMatchers(HttpMethod.POST, "/api/v1/estimates/upload-completion-photo").permitAll()
+
             // 💡 [리뷰 추가] 리뷰 조회는 인증 없이 가능 (GET만)
             .requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
 

@@ -308,8 +308,8 @@ export default function LayoutSelectModal({
                         onClick={() => handleCardClick(plan.id)}
                         whileHover={{ y: -4 }}
                         className={`group relative bg-white rounded-xl border-2 overflow-hidden transition-all text-left h-[320px] flex flex-col ${tempSelectedId === plan.id
-                            ? "border-[#6366F1] ring-2 ring-[#6366F1]/20"
-                            : "border-[#E2E8F0] hover:border-[#6366F1]/50"
+                          ? "border-[#6366F1] ring-2 ring-[#6366F1]/20"
+                          : "border-[#E2E8F0] hover:border-[#6366F1]/50"
                           }`}
                       >
                         {/* 선택 표시 */}
@@ -388,7 +388,7 @@ export default function LayoutSelectModal({
                                     fontFamily: "GmarketSans, sans-serif",
                                   }}
                                 >
-                                  아이템
+                                  가구 수
                                 </span>
                               </div>
                               <p
@@ -440,8 +440,8 @@ export default function LayoutSelectModal({
                     onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                     disabled={currentPage === 1}
                     className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${currentPage === 1
-                        ? "text-[#CBD5E1] cursor-not-allowed"
-                        : "text-[#64748B] hover:bg-[#F8FAFC]"
+                      ? "text-[#CBD5E1] cursor-not-allowed"
+                      : "text-[#64748B] hover:bg-[#F8FAFC]"
                       }`}
                   >
                     ‹
@@ -458,8 +458,8 @@ export default function LayoutSelectModal({
                     }
                     disabled={currentPage === totalPages || totalPages === 0}
                     className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${currentPage === totalPages || totalPages === 0
-                        ? "text-[#CBD5E1] cursor-not-allowed"
-                        : "text-[#64748B] hover:bg-[#F8FAFC]"
+                      ? "text-[#CBD5E1] cursor-not-allowed"
+                      : "text-[#64748B] hover:bg-[#F8FAFC]"
                       }`}
                   >
                     ›
@@ -470,8 +470,8 @@ export default function LayoutSelectModal({
                   onClick={handleConfirm}
                   disabled={!tempSelectedId}
                   className={`px-8 py-3 rounded-xl transition-all ${tempSelectedId
-                      ? "bg-[#6366F1] text-white hover:bg-[#5558E3]"
-                      : "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
+                    ? "bg-[#6366F1] text-white hover:bg-[#5558E3]"
+                    : "bg-[#E2E8F0] text-[#94A3B8] cursor-not-allowed"
                     }`}
                   style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >

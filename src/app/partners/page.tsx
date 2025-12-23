@@ -545,8 +545,8 @@ export default function PartnerList() {
                       <span className="text-muted text-xs">({partner.reviewCount})</span>
                     </div>
 
-                    {/* 태그/배지 */}
-                    <div className="flex flex-wrap gap-1 mb-1.5 lg:mb-2">
+                    {/* 태그/배지 - 최소 높이 유지로 레이아웃 일정하게 */}
+                    <div className="flex flex-wrap gap-1 mb-1.5 lg:mb-2 min-h-[20px]">
                       {partner.isHot && (
                         <SSoKBadge variant="warning" className="text-xs">
                           <Flame className="w-2.5 h-2.5 mr-0.5" />

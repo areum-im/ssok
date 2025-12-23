@@ -52,6 +52,7 @@ public class ReviewController {
             .content(review.getContent())
             .rating(review.getRating())
             .imageUrls(review.getImageUrls())
+            .estimateRequestId(review.getEstimateRequestId()) // 💡 견적 요청 ID 추가
             .partnerName(review.getPartnerName())
             .vendorId(review.getVendorId())
             .region(review.getRegion())
@@ -172,7 +173,7 @@ public class ReviewController {
             Path filePath = uploadPath.resolve(filename);
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-            String imageUrl = "http://localhost:8080/uploads/" + filename;
+            String imageUrl = "http://10.100.203.41:8080/uploads/" + filename;
 
             return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
 
