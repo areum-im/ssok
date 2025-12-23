@@ -217,22 +217,16 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
   const difficultyConfig = getDifficultyConfig(calculatedDifficulty);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+    <div
       className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
-      <motion.div
-        initial={{ scale: 0.95, opacity: 0, y: 20 }}
-        animate={{ scale: 1, opacity: 1, y: 0 }}
-        exit={{ scale: 0.95, opacity: 0, y: 20 }}
+      <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto"
+        className="bg-white rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
       >
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-[#E2E8F0] p-6 flex items-center justify-between z-10">
+        <div className="bg-white border-b border-[#E2E8F0] p-6 flex items-center justify-between flex-shrink-0">
           <div>
             <h2
               className="text-[#1E293B] text-2xl mb-1"
@@ -241,7 +235,7 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
               견적서 상세
             </h2>
             <p className="text-[#64748B] text-sm">
-              견적서 #{quote.id} · 제출일: {quote.submittedAt}
+              제출일: {quote.submittedAt}
             </p>
           </div>
           <button
@@ -252,7 +246,7 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
           </button>
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-6 space-y-6 overflow-y-auto flex-1">
           {/* Status Badge */}
           <div className="flex items-center justify-between">
             <span
@@ -629,7 +623,7 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
         </div>
 
         {/* Footer */}
-        <div className="sticky bottom-0 bg-white border-t border-[#E2E8F0] p-6 z-10 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+        <div className="bg-white border-t border-[#E2E8F0] p-6 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] flex-shrink-0">
           <div className="flex justify-end gap-3">
             <motion.button onClick={onClose} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="px-6 py-2 bg-[#F8FAFC] text-[#64748B] rounded-xl border-2 border-[#E2E8F0] hover:bg-white transition-all" style={{ fontFamily: 'GmarketSans, sans-serif' }}>닫기</motion.button>
 
@@ -662,8 +656,8 @@ function QuoteDetailModal({ quote, onClose, onOpenFloorPlan }: { quote: any; onC
             )}
           </div>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -833,12 +827,7 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
     <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-16">
       <div className="max-w-7xl mx-auto px-4 md:px-8">
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="mb-5"
-        >
+        <div className="mb-5">
           <h1
             className="text-[#1E293B] text-2xl md:text-3xl mb-2"
             style={{ fontFamily: 'GmarketSans, sans-serif' }}
@@ -848,23 +837,16 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
           <p className="text-[#64748B] text-sm md:text-base">
             제출한 견적서의 진행 상태를 확인하고 관리하세요.
           </p>
-        </motion.div>
+        </div>
 
         {/* Filters */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-          className="mb-5"
-        >
+        <div className="mb-5">
           <div className="bg-white rounded-xl p-4 shadow-lg border border-[#E2E8F0]">
             <div className="flex flex-col md:flex-row gap-3">
               <div className="flex gap-2 flex-wrap">
                 {filterOptions.map((option) => (
-                  <motion.button
+                  <button
                     key={option.id}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
                     onClick={() => setActiveFilter(option.id as any)}
                     className={`
                       px-4 py-2.5 rounded-xl transition-all text-sm
@@ -882,7 +864,7 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
                       }`}>
                       {option.count}
                     </span>
-                  </motion.button>
+                  </button>
                 ))}
               </div>
 
@@ -899,20 +881,16 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
               </div>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Quotes List */}
         <div className="space-y-3">
           {currentQuotes.map((quote, index) => {
             const StatusIcon = getStatusIcon(quote.status);
             return (
-              <motion.div
+              <div
                 key={quote.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.4, delay: index * 0.05 }}
-                whileHover={{ scale: 1.01, boxShadow: '0 8px 24px rgba(0,0,0,0.08)' }}
-                className="bg-white rounded-xl shadow-lg border-2 border-[#E2E8F0] overflow-hidden cursor-pointer"
+                className="bg-white rounded-xl shadow-lg border-2 border-[#E2E8F0] overflow-hidden cursor-pointer hover:shadow-xl transition-shadow"
               >
                 <div className="flex">
                   {/* 좌측 컬러 바 */}
@@ -1055,19 +1033,14 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>
 
         {/* Empty State */}
         {filteredQuotes.length === 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="bg-white rounded-xl p-16 shadow-lg border border-[#E2E8F0] text-center"
-          >
+          <div className="bg-white rounded-xl p-16 shadow-lg border border-[#E2E8F0] text-center">
             <FileText className="w-16 h-16 text-[#64748B] mx-auto mb-4" />
             <h3
               className="text-[#1E293B] text-xl mb-2"
@@ -1078,22 +1051,15 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
             <p className="text-[#64748B]">
               견적 요청에 응답하여 견적서를 제출해보세요.
             </p>
-          </motion.div>
+          </div>
         )}
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="flex justify-center items-center mt-8"
-          >
+          <div className="flex justify-center items-center mt-8">
             <div className="flex items-center gap-2">
               {/* 이전 버튼 */}
-              <motion.button
-                whileHover={{ scale: currentPage === 1 ? 1 : 1.05 }}
-                whileTap={{ scale: currentPage === 1 ? 1 : 0.95 }}
+              <button
                 onClick={() => setCurrentPage(currentPage - 1)}
                 disabled={currentPage === 1}
                 className={`p-2 rounded-xl transition-all flex items-center justify-center ${currentPage === 1
@@ -1103,15 +1069,13 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
                 style={{ fontFamily: 'GmarketSans, sans-serif' }}
               >
                 <ChevronLeft className="w-5 h-5" />
-              </motion.button>
+              </button>
 
               {/* 페이지 번호들 */}
               <div className="flex items-center gap-2 px-2">
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <motion.button
+                  <button
                     key={page}
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
                     onClick={() => setCurrentPage(page)}
                     className={`w-10 h-10 rounded-xl transition-all flex items-center justify-center ${page === currentPage
                       ? 'bg-[#6366F1] text-white shadow-lg shadow-[#6366F1]/30'
@@ -1120,14 +1084,12 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
                     style={{ fontFamily: 'GmarketSans, sans-serif' }}
                   >
                     {page}
-                  </motion.button>
+                  </button>
                 ))}
               </div>
 
               {/* 다음 버튼 */}
-              <motion.button
-                whileHover={{ scale: currentPage === totalPages ? 1 : 1.05 }}
-                whileTap={{ scale: currentPage === totalPages ? 1 : 0.95 }}
+              <button
                 onClick={() => setCurrentPage(currentPage + 1)}
                 disabled={currentPage === totalPages}
                 className={`p-2 rounded-xl transition-all flex items-center justify-center ${currentPage === totalPages
@@ -1137,9 +1099,9 @@ export default function PartnerQuotes({ quotes, onQuotesRefresh }: PartnerQuotes
                 style={{ fontFamily: 'GmarketSans, sans-serif' }}
               >
                 <ChevronRight className="w-5 h-5" />
-              </motion.button>
+              </button>
             </div>
-          </motion.div>
+          </div>
         )}
       </div>
 
