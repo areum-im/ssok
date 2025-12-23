@@ -25,14 +25,11 @@ void main() {
     MultiProvider(
       providers: [
         // DioClient Provider (전역 HTTP 클라이언트)
-        Provider(
-          create: (_) => DioClient(),
-        ),
+        Provider(create: (_) => DioClient()),
         // AuthProvider 설정 (웹의 AuthContext.Provider와 동일)
         ChangeNotifierProvider(
-          create: (context) => AuthProvider(
-            AuthService(context.read<DioClient>()),
-          ),
+          create: (context) =>
+              AuthProvider(AuthService(context.read<DioClient>())),
         ),
         // 나중에 다른 Provider 추가 가능
         // ChangeNotifierProvider(create: (_) => LayoutProvider(...)),
@@ -68,12 +65,23 @@ class MyApp extends StatelessWidget {
         '/signup/company': (context) => const CompanySignUpPage(), // 업체 회원가입
         '/request': (context) => const RequestPage(), // 이사 견적 요청
         '/mypage': (context) => const UserMyPage(), // 유저 마이페이지
-        '/partner/mypage': (context) => const PartnerMyPage(), // 파트너 마이페이지
+
         '/partners': (context) => const PartnersPage(), // 업체 목록
         '/reviews': (context) => const ReviewsPage(), // 이용후기
       },
       onGenerateRoute: (settings) {
         // 동적 라우트 처리
+
+        // 파트너 마이페이지 (탭 인덱스 전달 지원)
+        if (settings.name == '/partner/mypage') {
+          final int initialIndex = (settings.arguments is int)
+              ? settings.arguments as int
+              : 0;
+          return MaterialPageRoute(
+            builder: (context) => PartnerMyPage(initialIndex: initialIndex),
+          );
+        }
+
         if (settings.name == '/partner_detail') {
           final partnerId = settings.arguments as String;
           return MaterialPageRoute(

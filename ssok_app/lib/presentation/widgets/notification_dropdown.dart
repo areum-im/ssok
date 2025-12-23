@@ -166,8 +166,7 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
                     return NotificationItem(
                       notification: _notifications[index],
                       onTap: () {
-                        widget.onClose();
-                        // TODO: 알림 상세 이동
+                        _handleNotificationTap(_notifications[index]);
                       },
                     );
                   },
@@ -180,5 +179,66 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
         ),
       ),
     );
+  }
+
+  void _handleNotificationTap(model.Notification notification) {
+    // 1. 드롭다운 닫기
+    widget.onClose();
+
+    // 2. 화면 이동 로직
+    if (notification.recipientRole == model.RecipientRole.user) {
+      _handleUserNavigation(notification);
+    } else {
+      _handleVendorNavigation(notification);
+    }
+  }
+
+  void _handleUserNavigation(model.Notification notification) {
+    switch (notification.type) {
+      case model.NotificationType.newQuoteArrived:
+      case model.NotificationType.quoteSelected:
+      case model.NotificationType.quoteRequestClosed:
+        if (notification.referenceId != null) {
+          Navigator.pushNamed(
+            context,
+            '/quotes_detail',
+            arguments: notification.referenceId,
+          );
+        }
+        break;
+      case model.NotificationType.reviewReply:
+        Navigator.pushNamed(context, '/reviews');
+        break;
+      default:
+        // 기본 이동: 마이페이지
+        Navigator.pushNamed(context, '/mypage');
+        break;
+    }
+  }
+
+  void _handleVendorNavigation(model.Notification notification) {
+    switch (notification.type) {
+      case model.NotificationType.newEstimateRequest:
+      case model.NotificationType.designatedRequest:
+        // '견적 요청' 탭으로 이동 (Index 1)
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 1);
+        break;
+      case model.NotificationType.quoteSuccess:
+        // '보낸 견적' 탭으로 이동 (Index 2)
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 2);
+        break;
+      case model.NotificationType.newReview:
+        // '리뷰 관리' 탭으로 이동 (Index 3)
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 3);
+        break;
+      case model.NotificationType.portfolioViewCount:
+        // '포트폴리오' 탭으로 이동 (Index 4)
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 4);
+        break;
+      default:
+        // 기본 이동: 개요 탭
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 0);
+        break;
+    }
   }
 }

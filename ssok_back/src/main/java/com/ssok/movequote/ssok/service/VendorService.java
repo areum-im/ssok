@@ -387,7 +387,7 @@ public class VendorService {
     // 5. VendorDashboardResponse DTO 생성 및 반환
     return VendorDashboardResponse.builder()
         .vendorId(partner.getId())
-        .vendorName(partner.getName())
+        .companyName(partner.getName())
         .averageRating(partner.getRating())
         .reviewCount(partner.getReviewCount())
         .portfolioCount(portfolioCount)

@@ -14,7 +14,9 @@ import 'tabs/settings_tab.dart';
 /// 파트너 마이페이지
 /// 웹: src/app/partnerMyPage/page.tsx
 class PartnerMyPage extends StatefulWidget {
-  const PartnerMyPage({super.key});
+  final int initialIndex;
+
+  const PartnerMyPage({super.key, this.initialIndex = 0});
 
   @override
   State<PartnerMyPage> createState() => _PartnerMyPageState();
@@ -27,7 +29,11 @@ class _PartnerMyPageState extends State<PartnerMyPage>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 6, vsync: this);
+    _tabController = TabController(
+      length: 6,
+      vsync: this,
+      initialIndex: widget.initialIndex,
+    );
   }
 
   @override
@@ -47,9 +53,10 @@ class _PartnerMyPageState extends State<PartnerMyPage>
         appBar: const SSoKAppBar(title: '접근 제한'),
         body: SingleChildScrollView(
           child: SizedBox(
-            height: MediaQuery.of(context).size.height -
-                    kToolbarHeight -
-                    MediaQuery.of(context).padding.top,
+            height:
+                MediaQuery.of(context).size.height -
+                kToolbarHeight -
+                MediaQuery.of(context).padding.top,
             child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -74,9 +81,7 @@ class _PartnerMyPageState extends State<PartnerMyPage>
     }
 
     return Scaffold(
-      appBar: SSoKAppBar(
-        title: user.companyName ?? '파트너 마이페이지',
-      ),
+      appBar: SSoKAppBar(title: user.companyName ?? '파트너 마이페이지'),
       endDrawer: const SSoKDrawer(),
       body: Column(
         children: [
