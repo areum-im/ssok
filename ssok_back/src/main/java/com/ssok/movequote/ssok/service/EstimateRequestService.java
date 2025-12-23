@@ -57,6 +57,7 @@ public class EstimateRequestService {
     private final MapApiClient mapApiClient;
     private final ObjectMapper objectMapper;
     private final FloorPlanService floorPlanService; // 도면 저장용
+    private final com.ssok.movequote.ssok.repository.ReviewRepository reviewRepository; // 💡 리뷰 조회용 추가
 
     private void performAnalysis(EstimateRequest request) {
         // 0. Layout ID 유효성 검사
@@ -652,16 +653,38 @@ public class EstimateRequestService {
 
                 // QuoteDetail의 status 매핑 로직
                 ReverseAuctionResponse.QuoteStatus quoteStatus;
-                if (request.getStatus() == EstimateRequest.Status.COMPLETED
-                        && request.getSelectedQuoteId().equals(quote.getId())) {
-                    quoteStatus = ReverseAuctionResponse.QuoteStatus.COMPLETED;
-                } else if (request.getStatus() == EstimateRequest.Status.SELECTED
-                        && request.getSelectedQuoteId().equals(quote.getId())) {
-                    quoteStatus = ReverseAuctionResponse.QuoteStatus.ACCEPTED;
-                } else if (request.getStatus() == EstimateRequest.Status.CANCELED) {
+                
+                // 1. 해당 견적이 '선택된 견적'인지 확인
+                boolean isSelectedQuote = request.getSelectedQuoteId() != null 
+                        && request.getSelectedQuoteId().equals(quote.getId());
+
+                if (request.getStatus() == EstimateRequest.Status.CANCELED) {
                     quoteStatus = ReverseAuctionResponse.QuoteStatus.REJECTED;
-                } else {
+                } else if (!isSelectedQuote) {
+                    // 선택되지 않은 견적은 기본적으로 PENDING (또는 이미 선택된 다른 견적이 있다면 REJECTED로 볼 수도 있음)
                     quoteStatus = ReverseAuctionResponse.QuoteStatus.PENDING;
+                } else {
+                    // 선택된 견적이라면 Request 상태를 따라감
+                    switch (request.getStatus()) {
+                        case COMPLETED:
+                            quoteStatus = ReverseAuctionResponse.QuoteStatus.COMPLETED;
+                            break;
+                        case BALANCE_PAID:
+                            quoteStatus = ReverseAuctionResponse.QuoteStatus.BALANCE_PAID;
+                            break;
+                        case MOVE_COMPLETED:
+                            quoteStatus = ReverseAuctionResponse.QuoteStatus.MOVE_COMPLETED;
+                            break;
+                        case DEPOSIT_PAID:
+                            quoteStatus = ReverseAuctionResponse.QuoteStatus.DEPOSIT_PAID;
+                            break;
+                        case SELECTED:
+                            quoteStatus = ReverseAuctionResponse.QuoteStatus.ACCEPTED;
+                            break;
+                        default:
+                            quoteStatus = ReverseAuctionResponse.QuoteStatus.ACCEPTED; // Fallback
+                            break;
+                    }
                 }
 
                 // 💡 Fallback Logic (User 우선 -> Partner)
@@ -705,6 +728,7 @@ public class EstimateRequestService {
                     .status(request.getStatus())
                     .fromAddress(request.getFromAddress())
                     .toAddress(request.getToAddress())
+                    .hasReview(reviewRepository.existsByEstimateRequestId(request.getId())) // 💡 리뷰 존재 여부 설정
                     .quotes(quoteDetails).build();
         }).collect(Collectors.toList());
     }
