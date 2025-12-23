@@ -31,7 +31,7 @@ export default function HeroLayout2() {
           className="absolute inset-0 w-full h-full object-cover"
         >
           <source
-            src="https://cdn.coverr.co/videos/coverr-abstract-geometric-shapes-floating-in-space-8194/1080p.mp4"
+            src="../images/mainRoom.svg"
             type="video/mp4"
           />
         </video>
@@ -72,10 +72,11 @@ export default function HeroLayout2() {
       </div>
 
       <div className="relative h-full max-w-[1400px] mx-auto px-6 md:px-12 py-24 md:py-32">
-        <div className="flex flex-col items-center text-center min-h-[85vh] justify-center space-y-12">
+        <div className="flex flex-col md:flex-row items-center md:items-center justify-between gap-8 md:gap-16 min-h-[85vh]">
+          {/* 왼쪽: 텍스트 영역 */}
           <motion.div
             style={{ y: contentY, opacity }}
-            className="z-10 max-w-5xl space-y-8"
+            className="z-10 flex-1 space-y-8 text-center md:text-left"
           >
             <motion.div
               initial={{ opacity: 0, y: 40 }}
@@ -110,7 +111,7 @@ export default function HeroLayout2() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 1 }}
-              className="text-lg md:text-xl lg:text-2xl text-[#64748B] max-w-2xl mx-auto leading-relaxed"
+              className="text-lg md:text-xl lg:text-2xl text-[#64748B] leading-relaxed"
             >
               사진 한 장이면 AI가 3초 만에 3D 도면을 생성합니다.
               <br />
@@ -121,7 +122,7 @@ export default function HeroLayout2() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 1.2 }}
-              className="flex items-center justify-center gap-4"
+              className="flex items-center justify-center md:justify-start gap-4 flex-wrap"
             >
               <Link href="/editor" passHref>
                 <motion.button
@@ -153,11 +154,12 @@ export default function HeroLayout2() {
             </motion.div>
           </motion.div>
 
+          {/* 오른쪽: 이미지 영역 */}
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1.2, delay: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className="relative w-full max-w-3xl"
+            className="relative flex-1 w-full max-w-2xl"
           >
             <motion.div
               animate={{
@@ -171,7 +173,7 @@ export default function HeroLayout2() {
               className="relative"
             >
               <ImageWithFallback
-                src={"https://placehold.co/1000x800/6366f1/fff?text=3D+Room"}
+                src={"/mainRoom.svg"}
                 alt="3D Isometric Room"
                 className="w-full h-auto drop-shadow-2xl relative z-10"
               />
