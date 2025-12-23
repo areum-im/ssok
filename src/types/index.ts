@@ -124,9 +124,9 @@ export interface SceneObject {
   position: { x: number; y: number; z: number };
   rotation: { x: number; y: number; z: number };
   scale: { x: number; y: number; z: number };
-  stackable?: boolean; // [추가]
-  surface?: boolean; // [추가]
-  nestable?: boolean; // [추가]
+  stackable?: boolean;
+  surface?: boolean;
+  nestable?: boolean;
   dimensions?: {
     width: number;
     depth: number;
@@ -193,7 +193,7 @@ export interface ReverseAuctionResponse {
     amount: number; // 견적 금액
     createdAt: string; // 견적 생성일 (ISO Date String)
     moveDate?: string; // 이사 날짜 (ISO Date String) - 추가
-    status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED"; // 견적 상태
+    status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED" | "SELECTED" | "DEPOSIT_PAID" | "MOVE_COMPLETED" | "BALANCE_PAID"; // 견적 상태
     rating: number; // 업체 평점
     reviewCount: number; // 업체 리뷰 수
     estimatedDuration: string; // 예상 소요 시간
@@ -221,7 +221,7 @@ export interface DirectQuoteResponse {
   createdAt: string; // 요청일 (ISO Date String)
   quotedAt?: string; // 견적 제출일 (ISO Date String) - 추가
   amount: number | null; // 견적 금액 (아직 받지 않았으면 null)
-  status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED"; // 견적 상태
+  status: "PENDING" | "ACCEPTED" | "REJECTED" | "COMPLETED" | "SELECTED" | "DEPOSIT_PAID" | "MOVE_COMPLETED" | "BALANCE_PAID"; // 견적 상태
   rating?: number; // 업체 평점 - 추가
   reviewCount?: number; // 업체 리뷰 수 - 추가
   estimatedDuration?: string | null; // 예상 소요 시간
@@ -255,11 +255,13 @@ export interface Partner {
   rating: number;
   averageRating?: number; // 💡 백엔드 PartnerDetailResponse의 averageRating 필드 대응
   reviewCount: number;
+  completedProjects?: number; // 💡 완료된 프로젝트 수 (HeroSection에서 사용)
   services: string[];
   description: string;
   profileImageUrl?: string; // 추가
   location?: string; // 위치 정보 (UI에서 사용)
   serviceArea?: string; // 서비스 지역 추가 (백엔드 PartnerResponse에 대응)
+  longDescription?: string; // 상세 설명 추가
 }
 
 /** [응답] 파트너 목록 조회 응답 (PartnerResponse 포함) */
@@ -526,6 +528,7 @@ export interface ReviewResponse {
   content: string;
   rating: number;
   imageUrls?: string[] | null; // 리뷰 이미지 URL 목록
+  estimateRequestId?: string; // ✅ 견적 요청 ID (연결용)
 
   // ✅ UI에서 필요한 추가 필드들
   partnerName?: string | null; // 파트너(업체) 이름
@@ -551,10 +554,9 @@ export interface HelpfulToggleResponse {
 // ===========================================
 
 /** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
-/** [응답] GET /api/v1/vendors/dashboard - 벤더 대시보드 통계 */
 export interface VendorDashboardResponse {
   vendorId: string;
-  vendorName: string;
+  companyName: string;
   averageRating: number;
   reviewCount: number; // totalReviews -> reviewCount
   openEstimateCount: number; // pendingRequests -> openEstimateCount
@@ -659,6 +661,7 @@ export interface SentQuoteResponse {
   quotedAt: string;
   quotedAtFormatted: string;
   estimatedDuration?: string; // 추가
+  workersCount?: number; // 작업 인원 수
   estimateRequestId: string;
   customerName: string;
   layoutName: string;
@@ -712,6 +715,7 @@ export interface PartnerEstimateDisplayData {
   toAddress: string;
   moveDate: string;
   requestDate: string;
+  requestedAt?: string;
   quotesReceived?: number;
   status: string;
   customerPhone: string;
@@ -737,4 +741,6 @@ export interface PartnerEstimateDisplayData {
   estimatedTravelTime?: string;
   classifiedTags?: string[];
   summarizedRequests?: string;
+  requestMethod?: 'AUCTION' | 'DIRECT'; // 요청 방식: 역경매 또는 직접선택
+  layoutData?: any; // 3D 레이아웃 데이터 (furniture, walls, rooms 포함)
 }

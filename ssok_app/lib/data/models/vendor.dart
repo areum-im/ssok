@@ -42,7 +42,7 @@ class VendorDashboardResponse {
 /// 백엔드: VendorEstimateListResponse (ssok_back/dto/VendorEstimateListResponse.java)
 @JsonSerializable()
 class VendorEstimateListResponse {
-  final String id; // 견적 요청 ID
+  final String? id; // 견적 요청 ID
   final String? layoutId; // 연결된 3D 배치도 ID
   final String? layoutName; // 도면 이름
   final String? pdfUrl; // 도면 PDF URL
@@ -77,7 +77,7 @@ class VendorEstimateListResponse {
   final String? summarizedRequests;
 
   VendorEstimateListResponse({
-    required this.id,
+    this.id,
     this.layoutId,
     this.layoutName,
     this.pdfUrl,
@@ -112,21 +112,27 @@ class VendorEstimateListResponse {
 /// 웹: VendorQuoteSubmitRequest (src/types/index.ts)
 @JsonSerializable(createFactory: false)
 class VendorQuoteSubmitRequest {
-  final String estimateRequestId;
-  final int estimatedPrice;
-  final String? moveDate;
-  final String? description;
-  final int? estimatedDuration;
+  final String requestId; // estimateRequestId → requestId
+  final int quotePrice; // estimatedPrice → quotePrice
+  final String? vendorMessage; // description → vendorMessage
+  final String? estimatedDuration; // int → String (예: "4-5시간")
+  final String? availableTime; // 추가
 
   VendorQuoteSubmitRequest({
-    required this.estimateRequestId,
-    required this.estimatedPrice,
-    this.moveDate,
-    this.description,
+    required this.requestId,
+    required this.quotePrice,
+    this.vendorMessage,
     this.estimatedDuration,
+    this.availableTime,
   });
 
-  Map<String, dynamic> toJson() => _$VendorQuoteSubmitRequestToJson(this);
+  Map<String, dynamic> toJson() => {
+    'requestId': requestId,
+    'quotePrice': quotePrice,
+    if (vendorMessage != null) 'vendorMessage': vendorMessage,
+    if (estimatedDuration != null) 'estimatedDuration': estimatedDuration,
+    if (availableTime != null) 'availableTime': availableTime,
+  };
 }
 
 /// [응답] 보낸 견적
@@ -208,20 +214,20 @@ class SentQuoteResponse {
 /// 웹: PortfolioResponse (src/types/index.ts)
 @JsonSerializable()
 class PortfolioResponse {
-  final String portfolioId;
-  final String title;
+  final String? portfolioId;
+  final String? title;
   final String? description;
   final List<String>? imageUrls;
   final String? projectDate;
-  final String createdAt; // ISO Date String
+  final String? createdAt; // ISO Date String
 
   PortfolioResponse({
-    required this.portfolioId,
-    required this.title,
+    this.portfolioId,
+    this.title,
     this.description,
     this.imageUrls,
     this.projectDate,
-    required this.createdAt,
+    this.createdAt,
   });
 
   factory PortfolioResponse.fromJson(Map<String, dynamic> json) =>

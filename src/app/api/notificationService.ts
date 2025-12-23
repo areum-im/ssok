@@ -15,8 +15,11 @@ export async function getUnreadNotificationCount(): Promise<number> {
     return response.data.unreadCount;
   } catch (error: any) {
     console.error("❌ 알림 개수 조회 중 오류 발생:", error);
+    console.error("❌ 에러 응답:", error.response?.data);
+    console.error("❌ 에러 상태:", error.response?.status);
     const message =
       error.response?.data?.message ||
+      error.message ||
       "알림 개수를 불러오는 중 오류가 발생했습니다.";
     throw new Error(message);
   }
@@ -32,11 +35,16 @@ export async function getNotifications(): Promise<Notification[]> {
     console.log(`[백엔드 연동] 알림 목록 조회 요청`);
     const response = await api.get<Notification[]>("/notifications");
     console.log(`✅ 알림 목록 수신:`, response.data.length, "개");
+    console.log(`✅ 알림 데이터:`, response.data);
     return response.data;
   } catch (error: any) {
     console.error("❌ 알림 목록 조회 중 오류 발생:", error);
+    console.error("❌ 에러 응답:", error.response?.data);
+    console.error("❌ 에러 상태:", error.response?.status);
+    console.error("❌ 전체 에러:", error);
     const message =
       error.response?.data?.message ||
+      error.message ||
       "알림 목록을 불러오는 중 오류가 발생했습니다.";
     throw new Error(message);
   }

@@ -40,28 +40,43 @@ public class NotificationService {
   }
 
   /**
-   * 특정 사용자의 안 읽은 알림 개수를 조회합니다.
+   * 특정 사용자 + 역할의 안 읽은 알림 개수를 조회합니다.
    */
   @Transactional(readOnly = true)
-  public long countUnreadNotifications(String recipientId) {
-    return notificationRepository.countByRecipientIdAndIsRead(recipientId, false);
+  public long countUnreadNotifications(String recipientId, RecipientRole role) {
+    return notificationRepository.countByRecipientIdAndRecipientRoleAndIsRead(recipientId, role, false);
   }
 
   /**
-   * 특정 사용자의 알림 목록을 조회하고, 읽지 않은 알림을 모두 읽음 처리합니다.
+   * 특정 사용자 + 역할의 알림 목록을 조회하고, 읽지 않은 알림을 모두 읽음 처리합니다.
    */
   @Transactional
-  public List<Notification> getAndMarkAllAsRead(String recipientId) {
-    // 1. 모든 알림을 최신순으로 조회
-    List<Notification> allNotifications = notificationRepository.findAllByRecipientIdOrderByCreatedAtDesc(recipientId);
+  public List<Notification> getAndMarkAllAsRead(String recipientId, RecipientRole role) {
+    try {
+      System.out.println("📋 알림 목록 조회 시작 - recipientId: " + recipientId + ", role: " + role);
 
-    // 2. 안 읽은 알림을 찾아서 isRead = true로 변경 후 업데이트
-    List<Notification> unreadNotifications = notificationRepository.findAllByRecipientIdAndIsRead(recipientId, false);
-    for (Notification noti : unreadNotifications) {
-      noti.markAsRead(); // markAsRead() 메서드를 통해 isRead 필드 변경
+      // 1. 특정 역할의 모든 알림을 최신순으로 조회
+      List<Notification> allNotifications = notificationRepository.findAllByRecipientIdAndRecipientRoleOrderByCreatedAtDesc(recipientId, role);
+      System.out.println("✅ 전체 알림 개수: " + allNotifications.size());
+
+      // 2. 특정 역할의 안 읽은 알림을 찾아서 isRead = true로 변경 후 업데이트
+      List<Notification> unreadNotifications = notificationRepository.findAllByRecipientIdAndRecipientRoleAndIsRead(recipientId, role, false);
+      System.out.println("✅ 읽지 않은 알림 개수: " + unreadNotifications.size());
+
+      for (Notification noti : unreadNotifications) {
+        noti.markAsRead(); // markAsRead() 메서드를 통해 isRead 필드 변경
+      }
+
+      if (!unreadNotifications.isEmpty()) {
+        notificationRepository.saveAll(unreadNotifications);
+        System.out.println("✅ 읽음 처리 완료");
+      }
+
+      return allNotifications;
+    } catch (Exception e) {
+      System.err.println("❌ 알림 목록 조회 중 오류 발생: " + e.getMessage());
+      e.printStackTrace();
+      throw e;
     }
-    notificationRepository.saveAll(unreadNotifications);
-
-    return allNotifications;
   }
 }

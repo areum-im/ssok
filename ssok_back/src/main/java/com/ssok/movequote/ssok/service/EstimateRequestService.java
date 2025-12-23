@@ -208,11 +208,46 @@ public class EstimateRequestService {
                     Notification.RecipientRole.VENDOR, Notification.NotificationType.DESIGNATED_REQUEST, message,
                     requestId));
         } else if (method == EstimateRequest.RequestMethod.AUCTION) {
+            // [수정] 지역 기반 매칭 로직 추가
             String message = "새로운 공개 견적 요청이 등록되었습니다.";
-            List<Partner> allPartners = partnerRepository.findAll();
-            allPartners.forEach(partner -> notificationService.createNotification(partner.getId(),
-                    Notification.RecipientRole.VENDOR, Notification.NotificationType.NEW_ESTIMATE_REQUEST, message,
-                    requestId));
+
+            // 1. 견적 요청의 출발지/도착지에서 지역 추출
+            String fromRegion = extractRegionFromAddress(savedRequest.getFromAddress());
+            String toRegion = extractRegionFromAddress(savedRequest.getToAddress());
+
+            log.info("견적 요청 지역 추출: 출발지={}, 도착지={}", fromRegion, toRegion);
+
+            // 2. 해당 지역을 서비스하는 파트너만 조회
+            List<Partner> matchedPartners = new java.util.ArrayList<>();
+
+            // 출발지 지역 파트너 추가
+            if (!fromRegion.isEmpty()) {
+                List<Partner> fromPartners = partnerRepository.findByRegionStartingWithAndIsActiveTrue(fromRegion);
+                matchedPartners.addAll(fromPartners);
+                log.info("출발지({}) 파트너 {}명 매칭", fromRegion, fromPartners.size());
+            }
+
+            // 도착지 지역 파트너 추가
+            if (!toRegion.isEmpty() && !toRegion.equals(fromRegion)) {
+                List<Partner> toPartners = partnerRepository.findByRegionStartingWithAndIsActiveTrue(toRegion);
+                matchedPartners.addAll(toPartners);
+                log.info("도착지({}) 파트너 {}명 매칭", toRegion, toPartners.size());
+            }
+
+            // 3. 중복 제거 및 알림 전송
+            matchedPartners.stream()
+                    .distinct() // 중복 파트너 제거
+                    .forEach(partner -> {
+                        notificationService.createNotification(
+                                partner.getId(),
+                                Notification.RecipientRole.VENDOR,
+                                Notification.NotificationType.NEW_ESTIMATE_REQUEST,
+                                message,
+                                requestId);
+                        log.info("알림 전송: 파트너={}, 지역={}", partner.getName(), partner.getRegion());
+                    });
+
+            log.info("총 {}명의 파트너에게 알림 전송 완료", matchedPartners.stream().distinct().count());
         }
 
         // 6.5. 💡 [NEW] 도면 데이터 자동 저장 (크라우드소싱)
@@ -424,7 +459,19 @@ public class EstimateRequestService {
             throw new AccessDeniedException("해당 견적 요청에 접근할 권한이 없습니다.");
         }
 
-        return EstimateRequestResponse.of(request);
+        EstimateRequestResponse response = EstimateRequestResponse.of(request);
+
+        // 💡 [추가] 선택된 견적 정보 조회 및 추가
+        if (request.getSelectedQuoteId() != null) {
+            Quote selectedQuote = quoteRepository.findById(request.getSelectedQuoteId()).orElse(null);
+            if (selectedQuote != null) {
+                Partner partner = partnerRepository.findById(selectedQuote.getVendorId()).orElse(null);
+                com.ssok.movequote.ssok.domain.User vendor = userRepository.findById(selectedQuote.getVendorId()).orElse(null);
+                response.setSelectedQuote(com.ssok.movequote.ssok.dto.QuoteResponse.of(selectedQuote, partner, vendor));
+            }
+        }
+
+        return response;
     }
 
     /**
@@ -486,8 +533,9 @@ public class EstimateRequestService {
     }
 
     /**
-     * 파트너가 이사 작업을 완료했음을 표시합니다.
+     * 파트너가 이사 작업을 완료했음을 표시합니다. (웹용 - 사진 없음)
      * EstimateRequest의 상태를 COMPLETED로 변경합니다.
+     * 기존 웹 프론트엔드 호환성을 위해 유지합니다.
      */
     @Transactional
     public void completeMove(String requestId, String vendorId) {
@@ -508,14 +556,14 @@ public class EstimateRequestService {
             throw new IllegalStateException("취소된 견적 요청은 완료 처리할 수 없습니다.");
         }
 
-        // 상태를 COMPLETED로 변경
+        // 상태를 COMPLETED로 변경 (기존 웹 로직 유지)
         request.setStatus(EstimateRequest.Status.COMPLETED);
         estimateRequestRepository.save(request);
 
         // 💡 [알림 생성] 고객에게 이사 완료 알림 전송
-        String notificationMessage = "이사가 완료되었습니다! 서비스에 대한 리뷰를 작성해주세요.";
+        String notificationMessage = "이사가 완료되었습니다! 이제 리뷰를 작성하실 수 있습니다.";
         notificationService.createNotification(request.getUserId(), Notification.RecipientRole.USER,
-                Notification.NotificationType.QUOTE_SUCCESS, notificationMessage, request.getId());
+                Notification.NotificationType.REVIEW_REQUEST, notificationMessage, request.getId());
     }
 
     // --------------------------------------------------------------------------
@@ -785,12 +833,229 @@ public class EstimateRequestService {
     }
 
     /**
-     * 견적 요청 난이도 분석을 위해 FastAPI의 /analyze-request-complexity 엔드포인트를 호출합니다.
+     * [NEW] 주소에서 지역 정보를 추출합니다.
      * 
-     * @param request 난이도 분석 요청 DTO
-     * @return Gemini AI 분석 결과 (태그, 요약)
+     * @param address 전체 주소 (예: "서울특별시 강남구 역삼동")
+     * @return 지역명 (예: "서울", "경기", "인천" 등)
+     */
+    private String extractRegionFromAddress(String address) {
+        if (address == null || address.trim().isEmpty()) {
+            return ""; // 빈 문자열 반환 (모든 파트너 매칭)
+        }
+        // 주소를 공백으로 분리
+        String[] parts = address.trim().split(" ");
+        if (parts.length == 0) {
+            return "";
+        }
+        String firstPart = parts[0];
+        // 서울특별시 → 서울
+        if (firstPart.contains("서울")) {
+            return "서울";
+        }
+        // 경기도 → 경기
+        if (firstPart.contains("경기")) {
+            return "경기";
+        }
+        // 인천광역시 → 인천
+        if (firstPart.contains("인천")) {
+            return "인천";
+        }
+        // 부산광역시 → 부산
+        if (firstPart.contains("부산")) {
+            return "부산";
+        }
+        // 대구광역시 → 대구
+        if (firstPart.contains("대구")) {
+            return "대구";
+        }
+        // 대전광역시 → 대전
+        if (firstPart.contains("대전")) {
+            return "대전";
+        }
+        // 광주광역시 → 광주
+        if (firstPart.contains("광주")) {
+            return "광주";
+        }
+        // 울산광역시 → 울산
+        if (firstPart.contains("울산")) {
+            return "울산";
+        }
+        // 세종특별자치시 → 세종
+        if (firstPart.contains("세종")) {
+            return "세종";
+        }
+        // 강원도 → 강원
+        if (firstPart.contains("강원")) {
+            return "강원";
+        }
+        // 충청북도 → 충북
+        if (firstPart.contains("충청북도") || firstPart.contains("충북")) {
+            return "충북";
+        }
+        // 충청남도 → 충남
+        if (firstPart.contains("충청남도") || firstPart.contains("충남")) {
+            return "충남";
+        }
+        // 전라북도 → 전북
+        if (firstPart.contains("전라북도") || firstPart.contains("전북")) {
+            return "전북";
+        }
+        // 전라남도 → 전남
+        if (firstPart.contains("전라남도") || firstPart.contains("전남")) {
+            return "전남";
+        }
+        // 경상북도 → 경북
+        if (firstPart.contains("경상북도") || firstPart.contains("경북")) {
+            return "경북";
+        }
+        // 경상남도 → 경남
+        if (firstPart.contains("경상남도") || firstPart.contains("경남")) {
+            return "경남";
+        }
+        // 제주특별자치도 → 제주
+        if (firstPart.contains("제주")) {
+            return "제주";
+        }
+        // 매칭되지 않으면 첫 단어 그대로 반환
+        return firstPart;
+    }
+
+    /**
+     * 💡 [NEW] 견적 요청 난이도 분석
+     * FastAPI의 /analyze-request-complexity 엔드포인트를 호출합니다.
      */
     public GeminiRequestAnalysisResult analyzeRequestComplexity(ComplexityAnalysisRequest request) {
         return fastApiClient.analyzeRequestComplexity(request);
+    }
+
+    // --------------------------------------------------------------------------
+    // 💡 [NEW] 2단계 결제 시스템 Service 메서드
+    // --------------------------------------------------------------------------
+    /**
+     * 선입금 완료 처리 (Mock)
+     * 상태를 DEPOSIT_PAID로 변경합니다.
+     */
+    @Transactional
+    public EstimateRequestResponse processDeposit(String requestId, String userId) {
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 권한 검증: 요청한 사용자만 선입금 처리 가능
+        if (!request.getUserId().equals(userId)) {
+            throw new AccessDeniedException("해당 견적 요청에 대한 권한이 없습니다.");
+        }
+
+        // 상태 검증: SELECTED 상태에서만 선입금 가능
+        if (request.getStatus() != EstimateRequest.Status.SELECTED) {
+            throw new IllegalStateException("낙찰된 견적만 선입금 처리할 수 있습니다.");
+        }
+
+        // 상태를 DEPOSIT_PAID로 변경
+        request.setStatus(EstimateRequest.Status.DEPOSIT_PAID);
+        EstimateRequest savedRequest = estimateRequestRepository.save(request);
+
+        return EstimateRequestResponse.of(savedRequest);
+    }
+
+    /**
+     * 이사 완료 처리 (사진 업로드 포함)
+     * 파트너가 이사 완료 사진과 메시지를 업로드하고 상태를 MOVE_COMPLETED로 변경합니다.
+     */
+    @Transactional
+    public EstimateRequestResponse completeMoveWithPhotos(
+            String requestId, 
+            String vendorId, 
+            List<String> completionPhotos, 
+            String completionMessage) {
+        
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 권한 검증: 담당 파트너만 완료 처리 가능
+        if (request.getFinalVendorId() == null || !request.getFinalVendorId().equals(vendorId)) {
+            throw new AccessDeniedException("해당 견적 요청의 담당 업체가 아닙니다.");
+        }
+
+        // 상태 검증: DEPOSIT_PAID 상태에서만 완료 처리 가능
+        if (request.getStatus() != EstimateRequest.Status.DEPOSIT_PAID) {
+            throw new IllegalStateException("선입금 완료 후에만 이사 완료 처리할 수 있습니다.");
+        }
+
+        // 선택된 견적 조회 및 사진/메시지 저장
+        Quote selectedQuote = quoteRepository.findById(request.getSelectedQuoteId())
+                .orElseThrow(() -> new NoSuchElementException("선택된 견적을 찾을 수 없습니다: " + request.getSelectedQuoteId()));
+
+        selectedQuote.setCompletionPhotos(completionPhotos);
+        selectedQuote.setMoveCompletedAt(LocalDateTime.now());
+        selectedQuote.setCompletionMessage(completionMessage);
+        quoteRepository.save(selectedQuote);
+
+        // 상태를 MOVE_COMPLETED로 변경
+        request.setStatus(EstimateRequest.Status.MOVE_COMPLETED);
+        EstimateRequest savedRequest = estimateRequestRepository.save(request);
+
+        return EstimateRequestResponse.of(savedRequest);
+    }
+
+    /**
+     * 잔금 완료 처리 (Mock)
+     * 상태를 BALANCE_PAID로 변경합니다.
+     */
+    @Transactional
+    public EstimateRequestResponse processBalance(String requestId, String userId) {
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 권한 검증: 요청한 사용자만 잔금 처리 가능
+        if (!request.getUserId().equals(userId)) {
+            throw new AccessDeniedException("해당 견적 요청에 대한 권한이 없습니다.");
+        }
+
+        // 상태 검증: MOVE_COMPLETED 또는 COMPLETED 상태에서만 잔금 가능
+        if (request.getStatus() != EstimateRequest.Status.MOVE_COMPLETED && request.getStatus() != EstimateRequest.Status.COMPLETED) {
+            throw new IllegalStateException("이사 완료 후에만 잔금 처리할 수 있습니다.");
+        }
+
+        // 상태를 BALANCE_PAID로 변경
+        request.setStatus(EstimateRequest.Status.BALANCE_PAID);
+        EstimateRequest savedRequest = estimateRequestRepository.save(request);
+
+        // 💡 [알림 생성] 파트너에게 잔금 결제 완료 알림 전송
+        if (request.getFinalVendorId() != null) {
+            String message = "고객님이 잔금 결제를 완료했습니다! 정산 내역을 확인하세요.";
+            notificationService.createNotification(request.getFinalVendorId(), Notification.RecipientRole.VENDOR,
+                    Notification.NotificationType.QUOTE_SUCCESS, message, request.getId());
+        }
+
+        return EstimateRequestResponse.of(savedRequest);
+    }
+
+    /**
+     * 이사 완료 사진 조회
+     * 선택된 견적의 이사 완료 사진 URL 리스트를 반환합니다.
+     */
+    @Transactional(readOnly = true)
+    public List<String> getCompletionPhotos(String requestId, String userId) {
+        EstimateRequest request = estimateRequestRepository.findById(requestId)
+                .orElseThrow(() -> new NoSuchElementException("견적 요청을 찾을 수 없습니다: " + requestId));
+
+        // 권한 검증: 요청한 사용자만 조회 가능
+        if (!request.getUserId().equals(userId)) {
+            throw new AccessDeniedException("해당 견적 요청에 대한 권한이 없습니다.");
+        }
+
+        // 선택된 견적이 없으면 빈 리스트 반환
+        if (request.getSelectedQuoteId() == null) {
+            return Collections.emptyList();
+        }
+
+        // 선택된 견적 조회
+        Quote selectedQuote = quoteRepository.findById(request.getSelectedQuoteId())
+                .orElseThrow(() -> new NoSuchElementException("선택된 견적을 찾을 수 없습니다: " + request.getSelectedQuoteId()));
+
+        // 완료 사진 반환 (null이면 빈 리스트)
+        return selectedQuote.getCompletionPhotos() != null 
+            ? selectedQuote.getCompletionPhotos() 
+            : Collections.emptyList();
     }
 }

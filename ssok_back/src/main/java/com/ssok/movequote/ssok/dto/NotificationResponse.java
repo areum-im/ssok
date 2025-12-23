@@ -14,6 +14,7 @@ public class NotificationResponse {
 
   private String id;
   private String recipientId; // 수신자 ID
+  private String recipientRole; // 수신자 역할 (USER, VENDOR)
   private String type;        // 알림 타입 (Enum.name()의 문자열)
   private String message;     // 알림 내용
   private String referenceId; // 관련 객체 ID (예: EstimateRequest ID)
@@ -27,6 +28,7 @@ public class NotificationResponse {
     return NotificationResponse.builder()
         .id(notification.getId())
         .recipientId(notification.getRecipientId())
+        .recipientRole(notification.getRecipientRole().name()) // Enum -> String
         // Enum 타입을 문자열로 변환하여 클라이언트에 전달합니다.
         .type(notification.getType().name())
         .message(notification.getMessage())

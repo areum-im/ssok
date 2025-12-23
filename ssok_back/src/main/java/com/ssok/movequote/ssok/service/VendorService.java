@@ -362,20 +362,32 @@ public class VendorService {
     long monthlyRevenue = 0;
 
     // 💡 Map을 사용하여 O(1) 조회
+    // 💡 Map을 사용하여 O(1) 조회
     for (Quote quote : myQuotes) {
+      if (quote == null || quote.getEstimateRequestId() == null) continue;
+
       EstimateRequest request = requestMap.get(quote.getEstimateRequestId());
-      // request가 존재하고, 상태가 완료(COMPLETED)이며, 최종 낙찰자가 나(vendorId)인 경우
-      if (request != null && request.getStatus() == EstimateRequest.Status.COMPLETED
-          && vendorId.equals(request.getFinalVendorId())) {
+      
+      // request가 존재하고, 최종 낙찰자가 나(vendorId)인 경우 '성사된 견적'으로 카운트
+      if (request != null && request.getFinalVendorId() != null && vendorId.equals(request.getFinalVendorId())) {
         acceptedQuotes++;
-        monthlyRevenue += quote.getQuotePrice();
+
+        // 월 매출 계산 (완료된 건만 포함: BALANCE_PAID, COMPLETED, MOVE_COMPLETED)
+        if (request.getStatus() == EstimateRequest.Status.BALANCE_PAID 
+            || request.getStatus() == EstimateRequest.Status.COMPLETED
+            || request.getStatus() == EstimateRequest.Status.MOVE_COMPLETED) {
+            
+          if (quote.getQuotePrice() != null) {
+            monthlyRevenue += quote.getQuotePrice();
+          }
+        }
       }
     }
 
     // 5. VendorDashboardResponse DTO 생성 및 반환
     return VendorDashboardResponse.builder()
         .vendorId(partner.getId())
-        .vendorName(partner.getName())
+        .companyName(partner.getName())
         .averageRating(partner.getRating())
         .reviewCount(partner.getReviewCount())
         .portfolioCount(portfolioCount)

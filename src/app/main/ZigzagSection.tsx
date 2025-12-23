@@ -14,7 +14,7 @@ const features = [
       "복잡한 이사 계획을 AI가 자동으로 최적화합니다.\n3D 공간에서 가구를 배치하고 실시간으로 확인하세요.",
     benefits: ["직관적인 3D 배치", "AI 최적화 제안", "실시간 견적 비교"],
     align: "left",
-    image: "https://placehold.co/800x600/e2e8f0/64748b?text=Personal+User",
+    image: "/images/svg/user.svg",
   },
   {
     icon: Briefcase,
@@ -24,7 +24,7 @@ const features = [
       "정확한 2D 도면과 상세 정보를 받아 신속하게\n견적을 제출하세요. 검증된 고객과 매칭됩니다.",
     benefits: ["정확한 도면 제공", "신속한 견적 제출", "검증된 고객 매칭"],
     align: "right",
-    image: "https://placehold.co/800x600/e2e8f0/64748b?text=Partner+Company",
+    image: "/images/svg/partner.svg",
   },
   {
     icon: Zap,
@@ -34,7 +34,7 @@ const features = [
       "AI 기술로 사용자와 업체를 최적으로 연결합니다.\n투명하고 공정한 거래 환경을 제공합니다.",
     benefits: ["AI 기반 매칭", "투명한 거래", "안전한 결제"],
     align: "left",
-    image: "https://placehold.co/800x600/e2e8f0/64748b?text=SSoK+Platform",
+    image: "/images/svg/matching.svg",
   },
 ];
 
@@ -125,9 +125,8 @@ function ZigzagItem({
       whileInView={{ opacity: 1 }}
       viewport={{ once: false, margin: "-100px" }}
       transition={{ duration: 0.3 }}
-      className={`flex flex-col ${
-        isLeft ? "md:flex-row" : "md:flex-row-reverse"
-      } items-center gap-8 md:gap-16 lg:gap-20`}
+      className={`flex flex-col ${isLeft ? "md:flex-row" : "md:flex-row-reverse"
+        } items-center gap-8 md:gap-16 lg:gap-20`}
     >
       <div className="w-full md:w-[55%] lg:w-[58%]">
         <motion.div

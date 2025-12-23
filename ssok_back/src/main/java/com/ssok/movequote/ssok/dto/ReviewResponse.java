@@ -17,6 +17,7 @@ public class ReviewResponse {
   private String content;               // 댓글 내용
   private int rating;                   // 별의 개수
   private List<String> imageUrls;
+  private String estimateRequestId; // ✅ 견적 요청 ID (연결용)
 
   // ✅ UI에서 필요한 추가 필드들
   private String partnerName;           // 파트너(업체) 이름
