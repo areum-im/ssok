@@ -632,6 +632,8 @@ export interface PortfolioResponse {
   title: string;
   description: string;
   imageUrls: string[];
+  views: number; // 조회수
+  likes: number; // 좋아요 수
   createdAt: string; // ISO Date String
 }
 
