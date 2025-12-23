@@ -22,7 +22,7 @@ import ReceiptModal from '../components/partner/ReceiptModal';
 import { useAuth } from '@/context/AuthContext';
 import { getMySentQuotes } from '@/app/api/vendorService';
 import { maskName } from '@/utils/maskName';
-import { getReviewsByVendor } from '@/app/api/reviewService';
+import { getReviewsByVendor, replyToReview, deleteReviewReply } from '@/app/api/reviewService';
 import { SentQuoteResponse, ReviewResponse } from '@/types';
 
 export default function PartnerCompleted() {
@@ -246,15 +246,6 @@ export default function PartnerCompleted() {
 
         const mappedMoves = doneQuotes.map((q: SentQuoteResponse) => {
           // 해당 견적 요청에 대한 리뷰 찾기
-          // SentQuoteResponse에 estimateRequestId가 있다고 가정 (확인 필요)
-          // 만약 없으면 quoteId로 매칭? 보통 review는 estimateRequestId와 연결됨.
-          // 백엔드 ReviewResponse에 estimateRequestId 추가했으므로,
-          // SentQuoteResponse에도 estimateRequestId가 있어야 함.
-          // 확인: UserMyPage QutesTab에서는 quote.estimateRequestId 사용함. 
-          // VendorService의 getMySentQuotes DTO 확인 필요. 
-
-          // 일단 q.estimateRequestId가 있다고 가정하고 진행.
-          // 없으면 q.id(견적서ID)나 q.requestId 등을 찾아야 함.
           const review = reviewMap.get(q.estimateRequestId);
 
           return {
@@ -518,10 +509,24 @@ export default function PartnerCompleted() {
                             <motion.button
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
-                              onClick={() => {
+                              onClick={async () => {
                                 // 삭제 로직
-                                if (confirm('답글을 삭제하시겠습니까?')) {
-                                  // 삭제 처리
+                                if (!confirm('답글을 삭제하시겠습니까?')) {
+                                  return;
+                                }
+
+                                if (!move.reviewId) {
+                                  alert('리뷰 정보를 찾을 수 없습니다.');
+                                  return;
+                                }
+
+                                try {
+                                  await deleteReviewReply(move.reviewId);
+                                  alert('답글이 삭제되었습니다.');
+                                  // 데이터 새로고침
+                                  window.location.reload();
+                                } catch (error: any) {
+                                  alert(error.message || '답글 삭제에 실패했습니다.');
                                 }
                               }}
                               className="p-1 text-[#EF4444] hover:bg-[#EF4444]/10 rounded transition-all"
@@ -562,10 +567,28 @@ export default function PartnerCompleted() {
                         <motion.button
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
-                          onClick={() => {
+                          onClick={async () => {
                             // 답글 저장 로직
-                            setReplyingTo(null);
-                            setReplyText('');
+                            if (!replyText.trim()) {
+                              alert('답글 내용을 입력해주세요.');
+                              return;
+                            }
+
+                            if (!move.reviewId) {
+                              alert('리뷰 정보를 찾을 수 없습니다.');
+                              return;
+                            }
+
+                            try {
+                              await replyToReview(move.reviewId, replyText);
+                              alert('답글이 성공적으로 저장되었습니다!');
+                              setReplyingTo(null);
+                              setReplyText('');
+                              // 데이터 새로고침
+                              window.location.reload();
+                            } catch (error: any) {
+                              alert(error.message || '답글 저장에 실패했습니다.');
+                            }
                           }}
                           className="w-full mt-2 px-3 py-2 bg-[#6366F1] text-white rounded-lg hover:bg-[#5558E3] transition-all flex items-center justify-center gap-1.5 text-xs"
                           style={{ fontFamily: 'GmarketSans, sans-serif' }}
