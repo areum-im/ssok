@@ -89,6 +89,7 @@ export default function QuoteModals({
         initialPartnerId={reviewTarget?.partnerId}
         initialPartnerName={reviewTarget?.partnerName}
         initialRegion={reviewTarget?.region}
+        estimateRequestId={reviewTarget?.estimateRequestId || ''}
       />
     </>
   );

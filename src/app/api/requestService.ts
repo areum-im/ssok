@@ -195,3 +195,17 @@ export const completeMove = async (estimateId: string) => {
     throw error;
   }
 };
+/**
+ * 이사 완료 사진 조회
+ * @param estimateId - 견적 요청 ID
+ * @returns 이사 완료 사진 URL 리스트
+ */
+export const getCompletionPhotos = async (estimateId: string): Promise<string[]> => {
+  try {
+    const response = await api.get<string[]>(`/estimates/${estimateId}/completion-photos`);
+    return response.data;
+  } catch (error) {
+    console.error("이사 완료 사진 조회 중 에러 발생:", error);
+    return []; // 에러 시 빈 배열 반환
+  }
+};

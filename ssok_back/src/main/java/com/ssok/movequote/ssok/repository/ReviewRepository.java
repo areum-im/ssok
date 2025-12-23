@@ -28,4 +28,9 @@ public interface ReviewRepository extends MongoRepository<Review, String>, Revie
    * 특정 사용자가 작성한 모든 리뷰를 최신순으로 조회합니다.
    */
   List<Review> findAllByUserIdOrderByCreatedAtDesc(String userId);
+
+  /**
+   * 특정 견적 요청에 대한 리뷰가 존재하는지 확인합니다.
+   */
+  boolean existsByEstimateRequestId(String estimateRequestId);
 }

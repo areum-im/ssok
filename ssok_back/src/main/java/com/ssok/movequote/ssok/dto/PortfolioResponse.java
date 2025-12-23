@@ -19,6 +19,11 @@ public class PortfolioResponse {
   private String title;
   private String description;
   private List<String> imageUrls; // 상세 조회 시 전체 목록, 목록 조회 시 썸네일만 포함하도록 로직에서 조정 가능
+
+  // 통계 정보
+  private Long views; // 조회수
+  private Long likes; // 좋아요 수
+
   private LocalDateTime createdAt;
 
   /**
@@ -31,6 +36,8 @@ public class PortfolioResponse {
         .title(portfolio.getTitle())
         .description(portfolio.getDescription())
         .imageUrls(portfolio.getImageUrls())
+        .views(portfolio.getViews())
+        .likes(portfolio.getLikes())
         .createdAt(portfolio.getCreatedAt())
         .build();
   }

@@ -21,6 +21,7 @@ public class ReverseAuctionResponse {
     private EstimateRequest.Status status; // 역경매 상태
     private String fromAddress; // 출발지 주소 추가
     private String toAddress;   // 도착지 주소 추가
+    private boolean hasReview;  // 💡 리뷰 작성 여부 추가
 
     private List<QuoteDetail> quotes; // 상세 견적 목록
 
@@ -59,6 +60,6 @@ public class ReverseAuctionResponse {
 
     // 프론트엔드와 상태 이름 통일을 위한 Enum
     public enum QuoteStatus {
-        PENDING, ACCEPTED, REJECTED, COMPLETED
+        PENDING, ACCEPTED, REJECTED, COMPLETED, DEPOSIT_PAID, MOVE_COMPLETED, BALANCE_PAID
     }
 }
