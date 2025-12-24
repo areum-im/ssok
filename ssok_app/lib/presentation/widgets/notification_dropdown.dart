@@ -59,104 +59,186 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onClose,
+    return Material(
+      elevation: 8,
+      borderRadius: BorderRadius.circular(16),
+      color: Colors.white,
+      shadowColor: Colors.black.withOpacity(0.2),
       child: Container(
-        color: Colors.transparent,
-        child: GestureDetector(
-          onTap: () {}, // 드롭다운 클릭 시 닫히지 않도록
-          child: Container(
-            width: 360,
-            constraints: const BoxConstraints(maxHeight: 500),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 헤더
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // width: 360, // 부모 ConstrainedBox가 제어함
+        constraints: const BoxConstraints(maxHeight: 500),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 헤더
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
                     children: [
-                      const Text(
-                        '알림',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      const Icon(
+                        Icons.notifications_active_outlined,
+                        size: 20,
+                        color: Color(0xFF6366F1),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: widget.onClose,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
+                      const SizedBox(width: 8),
+                      const Text(
+                        '알림함',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF1E293B),
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const Divider(height: 1),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20, color: Colors.grey),
+                    onPressed: widget.onClose,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    splashRadius: 20,
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, thickness: 1, color: Color(0xFFF1F5F9)),
 
-                // 알림 목록
-                if (_isLoading)
-                  const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (_notifications.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.notifications_none,
-                          size: 48,
-                          color: Colors.grey[400],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '알림이 없습니다',
-                          style: TextStyle(
-                            color: Colors.grey[600],
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: _notifications.length,
-                      separatorBuilder: (context, index) =>
-                          const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        return NotificationItem(
-                          notification: _notifications[index],
-                          onTap: () {
-                            widget.onClose();
-                            // TODO: 알림 타입에 따라 페이지 이동
-                          },
-                        );
-                      },
+            // 알림 목록
+            if (_isLoading)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Color(0xFF6366F1),
                     ),
                   ),
-              ],
-            ),
-          ),
+                ),
+              )
+            else if (_notifications.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(40),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.notifications_off_outlined,
+                        size: 32,
+                        color: Colors.grey[400],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '새로운 알림이 없습니다',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '중요한 소식이 오면 알려드릴게요!',
+                      style: TextStyle(color: Colors.grey[400], fontSize: 12),
+                    ),
+                  ],
+                ),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.symmetric(vertical: 0),
+                  itemCount: _notifications.length,
+                  separatorBuilder: (context, index) =>
+                      const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  itemBuilder: (context, index) {
+                    return NotificationItem(
+                      notification: _notifications[index],
+                      onTap: () {
+                        _handleNotificationTap(_notifications[index]);
+                      },
+                    );
+                  },
+                ),
+              ),
+
+            // 하단 푸터 (모두 읽음 등 - 나중에 추가 가능)
+            // const SizedBox(height: 8),
+          ],
         ),
       ),
     );
+  }
+
+  void _handleNotificationTap(model.Notification notification) {
+    // 1. 드롭다운 닫기
+    widget.onClose();
+
+    // 2. 화면 이동 로직
+    if (notification.recipientRole == model.RecipientRole.user) {
+      _handleUserNavigation(notification);
+    } else {
+      _handleVendorNavigation(notification);
+    }
+  }
+
+  void _handleUserNavigation(model.Notification notification) {
+    switch (notification.type) {
+      case model.NotificationType.newQuoteArrived:
+      case model.NotificationType.quoteSelected:
+      case model.NotificationType.quoteRequestClosed:
+        if (notification.referenceId != null) {
+          Navigator.pushNamed(
+            context,
+            '/quotes_detail',
+            arguments: notification.referenceId,
+          );
+        }
+        break;
+      case model.NotificationType.reviewReply:
+        Navigator.pushNamed(context, '/reviews');
+        break;
+      default:
+        // 기본 이동: 마이페이지
+        Navigator.pushNamed(context, '/mypage');
+        break;
+    }
+  }
+
+  void _handleVendorNavigation(model.Notification notification) {
+    switch (notification.type) {
+      case model.NotificationType.newEstimateRequest:
+      case model.NotificationType.designatedRequest:
+        // '견적 요청' 탭으로 이동 (Index 1)
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 1);
+        break;
+      case model.NotificationType.quoteSuccess:
+        // '보낸 견적' 탭으로 이동 (Index 2)
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 2);
+        break;
+      case model.NotificationType.newReview:
+        // '리뷰 관리' 탭으로 이동 (Index 3)
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 3);
+        break;
+      case model.NotificationType.portfolioViewCount:
+        // '포트폴리오' 탭으로 이동 (Index 4)
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 4);
+        break;
+      default:
+        // 기본 이동: 개요 탭
+        Navigator.pushNamed(context, '/partner/mypage', arguments: 0);
+        break;
+    }
   }
 }

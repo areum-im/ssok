@@ -42,7 +42,7 @@ class VendorDashboardResponse {
 /// 백엔드: VendorEstimateListResponse (ssok_back/dto/VendorEstimateListResponse.java)
 @JsonSerializable()
 class VendorEstimateListResponse {
-  final String id; // 견적 요청 ID
+  final String? id; // 견적 요청 ID
   final String? layoutId; // 연결된 3D 배치도 ID
   final String? layoutName; // 도면 이름
   final String? pdfUrl; // 도면 PDF URL
@@ -77,7 +77,7 @@ class VendorEstimateListResponse {
   final String? summarizedRequests;
 
   VendorEstimateListResponse({
-    required this.id,
+    this.id,
     this.layoutId,
     this.layoutName,
     this.pdfUrl,
@@ -214,20 +214,20 @@ class SentQuoteResponse {
 /// 웹: PortfolioResponse (src/types/index.ts)
 @JsonSerializable()
 class PortfolioResponse {
-  final String portfolioId;
-  final String title;
+  final String? portfolioId;
+  final String? title;
   final String? description;
   final List<String>? imageUrls;
   final String? projectDate;
-  final String createdAt; // ISO Date String
+  final String? createdAt; // ISO Date String
 
   PortfolioResponse({
-    required this.portfolioId,
-    required this.title,
+    this.portfolioId,
+    this.title,
     this.description,
     this.imageUrls,
     this.projectDate,
-    required this.createdAt,
+    this.createdAt,
   });
 
   factory PortfolioResponse.fromJson(Map<String, dynamic> json) =>

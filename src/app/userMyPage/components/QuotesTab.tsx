@@ -37,7 +37,7 @@ import {
   DirectQuoteResponse,
   ReviewSaveRequest,
 } from "@/types"; // 타입 정의 필요
-import { selectEstimateQuote } from "@/app/api/requestService"; // selectEstimateQuote 임포트
+import { selectEstimateQuote, getCompletionPhotos } from "@/app/api/requestService"; // selectEstimateQuote, getCompletionPhotos 임포트
 import QuoteModals from "./QuoteModals";
 import QuoteActionButtons from "./QuoteActionButtons"; // 상태별 액션 버튼 컴포넌트
 import { createReview } from "@/app/api/reviewService"; // 리뷰 API 추가
@@ -99,10 +99,33 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     region?: string; // 도착지 지역
   } | null>(null);
 
+  // 이사 완료 사진 상태
+  const [completionPhotos, setCompletionPhotos] = useState<string[]>([]);
+
   // showPaymentModal 상태 변화 감지
   React.useEffect(() => {
     console.log("🔥 useEffect: showPaymentModal 변경됨!", showPaymentModal);
   }, [showPaymentModal]);
+
+  // 💡 [NEW] 이사 완료 사진 가져오기
+  React.useEffect(() => {
+    const fetchCompletionPhotos = async () => {
+      if (!selectedAuctionId) {
+        setCompletionPhotos([]);
+        return;
+      }
+
+      const selectedAuction = reverseAuctions.find(a => a.id === selectedAuctionId);
+      if (selectedAuction?.status === 'MOVE_COMPLETED') {
+        const photos = await getCompletionPhotos(selectedAuctionId);
+        setCompletionPhotos(photos);
+      } else {
+        setCompletionPhotos([]);
+      }
+    };
+
+    fetchCompletionPhotos();
+  }, [selectedAuctionId, reverseAuctions]);
   // 업체 선택 버튼 클릭 시 결제 모달 열기
   const handleSelectQuoteClick = (
     quoteId: string,
@@ -132,24 +155,28 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
     if (!pendingQuoteSelection) return;
 
     try {
-      await onSelectQuote(
-        pendingQuoteSelection.quoteId,
-        pendingQuoteSelection.auctionId
-      );
-      setToastMessage({
-        message: "업체가 성공적으로 선택되었습니다!",
-        type: "success",
-      });
+      // 💡 [수정] DepositPaymentModal 내부에서 이미 API 호출함(select + deposit)
+      // 따라서 여기서는 UI 상태 업데이트만 진행
+
       setShowPaymentModal(false);
       setPendingQuoteSelection(null);
-      onRefresh(); // 목록 새로고침
-      setIsAuctionDetailView(false); // 상세 화면 닫기
-      setSelectedAuctionId(null);
-      setSelectedCompanyId(null);
-    } catch (error) {
-      console.error("Failed to select quote:", error);
+
+      // 💡 [FIX] 먼저 데이터 새로고침
+      await onRefresh();
+
+      // 💡 [FIX] 상세 화면은 유지 (사용자가 업데이트된 상태를 볼 수 있도록)
+      // setIsAuctionDetailView(false); // 제거
+      // setSelectedAuctionId(null); // 제거
+      // setSelectedCompanyId(null); // 제거
+
       setToastMessage({
-        message: "업체 선택에 실패했습니다. 다시 시도해주세요.",
+        message: "선입금 결제가 완료되었습니다!",
+        type: "success",
+      });
+    } catch (error) {
+      console.error("Failed to confirm payment:", error);
+      setToastMessage({
+        message: "결제 확인 중 오류가 발생했습니다.",
         type: "error",
       });
       setShowPaymentModal(false);
@@ -577,12 +604,39 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                             </div>
                           </div>
                         </div>
+
+                        {/* 💡 [NEW] 이사 완료 사진 (MOVE_COMPLETED 상태일 때만 표시) */}
+                        {auction.status === 'MOVE_COMPLETED' && completionPhotos.length > 0 && (
+                          <div>
+                            <h4 className="text-lg mb-4">이사 완료 사진</h4>
+                            <div className="grid grid-cols-2 gap-4">
+                              {completionPhotos.map((photoUrl, index) => (
+                                <div
+                                  key={index}
+                                  className="relative aspect-video rounded-lg overflow-hidden border border-border/30 hover:shadow-lg transition-shadow cursor-pointer"
+                                  onClick={() => window.open(photoUrl, '_blank')}
+                                >
+                                  <img
+                                    src={photoUrl}
+                                    alt={`이사 완료 사진 ${index + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                            <p className="text-sm text-muted-foreground mt-3 text-center">
+                              사진을 클릭하면 크게 볼 수 있습니다
+                            </p>
+                          </div>
+                        )}
                       </div>
 
                       {/* 하단 액션 버튼 */}
                       <div className="px-6 py-4 border-t border-border/30 space-y-2">
                         <QuoteActionButtons
                           status={selectedQuote.status}
+                          requestStatus={auction.status} // 💡 Request 상태 전달
+                          hasReview={auction.hasReview} // 💡 리뷰 여부 전달
                           companyName={selectedQuote.companyName}
                           amount={selectedQuote.amount}
                           quoteId={selectedQuote.id}
@@ -620,6 +674,7 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                               selectedQuote.companyName
                             );
                           }}
+                          onViewReview={() => router.push('/userMyPage?tab=reviews')}
                         />
                       </div>
                     </SSoKCard>
@@ -1244,23 +1299,34 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                                   {quote.amount.toLocaleString()}원
                                 </p>
                                 <div className="flex gap-2">
-                                  {/* 이 업체 선택하기 버튼 */}
-                                  <SSoKButton
-                                    variant="primary"
-                                    size="sm"
-                                    className="flex-1"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleSelectQuoteClick(
-                                        quote.id,
-                                        selectedAuction.id,
-                                        quote.companyName,
-                                        quote.amount
-                                      );
-                                    }}
-                                  >
-                                    이 업체 선택하기
-                                  </SSoKButton>
+                                  {/* 💡 [FIX] 상태에 따른 조건부 버튼 렌더링 */}
+                                  {selectedAuction.status === 'DEPOSIT_PAID' ||
+                                    selectedAuction.status === 'MOVE_COMPLETED' ||
+                                    selectedAuction.status === 'BALANCE_PAID' ||
+                                    selectedAuction.status === 'COMPLETED' ? (
+                                    // 선입금 완료 이후 상태
+                                    <div className="flex-1 px-4 py-2 rounded-lg bg-green-50 border border-green-200 text-green-700 text-sm text-center">
+                                      ✓ 선택 완료
+                                    </div>
+                                  ) : (
+                                    // 선택 전 상태
+                                    <SSoKButton
+                                      variant="primary"
+                                      size="sm"
+                                      className="flex-1"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleSelectQuoteClick(
+                                          quote.id,
+                                          selectedAuction.id,
+                                          quote.companyName,
+                                          quote.amount
+                                        );
+                                      }}
+                                    >
+                                      이 업체 선택하기
+                                    </SSoKButton>
+                                  )}
                                   {/* 파트너 상세 페이지로 이동 */}
                                   <SSoKButton
                                     variant="outline"
@@ -1561,6 +1627,8 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                   {/* 하단 액션 버튼 */}
                   <QuoteActionButtons
                     status={selectedQuote.status}
+                    requestStatus={selectedQuote.status} // DirectQuote는 1:1이므로 동일
+                    hasReview={false} // [TODO] 백엔드 DirectQuoteResponse에 hasReview 추가 시 연동
                     companyName={selectedQuote.companyName}
                     amount={selectedQuote.amount || 0}
                     quoteId={selectedQuote.id}
@@ -1598,6 +1666,7 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
                         selectedQuote.companyName
                       );
                     }}
+                    onViewReview={() => router.push('/userMyPage?tab=reviews')}
                   />
                 </SSoKCard>
               </div>
@@ -1649,17 +1718,21 @@ const QuotesTab: React.FC<QuotesTabProps> = ({
           setShowBalanceModal(false);
           setBalancePaymentInfo(null);
         }}
-        onBalanceSuccess={() => {
+        onBalanceSuccess={async () => {
           setShowBalanceModal(false);
-          if (balancePaymentInfo) {
-            setReviewTarget({
-              estimateRequestId: balancePaymentInfo.auctionId,
-              partnerId: balancePaymentInfo.partnerId,
-              partnerName: balancePaymentInfo.companyName,
-            });
-            setShowReviewModal(true);
-          }
-          onRefresh();
+          // 💡 [FIX] 먼저 데이터 새로고침
+          await onRefresh();
+          // 짧은 지연 후 리뷰 모달 표시 (상태 업데이트 보장)
+          setTimeout(() => {
+            if (balancePaymentInfo) {
+              setReviewTarget({
+                estimateRequestId: balancePaymentInfo.auctionId,
+                partnerId: balancePaymentInfo.partnerId,
+                partnerName: balancePaymentInfo.companyName,
+              });
+              setShowReviewModal(true);
+            }
+          }, 300);
         }}
         showReviewModal={showReviewModal}
         reviewTarget={reviewTarget}

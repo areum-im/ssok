@@ -52,6 +52,7 @@ public class ReviewController {
             .content(review.getContent())
             .rating(review.getRating())
             .imageUrls(review.getImageUrls())
+            .estimateRequestId(review.getEstimateRequestId()) // 💡 견적 요청 ID 추가
             .partnerName(review.getPartnerName())
             .vendorId(review.getVendorId())
             .region(review.getRegion())

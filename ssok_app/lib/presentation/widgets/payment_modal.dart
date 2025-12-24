@@ -36,9 +36,9 @@ class _PaymentModalState extends State<PaymentModal> {
 
   String _formatPrice(int price) {
     return price.toString().replaceAllMapped(
-          RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-          (Match m) => '${m[1]},',
-        );
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
   }
 
   Future<void> _handleSubmit() async {
@@ -61,9 +61,7 @@ class _PaymentModalState extends State<PaymentModal> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
         constraints: const BoxConstraints(maxWidth: 500),
         padding: const EdgeInsets.all(24),
@@ -79,14 +77,16 @@ class _PaymentModalState extends State<PaymentModal> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      '업체 선택 확정',
+                      '선입금 결제 및 업체 확정',
                       style: TextStyle(
-                        fontSize: 24,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     IconButton(
-                      onPressed: _isProcessing ? null : () => Navigator.pop(context),
+                      onPressed: _isProcessing
+                          ? null
+                          : () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                       style: IconButton.styleFrom(
                         backgroundColor: Colors.grey[100],
@@ -109,10 +109,7 @@ class _PaymentModalState extends State<PaymentModal> {
                     children: [
                       Text(
                         '선택한 업체',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -127,7 +124,7 @@ class _PaymentModalState extends State<PaymentModal> {
                 ),
                 const SizedBox(height: 16),
 
-                // 견적 금액
+                // 견적 금액 및 선입금 정보
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -145,11 +142,38 @@ class _PaymentModalState extends State<PaymentModal> {
                   ),
                   child: Column(
                     children: [
+                      // 총 견적 금액 (작게 표시)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '총 견적 금액',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                          Text(
+                            '₩${_formatPrice(widget.quotePrice)}',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.grey[700],
+                              fontWeight: FontWeight.w500,
+                              decoration:
+                                  TextDecoration.lineThrough, // 선 긋기 효과 (선택적)
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 24, thickness: 1),
+
+                      // 선입금 금액 (크게 강조)
                       Text(
-                        '총 견적 금액',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
+                        '선입금 (10%)',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -159,9 +183,11 @@ class _PaymentModalState extends State<PaymentModal> {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            _formatPrice(widget.quotePrice),
+                            _formatPrice(
+                              (widget.quotePrice * 0.1).round(),
+                            ), // 10% 계산
                             style: const TextStyle(
-                              fontSize: 32,
+                              fontSize: 36,
                               fontWeight: FontWeight.bold,
                               color: AppColors.primary,
                             ),
@@ -354,7 +380,9 @@ class _PaymentModalState extends State<PaymentModal> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: _isProcessing ? null : () => Navigator.pop(context),
+                        onPressed: _isProcessing
+                            ? null
+                            : () => Navigator.pop(context),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
@@ -378,7 +406,9 @@ class _PaymentModalState extends State<PaymentModal> {
                                 ),
                               )
                             : const Icon(Icons.check_circle),
-                        label: Text(_isProcessing ? '처리 중...' : '선택 완료'),
+                        label: Text(
+                          _isProcessing ? '처리 중...' : '선입금 결제 및 선택 완료',
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
@@ -416,7 +446,9 @@ class _CardNumberInputFormatter extends TextInputFormatter {
     for (int i = 0; i < text.length; i++) {
       buffer.write(text[i]);
       final nonZeroIndex = i + 1;
-      if (nonZeroIndex % 4 == 0 && nonZeroIndex != text.length && nonZeroIndex < 16) {
+      if (nonZeroIndex % 4 == 0 &&
+          nonZeroIndex != text.length &&
+          nonZeroIndex < 16) {
         buffer.write('-');
       }
     }

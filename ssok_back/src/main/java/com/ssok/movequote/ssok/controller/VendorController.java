@@ -47,6 +47,7 @@ public class VendorController {
 
   /**
    * POST /api/v1/vendors/quotes : 견적 제출
+   * 
    * @AuthenticationPrincipal을 통해 견적을 제출하는 파트너 ID를 얻습니다.
    */
   @PostMapping("/quotes")
@@ -129,47 +130,77 @@ public class VendorController {
   }
 
   /**
+   * POST /api/v1/vendors/portfolios/{id}/views : 포트폴리오 조회수 증가
+   * 인증 불필요 (누구나 조회 가능)
+   */
+  @PostMapping("/portfolios/{id}/views")
+  public ResponseEntity<Void> incrementPortfolioViews(@PathVariable String id) {
+    vendorService.incrementPortfolioViews(id);
+    return ResponseEntity.ok().build();
+  }
+
+  /**
+   * POST /api/v1/vendors/portfolios/{id}/likes : 포트폴리오 좋아요 토글
+   * 인증 불필요 (누구나 좋아요 가능)
+   * 
+   * @param id     포트폴리오 ID
+   * @param isLike true면 좋아요, false면 좋아요 취소
+   * @return 변경된 좋아요 수
+   */
+  @PostMapping("/portfolios/{id}/likes")
+  public ResponseEntity<Map<String, Long>> togglePortfolioLike(
+      @PathVariable String id,
+      @RequestParam boolean isLike) {
+
+    Long likes = vendorService.togglePortfolioLike(id, isLike);
+    return ResponseEntity.ok(Map.of("likes", likes));
+  }
+
+  /**
    * POST /api/v1/vendors/portfolio-images : 포트폴리오 이미지 업로드
    * (현재는 주석 처리 - Base64 방식 사용 중)
    */
   /*
-  @PostMapping("/portfolio-images")
-  public ResponseEntity<Map<String, String>> uploadPortfolioImage(
-      @RequestParam("image") MultipartFile file,
-      @AuthenticationPrincipal User vendor) throws IOException {
-
-    // 파일 유효성 검사
-    if (file.isEmpty()) {
-      throw new IllegalArgumentException("파일이 비어있습니다.");
-    }
-    if (file.getSize() > 5 * 1024 * 1024) { // 5MB 제한
-      throw new IllegalArgumentException("파일 크기는 5MB 이하여야 합니다.");
-    }
-    String contentType = file.getContentType();
-    if (contentType == null || !contentType.startsWith("image/")) {
-      throw new IllegalArgumentException("이미지 파일만 업로드 가능합니다.");
-    }
-
-    // 파일 저장
-    String originalFilename = file.getOriginalFilename();
-    String extension = originalFilename != null && originalFilename.contains(".")
-        ? originalFilename.substring(originalFilename.lastIndexOf("."))
-        : "";
-    String filename = UUID.randomUUID().toString() + extension;
-
-    Path uploadPath = Paths.get("uploads/portfolios");
-    if (!Files.exists(uploadPath)) {
-      Files.createDirectories(uploadPath);
-    }
-
-    Path filePath = uploadPath.resolve(filename);
-    Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-    String imageUrl = "http://localhost:8080/uploads/portfolios/" + filename;
-
-    return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
-  }
-  */
+   * @PostMapping("/portfolio-images")
+   * public ResponseEntity<Map<String, String>> uploadPortfolioImage(
+   * 
+   * @RequestParam("image") MultipartFile file,
+   * 
+   * @AuthenticationPrincipal User vendor) throws IOException {
+   * 
+   * // 파일 유효성 검사
+   * if (file.isEmpty()) {
+   * throw new IllegalArgumentException("파일이 비어있습니다.");
+   * }
+   * if (file.getSize() > 5 * 1024 * 1024) { // 5MB 제한
+   * throw new IllegalArgumentException("파일 크기는 5MB 이하여야 합니다.");
+   * }
+   * String contentType = file.getContentType();
+   * if (contentType == null || !contentType.startsWith("image/")) {
+   * throw new IllegalArgumentException("이미지 파일만 업로드 가능합니다.");
+   * }
+   * 
+   * // 파일 저장
+   * String originalFilename = file.getOriginalFilename();
+   * String extension = originalFilename != null && originalFilename.contains(".")
+   * ? originalFilename.substring(originalFilename.lastIndexOf("."))
+   * : "";
+   * String filename = UUID.randomUUID().toString() + extension;
+   * 
+   * Path uploadPath = Paths.get("uploads/portfolios");
+   * if (!Files.exists(uploadPath)) {
+   * Files.createDirectories(uploadPath);
+   * }
+   * 
+   * Path filePath = uploadPath.resolve(filename);
+   * Files.copy(file.getInputStream(), filePath,
+   * StandardCopyOption.REPLACE_EXISTING);
+   * 
+   * String imageUrl = "http://localhost:8080/uploads/portfolios/" + filename;
+   * 
+   * return ResponseEntity.ok(Map.of("imageUrl", imageUrl));
+   * }
+   */
 
   // --------------------------------------------------------------------------
   // 3. 파트너 대시보드 (추가된 로직)
@@ -220,8 +251,7 @@ public class VendorController {
     String optimizedSlogan = vendorService.optimizeVendorSlogan(
         vendor.getId(),
         request.getOriginalSlogan(),
-        request.getDescription()
-    );
+        request.getDescription());
 
     return ResponseEntity.ok(Map.of("optimizedSlogan", optimizedSlogan));
   }

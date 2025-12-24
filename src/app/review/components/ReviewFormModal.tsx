@@ -13,6 +13,7 @@ interface ReviewFormModalProps {
   initialPartnerId?: string; // 초기 파트너 ID
   initialPartnerName?: string; // 초기 파트너 이름 (표시용)
   initialRegion?: string; // 초기 지역
+  estimateRequestId: string; // [FIX] 견적 요청 ID 필수
 }
 
 export function ReviewFormModal({
@@ -21,7 +22,8 @@ export function ReviewFormModal({
   onSubmit,
   initialPartnerId,
   initialPartnerName,
-  initialRegion
+  initialRegion,
+  estimateRequestId
 }: ReviewFormModalProps) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
@@ -114,6 +116,7 @@ export function ReviewFormModal({
         serviceType: serviceType || undefined,
         keywords: selectedKeywords.length > 0 ? selectedKeywords : undefined,
         imageUrls: uploadedImageUrls.length > 0 ? uploadedImageUrls : undefined,
+        estimateRequestId: estimateRequestId, // [FIX] ID 전달
       });
 
       onClose(); // Close modal on successful submission

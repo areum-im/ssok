@@ -3,7 +3,6 @@ import '../../../core/network/dio_client.dart';
 import '../../../data/repositories/estimate_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/payment_modal.dart';
-import '../../widgets/deposit_payment_modal.dart';
 import 'move_completion_page.dart';
 
 /// 견적 상세 페이지 (웹: QuotesTab.tsx)
@@ -405,8 +404,8 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
   /// 업체 선택 처리
   Future<void> _handleQuoteSelection(String quoteId) async {
     try {
-      // 선택한 견적 정보 가져오기
-      final selectedQuote = _quotes.firstWhere((q) => q['id'] == quoteId);
+      // 선택한 견적 정보 가져오기 (필요 시 사용)
+      // final selectedQuote = _quotes.firstWhere((q) => q['id'] == quoteId);
 
       // 먼저 업체 선택 API 호출
       print(
@@ -415,34 +414,25 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
 
       await _estimateService.selectQuote(widget.requestId, quoteId);
 
+      // 업체 선택 성공 후 즉시 선입금 결제 처리 (PaymentModal에서 이미 카드정보 입력 및 확인됨)
+      await _estimateService.processDeposit(widget.requestId);
+
       if (mounted) {
-        // 선택 성공 후 선입금 모달 표시
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => DepositPaymentModal(
-            estimateId: widget.requestId,
-            companyName: selectedQuote['companyName'] ?? '업체',
-            quotePrice: (selectedQuote['quotePrice'] as num?)?.toInt() ?? 0,
-            onSuccess: () {
-              // 선입금 완료 후 페이지 새로고침
-              _fetchRequestDetail();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('업체 선택 및 선입금이 완료되었습니다!'),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            },
+        // 모든 처리 완료 후 페이지 새로고침 및 성공 메시지
+        _fetchRequestDetail();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('업체 선택 및 선입금 결제가 완료되었습니다!'),
+            backgroundColor: Colors.green,
           ),
         );
       }
     } catch (e) {
-      print('[QuotesDetailPage] 업체 선택 실패: $e');
+      print('[QuotesDetailPage] 업체 선택 및 결제 실패: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('업체 선택에 실패했습니다: $e'),
+            content: Text('처리 중 오류가 발생했습니다: $e'),
             backgroundColor: Colors.red,
           ),
         );

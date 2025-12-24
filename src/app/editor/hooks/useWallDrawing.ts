@@ -119,6 +119,103 @@ export const useWallDrawing = () => {
     };
 
     /**
+     * 축 스냅된 선과 벽의 교차점 찾기
+     * 첫 번째 점에서 수직/수평으로 그은 선이 벽과 만나는 지점을 반환
+     */
+    const snapToWallWithAxisConstraint = (
+        x: number,
+        y: number,
+        referencePoint: Point2D,
+        threshold: number = 25
+    ): { point: Point2D; shouldSplit: boolean; targetWall?: Wall } => {
+        // 먼저 축 스냅 적용 (수직 또는 수평)
+        const axisSnapped = snapToAxis(x, y, referencePoint, threshold);
+
+        // 축 스냅된 선의 방향 결정
+        const isVertical = Math.abs(axisSnapped.x - referencePoint.x) < 1;
+        const isHorizontal = Math.abs(axisSnapped.y - referencePoint.y) < 1;
+
+        if (!isVertical && !isHorizontal) {
+            // 축 스냅이 적용되지 않은 경우, 일반 벽 스냅 사용
+            return { point: axisSnapped, shouldSplit: false };
+        }
+
+        // 축 스냅된 선과 각 벽의 교차점 찾기
+        for (const wall of walls) {
+            let intersectionPoint: Point2D | null = null;
+
+            if (isVertical) {
+                // 수직선: x = referencePoint.x
+                const x1 = wall.start.x;
+                const y1 = wall.start.y;
+                const x2 = wall.end.x;
+                const y2 = wall.end.y;
+
+                // 벽이 수직선과 교차하는지 확인
+                if ((x1 <= referencePoint.x && referencePoint.x <= x2) ||
+                    (x2 <= referencePoint.x && referencePoint.x <= x1)) {
+                    // 교차점의 y 좌표 계산
+                    if (Math.abs(x2 - x1) > 0.1) {
+                        const t = (referencePoint.x - x1) / (x2 - x1);
+                        const intersectY = y1 + t * (y2 - y1);
+                        intersectionPoint = { x: referencePoint.x, y: intersectY };
+                    }
+                }
+            } else if (isHorizontal) {
+                // 수평선: y = referencePoint.y
+                const x1 = wall.start.x;
+                const y1 = wall.start.y;
+                const x2 = wall.end.x;
+                const y2 = wall.end.y;
+
+                // 벽이 수평선과 교차하는지 확인
+                if ((y1 <= referencePoint.y && referencePoint.y <= y2) ||
+                    (y2 <= referencePoint.y && referencePoint.y <= y1)) {
+                    // 교차점의 x 좌표 계산
+                    if (Math.abs(y2 - y1) > 0.1) {
+                        const t = (referencePoint.y - y1) / (y2 - y1);
+                        const intersectX = x1 + t * (x2 - x1);
+                        intersectionPoint = { x: intersectX, y: referencePoint.y };
+                    }
+                }
+            }
+
+            // 교차점이 있고, 마우스 위치와 가까운 경우
+            if (intersectionPoint) {
+                const dist = Math.sqrt(
+                    Math.pow(x - intersectionPoint.x, 2) +
+                    Math.pow(y - intersectionPoint.y, 2)
+                );
+
+                if (dist < threshold * 3) { // 더 넓은 범위에서 감지
+                    // 교차점이 벽의 중간 부분인지 확인 (끝점 제외)
+                    const MARGIN = 0.05;
+                    const wallLength = Math.sqrt(
+                        Math.pow(wall.end.x - wall.start.x, 2) +
+                        Math.pow(wall.end.y - wall.start.y, 2)
+                    );
+                    const distFromStart = Math.sqrt(
+                        Math.pow(intersectionPoint.x - wall.start.x, 2) +
+                        Math.pow(intersectionPoint.y - wall.start.y, 2)
+                    );
+                    const param = distFromStart / wallLength;
+
+                    if (param > MARGIN && param < 1 - MARGIN) {
+                        return {
+                            point: intersectionPoint,
+                            shouldSplit: true,
+                            targetWall: wall,
+                        };
+                    }
+                }
+            }
+        }
+
+        // 교차점을 찾지 못한 경우 축 스냅된 위치 반환
+        return { point: axisSnapped, shouldSplit: false };
+    };
+
+    /**
      * 연결된 벽 찾기 (topology)
      */
     const findConnectedWalls = (wall: Wall) => {
@@ -280,6 +377,7 @@ export const useWallDrawing = () => {
         // Utilities
         snapToWallEndpoint,
         snapToWallSegment,
+        snapToWallWithAxisConstraint,
         snapToAxis,
         snapToAngle,
         findConnectedWalls,

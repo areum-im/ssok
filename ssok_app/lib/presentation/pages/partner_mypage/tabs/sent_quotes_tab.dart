@@ -62,7 +62,18 @@ class _PartnerSentQuotesTabState extends State<PartnerSentQuotesTab> {
 
   List<SentQuoteResponse> get _filteredQuotes {
     if (_statusFilter == 'all') return _quotes;
-    return _quotes.where((quote) => quote.status == _statusFilter).toList();
+
+    return _quotes.where((quote) {
+      if (_statusFilter == 'COMPLETED') {
+        return quote.status == 'COMPLETED' ||
+            quote.status == 'BALANCE_PAID' ||
+            quote.status == 'MOVE_COMPLETED';
+      }
+      if (_statusFilter == 'SELECTED') {
+        return quote.status == 'SELECTED' || quote.status == 'DEPOSIT_PAID';
+      }
+      return quote.status == _statusFilter;
+    }).toList();
   }
 
   @override

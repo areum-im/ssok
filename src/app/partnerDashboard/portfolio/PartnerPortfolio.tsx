@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
@@ -7,7 +7,6 @@ import {
   Calendar,
   MapPin,
   Package,
-  Star,
   Heart,
   MessageCircle,
   Trash2,
@@ -16,21 +15,42 @@ import {
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
+import PortfolioFormModal from './PortfolioFormModal';
+import { getMyPortfolios, createPortfolio, updatePortfolio, deletePortfolio } from '@/app/api/vendorService';
+import { PortfolioResponse, PortfolioSaveRequest } from '@/types';
+
+// UI 전용 확장 Portfolio 타입 (API 데이터 + 추가 필드)
+interface ExtendedPortfolio extends PortfolioResponse {
+  location?: string;
+  date?: string;
+  moveType?: string;
+  images?: string[]; // imageUrls의 별칭
+  // views와 likes는 PortfolioResponse에서 이미 정의됨 (number)
+  // rating은 제거 (포트폴리오에는 별점이 없음)
+}
 
 export default function PartnerPortfolio() {
-  const [selectedImage, setSelectedImage] = useState<any>(null);
+  const [selectedImage, setSelectedImage] = useState<ExtendedPortfolio | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingPortfolio, setEditingPortfolio] = useState<ExtendedPortfolio | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 6;
 
-  // 포트폴리오 샘플 데이터
-  const portfolios = [
+  // 포트폴리오 데이터 (API에서 로드 + 더미 데이터)
+  const [portfolios, setPortfolios] = useState<ExtendedPortfolio[]>([
     {
-      id: 1,
+      id: '1',
+      vendorId: 'temp',
       title: '강남 아파트 이사 프로젝트',
       description: '34평 아파트 이사. 대형 가구 및 피아노 운반 포함. 고객 만족도 높았던 프로젝트입니다.',
       location: '서울시 강남구 역삼동 → 송파구 잠실동',
       date: '2025.01.10',
+      imageUrls: [
+        'https://images.unsplash.com/photo-1560184897-ae75f418493e?w=800&h=600&fit=crop',
+        'https://images.unsplash.com/photo-1581858726788-75bc0f6a952d?w=800&h=600&fit=crop',
+        'https://images.unsplash.com/photo-1556912172-45b7abe8b7e1?w=800&h=600&fit=crop',
+      ],
       images: [
         'https://images.unsplash.com/photo-1560184897-ae75f418493e?w=800&h=600&fit=crop',
         'https://images.unsplash.com/photo-1581858726788-75bc0f6a952d?w=800&h=600&fit=crop',
@@ -39,91 +59,152 @@ export default function PartnerPortfolio() {
       likes: 24,
       views: 156,
       moveType: '아파트 이사',
-      rating: 5
+      createdAt: '2025-01-10T00:00:00'
     },
-    {
-      id: 2,
-      title: '원룸 이사 완벽 포장 서비스',
-      description: '학생 원룸 이사로 짐이 많지 않았지만 깔끔하게 포장하여 안전하게 운반했습니다.',
-      location: '서울시 관악구 신림동 → 마포구 상암동',
-      date: '2025.01.08',
-      images: [
-        'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&h=600&fit=crop',
-        'https://images.unsplash.com/photo-1600585152220-90363fe7e115?w=800&h=600&fit=crop',
-      ],
-      likes: 18,
-      views: 89,
-      moveType: '원룸 이사',
-      rating: 5
-    },
-    {
-      id: 3,
-      title: '오피스텔 가구 분해 조립 서비스',
-      description: '침대, 책상 등 대형 가구 분해 및 재조립까지 완벽하게 마무리했습니다.',
-      location: '서울시 영등포구 여의도동 → 강서구 화곡동',
-      date: '2025.01.05',
-      images: [
-        'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800&h=600&fit=crop',
-        'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=800&h=600&fit=crop',
-        'https://images.unsplash.com/photo-1484154218962-a197022b5858?w=800&h=600&fit=crop',
-        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800&h=600&fit=crop',
-      ],
-      likes: 31,
-      views: 203,
-      moveType: '오피스텔 이사',
-      rating: 5
-    },
-    {
-      id: 4,
-      title: '��라 이사 전문 서비스',
-      description: '3층 빌라에서 2층 빌라로의 이사. 계단 작업이 많았지만 안전하게 완료했습니다.',
-      location: '서울시 성북구 정릉동 → 노원구 상계동',
-      date: '2025.01.03',
-      images: [
-        'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800&h=600&fit=crop',
-        'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=800&h=600&fit=crop',
-      ],
-      likes: 15,
-      views: 120,
-      moveType: '빌라 이사',
-      rating: 4
-    },
-    {
-      id: 5,
-      title: '주택 이사 장거리 운반',
-      description: '서울에서 수원까지 장거리 이사. 모든 짐을 안전하게 운반했습니다.',
-      location: '서울시 서초구 반포동 → 경기도 수원시 영통구',
-      date: '2024.12.28',
-      images: [
-        'https://images.unsplash.com/photo-1560448205-4d9b3e6bb6db?w=800&h=600&fit=crop',
-      ],
-      likes: 22,
-      views: 178,
-      moveType: '주택 이사',
-      rating: 5
-    },
-    {
-      id: 6,
-      title: '가족 이사 종합 서비스',
-      description: '침대, 소파, 냉장고 등 대형 가구와 가전 포함한 가족 이사 서비스입니다.',
-      location: '경기도 성남시 분당구 → 서울시 강남구 대치동',
-      date: '2024.12.20',
-      images: [
-        'https://images.unsplash.com/photo-1600607687644-c7171b42498b?w=800&h=600&fit=crop',
-        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800&h=600&fit=crop',
-        'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=800&h=600&fit=crop',
-      ],
-      likes: 28,
-      views: 192,
-      moveType: '주택 이사',
-      rating: 5
-    },
-  ];
+  ]);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // 최신순 정렬 (date 기준 내림차순)
-  const sortedPortfolios = portfolios.sort((a, b) => {
-    const dateA = new Date(a.date.replace(/\./g, '-')).getTime();
-    const dateB = new Date(b.date.replace(/\./g, '-')).getTime();
+  // Base64 이미지 변환 함수
+  const convertToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        resolve(reader.result as string);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  // API 데이터를 ExtendedPortfolio로 변환
+  const convertToExtendedPortfolio = (portfolio: PortfolioResponse): ExtendedPortfolio => {
+    return {
+      ...portfolio,
+      images: portfolio.imageUrls, // imageUrls를 images로도 사용
+      location: '서울시', // 기본값 (실제로는 별도 필드 필요)
+      date: new Date(portfolio.createdAt).toLocaleDateString('ko-KR').replace(/\. /g, '.').replace('.', ''),
+      moveType: '일반 이사', // 기본값
+    };
+  };
+
+  // 포트폴리오 목록 로드
+  const loadPortfolios = async () => {
+    try {
+      setIsLoading(true);
+      const data = await getMyPortfolios();
+
+      // API 데이터를 ExtendedPortfolio로 변환
+      const extendedData = data.map(convertToExtendedPortfolio);
+
+      // 더미 데이터와 합치기 (또는 API 데이터만 사용)
+      if (extendedData.length > 0) {
+        setPortfolios(extendedData);
+      }
+      // API 데이터가 없으면 더미 데이터 유지
+    } catch (error) {
+      console.error('포트폴리오 로드 실패:', error);
+      // 에러 시 더미 데이터 유지
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 컴포넌트 마운트 시 포트폴리오 로드
+  useEffect(() => {
+    loadPortfolios();
+  }, []);
+
+  // 포트폴리오 추가 핸들러
+  const handleAddPortfolio = async (data: any) => {
+    try {
+      // File 객체들을 Base64로 변환
+      const base64Images: string[] = [];
+      for (const file of data.images) {
+        const base64 = await convertToBase64(file);
+        base64Images.push(base64);
+      }
+
+      const portfolioRequest: PortfolioSaveRequest = {
+        title: data.title,
+        description: data.description,
+        imageUrls: base64Images
+      };
+
+      const newPortfolio = await createPortfolio(portfolioRequest);
+      alert('포트폴리오가 추가되었습니다!');
+      setIsAddModalOpen(false);
+
+      // 목록 새로고침
+      await loadPortfolios();
+    } catch (error) {
+      console.error('포트폴리오 추가 실패:', error);
+      alert('포트폴리오 추가에 실패했습니다.');
+    }
+  };
+
+  // 포트폴리오 수정 핸들러
+  const handleEditPortfolio = async (data: any) => {
+    if (!editingPortfolio) return;
+
+    try {
+      // File 객체들을 Base64로 변환
+      const base64Images: string[] = [];
+      for (const img of data.images) {
+        if (typeof img === 'string') {
+          // 기존 URL은 그대로 유지
+          base64Images.push(img);
+        } else {
+          // 새 파일은 Base64로 변환
+          const base64 = await convertToBase64(img);
+          base64Images.push(base64);
+        }
+      }
+
+      const portfolioRequest: PortfolioSaveRequest = {
+        title: data.title,
+        description: data.description,
+        imageUrls: base64Images
+      };
+
+      await updatePortfolio(editingPortfolio.id, portfolioRequest);
+      alert('포트폴리오가 수정되었습니다!');
+      setIsEditModalOpen(false);
+      setEditingPortfolio(null);
+
+      // 목록 새로고침
+      await loadPortfolios();
+    } catch (error) {
+      console.error('포트폴리오 수정 실패:', error);
+      alert('포트폴리오 수정에 실패했습니다.');
+    }
+  };
+
+  // 포트폴리오 삭제 핸들러
+  const handleDeletePortfolio = async (id: string) => {
+    if (!confirm('정말 삭제하시겠습니까?')) return;
+
+    try {
+      await deletePortfolio(id);
+      alert('포트폴리오가 삭제되었습니다.');
+
+      // 목록 새로고침
+      await loadPortfolios();
+    } catch (error) {
+      console.error('포트폴리오 삭제 실패:', error);
+      alert('포트폴리오 삭제에 실패했습니다.');
+    }
+  };
+
+  // 수정 모달 열기
+  const handleOpenEditModal = (portfolio: ExtendedPortfolio) => {
+    setEditingPortfolio(portfolio);
+    setIsEditModalOpen(true);
+  };
+
+  // 최신순 정렬 (createdAt 기준 내림차순)
+  const sortedPortfolios = [...portfolios].sort((a, b) => {
+    const dateA = new Date(a.createdAt).getTime();
+    const dateB = new Date(b.createdAt).getTime();
     return dateB - dateA; // 최신이 먼저
   });
 
@@ -181,7 +262,7 @@ export default function PartnerPortfolio() {
               className="text-[#10B981] text-2xl"
               style={{ fontFamily: 'GmarketSans, sans-serif' }}
             >
-              {portfolios.reduce((sum, p) => sum + p.views, 0)}
+              {portfolios.reduce((sum, p) => sum + (p.views || 0), 0)}
             </p>
           </div>
           <div className="bg-white rounded-xl p-5 shadow-lg border border-[#E2E8F0]">
@@ -193,133 +274,125 @@ export default function PartnerPortfolio() {
               className="text-[#EF4444] text-2xl"
               style={{ fontFamily: 'GmarketSans, sans-serif' }}
             >
-              {portfolios.reduce((sum, p) => sum + p.likes, 0)}
-            </p>
-          </div>
-          <div className="bg-white rounded-xl p-5 shadow-lg border border-[#E2E8F0]">
-            <div className="flex items-center gap-2 mb-1">
-              <Star className="w-5 h-5 text-[#F59E0B]" />
-              <p className="text-[#64748B] text-xs">평균 평점</p>
-            </div>
-            <p
-              className="text-[#F59E0B] text-2xl"
-              style={{ fontFamily: 'GmarketSans, sans-serif' }}
-            >
-              {(portfolios.reduce((sum, p) => sum + p.rating, 0) / portfolios.length).toFixed(1)}
+              {portfolios.reduce((sum, p) => sum + (p.likes || 0), 0)}
             </p>
           </div>
         </div>
+
+        {/* Loading State */}
+        {isLoading && (
+          <div className="flex justify-center items-center py-20">
+            <div className="animate-spin rounded-full h-12 w-12 border-4 border-[#6366F1] border-t-transparent"></div>
+          </div>
+        )}
 
         {/* Portfolio Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {currentPortfolios.map((portfolio, index) => (
-            <motion.div
-              key={portfolio.id}
-              whileHover={{ y: -8, boxShadow: '0 20px 40px rgba(0,0,0,0.1)' }}
-              className="bg-white rounded-xl overflow-hidden shadow-lg border border-[#E2E8F0] cursor-pointer group"
-              onClick={() => setSelectedImage(portfolio)}
-            >
-              {/* Image Thumbnail */}
-              <div className="relative h-56 overflow-hidden">
-                <img
-                  src={portfolio.images[0]}
-                  alt={portfolio.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+        {!isLoading && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {currentPortfolios.map((portfolio, index) => (
+              <motion.div
+                key={portfolio.id}
+                whileHover={{ y: -8, boxShadow: '0 20px 40px rgba(0,0,0,0.1)' }}
+                className="bg-white rounded-xl overflow-hidden shadow-lg border border-[#E2E8F0] cursor-pointer group"
+                onClick={() => setSelectedImage(portfolio)}
+              >
+                {/* Image Thumbnail */}
+                <div className="relative h-56 overflow-hidden">
+                  <img
+                    src={(portfolio.images && portfolio.images[0]) || (portfolio.imageUrls && portfolio.imageUrls[0]) || ''}
+                    alt={portfolio.title}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
 
-                {/* Image Count Badge */}
-                {portfolio.images.length > 1 && (
-                  <div className="absolute top-3 right-3 px-2.5 py-1.5 bg-black/70 backdrop-blur-sm text-white rounded-lg text-xs flex items-center gap-1">
-                    <ImageIcon className="w-3.5 h-3.5" />
-                    <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
-                      {portfolio.images.length}
-                    </span>
-                  </div>
-                )}
+                  {/* Image Count Badge */}
+                  {((portfolio.images && portfolio.images.length > 1) || (portfolio.imageUrls && portfolio.imageUrls.length > 1)) && (
+                    <div className="absolute top-3 right-3 px-2.5 py-1.5 bg-black/70 backdrop-blur-sm text-white rounded-lg text-xs flex items-center gap-1">
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      <span style={{ fontFamily: 'GmarketSans, sans-serif' }}>
+                        {portfolio.images?.length || portfolio.imageUrls?.length || 0}
+                      </span>
+                    </div>
+                  )}
 
-                {/* Move Type Badge */}
-                <div className="absolute top-3 left-3 px-2.5 py-1.5 bg-[#6366F1] text-white rounded-lg text-xs"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                >
-                  {portfolio.moveType}
+                  {/* Move Type Badge */}
+                  {portfolio.moveType && (
+                    <div className="absolute top-3 left-3 px-2.5 py-1.5 bg-[#6366F1] text-white rounded-lg text-xs"
+                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                    >
+                      {portfolio.moveType}
+                    </div>
+                  )}
                 </div>
-              </div>
 
-              {/* Content */}
-              <div className="p-5">
-                <h3
-                  className="text-[#1E293B] text-lg mb-2 line-clamp-1"
-                  style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                >
-                  {portfolio.title}
-                </h3>
-                <p className="text-[#64748B] text-sm mb-3 line-clamp-2">
-                  {portfolio.description}
-                </p>
-
-                {/* Location */}
-                <div className="flex items-start gap-2 mb-3">
-                  <MapPin className="w-4 h-4 text-[#6366F1] mt-0.5 flex-shrink-0" />
-                  <p className="text-[#64748B] text-xs line-clamp-2">
-                    {portfolio.location}
+                {/* Content */}
+                <div className="p-5">
+                  <h3
+                    className="text-[#1E293B] text-lg mb-2 line-clamp-1"
+                    style={{ fontFamily: 'GmarketSans, sans-serif' }}
+                  >
+                    {portfolio.title}
+                  </h3>
+                  <p className="text-[#64748B] text-sm mb-3 line-clamp-2">
+                    {portfolio.description}
                   </p>
-                </div>
 
-                {/* Stats */}
-                <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0]">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-1">
-                      <Eye className="w-4 h-4 text-[#64748B]" />
-                      <span className="text-[#64748B] text-xs">{portfolio.views}</span>
+                  {/* Location */}
+                  {portfolio.location && (
+                    <div className="flex items-start gap-2 mb-3">
+                      <MapPin className="w-4 h-4 text-[#6366F1] mt-0.5 flex-shrink-0" />
+                      <p className="text-[#64748B] text-xs line-clamp-2">
+                        {portfolio.location}
+                      </p>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Heart className="w-4 h-4 text-[#EF4444]" />
-                      <span className="text-[#64748B] text-xs">{portfolio.likes}</span>
+                  )}
+
+                  {/* Stats */}
+                  <div className="flex items-center justify-between pt-3 border-t border-[#E2E8F0]">
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-1">
+                        <Eye className="w-4 h-4 text-[#64748B]" />
+                        <span className="text-[#64748B] text-xs">{portfolio.views || 0}</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Heart className="w-4 h-4 text-[#EF4444]" />
+                        <span className="text-[#64748B] text-xs">{portfolio.likes || 0}</span>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    {[...Array(5)].map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`w-3.5 h-3.5 ${i < portfolio.rating ? 'text-[#F59E0B] fill-[#F59E0B]' : 'text-[#E2E8F0]'
-                          }`}
-                      />
-                    ))}
+                </div>
+
+                {/* Action Buttons (Hover) */}
+                <div className="absolute top-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-2">
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenEditModal(portfolio);
+                      }}
+                      className="p-2 bg-white/90 backdrop-blur-sm rounded-lg hover:bg-white transition-all shadow-lg"
+                    >
+                      <Edit className="w-4 h-4 text-[#6366F1]" />
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeletePortfolio(portfolio.id);
+                      }}
+                      className="p-2 bg-white/90 backdrop-blur-sm rounded-lg hover:bg-white transition-all shadow-lg"
+                    >
+                      <Trash2 className="w-4 h-4 text-[#EF4444]" />
+                    </motion.button>
                   </div>
                 </div>
-              </div>
-
-              {/* Action Buttons (Hover) */}
-              <div className="absolute top-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                <div className="flex gap-2">
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      // Edit logic
-                    }}
-                    className="p-2 bg-white/90 backdrop-blur-sm rounded-lg hover:bg-white transition-all shadow-lg"
-                  >
-                    <Edit className="w-4 h-4 text-[#6366F1]" />
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      // Delete logic
-                    }}
-                    className="p-2 bg-white/90 backdrop-blur-sm rounded-lg hover:bg-white transition-all shadow-lg"
-                  >
-                    <Trash2 className="w-4 h-4 text-[#EF4444]" />
-                  </motion.button>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
 
         {/* Pagination */}
         {portfolios.length > itemsPerPage && (
@@ -378,7 +451,7 @@ export default function PartnerPortfolio() {
         )}
 
         {/* Empty State */}
-        {portfolios.length === 0 && (
+        {portfolios.length === 0 && !isLoading && (
           <div className="bg-white rounded-xl p-16 shadow-lg border border-[#E2E8F0] text-center">
             <ImageIcon className="w-16 h-16 text-[#64748B] mx-auto mb-4" />
             <h3
@@ -430,7 +503,7 @@ export default function PartnerPortfolio() {
               <div className="p-6 space-y-6">
                 {/* Image Gallery */}
                 <div className="grid grid-cols-2 gap-4">
-                  {selectedImage.images.map((img: string, idx: number) => (
+                  {(selectedImage.images || selectedImage.imageUrls || []).map((img: string, idx: number) => (
                     <img
                       key={idx}
                       src={img}
@@ -447,39 +520,34 @@ export default function PartnerPortfolio() {
                     <p className="text-[#1E293B]">{selectedImage.description}</p>
                   </div>
 
-                  <div className="flex items-start gap-2">
-                    <MapPin className="w-5 h-5 text-[#6366F1] mt-0.5" />
-                    <div>
-                      <p className="text-[#64748B] text-sm mb-1">이동 경로</p>
-                      <p className="text-[#1E293B]">{selectedImage.location}</p>
+                  {selectedImage.location && (
+                    <div className="flex items-start gap-2">
+                      <MapPin className="w-5 h-5 text-[#6366F1] mt-0.5" />
+                      <div>
+                        <p className="text-[#64748B] text-sm mb-1">이동 경로</p>
+                        <p className="text-[#1E293B]">{selectedImage.location}</p>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-5 h-5 text-[#6366F1]" />
-                    <div>
-                      <p className="text-[#64748B] text-sm mb-1">완료 날짜</p>
-                      <p className="text-[#1E293B]">{selectedImage.date}</p>
+                  {selectedImage.date && (
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-5 h-5 text-[#6366F1]" />
+                      <div>
+                        <p className="text-[#64748B] text-sm mb-1">완료 날짜</p>
+                        <p className="text-[#1E293B]">{selectedImage.date}</p>
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <div className="flex items-center gap-6 pt-4 border-t border-[#E2E8F0]">
                     <div className="flex items-center gap-2">
                       <Eye className="w-5 h-5 text-[#64748B]" />
-                      <span className="text-[#1E293B]">{selectedImage.views} 조회</span>
+                      <span className="text-[#1E293B]">{selectedImage.views || 0} 조회</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Heart className="w-5 h-5 text-[#EF4444]" />
-                      <span className="text-[#1E293B]">{selectedImage.likes} 좋아요</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {[...Array(5)].map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`w-4 h-4 ${i < selectedImage.rating ? 'text-[#F59E0B] fill-[#F59E0B]' : 'text-[#E2E8F0]'
-                            }`}
-                        />
-                      ))}
+                      <span className="text-[#1E293B]">{selectedImage.likes || 0} 좋아요</span>
                     </div>
                   </div>
                 </div>
@@ -488,6 +556,33 @@ export default function PartnerPortfolio() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Add Portfolio Modal */}
+      <PortfolioFormModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSubmit={handleAddPortfolio}
+        mode="create"
+      />
+
+      {/* Edit Portfolio Modal */}
+      <PortfolioFormModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingPortfolio(null);
+        }}
+        onSubmit={handleEditPortfolio}
+        initialData={editingPortfolio ? {
+          title: editingPortfolio.title,
+          description: editingPortfolio.description,
+          location: editingPortfolio.location || '',
+          date: editingPortfolio.date || new Date().toISOString().split('T')[0],
+          moveType: editingPortfolio.moveType || '일반 이사',
+          images: [] // 수정 시 기존 이미지 URL을 File로 변환하는 로직 필요
+        } : undefined}
+        mode="edit"
+      />
     </div>
   );
 }

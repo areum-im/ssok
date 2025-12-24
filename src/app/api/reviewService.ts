@@ -202,3 +202,53 @@ export interface KeywordStat {
   keyword: string;
   count: number;
 }
+
+/**
+ * [POST /api/v1/reviews/{reviewId}/reply] 리뷰에 답글 작성/수정
+ */
+export async function replyToReview(
+  reviewId: string,
+  vendorReply: string
+): Promise<ReviewResponse> {
+  try {
+    console.log("📤 리뷰 답글 작성 요청:", { reviewId, vendorReply });
+
+    const response = await api.post<ReviewResponse>(
+      `/reviews/${reviewId}/reply`,
+      { vendorReply }
+    );
+
+    console.log("✅ 리뷰 답글 작성 성공:", response.data);
+    return response.data;
+  } catch (error: any) {
+    console.error("❌ 리뷰 답글 작성 실패:", error);
+    console.error("❌ 응답 데이터:", error.response?.data);
+
+    const message =
+      error.response?.data?.message || "답글 작성 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}
+
+/**
+ * [DELETE /api/v1/reviews/{reviewId}/reply] 리뷰 답글 삭제
+ */
+export async function deleteReviewReply(reviewId: string): Promise<ReviewResponse> {
+  try {
+    console.log("📤 리뷰 답글 삭제 요청:", reviewId);
+
+    const response = await api.delete<ReviewResponse>(
+      `/reviews/${reviewId}/reply`
+    );
+
+    console.log("✅ 리뷰 답글 삭제 성공:", response.data);
+    return response.data;
+  } catch (error: any) {
+    console.error("❌ 리뷰 답글 삭제 실패:", error);
+    console.error("❌ 응답 데이터:", error.response?.data);
+
+    const message =
+      error.response?.data?.message || "답글 삭제 중 오류가 발생했습니다.";
+    throw new Error(message);
+  }
+}

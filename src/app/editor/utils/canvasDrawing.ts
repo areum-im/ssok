@@ -436,15 +436,7 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[],
         ctx.rotate(angle);
 
         // 벽을 따라가는 길이(문 너비)
-        // 벽을 "지우는" 효과 (배경색 사각형)
         const widthPx = (opening.width * 0.5) * (opening.type === 'door' ? 1.5 : 1);
-
-        // 2D 평면도에서는 벽 두께(약 4~6픽셀)보다 조금 더 두껍게 지우기
-        const eraseHeight = 12 / scale;
-
-        ctx.fillStyle = '#f8fafc'; // 배경색과 동일하게
-        // 벽 높이에 맞춰 지우기 영역도 조절
-        ctx.fillRect(-widthPx / 2, -eraseHeight / 2, widthPx, eraseHeight);
 
         // 문/창문 심볼 그리기
         // 선택된 아이디면 빨간색, 아니면 원래 색
@@ -474,14 +466,13 @@ export const drawWalls = (ctx: CanvasRenderingContext2D, walls: Wall[],
           ctx.stroke();
         } else if (opening.type === 'window') {
           // 창문: 사각형 + 중간 선
-          // 창문 높이는 벽 높이의 50% (1cm = 0.5px)
-          const windowHeightPx = eraseHeight;
+          const windowHeightPx = 8 / scale;
           const halfHeight = windowHeightPx / 2;
 
+          // 테두리만 그리기 (배경 제거)
           ctx.strokeRect(-widthPx / 2, -halfHeight, widthPx, windowHeightPx);
-          ctx.fillStyle = '#fff';
-          ctx.fillRect(-widthPx / 2, -halfHeight, widthPx, windowHeightPx);
 
+          // 중간 선
           ctx.beginPath();
           ctx.moveTo(-widthPx / 2, 0);
           ctx.lineTo(widthPx / 2, 0);

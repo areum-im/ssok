@@ -59,24 +59,53 @@ class _NotificationBellState extends State<NotificationBell> {
     return OverlayPortal(
       controller: _overlayController,
       overlayChildBuilder: (context) {
-        return Positioned(
-          top: 60,
-          right: 16,
-          child: NotificationDropdown(
-            onClose: () {
-              _overlayController.hide();
-              // 드롭다운을 닫을 때 읽지 않은 개수 다시 조회
-              _loadUnreadCount();
-            },
-            onRead: _loadUnreadCount,
-          ),
+        return Stack(
+          children: [
+            // 1. 전체 화면 투명 배리어 (클릭 시 닫기)
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: _toggleDropdown,
+                behavior: HitTestBehavior.opaque,
+                child: Container(color: Colors.transparent),
+              ),
+            ),
+            // 2. 드롭다운 위치 지정
+            Positioned(
+              top:
+                  kToolbarHeight +
+                  MediaQuery.of(context).padding.top +
+                  8, // 상태바 + 앱바 높이 고려
+              right: 16,
+              left: 16, // 모바일에서 가로 꽉 차게 (여백 16)
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: 400,
+                ), // 태블릿 대응 (최대 너비 제한)
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: NotificationDropdown(
+                    onClose: () {
+                      _overlayController.hide();
+                      _loadUnreadCount();
+                    },
+                    onRead: _loadUnreadCount,
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
       child: Stack(
         children: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
-            onPressed: _toggleDropdown,
+            onPressed: () {
+              _toggleDropdown(); // 토글
+              if (!_overlayController.isShowing) {
+                // 열릴 때 읽음 처리 혹은 갱신 로직이 필요하다면 여기에 추가
+              }
+            },
             tooltip: '알림',
           ),
           if (_unreadCount > 0)

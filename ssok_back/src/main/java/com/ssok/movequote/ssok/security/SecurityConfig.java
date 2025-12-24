@@ -101,6 +101,10 @@ public class SecurityConfig {
             // 💡 [이미지 업로드 추가] 업로드된 이미지 파일 접근 허용
             .requestMatchers("/uploads/**").permitAll()
 
+            // 💡 [포트폴리오 통계] 포트폴리오 조회수 및 좋아요는 인증 없이 가능
+            .requestMatchers(HttpMethod.POST, "/api/v1/vendors/portfolios/*/views").permitAll()
+            .requestMatchers(HttpMethod.POST, "/api/v1/vendors/portfolios/*/likes").permitAll()
+
             // 파트너(VENDOR) 전용 경로: ROLE_VENDOR 권한만 허용
             .requestMatchers("/api/v1/vendors/**").hasRole("VENDOR")
 

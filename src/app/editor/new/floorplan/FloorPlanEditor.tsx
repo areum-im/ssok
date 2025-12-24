@@ -1745,6 +1745,7 @@ export default function FloorPlanEditor({
                   <span className="text-[#64748B]">×</span>
                 </button>
               </div>
+              {/* 가구 속성 편집 */}
               {canvasFurniture.find((f) => f.id === selectedId) &&
                 (() => {
                   const item = canvasFurniture.find(
@@ -1866,6 +1867,69 @@ export default function FloorPlanEditor({
                         >
                           <Trash2 className="w-4 h-4" />
                           삭제하기
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+              {/* 방 속성 편집 */}
+              {rooms.find((r) => r.id === selectedId) &&
+                (() => {
+                  const room = rooms.find((r) => r.id === selectedId)!;
+                  return (
+                    <div className="space-y-6">
+                      <div>
+                        <label className="block text-xs font-medium text-[#64748B] mb-2">
+                          방 이름
+                        </label>
+                        <input
+                          type="text"
+                          value={room.name}
+                          onChange={(e) => {
+                            const { updateRoom, saveHistory } = useEditorStore.getState();
+                            updateRoom(room.id, { name: e.target.value });
+                          }}
+                          onBlur={() => {
+                            // 입력이 끝나면 히스토리 저장
+                            const { saveHistory } = useEditorStore.getState();
+                            saveHistory();
+                          }}
+                          placeholder="예: 거실, 침실, 주방"
+                          className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm focus:outline-none focus:border-[#6366F1]"
+                          style={{ fontFamily: "GmarketSans, sans-serif" }}
+                        />
+                      </div>
+
+                      <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                        <div className="flex items-center gap-2 mb-2">
+                          <Square className="w-4 h-4 text-[#6366F1]" />
+                          <span className="text-xs font-medium text-[#64748B]">
+                            방 정보
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className="text-[#94A3B8]">꼭짓점 개수</span>
+                            <span className="text-[#1E293B] font-medium">
+                              {room.points.length}개
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-4 border-t border-[#E2E8F0]">
+                        <button
+                          onClick={() => {
+                            const { deleteRoom, saveHistory } = useEditorStore.getState();
+                            deleteRoom(room.id);
+                            saveHistory();
+                            setSelectedId(null);
+                          }}
+                          className="w-full py-2.5 bg-red-50 text-red-600 rounded-xl hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          방 삭제하기
                         </button>
                       </div>
                     </div>

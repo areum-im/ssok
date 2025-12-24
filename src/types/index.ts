@@ -182,8 +182,9 @@ export interface ReverseAuctionResponse {
   quotesReceived: number; // 받은 견적 수
   fromAddress?: string; // 출발지 주소 추가 (optional)
   toAddress?: string; // 도착지 주소 추가 (optional)
+  hasReview: boolean; // 💡 리뷰 작성 여부
 
-  status: "COMPLETED" | "IN_PROGRESS" | "WAITING" | "ACTIVE"; // 역경매 상태 (ENUM과 일치)
+  status: "COMPLETED" | "IN_PROGRESS" | "WAITING" | "ACTIVE" | "DEPOSIT_PAID" | "MOVE_COMPLETED" | "BALANCE_PAID" | "SELECTED"; // 역경매 상태 (ENUM과 일치)
 
   // 상세 견적 목록
   quotes: {
@@ -632,6 +633,8 @@ export interface PortfolioResponse {
   title: string;
   description: string;
   imageUrls: string[];
+  views: number; // 조회수
+  likes: number; // 좋아요 수
   createdAt: string; // ISO Date String
 }
 

@@ -263,3 +263,30 @@ export async function completeMoveEstimate(
     throw new Error(message);
   }
 }
+
+/**
+ * 포트폴리오 조회수 증가
+ * POST /api/v1/vendors/portfolios/{id}/views
+ * @public 인증 불필요
+ */
+export async function incrementPortfolioViews(portfolioId: string): Promise<void> {
+  await api.post(`/vendors/portfolios/${portfolioId}/views`);
+}
+
+/**
+ * 포트폴리오 좋아요 토글
+ * POST /api/v1/vendors/portfolios/{id}/likes?isLike=true/false
+ * @public 인증 불필요
+ * @param portfolioId - 포트폴리오 ID
+ * @param isLike - true면 좋아요, false면 좋아요 취소
+ * @returns 변경된 좋아요 수
+ */
+export async function togglePortfolioLike(
+  portfolioId: string,
+  isLike: boolean
+): Promise<number> {
+  const response = await api.post<{ likes: number }>(
+    `/vendors/portfolios/${portfolioId}/likes?isLike=${isLike}`
+  );
+  return response.data.likes;
+}
