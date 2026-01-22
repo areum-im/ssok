@@ -4,23 +4,24 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Shield, Award, ThumbsUp, Users } from 'lucide-react';
 import Link from 'next/link';
+import { ImageWithFallback } from '../../components/ImageWithFallback';
 
 const topRowPartners = [
-  { name: '삼성이사', color: 'from-blue-600 to-blue-400' },
-  { name: '현대이사', color: 'from-slate-700 to-slate-500' },
-  { name: '한진이사', color: 'from-red-600 to-orange-500' },
-  { name: '경동이사', color: 'from-green-600 to-emerald-400' },
-  { name: 'CJ대한통운', color: 'from-red-500 to-pink-400' },
-  { name: '로젠이사', color: 'from-purple-600 to-violet-400' },
+  { name: '삼성이사', logo: '/samsung_moving.png' },
+  { name: '현대이사', logo: '/hyundai_moving.png' },
+  { name: '한진이사', logo: '/hanjin_moving.png' },
+  { name: '경동이사', logo: '/kyungdong_moving.png' },
+  { name: 'CJ대한통운', logo: '/cj_moving.png' },
+  { name: '로젠이사', logo: '/logen_moving.png' },
 ];
 
 const bottomRowPartners = [
-  { name: '용마이사', color: 'from-orange-600 to-amber-400' },
-  { name: '포장이사', color: 'from-teal-600 to-cyan-400' },
-  { name: '다이렉트이사', color: 'from-indigo-600 to-blue-400' },
-  { name: '24시이사', color: 'from-emerald-600 to-green-400' },
-  { name: '원룸이사', color: 'from-pink-600 to-rose-400' },
-  { name: '탑이사', color: 'from-yellow-600 to-orange-400' },
+  { name: '용마이사', logo: '/yongma_moving.png' },
+  { name: '포장이사', logo: '/pojang_moving.png' },
+  { name: '다이렉트이사', logo: '/direct_moving.png' },
+  { name: '24시이사', logo: '/24h_moving.png' },
+  { name: '원룸이사', logo: '/oneroom_moving.png' },
+  { name: '탑이사', logo: '/top_moving.png' },
 ];
 
 const stats = [
@@ -111,14 +112,13 @@ export default function PartnerSection() {
                   <motion.div
                     whileHover={{ scale: 1.05 }}
                     transition={{ duration: 0.3 }}
-                    className={`h-24 bg-gradient-to-br ${partner.color} rounded-xl flex items-center justify-center shadow-md`}
+                    className="h-24 flex items-center justify-center"
                   >
-                    <span
-                      className="text-white font-bold text-xl"
-                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                    >
-                      {partner.name}
-                    </span>
+                    <ImageWithFallback
+                      src={partner.logo}
+                      alt={partner.name}
+                      className="w-full h-full object-contain"
+                    />
                   </motion.div>
                 </div>
               ))}
@@ -138,14 +138,13 @@ export default function PartnerSection() {
                   <motion.div
                     whileHover={{ scale: 1.05 }}
                     transition={{ duration: 0.3 }}
-                    className={`h-24 bg-gradient-to-br ${partner.color} rounded-xl flex items-center justify-center shadow-md`}
+                    className="h-24 flex items-center justify-center"
                   >
-                    <span
-                      className="text-white font-bold text-xl"
-                      style={{ fontFamily: 'GmarketSans, sans-serif' }}
-                    >
-                      {partner.name}
-                    </span>
+                    <ImageWithFallback
+                      src={partner.logo}
+                      alt={partner.name}
+                      className="w-full h-full object-contain"
+                    />
                   </motion.div>
                 </div>
               ))}
@@ -165,12 +164,12 @@ export default function PartnerSection() {
           </p>
           <Link href="/partners" passHref>
             <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="px-8 py-4 bg-[#6366F1] text-white rounded-xl font-bold shadow-lg hover:shadow-xl hover:bg-[#5558E3] transition-all"
-                style={{ fontFamily: 'GmarketSans, sans-serif' }}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="px-8 py-4 bg-[#6366F1] text-white rounded-xl font-bold shadow-lg hover:shadow-xl hover:bg-[#5558E3] transition-all"
+              style={{ fontFamily: 'GmarketSans, sans-serif' }}
             >
-                파트너 전체보기
+              파트너 전체보기
             </motion.button>
           </Link>
         </motion.div>
