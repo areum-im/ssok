@@ -41,10 +41,8 @@ export default function FeatureShowcaseSection() {
           <div className="relative bg-white rounded-xl shadow-2xl overflow-hidden aspect-[16/10]">
             <div className="absolute inset-0">
               <ImageWithFallback
-                src={
-                  "https://placehold.co/1280x800/e2e8f0/64748b?text=Empty+Room"
-                }
-                alt="빈 방"
+                src="/room_3d_render.png"
+                alt="2D 도면"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -56,10 +54,8 @@ export default function FeatureShowcaseSection() {
               }}
             >
               <ImageWithFallback
-                src={
-                  "https://placehold.co/1280x800/6366f1/fff?text=Furnished+Room"
-                }
-                alt="가구가 채워진 방"
+                src="/room_2d_floorplan.png"
+                alt="3D 공간"
                 className="w-full h-full object-cover"
               />
             </motion.div>
@@ -99,7 +95,7 @@ export default function FeatureShowcaseSection() {
                 className="text-sm font-bold text-[#64748B]"
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
-                Before: 빈 방
+                2D 도면
               </span>
             </div>
             <div className="absolute bottom-8 right-8 bg-white/90 backdrop-blur-sm px-4 py-2 rounded-xl">
@@ -107,7 +103,7 @@ export default function FeatureShowcaseSection() {
                 className="text-sm font-bold text-[#6366F1]"
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
-                After: 가구 배치 완료
+                3D 공간
               </span>
             </div>
           </div>

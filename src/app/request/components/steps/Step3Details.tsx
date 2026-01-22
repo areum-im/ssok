@@ -108,8 +108,9 @@ export default function Step3Details() {
 
       {/* 총 무게 요약 */}
       <div className="bg-gradient-to-br from-[#6366F1] to-[#8B5CF6] rounded-xl p-6 text-white">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex items-center gap-12">
+          {/* 좌측: 총 이삿짐 부피 */}
+          <div className="flex-1 ml-8">
             <p
               className="text-white/80 mb-2"
               style={{ fontFamily: "GmarketSans, sans-serif" }}
@@ -132,8 +133,7 @@ export default function Step3Details() {
             </div>
             {isLoadingTrucks ? (
               <p className="text-white/70 text-sm mt-2 flex items-center">
-                <Truck className="w-4 h-4 mr-1 animate-pulse" /> 예상 트럭 분석
-                중...
+                <Truck className="w-4 h-4 mr-1 animate-pulse" /> 예상 트럭 분석 중...
               </p>
             ) : formData.estimatedTrucks ? (
               <p className="text-white text-sm mt-2 flex items-center">
@@ -142,75 +142,67 @@ export default function Step3Details() {
               </p>
             ) : (
               formData.layoutId && ( // layoutId가 있을 때만 '분석 대기 중' 표시
-                <p className="text-white/70 text-sm mt-2">
+                <p className="text-white/70 text-sm mt-2 flex items-center">
                   <Truck className="w-4 h-4 mr-1" /> 예상 트럭: 분석 대기 중
                 </p>
               )
             )}
           </div>
-          <div className="w-20 h-20 rounded-xl bg-white/20 flex items-center justify-center">
-            <Weight className="w-10 h-10" />
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4 mt-6 pt-6 border-t border-white/20">
-          <div>
-            <p
-              className="text-white/80 text-sm mb-1"
-              style={{ fontFamily: "GmarketSans, sans-serif" }}
-            >
-              가져갈 짐
-            </p>
-            <p
-              className="text-2xl"
-              style={{ fontFamily: "GmarketSans, sans-serif" }}
-            >
-              {takingItems.length}개
-            </p>
-          </div>
-          <div>
-            <p
-              className="text-white/80 text-sm mb-1"
-              style={{ fontFamily: "GmarketSans, sans-serif" }}
-            >
-              폐기할 짐
-            </p>
-            <p
-              className="text-2xl"
-              style={{ fontFamily: "GmarketSans, sans-serif" }}
-            >
-              {disposedItems.length}개
-            </p>
-          </div>
-          <div>
-            <p
-              className="text-white/80 text-sm mb-1"
-              style={{ fontFamily: "GmarketSans, sans-serif" }}
-            >
-              새 가구
-            </p>
-            <p
-              className="text-2xl"
-              style={{ fontFamily: "GmarketSans, sans-serif" }}
-            >
-              {newItems.length}개
-            </p>
-          </div>
-          {boxCountNum > 0 && (
-            <div>
+
+          {/* 우측: 가져갈 짐, 폐기할 짐, 박스 정보 */}
+          <div className="flex gap-8 items-center mr-8">
+            <div className="text-center">
               <p
                 className="text-white/80 text-sm mb-1"
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
-                박스 수량 / 부피
+                가져갈 짐
               </p>
               <p
-                className="text-2xl"
+                className="text-2xl font-bold"
                 style={{ fontFamily: "GmarketSans, sans-serif" }}
               >
-                {boxCountNum}개 / {boxVolume.toFixed(1)} CBM
+                {takingItems.length}개
               </p>
             </div>
-          )}
+
+            <div className="w-px h-12 bg-white/20"></div>
+
+            <div className="text-center">
+              <p
+                className="text-white/80 text-sm mb-1"
+                style={{ fontFamily: "GmarketSans, sans-serif" }}
+              >
+                폐기할 짐
+              </p>
+              <p
+                className="text-2xl font-bold"
+                style={{ fontFamily: "GmarketSans, sans-serif" }}
+              >
+                {disposedItems.length}개
+              </p>
+            </div>
+
+            {boxCountNum > 0 && (
+              <>
+                <div className="w-px h-12 bg-white/20"></div>
+                <div className="text-center">
+                  <p
+                    className="text-white/80 text-sm mb-1"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    박스 수량 / 부피
+                  </p>
+                  <p
+                    className="text-lg font-bold"
+                    style={{ fontFamily: "GmarketSans, sans-serif" }}
+                  >
+                    {boxCountNum}개 / {boxVolume.toFixed(1)} CBM
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -239,7 +231,7 @@ export default function Step3Details() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="space-y-3"
+            className="grid grid-cols-2 gap-3"
           >
             {takingItems.map((item) => (
               <div
@@ -313,7 +305,7 @@ export default function Step3Details() {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="space-y-3"
+              className="grid grid-cols-2 gap-3"
             >
               {disposedItems.map((item) => (
                 <div
@@ -345,76 +337,6 @@ export default function Step3Details() {
                       style={{ fontFamily: "GmarketSans, sans-serif" }}
                     >
                       폐기
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </motion.div>
-          )}
-        </div>
-      )}
-
-      {/* 새 가구 (운반 제외) 목록 */}
-      {newItems.length > 0 && (
-        <div className="bg-white rounded-xl p-6 border-2 border-[#E2E8F0]">
-          <button
-            onClick={() => setShowNewItems(!showNewItems)}
-            className="w-full flex items-center justify-between mb-4"
-          >
-            <h2
-              className="text-[#1E293B] flex items-center gap-2"
-              style={{ fontFamily: "GmarketSans, sans-serif" }}
-            >
-              <Package className="w-6 h-6 text-[#10B981]" />
-              새 가구 ({newItems.length}개){" "}
-              <span className="text-sm text-[#64748B] font-normal">
-                (운반 제외)
-              </span>
-            </h2>
-            {showNewItems ? (
-              <ChevronUp className="w-5 h-5 text-[#64748B]" />
-            ) : (
-              <ChevronDown className="w-5 h-5 text-[#64748B]" />
-            )}
-          </button>
-
-          {showNewItems && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="space-y-3"
-            >
-              {newItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between p-4 rounded-xl bg-[#ECFDF5] border border-[#10B981]/20"
-                >
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-[#10B981]/10 border-2 border-[#10B981] flex items-center justify-center">
-                      <Package className="w-6 h-6 text-[#10B981]" />
-                    </div>
-                    <div>
-                      <p
-                        className="text-[#1E293B]"
-                        style={{ fontFamily: "GmarketSans, sans-serif" }}
-                      >
-                        {item.name}
-                      </p>
-                      <p
-                        className="text-[#059669] text-sm"
-                        style={{ fontFamily: "GmarketSans, sans-serif" }}
-                      >
-                        {item.category}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="px-3 py-1 bg-[#10B981]/10 rounded-lg">
-                    <p
-                      className="text-[#059669] text-sm"
-                      style={{ fontFamily: "GmarketSans, sans-serif" }}
-                    >
-                      구매 예정
                     </p>
                   </div>
                 </div>

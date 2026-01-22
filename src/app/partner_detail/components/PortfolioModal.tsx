@@ -17,16 +17,23 @@ export default function PortfolioModal({
   portfolios,
   initialIndex = 0,
 }: PortfolioModalProps) {
-  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [currentPortfolioIndex, setCurrentPortfolioIndex] = useState(initialIndex);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [touchStart, setTouchStart] = useState<number | null>(null);
   const [touchEnd, setTouchEnd] = useState<number | null>(null);
 
   // 모달이 열릴 때 초기 인덱스 설정
   useEffect(() => {
     if (isOpen) {
-      setCurrentIndex(initialIndex);
+      setCurrentPortfolioIndex(initialIndex);
+      setCurrentImageIndex(0); // 이미지도 첫 번째로 리셋
     }
   }, [isOpen, initialIndex]);
+
+  // 포트폴리오가 변경될 때 이미지 인덱스 리셋
+  useEffect(() => {
+    setCurrentImageIndex(0);
+  }, [currentPortfolioIndex]);
 
   // ESC 키로 모달 닫기
   useEffect(() => {
@@ -52,9 +59,9 @@ export default function PortfolioModal({
   useEffect(() => {
     const handleArrow = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') {
-        handlePrev();
+        handlePrevImage();
       } else if (e.key === 'ArrowRight') {
-        handleNext();
+        handleNextImage();
       }
     };
 
@@ -65,14 +72,31 @@ export default function PortfolioModal({
     return () => {
       window.removeEventListener('keydown', handleArrow);
     };
-  }, [isOpen, currentIndex]);
+  }, [isOpen, currentPortfolioIndex, currentImageIndex]);
 
-  const handleNext = () => {
-    setCurrentIndex((prev) => (prev + 1) % portfolios.length);
+  const currentPortfolio = portfolios[currentPortfolioIndex];
+  const currentImages = currentPortfolio?.imageUrls || [];
+
+  // 이미지 슬라이드 핸들러
+  const handleNextImage = () => {
+    if (currentImages.length > 1) {
+      setCurrentImageIndex((prev) => (prev + 1) % currentImages.length);
+    }
   };
 
-  const handlePrev = () => {
-    setCurrentIndex((prev) => (prev - 1 + portfolios.length) % portfolios.length);
+  const handlePrevImage = () => {
+    if (currentImages.length > 1) {
+      setCurrentImageIndex((prev) => (prev - 1 + currentImages.length) % currentImages.length);
+    }
+  };
+
+  // 포트폴리오 슬라이드 핸들러
+  const handleNextPortfolio = () => {
+    setCurrentPortfolioIndex((prev) => (prev + 1) % portfolios.length);
+  };
+
+  const handlePrevPortfolio = () => {
+    setCurrentPortfolioIndex((prev) => (prev - 1 + portfolios.length) % portfolios.length);
   };
 
   // 터치 이벤트 핸들러 (모바일 스와이프)
@@ -95,15 +119,13 @@ export default function PortfolioModal({
     const isRightSwipe = distance < -minSwipeDistance;
 
     if (isLeftSwipe) {
-      handleNext();
+      handleNextImage();
     } else if (isRightSwipe) {
-      handlePrev();
+      handlePrevImage();
     }
   };
 
   if (!isOpen) return null;
-
-  const currentPortfolio = portfolios[currentIndex];
 
   return (
     <div
@@ -140,19 +162,20 @@ export default function PortfolioModal({
             onTouchEnd={onTouchEnd}
           >
             {/* 메인 이미지 */}
-            {currentPortfolio.imageUrls && currentPortfolio.imageUrls.length > 0 && (
+            {currentImages.length > 0 && (
               <img
-                src={currentPortfolio.imageUrls[0]}
-                alt={currentPortfolio.title}
-                className="max-w-full max-h-full object-contain rounded-lg"
+                key={`${currentPortfolioIndex}-${currentImageIndex}`}
+                src={currentImages[currentImageIndex]}
+                alt={`${currentPortfolio.title} - ${currentImageIndex + 1}`}
+                className="max-w-full max-h-full object-contain rounded-lg transition-opacity duration-300"
               />
             )}
           </div>
 
-          {/* 이전 버튼 (이미지 위에 오버레이) */}
-          {portfolios.length > 1 && (
+          {/* 이전 버튼 (이미지 슬라이드) */}
+          {currentImages.length > 1 && (
             <button
-              onClick={handlePrev}
+              onClick={handlePrevImage}
               className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 p-2 md:p-3 bg-white/20 hover:bg-white/30 rounded-full transition-colors backdrop-blur-sm z-10"
               aria-label="이전 이미지"
             >
@@ -160,10 +183,10 @@ export default function PortfolioModal({
             </button>
           )}
 
-          {/* 다음 버튼 (이미지 위에 오버레이) */}
-          {portfolios.length > 1 && (
+          {/* 다음 버튼 (이미지 슬라이드) */}
+          {currentImages.length > 1 && (
             <button
-              onClick={handleNext}
+              onClick={handleNextImage}
               className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 p-2 md:p-3 bg-white/20 hover:bg-white/30 rounded-full transition-colors backdrop-blur-sm z-10"
               aria-label="다음 이미지"
             >
@@ -172,51 +195,97 @@ export default function PortfolioModal({
           )}
         </div>
 
-        {/* 하단 인디케이터 */}
-        {portfolios.length > 1 && (
+        {/* 이미지 인디케이터 (현재 포트폴리오 내의 이미지들) */}
+        {currentImages.length > 1 && (
           <div className="mt-4 flex justify-center items-center gap-2">
             <span className="text-white text-sm">
-              {currentIndex + 1} / {portfolios.length}
+              이미지 {currentImageIndex + 1} / {currentImages.length}
             </span>
             <div className="flex gap-1 ml-2">
-              {portfolios.map((_, index) => (
+              {currentImages.map((_, index) => (
                 <button
                   key={index}
-                  onClick={() => setCurrentIndex(index)}
-                  className={`w-2 h-2 rounded-full transition-all ${
-                    index === currentIndex
+                  onClick={() => setCurrentImageIndex(index)}
+                  className={`w-2 h-2 rounded-full transition-all ${index === currentImageIndex
                       ? 'bg-white w-8'
                       : 'bg-white/40 hover:bg-white/60'
-                  }`}
-                  aria-label={`${index + 1}번째 포트폴리오로 이동`}
+                    }`}
+                  aria-label={`${index + 1}번째 이미지로 이동`}
                 />
               ))}
             </div>
           </div>
         )}
 
-        {/* 썸네일 그리드 (데스크탑 전용) */}
+        {/* 포트폴리오 인디케이터 (여러 포트폴리오가 있을 때) */}
         {portfolios.length > 1 && (
+          <div className="mt-4 flex justify-center items-center gap-2">
+            <button
+              onClick={handlePrevPortfolio}
+              className="p-1 hover:bg-white/10 rounded transition-colors"
+              aria-label="이전 포트폴리오"
+            >
+              <ChevronLeft className="w-4 h-4 text-white" />
+            </button>
+            <span className="text-white text-sm">
+              포트폴리오 {currentPortfolioIndex + 1} / {portfolios.length}
+            </span>
+            <button
+              onClick={handleNextPortfolio}
+              className="p-1 hover:bg-white/10 rounded transition-colors"
+              aria-label="다음 포트폴리오"
+            >
+              <ChevronRight className="w-4 h-4 text-white" />
+            </button>
+          </div>
+        )}
+
+        {/* 썸네일 그리드 (데스크탑 전용 - 현재 포트폴리오의 이미지들) */}
+        {currentImages.length > 1 && (
           <div className="hidden md:flex mt-4 gap-2 overflow-x-auto pb-2">
-            {portfolios.map((portfolio, index) => (
+            {currentImages.map((imageUrl, index) => (
               <button
-                key={portfolio.id}
-                onClick={() => setCurrentIndex(index)}
-                className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${
-                  index === currentIndex
+                key={index}
+                onClick={() => setCurrentImageIndex(index)}
+                className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 transition-all ${index === currentImageIndex
                     ? 'border-white scale-105'
                     : 'border-white/30 hover:border-white/60 opacity-60 hover:opacity-100'
-                }`}
+                  }`}
               >
-                {portfolio.imageUrls && portfolio.imageUrls.length > 0 && (
-                  <img
-                    src={portfolio.imageUrls[0]}
-                    alt={portfolio.title}
-                    className="w-full h-full object-cover"
-                  />
-                )}
+                <img
+                  src={imageUrl}
+                  alt={`${currentPortfolio.title} 썸네일 ${index + 1}`}
+                  className="w-full h-full object-cover"
+                />
               </button>
             ))}
+          </div>
+        )}
+
+        {/* 포트폴리오 썸네일 그리드 (여러 포트폴리오가 있을 때) */}
+        {portfolios.length > 1 && (
+          <div className="mt-4 pt-4 border-t border-white/20">
+            <p className="text-white text-xs text-center mb-2 opacity-70">다른 포트폴리오</p>
+            <div className="flex gap-2 overflow-x-auto pb-2 justify-center">
+              {portfolios.map((portfolio, index) => (
+                <button
+                  key={portfolio.id}
+                  onClick={() => setCurrentPortfolioIndex(index)}
+                  className={`flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${index === currentPortfolioIndex
+                      ? 'border-blue-400 scale-105'
+                      : 'border-white/30 hover:border-white/60 opacity-60 hover:opacity-100'
+                    }`}
+                >
+                  {portfolio.imageUrls && portfolio.imageUrls.length > 0 && (
+                    <img
+                      src={portfolio.imageUrls[0]}
+                      alt={portfolio.title}
+                      className="w-full h-full object-cover"
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>

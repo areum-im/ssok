@@ -43,7 +43,7 @@ Map<String, dynamic> _$VendorDashboardResponseToJson(
 VendorEstimateListResponse _$VendorEstimateListResponseFromJson(
   Map<String, dynamic> json,
 ) => VendorEstimateListResponse(
-  id: json['id'] as String,
+  id: json['id'] as String?,
   layoutId: json['layoutId'] as String?,
   layoutName: json['layoutName'] as String?,
   pdfUrl: json['pdfUrl'] as String?,
@@ -174,14 +174,14 @@ Map<String, dynamic> _$SentQuoteResponseToJson(SentQuoteResponse instance) =>
 
 PortfolioResponse _$PortfolioResponseFromJson(Map<String, dynamic> json) =>
     PortfolioResponse(
-      portfolioId: json['portfolioId'] as String,
-      title: json['title'] as String,
+      portfolioId: json['portfolioId'] as String?,
+      title: json['title'] as String?,
       description: json['description'] as String?,
       imageUrls: (json['imageUrls'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList(),
       projectDate: json['projectDate'] as String?,
-      createdAt: json['createdAt'] as String,
+      createdAt: json['createdAt'] as String?,
     );
 
 Map<String, dynamic> _$PortfolioResponseToJson(PortfolioResponse instance) =>

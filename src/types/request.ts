@@ -43,7 +43,7 @@ export interface EstimateRequestResponse {
   moveType?: string; // 이사 유형
   additionalRequests: string | null;
   volumeInfo: string;
-  status: 'REQUESTED' | 'SELECTED' | 'CANCELED' | 'COMPLETED'; // Status Enum -> string literals
+  status: 'REQUESTED' | 'IN_PROGRESS' | 'COMPLETED' | 'SELECTED' | 'DEPOSIT_PAID' | 'MOVE_COMPLETED' | 'BALANCE_PAID' | 'CANCELED';
   requestedAt: string; // LocalDateTime -> string
   fromBuildingInfo: BuildingInfo;
   toBuildingInfo: BuildingInfo;
@@ -52,6 +52,7 @@ export interface EstimateRequestResponse {
   requestMethod?: 'DIRECT' | 'AUCTION';
   designatedVendorIds?: string[];
   selectedQuoteId?: string;
+  selectedQuote?: QuoteResponse; // 선택된 견적 정보
   finalVendorId?: string;
   contractCompletedDate?: string;
 

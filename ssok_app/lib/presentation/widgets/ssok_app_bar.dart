@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import 'ssok_logo.dart';
+import 'notification_bell.dart';
 
 /// 공통 AppBar
 ///
@@ -28,12 +29,19 @@ class SSoKAppBar extends StatelessWidget implements PreferredSizeWidget {
       // 왼쪽: 뒤로가기 버튼 (showBackButton이 true일 때만)
       leading: showBackButton
           ? IconButton(
-              icon: const Icon(Icons.arrow_back, color: AppColors.textPrimaryLight),
+              icon: const Icon(
+                Icons.arrow_back,
+                color: AppColors.textPrimaryLight,
+              ),
               onPressed: () {
                 if (Navigator.canPop(context)) {
                   Navigator.pop(context);
                 } else {
-                  Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
+                    '/',
+                    (route) => false,
+                  );
                 }
               },
             )
@@ -51,7 +59,10 @@ class SSoKAppBar extends StatelessWidget implements PreferredSizeWidget {
           : GestureDetector(
               onTap: () {
                 Navigator.pushNamedAndRemoveUntil(
-                    context, '/', (route) => false);
+                  context,
+                  '/',
+                  (route) => false,
+                );
               },
               child: const Align(
                 alignment: Alignment.centerLeft,
@@ -59,8 +70,10 @@ class SSoKAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
       titleSpacing: showBackButton ? 0 : 16, // 왼쪽 여백
-      // 오른쪽: 프로필 (로그인 시만) + 햄버거 메뉴
+      // 오른쪽: 알림 (로그인 시만) + 프로필 (로그인 시만) + 햄버거 메뉴
       actions: [
+        // 로그인 시에만 알림 아이콘 표시
+        if (isAuthenticated && user != null) const NotificationBell(),
         // 로그인 시에만 프로필 아이콘 표시
         if (isAuthenticated && user != null)
           Padding(

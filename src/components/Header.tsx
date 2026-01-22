@@ -53,9 +53,8 @@ export default function Header() {
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled ? "bg-white/80 backdrop-blur-xl shadow-lg" : "bg-transparent"
-      }`}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-white/80 backdrop-blur-xl shadow-lg" : "bg-transparent"
+        }`}
     >
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         <div className="flex items-center justify-between h-20">
@@ -87,7 +86,7 @@ export default function Header() {
               </motion.a>
             ))}
           </nav>
-          
+
           {/* CTA Buttons (Desktop) */}
           <div className="hidden md:flex items-center gap-4">
             {/* 로그인 상태 확인 */}
@@ -224,7 +223,7 @@ export default function Header() {
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
                       <div className="px-6 py-2.5 text-[#1E293B] hover:text-[#6366F1] transition-colors cursor-pointer"
-                           style={{ fontFamily: "GmarketSans, sans-serif" }}
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
                       >
                         로그인
                       </div>
@@ -235,7 +234,7 @@ export default function Header() {
                     >
                       {/* 👇 모바일 시작하기 버튼 클래스 수정 */}
                       <div className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl shadow-lg hover:bg-[#5558E3] transition-all cursor-pointer"
-                           style={{ fontFamily: "GmarketSans, sans-serif" }}
+                        style={{ fontFamily: "GmarketSans, sans-serif" }}
                       >
                         시작하기
                       </div>

@@ -580,7 +580,7 @@ export default function Step2MoveInfo() {
         onComplete={handleAddressComplete}
       />
 
-      {/* Time Picker Modal */}
+      {/* Time Picker Modal - 기본 select 방식 */}
       <AnimatePresence>
         {showTimePicker && (
           <>
@@ -598,72 +598,81 @@ export default function Step2MoveInfo() {
               transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
               className="fixed top-1/2 left-1/2 bg-white rounded-3xl z-[70] p-6 w-[90%] max-w-sm shadow-2xl"
             >
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-bold text-[#1E293B]" style={{ fontFamily: "GmarketSans, sans-serif" }}>희망 시간 선택</h3>
+              <div className="mb-6">
+                <h3 className="text-xl font-bold text-[#1E293B] mb-4" style={{ fontFamily: "GmarketSans, sans-serif" }}>
+                  희망 시간 선택
+                </h3>
+
+                <div className="space-y-4">
+                  {/* AM/PM 선택 */}
+                  <div>
+                    <label className="block text-sm font-medium text-[#64748B] mb-2" style={{ fontFamily: "GmarketSans, sans-serif" }}>
+                      오전/오후
+                    </label>
+                    <select
+                      value={tempTime.ampm}
+                      onChange={(e) => setTempTime(prev => ({ ...prev, ampm: e.target.value as "오전" | "오후" }))}
+                      className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors text-lg"
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
+                      {ampms.map((item) => (
+                        <option key={item} value={item}>{item}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* 시간 선택 */}
+                  <div>
+                    <label className="block text-sm font-medium text-[#64748B] mb-2" style={{ fontFamily: "GmarketSans, sans-serif" }}>
+                      시
+                    </label>
+                    <select
+                      value={tempTime.hour}
+                      onChange={(e) => setTempTime(prev => ({ ...prev, hour: Number(e.target.value) }))}
+                      className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors text-lg"
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
+                      {hours.map((item) => (
+                        <option key={item} value={item}>{item}시</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* 분 선택 */}
+                  <div>
+                    <label className="block text-sm font-medium text-[#64748B] mb-2" style={{ fontFamily: "GmarketSans, sans-serif" }}>
+                      분
+                    </label>
+                    <select
+                      value={tempTime.min}
+                      onChange={(e) => setTempTime(prev => ({ ...prev, min: Number(e.target.value) }))}
+                      className="w-full px-4 py-3 rounded-xl border-2 border-[#E2E8F0] focus:border-[#6366F1] focus:outline-none transition-colors text-lg"
+                      style={{ fontFamily: "GmarketSans, sans-serif" }}
+                    >
+                      {minutes.map((item) => (
+                        <option key={item} value={item}>{String(item).padStart(2, '0')}분</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* 버튼 */}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowTimePicker(false)}
+                  className="flex-1 px-6 py-3 bg-[#F1F5F9] text-[#64748B] rounded-xl font-medium hover:bg-[#E2E8F0] transition-colors"
+                  style={{ fontFamily: "GmarketSans, sans-serif" }}
+                >
+                  취소
+                </button>
                 <button
                   onClick={handleTimeConfirm}
-                  className="px-6 py-2.5 bg-[#6366F1] text-white rounded-xl font-medium hover:bg-[#5558E3] transition-colors"
+                  className="flex-1 px-6 py-3 bg-[#6366F1] text-white rounded-xl font-medium hover:bg-[#5558E3] transition-colors"
                   style={{ fontFamily: "GmarketSans, sans-serif" }}
                 >
                   확인
                 </button>
-              </div>
-
-              <div className="relative h-64 flex justify-center items-center overflow-hidden bg-[#F8FAFC] rounded-2xl">
-                {/* Selection Highlight */}
-                <div className="absolute inset-x-4 h-12 bg-white rounded-xl shadow-sm border border-[#6366F1]/20 pointer-events-none z-0" />
-
-                {/* Columns */}
-                <div className="flex w-full justify-around text-center z-10 relative h-full">
-                  {/* AM/PM */}
-                  <div className="flex-1 h-full overflow-y-auto snap-y snap-mandatory scrollbar-hide py-[104px]">
-                    {ampms.map((item) => (
-                      <div
-                        key={item}
-                        onClick={() => setTempTime(prev => ({ ...prev, ampm: item }))}
-                        className={`h-12 flex items-center justify-center snap-center cursor-pointer transition-all ${tempTime.ampm === item
-                          ? "text-[#6366F1] font-bold text-xl scale-110"
-                          : "text-[#94A3B8] text-lg hover:text-[#64748B]"
-                          }`}
-                      >
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Hour */}
-                  <div className="flex-1 h-full overflow-y-auto snap-y snap-mandatory scrollbar-hide py-[104px]">
-                    {hours.map((item) => (
-                      <div
-                        key={item}
-                        onClick={() => setTempTime(prev => ({ ...prev, hour: item }))}
-                        className={`h-12 flex items-center justify-center snap-center cursor-pointer transition-all ${tempTime.hour === item
-                          ? "text-[#6366F1] font-bold text-xl scale-110"
-                          : "text-[#94A3B8] text-lg hover:text-[#64748B]"
-                          }`}
-                      >
-                        {item}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Minute */}
-                  <div className="flex-1 h-full overflow-y-auto snap-y snap-mandatory scrollbar-hide py-[104px]">
-                    {minutes.map((item) => (
-                      <div
-                        key={item}
-                        onClick={() => setTempTime(prev => ({ ...prev, min: item }))}
-                        className={`h-12 flex items-center justify-center snap-center cursor-pointer transition-all ${tempTime.min === item
-                          ? "text-[#6366F1] font-bold text-xl scale-110"
-                          : "text-[#94A3B8] text-lg hover:text-[#64748B]"
-                          }`}
-                      >
-                        {String(item).padStart(2, '0')}
-                        <span className="text-sm ml-1 font-normal">분</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
             </motion.div>
           </>

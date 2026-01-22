@@ -40,6 +40,7 @@ import { motion } from 'framer-motion';
 import { PartnerDetail, ReviewResponse } from '@/types';
 import { getPartnerDetails } from '@/app/api/partnerService';
 import { getReviewsByVendor } from '@/app/api/reviewService';
+import { togglePortfolioLike } from '@/app/api/vendorService';
 import PortfolioModal from '../components/PortfolioModal';
 import { MOCK_PARTNER_DATA } from '../constants/mockData';
 
@@ -59,10 +60,15 @@ export default function PartnerDetailPage() {
   const [isFavorite, setIsFavorite] = useState(false);
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
   const [showLoginModal, setShowLoginModal] = useState(false);
-  
+
   // Portfolio modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedPortfolioIndex, setSelectedPortfolioIndex] = useState(0);
+
+  // Portfolio likes state (포트폴리오 ID -> 좋아요 여부)
+  const [portfolioLikes, setPortfolioLikes] = useState<Record<string, boolean>>({});
+  // Portfolio likes count (포트폴리오 ID -> 좋아요 수)
+  const [portfolioLikesCount, setPortfolioLikesCount] = useState<Record<string, number>>({});
 
   // Fetch data
   useEffect(() => {
@@ -95,6 +101,36 @@ export default function PartnerDetailPage() {
     }
   };
 
+  // 포트폴리오 좋아요 토글 핸들러
+  const handlePortfolioLike = async (portfolioId: string, e: React.MouseEvent) => {
+    e.stopPropagation(); // 카드 클릭 이벤트 방지
+    e.preventDefault(); // 기본 동작 방지
+
+    console.log('🔥 좋아요 버튼 클릭:', portfolioId);
+
+    const currentLikeStatus = portfolioLikes[portfolioId] || false;
+    const newLikeStatus = !currentLikeStatus;
+
+    console.log('현재 상태:', currentLikeStatus, '→ 새 상태:', newLikeStatus);
+
+    try {
+      // 낙관적 업데이트 (Optimistic Update)
+      setPortfolioLikes(prev => ({ ...prev, [portfolioId]: newLikeStatus }));
+
+      // API 호출
+      console.log('API 호출 중...');
+      const newLikesCount = await togglePortfolioLike(portfolioId, newLikeStatus);
+      console.log('✅ API 성공! 새 좋아요 수:', newLikesCount);
+
+      // 좋아요 수 업데이트
+      setPortfolioLikesCount(prev => ({ ...prev, [portfolioId]: newLikesCount }));
+    } catch (error) {
+      console.error('❌ 좋아요 토글 실패:', error);
+      // 실패 시 롤백
+      setPortfolioLikes(prev => ({ ...prev, [portfolioId]: currentLikeStatus }));
+    }
+  };
+
   // Loading state
   if (isLoading) {
     return (
@@ -122,32 +158,27 @@ export default function PartnerDetailPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-4">
-              <SSoKButton
-                variant="ghost"
+              <button
                 onClick={() => router.back()}
-                className="w-10 h-10 p-0"
+                className="w-10 h-10 p-0 flex items-center justify-center"
               >
                 <ArrowLeft className="w-5 h-5" />
-              </SSoKButton>
+              </button>
               <div className="hidden sm:block">
-                <h2 className="text-foreground font-semibold">{partner.name}</h2>
+                <h2 className="text-foreground font-semibold">목록으로</h2>
               </div>
             </div>
-            
+
             <div className="flex items-center gap-2">
-              <SSoKButton
-                variant="ghost"
+              <button
                 onClick={() => setIsFavorite(!isFavorite)}
-                className="w-10 h-10 p-0"
+                className="w-10 h-10 p-0 flex items-center justify-center"
               >
                 <Heart className={`w-5 h-5 transition-colors ${isFavorite ? 'fill-red-500 text-red-500' : ''}`} />
-              </SSoKButton>
-              <SSoKButton variant="ghost" className="hidden sm:flex w-10 h-10 p-0">
+              </button>
+              <button className="hidden sm:flex w-10 h-10 p-0 items-center justify-center">
                 <Share2 className="w-5 h-5" />
-              </SSoKButton>
-              <SSoKButton variant="primary" onClick={handleRequestQuote}>
-                견적 요청
-              </SSoKButton>
+              </button>
             </div>
           </div>
         </div>
@@ -187,15 +218,15 @@ export default function PartnerDetailPage() {
                           key={tag}
                           variant={
                             tag === 'SSoK인증' ? 'primary' :
-                            tag === 'HOT' ? 'warning' :
-                            tag === '지역TOP' ? 'success' :
-                            'default'
+                              tag === 'HOT' ? 'warning' :
+                                tag === '지역TOP' ? 'success' :
+                                  'default'
                           }
                           icon={
                             tag === 'SSoK인증' ? <Shield className="w-3.5 h-3.5" /> :
-                            tag === 'HOT' ? <Flame className="w-3.5 h-3.5" /> :
-                            tag === '지역TOP' ? <Trophy className="w-3.5 h-3.5" /> :
-                            <Award className="w-3.5 h-3.5" />
+                              tag === 'HOT' ? <Flame className="w-3.5 h-3.5" /> :
+                                tag === '지역TOP' ? <Trophy className="w-3.5 h-3.5" /> :
+                                  <Award className="w-3.5 h-3.5" />
                           }
                         >
                           {tag}
@@ -209,8 +240,8 @@ export default function PartnerDetailPage() {
                         <div className="flex items-center gap-1">
                           <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
                           <span className="text-lg font-bold text-foreground">
-                            {partner.averageRating !== undefined 
-                              ? partner.averageRating.toFixed(1) 
+                            {partner.averageRating !== undefined
+                              ? partner.averageRating.toFixed(1)
                               : partner.rating?.toFixed(1) || 'N/A'}
                           </span>
                         </div>
@@ -265,18 +296,16 @@ export default function PartnerDetailPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id as TabType)}
-                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap transition-all duration-200 ${
-                      activeTab === tab.id
-                        ? 'bg-primary text-white shadow-lg shadow-primary/20'
-                        : 'bg-card border border-border/30 text-muted-foreground hover:bg-accent hover:text-foreground'
-                    }`}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl whitespace-nowrap transition-all duration-200 ${activeTab === tab.id
+                      ? 'bg-primary text-white shadow-lg shadow-primary/20'
+                      : 'bg-card border border-border/30 text-muted-foreground hover:bg-accent hover:text-foreground'
+                      }`}
                   >
                     <tab.icon className="w-4 h-4" />
                     <span className="text-sm font-medium">{tab.label}</span>
                     {tab.badge && (
-                      <span className={`px-2 py-0.5 text-xs rounded-full ${
-                        activeTab === tab.id ? 'bg-white/20' : 'bg-primary/10 text-primary'
-                      }`}>
+                      <span className={`px-2 py-0.5 text-xs rounded-full ${activeTab === tab.id ? 'bg-white/20' : 'bg-primary/10 text-primary'
+                        }`}>
                         {tab.badge}
                       </span>
                     )}
@@ -303,7 +332,7 @@ export default function PartnerDetailPage() {
                   <p className="text-sm text-muted-foreground whitespace-pre-line leading-relaxed mb-6">
                     {partner.longDescription || partner.description}
                   </p>
-                  
+
                   {/* Features Grid */}
                   <div className="pt-6 border-t border-border/30">
                     <h4 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
@@ -426,8 +455,8 @@ export default function PartnerDetailPage() {
                     <div className="flex items-center gap-2">
                       <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
                       <span className="text-lg font-bold text-foreground">
-                        {partner.averageRating !== undefined 
-                          ? partner.averageRating.toFixed(1) 
+                        {partner.averageRating !== undefined
+                          ? partner.averageRating.toFixed(1)
                           : partner.rating?.toFixed(1) || 'N/A'}
                       </span>
                       <span className="text-sm text-muted-foreground">/ 5.0</span>
@@ -455,11 +484,10 @@ export default function PartnerDetailPage() {
                                     {[...Array(5)].map((_, i) => (
                                       <Star
                                         key={i}
-                                        className={`w-3.5 h-3.5 ${
-                                          i < review.rating
-                                            ? 'fill-yellow-400 text-yellow-400'
-                                            : 'text-border'
-                                        }`}
+                                        className={`w-3.5 h-3.5 ${i < review.rating
+                                          ? 'fill-yellow-400 text-yellow-400'
+                                          : 'text-border'
+                                          }`}
                                       />
                                     ))}
                                   </div>
@@ -523,20 +551,42 @@ export default function PartnerDetailPage() {
                           className="group relative aspect-[4/3] rounded-xl bg-accent overflow-hidden border border-border/30 hover:border-primary/30 transition-all duration-200 cursor-pointer"
                         >
                           {item.imageUrls && item.imageUrls.length > 0 ? (
-                            <img 
-                              src={item.imageUrls[0]} 
-                              alt={item.title}
-                              className="w-full h-full object-cover"
-                            />
+                            <>
+                              <img
+                                src={item.imageUrls[0]}
+                                alt={item.title}
+                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                              />
+                              {/* 이미지 개수 배지 */}
+                              {item.imageUrls.length > 1 && (
+                                <div className="absolute top-3 right-3 px-2.5 py-1 bg-black/70 backdrop-blur-sm text-white rounded-lg text-xs flex items-center gap-1.5">
+                                  <ImageIcon className="w-3.5 h-3.5" />
+                                  <span className="font-medium">{item.imageUrls.length}</span>
+                                </div>
+                              )}
+                            </>
                           ) : (
                             <div className="absolute inset-0 flex items-center justify-center">
                               <span className="text-6xl">📦</span>
                             </div>
                           )}
+                          {/* 좋아요 버튼 */}
+                          <button
+                            onClick={(e) => handlePortfolioLike(item.id, e)}
+                            className={`absolute top-3 ${item.imageUrls && item.imageUrls.length > 1 ? 'right-20' : 'right-3'} p-2 rounded-full backdrop-blur-sm transition-all duration-200 z-10 ${portfolioLikes[item.id]
+                              ? 'bg-red-500 text-white'
+                              : 'bg-black/50 text-white hover:bg-black/70'
+                              }`}
+                            aria-label="좋아요"
+                          >
+                            <Heart
+                              className={`w-4 h-4 ${portfolioLikes[item.id] ? 'fill-current' : ''}`}
+                            />
+                          </button>
                           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
                           <div className="absolute bottom-0 left-0 right-0 p-4 text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                             <div className="text-sm font-semibold mb-1">{item.title}</div>
-                            <div className="text-xs opacity-90">{item.description}</div>
+                            <div className="text-xs opacity-90 line-clamp-2">{item.description}</div>
                           </div>
                         </div>
                       ))}
@@ -577,9 +627,8 @@ export default function PartnerDetailPage() {
                             {faq.question}
                           </span>
                           <ChevronDown
-                            className={`w-5 h-5 text-muted-foreground flex-shrink-0 transition-transform duration-200 ${
-                              expandedFaq === index ? 'rotate-180' : ''
-                            }`}
+                            className={`w-5 h-5 text-muted-foreground flex-shrink-0 transition-transform duration-200 ${expandedFaq === index ? 'rotate-180' : ''
+                              }`}
                           />
                         </button>
                         {expandedFaq === index && (

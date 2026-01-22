@@ -50,6 +50,13 @@ class _Layout3DViewPageState extends State<Layout3DViewPage> {
       );
       debugPrint('[Layout3DViewPage] Layout data fetched successfully');
 
+      // 2D 폴백용 썸네일 이미지 저장
+      if (layoutResponse.imageUrl != null &&
+          layoutResponse.imageUrl!.isNotEmpty) {
+        _thumbnailImage = layoutResponse.imageUrl;
+        debugPrint('[Layout3DViewPage] Thumbnail image URL: $_thumbnailImage');
+      }
+
       // 2. WebView 컨트롤러 초기화
       _controller = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -69,13 +76,18 @@ class _Layout3DViewPageState extends State<Layout3DViewPage> {
               await _injectLayoutData(layoutResponse.layoutData);
 
               if (mounted) {
+                debugPrint('[Layout3DViewPage] Setting _isLoading = false');
                 setState(() => _isLoading = false);
+                debugPrint(
+                  '[Layout3DViewPage] Loading screen should be hidden now',
+                );
               }
             },
             onWebResourceError: (WebResourceError error) {
               debugPrint(
                 '[Layout3DViewPage] Web resource error: ${error.description}',
               );
+
               // ORB 에러는 무시 (데이터는 이미 주입됨)
               if (error.description?.contains('ERR_BLOCKED_BY_ORB') == true) {
                 debugPrint(
@@ -83,11 +95,33 @@ class _Layout3DViewPageState extends State<Layout3DViewPage> {
                 );
                 return;
               }
-              if (mounted) {
-                setState(() {
-                  _error = '웹 리소스 로드 실패: ${error.description}';
-                  _isLoading = false;
-                });
+
+              // 사소한 리소스 에러는 무시 (폰트, 이미지 등)
+              // 메인 페이지 로드 실패만 2D로 전환
+              if (error.errorType == WebResourceErrorType.hostLookup ||
+                  error.errorType == WebResourceErrorType.timeout ||
+                  error.errorType == WebResourceErrorType.connect) {
+                debugPrint(
+                  '[Layout3DViewPage] Critical error detected - switching to 2D',
+                );
+
+                // 타임아웃, 연결 실패 등의 중요한 에러 발생 시 2D로 자동 전환
+                if (mounted) {
+                  setState(() {
+                    _error = '3D 로드 실패: ${error.description}';
+                    _isLoading = false;
+                    // 자동으로 2D 뷰로 전환
+                    _use3DView = false;
+                  });
+                  debugPrint(
+                    '[Layout3DViewPage] Switched to 2D view due to critical error',
+                  );
+                }
+              } else {
+                // 사소한 에러는 로그만 남기고 무시
+                debugPrint(
+                  '[Layout3DViewPage] Minor resource error ignored: ${error.errorType}',
+                );
               }
             },
           ),
@@ -102,8 +136,9 @@ class _Layout3DViewPageState extends State<Layout3DViewPage> {
         debugPrint('[Layout3DViewPage] Android WebView configured for WebGL');
       }
 
-      // 4. 로컬호스트 주소 (안드로이드 에뮬레이터 기준 10.0.2.2)
-      const String host = '10.0.2.2';
+      // 4. 로컬호스트 주소
+      // 안드로이드 에뮬레이터에서 호스트 PC 접근: 실제 네트워크 IP 사용
+      const String host = '10.100.203.41';
       // 데이터 주입 모드로 webview 페이지 로드 (standalone 파라미터 추가)
       final String url =
           'http://$host:3000/webview/layout/${widget.layoutId}?standalone=true';
@@ -116,8 +151,10 @@ class _Layout3DViewPageState extends State<Layout3DViewPage> {
       _controller = null;
       if (mounted) {
         setState(() {
-          _error = '레이아웃 로드 실패: $e';
+          _error = '3D 로드 실패: $e';
           _isLoading = false;
+          // 자동으로 2D 뷰로 전환
+          _use3DView = false;
         });
       }
     }
@@ -161,56 +198,204 @@ class _Layout3DViewPageState extends State<Layout3DViewPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.layoutName), centerTitle: true),
-      body: _error != null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Colors.red,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          _error = null;
-                        });
-                        _initializeWebView();
-                      },
-                      child: const Text('다시 시도'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : Stack(
-              children: [
-                if (_controller != null)
-                  WebViewWidget(controller: _controller!),
-                if (_isLoading)
-                  const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(),
-                        SizedBox(height: 16),
-                        Text('3D 도면 로딩 중...'),
-                      ],
+      appBar: AppBar(
+        title: Text(widget.layoutName),
+        centerTitle: true,
+        // 2D/3D 전환 토글 버튼
+        actions: [
+          IconButton(
+            icon: Icon(_use3DView ? Icons.view_in_ar : Icons.image),
+            tooltip: _use3DView ? '2D로 보기' : '3D로 보기',
+            onPressed: () {
+              setState(() {
+                _use3DView = !_use3DView;
+              });
+            },
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // 에러 발생 시 상단에 작은 배너 표시
+          if (_error != null && !_use3DView)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              color: Colors.orange[100],
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline, size: 20, color: Colors.orange[800]),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '3D 로딩 실패 - 2D 이미지로 표시 중',
+                      style: TextStyle(fontSize: 13, color: Colors.orange[900]),
                     ),
                   ),
-              ],
+                  IconButton(
+                    icon: Icon(
+                      Icons.close,
+                      size: 18,
+                      color: Colors.orange[800],
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _error = null;
+                      });
+                    },
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                  ),
+                ],
+              ),
             ),
+          // 메인 콘텐츠
+          Expanded(
+            child: _use3DView
+                // 3D WebView 모드
+                ? Stack(
+                    children: [
+                      if (_controller != null)
+                        WebViewWidget(controller: _controller!),
+                      if (_isLoading)
+                        const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: 16),
+                              Text('3D 도면 로딩 중...'),
+                            ],
+                          ),
+                        ),
+                    ],
+                  )
+                // 2D 이미지 모드
+                : _build2DView(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 2D 이미지 뷰 위젯
+  /// 3D 로딩 실패 시 또는 사용자가 2D 모드를 선택했을 때 표시됩니다.
+  Widget _build2DView() {
+    debugPrint('[Layout3DViewPage] _build2DView called');
+    debugPrint('[Layout3DViewPage] _thumbnailImage: $_thumbnailImage');
+
+    // 이미지가 없는 경우
+    if (_thumbnailImage == null || _thumbnailImage!.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.image_not_supported, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              '도면 이미지가 없습니다',
+              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '3D 뷰로 전환해보세요',
+              style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 이미지가 있는 경우 - 확대/축소 가능한 이미지 뷰
+    return InteractiveViewer(
+      minScale: 0.5,
+      maxScale: 4.0,
+      child: Center(child: _buildImageWidget()),
+    );
+  }
+
+  /// 이미지 위젯 빌드 (Base64 또는 Network URL 지원)
+  Widget _buildImageWidget() {
+    if (_thumbnailImage == null || _thumbnailImage!.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // Base64 데이터 URL인 경우
+    if (_thumbnailImage!.startsWith('data:image')) {
+      try {
+        // "data:image/png;base64," 부분 제거하고 순수 Base64 데이터만 추출
+        final base64String = _thumbnailImage!.split(',').last;
+        final bytes = base64Decode(base64String);
+
+        return Image.memory(
+          bytes,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) {
+            debugPrint('[Layout3DViewPage] Base64 image decode error: $error');
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+                  const SizedBox(height: 16),
+                  Text(
+                    '이미지를 불러올 수 없습니다',
+                    style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      } catch (e) {
+        debugPrint('[Layout3DViewPage] Error decoding base64 image: $e');
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+              const SizedBox(height: 16),
+              Text(
+                '이미지 디코딩 실패',
+                style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              ),
+            ],
+          ),
+        );
+      }
+    }
+
+    // HTTP URL인 경우
+    return Image.network(
+      _thumbnailImage!,
+      fit: BoxFit.contain,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return Center(
+          child: CircularProgressIndicator(
+            value: loadingProgress.expectedTotalBytes != null
+                ? loadingProgress.cumulativeBytesLoaded /
+                      loadingProgress.expectedTotalBytes!
+                : null,
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        debugPrint('[Layout3DViewPage] Network image load error: $error');
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64, color: Colors.red[300]),
+              const SizedBox(height: 16),
+              Text(
+                '이미지를 불러올 수 없습니다',
+                style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

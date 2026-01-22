@@ -33,15 +33,13 @@ public class QuoteRepositoryImpl implements QuoteRepositoryCustom {
         // 3. project: 결과 필드를 estimateRequestId, count로 재정의
         Aggregation.project()
             .and("_id").as("estimateRequestId")
-            .and("count").as("count")
-    );
+            .and("count").as("count"));
 
     // 집계 실행
     AggregationResults<CountResult> results = mongoTemplate.aggregate(
         aggregation,
         "quotes", // 컬렉션 이름 (Quote 도메인의 @Document 참조)
-        CountResult.class
-    );
+        CountResult.class);
 
     // 결과를 Map<String, Long>으로 변환
     return results.getMappedResults().stream()
@@ -54,8 +52,13 @@ public class QuoteRepositoryImpl implements QuoteRepositoryCustom {
     private Long count;
 
     // Getter 및 Setter, 생성자 필요 (혹은 Lombok @Getter)
-    public String getEstimateRequestId() { return estimateRequestId; }
-    public Long getCount() { return count; }
+    public String getEstimateRequestId() {
+      return estimateRequestId;
+    }
+
+    public Long getCount() {
+      return count;
+    }
     // ... Lombok 사용 시 필드만 정의해도 무방
   }
 }

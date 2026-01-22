@@ -57,8 +57,8 @@ class CTAButton extends StatelessWidget {
   }
 
   void _handleRequestQuote(BuildContext context) {
-    // TODO: 로그인 체크
-    // TODO: 견적 요청 페이지로 이동
+    // [TODO] 로그인 체크
+    // [TODO] 견적 요청 페이지로 이동
     Navigator.pushNamed(
       context,
       '/request',

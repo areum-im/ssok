@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../providers/auth_provider.dart';
 
 /// 홈 화면 - 히어로 섹션
 ///
@@ -136,46 +138,24 @@ class _HeroSectionState extends State<HeroSection>
                   // 버튼들
                   Column(
                     children: [
-                      // 3D 도면 만들기 버튼
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () {
-                            // [TODO] 에디터로 이동
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 18),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 4,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Text(
-                                '3D 도면 만들기',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward, size: 20),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
                       // 견적 요청하기 버튼
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
                           onPressed: () {
-                            // [TODO] 견적 요청으로 이동
+                            // 로그인 여부 확인
+                            final authProvider = Provider.of<AuthProvider>(
+                              context,
+                              listen: false,
+                            );
+
+                            if (authProvider.isAuthenticated) {
+                              // 로그인 되어 있으면 견적 요청 페이지로 이동
+                              Navigator.pushNamed(context, '/request');
+                            } else {
+                              // 로그인 안되어 있으면 로그인 페이지로 이동
+                              Navigator.pushNamed(context, '/login');
+                            }
                           },
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.textPrimaryLight,

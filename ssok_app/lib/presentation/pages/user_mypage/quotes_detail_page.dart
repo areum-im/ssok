@@ -3,6 +3,7 @@ import '../../../core/network/dio_client.dart';
 import '../../../data/repositories/estimate_service.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../widgets/payment_modal.dart';
+import 'move_completion_page.dart';
 
 /// 견적 상세 페이지 (웹: QuotesTab.tsx)
 /// 역경매 방식: 여러 업체의 견적을 비교
@@ -34,81 +35,25 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
     try {
       setState(() => _isLoading = true);
 
-      // TODO: API 호출로 견적 요청 상세 및 받은 견적 목록 조회
-      // final detail = await _estimateService.getEstimateRequestDetail(widget.requestId);
-      // final quotes = await _estimateService.getReceivedQuotes(widget.requestId);
+      // 실제 API 호출
+      debugPrint(
+        '[QuotesDetailPage] 견적 요청 상세 조회 시작 - requestId: ${widget.requestId}',
+      );
 
-      // 임시 더미 데이터
-      await Future.delayed(const Duration(milliseconds: 500));
+      final detail = await _estimateService.getEstimateRequestById(
+        widget.requestId,
+      );
+      final quotes = await _estimateService.getQuotesForRequest(
+        widget.requestId,
+      );
+
+      debugPrint('[QuotesDetailPage] 견적 요청 상세 조회 완료');
+      debugPrint('[QuotesDetailPage] 받은 견적 개수: ${quotes.length}');
 
       if (mounted) {
         setState(() {
-          _requestDetail = {
-            'id': widget.requestId,
-            'requestMethod': 'AUCTION',
-            'designName': '아파트 33평 이사',
-            'fromAddress': '서울시 강남구 역삼동',
-            'toAddress': '서울시 송파구 잠실동',
-            'moveDate': '2024-01-15',
-            'moveType': '가정이사',
-            'status': 'REQUESTED',
-            'quotesReceived': 3,
-          };
-
-          _quotes = [
-            {
-              'id': 'quote1',
-              'companyName': 'ABC 이사',
-              'rating': 4.8,
-              'reviewCount': 124,
-              'amount': 850000,
-              'estimatedDuration': '4-5시간',
-              'availableTime': '09:00',
-              'vendorMessage': '안전하고 신속하게 이사를 도와드리겠습니다.',
-              'status': 'PENDING',
-              'certifications': ['보험가입', '경력 10년'],
-              'companyInfo': {
-                'phone': '02-1234-5678',
-                'address': '서울시 강남구 테헤란로',
-                'businessNumber': '123-45-67890',
-              },
-            },
-            {
-              'id': 'quote2',
-              'companyName': 'XYZ 이사센터',
-              'rating': 4.6,
-              'reviewCount': 89,
-              'amount': 920000,
-              'estimatedDuration': '5-6시간',
-              'availableTime': '10:00',
-              'vendorMessage': '고객 만족을 최우선으로 합니다.',
-              'status': 'PENDING',
-              'certifications': ['보험가입'],
-              'companyInfo': {
-                'phone': '02-9876-5432',
-                'address': '서울시 서초구 강남대로',
-                'businessNumber': '987-65-43210',
-              },
-            },
-            {
-              'id': 'quote3',
-              'companyName': '좋은이사',
-              'rating': 4.9,
-              'reviewCount': 256,
-              'amount': 780000,
-              'estimatedDuration': '3-4시간',
-              'availableTime': '08:00',
-              'vendorMessage': '20년 경력의 전문 이사팀이 도와드립니다.',
-              'status': 'PENDING',
-              'certifications': ['보험가입', '경력 20년', '우수업체'],
-              'companyInfo': {
-                'phone': '02-5555-6666',
-                'address': '서울시 강동구 천호대로',
-                'businessNumber': '555-55-55555',
-              },
-            },
-          ];
-
+          _requestDetail = detail;
+          _quotes = quotes;
           _isLoading = false;
         });
       }
@@ -116,9 +61,9 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
       debugPrint('견적 요청 상세 조회 실패: $e');
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('견적 정보를 불러오는데 실패했습니다: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('견적 정보를 불러오는데 실패했습니다: $e')));
       }
     }
   }
@@ -130,6 +75,12 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
         appBar: AppBar(title: const Text('견적 상세')),
         body: const Center(child: CircularProgressIndicator()),
       );
+    }
+
+    // MOVE_COMPLETED 상태: 이사 완료 확인 페이지로 이동
+    final status = _requestDetail!['status'] as String?;
+    if (status == 'MOVE_COMPLETED' || status == 'BALANCE_PAID') {
+      return MoveCompletionPage(estimateId: widget.requestId);
     }
 
     // 견적 상세보기 모드
@@ -147,7 +98,10 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
               padding: const EdgeInsets.only(right: 16),
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
@@ -179,7 +133,9 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.2),
+              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,16 +184,26 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.receipt_long, size: 80, color: Colors.grey[300]),
+                        Icon(
+                          Icons.receipt_long,
+                          size: 80,
+                          color: Colors.grey[300],
+                        ),
                         const SizedBox(height: 16),
                         Text(
                           '아직 견적이 도착하지 않았습니다',
-                          style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Colors.grey[600],
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '업체들이 견적을 검토 중입니다',
-                          style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey[500],
+                          ),
                         ),
                       ],
                     ),
@@ -247,9 +213,17 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                     itemCount: _quotes.length,
                     itemBuilder: (context, index) {
                       final quote = _quotes[index];
-                      final isLowestPrice = index ==
-                          _quotes.indexOf(_quotes.reduce((a, b) =>
-                              (a['amount'] ?? double.infinity) < (b['amount'] ?? double.infinity) ? a : b));
+                      final isLowestPrice =
+                          index ==
+                          _quotes.indexOf(
+                            _quotes.reduce(
+                              (a, b) =>
+                                  (a['quotePrice'] ?? double.infinity) <
+                                      (b['quotePrice'] ?? double.infinity)
+                                  ? a
+                                  : b,
+                            ),
+                          );
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 12),
@@ -257,7 +231,9 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                           side: BorderSide(
-                            color: isLowestPrice ? Colors.green : Colors.transparent,
+                            color: isLowestPrice
+                                ? Colors.green
+                                : Colors.transparent,
                             width: 2,
                           ),
                         ),
@@ -292,7 +268,9 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: Colors.green,
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
                                         ),
                                         child: const Text(
                                           '최저가',
@@ -308,7 +286,11 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                                 const SizedBox(height: 12),
                                 Row(
                                   children: [
-                                    const Icon(Icons.star, size: 18, color: Colors.amber),
+                                    const Icon(
+                                      Icons.star,
+                                      size: 18,
+                                      color: Colors.amber,
+                                    ),
                                     const SizedBox(width: 6),
                                     Text(
                                       '${quote['rating']}',
@@ -329,17 +311,22 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                                 ),
                                 const Divider(height: 24),
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      '₩${(quote['amount'] as int).toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
+                                      '₩${_formatPrice(quote['quotePrice'])}',
                                       style: const TextStyle(
                                         fontSize: 24,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.primary,
                                       ),
                                     ),
-                                    Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey[400]),
+                                    Icon(
+                                      Icons.arrow_forward_ios,
+                                      size: 16,
+                                      color: Colors.grey[400],
+                                    ),
                                   ],
                                 ),
                               ],
@@ -406,7 +393,9 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
       context: context,
       builder: (context) => PaymentModal(
         companyName: quote['companyName'] ?? '',
-        quotePrice: quote['amount'] ?? 0,
+        quotePrice: (quote['quotePrice'] is int)
+            ? quote['quotePrice']
+            : (quote['quotePrice'] ?? 0),
         onConfirm: () => _handleQuoteSelection(quote['id']),
       ),
     );
@@ -415,27 +404,35 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
   /// 업체 선택 처리
   Future<void> _handleQuoteSelection(String quoteId) async {
     try {
-      print('[QuotesDetailPage] 업체 선택 시작 - requestId: ${widget.requestId}, quoteId: $quoteId');
+      // 선택한 견적 정보 가져오기 (필요 시 사용)
+      // final selectedQuote = _quotes.firstWhere((q) => q['id'] == quoteId);
+
+      // 먼저 업체 선택 API 호출
+      print(
+        '[QuotesDetailPage] 업체 선택 시작 - requestId: ${widget.requestId}, quoteId: $quoteId',
+      );
 
       await _estimateService.selectQuote(widget.requestId, quoteId);
 
+      // 업체 선택 성공 후 즉시 선입금 결제 처리 (PaymentModal에서 이미 카드정보 입력 및 확인됨)
+      await _estimateService.processDeposit(widget.requestId);
+
       if (mounted) {
+        // 모든 처리 완료 후 페이지 새로고침 및 성공 메시지
+        _fetchRequestDetail();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('업체가 성공적으로 선택되었습니다!'),
+            content: Text('업체 선택 및 선입금 결제가 완료되었습니다!'),
             backgroundColor: Colors.green,
           ),
         );
-
-        // 목록으로 돌아가기
-        Navigator.pop(context);
       }
     } catch (e) {
-      print('[QuotesDetailPage] 업체 선택 실패: $e');
+      print('[QuotesDetailPage] 업체 선택 및 결제 실패: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('업체 선택에 실패했습니다: $e'),
+            content: Text('처리 중 오류가 발생했습니다: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -445,7 +442,6 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
 
   Widget _buildQuoteDetail() {
     final quote = _quotes.firstWhere((q) => q['id'] == _selectedQuoteId);
-    final companyInfo = quote['companyInfo'] as Map<String, dynamic>?;
     final certifications = quote['certifications'] as List<dynamic>?;
 
     return SingleChildScrollView(
@@ -480,7 +476,10 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                         const SizedBox(width: 4),
                         Text(
                           '(${quote['reviewCount']}개 리뷰)',
-                          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey[600],
+                          ),
                         ),
                       ],
                     ),
@@ -498,7 +497,10 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
               runSpacing: 8,
               children: certifications.map((cert) {
                 return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
@@ -507,7 +509,11 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.check_circle, size: 14, color: Colors.green),
+                      const Icon(
+                        Icons.check_circle,
+                        size: 14,
+                        color: Colors.green,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         cert.toString(),
@@ -537,7 +543,10 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                 ],
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 2),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.3),
+                width: 2,
+              ),
             ),
             child: Column(
               children: [
@@ -552,10 +561,7 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     Text(
-                      (quote['amount'] as int).toString().replaceAllMapped(
-                            RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-                            (Match m) => '${m[1]},',
-                          ),
+                      _formatPrice(quote['quotePrice']),
                       style: const TextStyle(
                         fontSize: 40,
                         fontWeight: FontWeight.bold,
@@ -565,10 +571,7 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
                     const SizedBox(width: 8),
                     const Text(
                       '원',
-                      style: TextStyle(
-                        fontSize: 20,
-                        color: AppColors.primary,
-                      ),
+                      style: TextStyle(fontSize: 20, color: AppColors.primary),
                     ),
                   ],
                 ),
@@ -584,22 +587,30 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
           const SizedBox(height: 32),
 
           // 업체 정보
-          if (companyInfo != null) ...[
-            const Text(
-              '업체 정보',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            _buildInfoCard(Icons.phone, companyInfo['phone'] ?? ''),
+          const Text(
+            '업체 정보',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 16),
+          if (quote['contact'] != null &&
+              (quote['contact'] as String).isNotEmpty)
+            _buildInfoCard(Icons.phone, quote['contact'] ?? ''),
+          if (quote['contact'] != null &&
+              (quote['contact'] as String).isNotEmpty)
             const SizedBox(height: 12),
-            _buildInfoCard(Icons.location_on, companyInfo['address'] ?? ''),
+          if (quote['address'] != null &&
+              (quote['address'] as String).isNotEmpty)
+            _buildInfoCard(Icons.location_on, quote['address'] ?? ''),
+          if (quote['address'] != null &&
+              (quote['address'] as String).isNotEmpty)
             const SizedBox(height: 12),
+          if (quote['businessRegistrationNumber'] != null &&
+              (quote['businessRegistrationNumber'] as String).isNotEmpty)
             _buildInfoCard(
               Icons.description,
-              '사업자번호: ${companyInfo['businessNumber'] ?? ''}',
+              '사업자번호: ${quote['businessRegistrationNumber'] ?? ''}',
             ),
-            const SizedBox(height: 32),
-          ],
+          const SizedBox(height: 32),
 
           // 작업 일정
           const Text(
@@ -609,12 +620,12 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
           const SizedBox(height: 16),
           _buildInfoCard(
             Icons.calendar_today,
-            '이사 날짜: ${_requestDetail!['moveDate']} ${quote['availableTime']}',
+            '이사 날짜: ${_requestDetail!['moveDate']} ${quote['availableTime'] ?? ''}',
           ),
           const SizedBox(height: 12),
           _buildInfoCard(
             Icons.access_time,
-            '예상 소요 시간: ${quote['estimatedDuration']}',
+            '예상 소요 시간: ${quote['estimatedDuration'] ?? '협의'}',
           ),
 
           const SizedBox(height: 32),
@@ -727,14 +738,23 @@ class _QuotesDetailPageState extends State<QuotesDetailPage> {
         children: [
           Icon(icon, size: 20, color: Colors.grey[700]),
           const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(fontSize: 14),
-            ),
-          ),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
         ],
       ),
+    );
+  }
+
+  /// 가격 포맷팅 (null-safe)
+  String _formatPrice(dynamic price) {
+    if (price == null) return '0';
+    final priceInt = price is int
+        ? price
+        : (price is double
+              ? price.toInt()
+              : int.tryParse(price.toString()) ?? 0);
+    return priceInt.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
     );
   }
 }

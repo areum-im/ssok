@@ -36,10 +36,10 @@ class _SettingsTabState extends State<SettingsTab> {
 
   void _saveProfile() {
     if (_formKey.currentState!.validate()) {
-      // TODO: 프로필 업데이트 API 호출
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('프로필이 업데이트되었습니다')),
-      );
+      // [TODO] 프로필 업데이트 API 호출
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('프로필이 업데이트되었습니다')));
     }
   }
 
@@ -67,8 +67,9 @@ class _SettingsTabState extends State<SettingsTab> {
                 children: [
                   CircleAvatar(
                     radius: 50,
-                    backgroundColor:
-                        Theme.of(context).primaryColor.withValues(alpha:0.1),
+                    backgroundColor: Theme.of(
+                      context,
+                    ).primaryColor.withValues(alpha: 0.1),
                     child: Text(
                       user?.name.substring(0, 1) ?? '?',
                       style: TextStyle(
@@ -85,11 +86,14 @@ class _SettingsTabState extends State<SettingsTab> {
                       radius: 18,
                       backgroundColor: Theme.of(context).primaryColor,
                       child: IconButton(
-                        icon: const Icon(Icons.camera_alt,
-                            size: 18, color: Colors.white),
+                        icon: const Icon(
+                          Icons.camera_alt,
+                          size: 18,
+                          color: Colors.white,
+                        ),
                         padding: EdgeInsets.zero,
                         onPressed: () {
-                          // TODO: 이미지 업로드
+                          // [TODO] 이미지 업로드
                         },
                       ),
                     ),
@@ -106,10 +110,7 @@ class _SettingsTabState extends State<SettingsTab> {
             TextFormField(
               initialValue: user?.email,
               enabled: false,
-              decoration: const InputDecoration(
-                hintText: '이메일',
-                filled: true,
-              ),
+              decoration: const InputDecoration(hintText: '이메일', filled: true),
             ),
 
             const SizedBox(height: 20),
@@ -119,9 +120,7 @@ class _SettingsTabState extends State<SettingsTab> {
             const SizedBox(height: 8),
             TextFormField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                hintText: '이름을 입력하세요',
-              ),
+              decoration: const InputDecoration(hintText: '이름을 입력하세요'),
               validator: (value) {
                 if (value == null || value.isEmpty) {
                   return '이름을 입력해주세요';
@@ -137,9 +136,7 @@ class _SettingsTabState extends State<SettingsTab> {
             const SizedBox(height: 8),
             TextFormField(
               controller: _nicknameController,
-              decoration: const InputDecoration(
-                hintText: '닉네임을 입력하세요',
-              ),
+              decoration: const InputDecoration(hintText: '닉네임을 입력하세요'),
             ),
 
             const SizedBox(height: 20),
@@ -149,9 +146,7 @@ class _SettingsTabState extends State<SettingsTab> {
             const SizedBox(height: 8),
             TextFormField(
               controller: _contactController,
-              decoration: const InputDecoration(
-                hintText: '연락처를 입력하세요',
-              ),
+              decoration: const InputDecoration(hintText: '연락처를 입력하세요'),
               keyboardType: TextInputType.phone,
             ),
 
@@ -176,7 +171,7 @@ class _SettingsTabState extends State<SettingsTab> {
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: () {
-                  // TODO: 비밀번호 변경 화면으로 이동
+                  // [TODO] 비밀번호 변경 화면으로 이동
                 },
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -193,9 +188,10 @@ class _SettingsTabState extends State<SettingsTab> {
             const Text(
               '위험 구역',
               style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.red),
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.red,
+              ),
             ),
             const SizedBox(height: 16),
 
@@ -206,7 +202,10 @@ class _SettingsTabState extends State<SettingsTab> {
                 onPressed: () {
                   authProvider.logout();
                   Navigator.pushNamedAndRemoveUntil(
-                      context, '/', (route) => false);
+                    context,
+                    '/',
+                    (route) => false,
+                  );
                 },
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -224,7 +223,7 @@ class _SettingsTabState extends State<SettingsTab> {
               width: double.infinity,
               child: TextButton(
                 onPressed: () {
-                  // TODO: 회원탈퇴 확인 다이얼로그
+                  // [TODO] 회원탈퇴 확인 다이얼로그
                 },
                 child: const Text(
                   '회원탈퇴',

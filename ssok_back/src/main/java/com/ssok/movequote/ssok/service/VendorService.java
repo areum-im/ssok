@@ -297,6 +297,47 @@ public class VendorService {
     log.info("포트폴리오 삭제 완료: portfolioId={}, vendorId={}", portfolioId, vendorId);
   }
 
+  /**
+   * 포트폴리오 조회수 증가
+   * 
+   * @param portfolioId 조회수를 증가할 포트폴리오 ID
+   */
+  @Transactional
+  public void incrementPortfolioViews(String portfolioId) {
+    Portfolio portfolio = portfolioRepository.findById(portfolioId)
+        .orElseThrow(() -> new IllegalArgumentException("포트폴리오를 찾을 수 없습니다: " + portfolioId));
+
+    portfolio.incrementViews();
+    portfolioRepository.save(portfolio);
+
+    log.info("포트폴리오 조회수 증가: portfolioId={}, views={}", portfolioId, portfolio.getViews());
+  }
+
+  /**
+   * 포트폴리오 좋아요 토글 (증가/감소)
+   * 
+   * @param portfolioId 좋아요를 토글할 포트폴리오 ID
+   * @param isLike      true면 좋아요 증가, false면 좋아요 취소
+   * @return 변경된 좋아요 수
+   */
+  @Transactional
+  public Long togglePortfolioLike(String portfolioId, boolean isLike) {
+    Portfolio portfolio = portfolioRepository.findById(portfolioId)
+        .orElseThrow(() -> new IllegalArgumentException("포트폴리오를 찾을 수 없습니다: " + portfolioId));
+
+    if (isLike) {
+      portfolio.incrementLikes();
+    } else {
+      portfolio.decrementLikes();
+    }
+
+    portfolioRepository.save(portfolio);
+
+    log.info("포트폴리오 좋아요 토글: portfolioId={}, isLike={}, likes={}", portfolioId, isLike, portfolio.getLikes());
+
+    return portfolio.getLikes();
+  }
+
   // --------------------------------------------------------------------------
   // 3. 파트너 목록 및 상세 조회
   // --------------------------------------------------------------------------
@@ -362,20 +403,33 @@ public class VendorService {
     long monthlyRevenue = 0;
 
     // 💡 Map을 사용하여 O(1) 조회
+    // 💡 Map을 사용하여 O(1) 조회
     for (Quote quote : myQuotes) {
+      if (quote == null || quote.getEstimateRequestId() == null)
+        continue;
+
       EstimateRequest request = requestMap.get(quote.getEstimateRequestId());
-      // request가 존재하고, 상태가 완료(COMPLETED)이며, 최종 낙찰자가 나(vendorId)인 경우
-      if (request != null && request.getStatus() == EstimateRequest.Status.COMPLETED
-          && vendorId.equals(request.getFinalVendorId())) {
+
+      // request가 존재하고, 최종 낙찰자가 나(vendorId)인 경우 '성사된 견적'으로 카운트
+      if (request != null && request.getFinalVendorId() != null && vendorId.equals(request.getFinalVendorId())) {
         acceptedQuotes++;
-        monthlyRevenue += quote.getQuotePrice();
+
+        // 월 매출 계산 (완료된 건만 포함: BALANCE_PAID, COMPLETED, MOVE_COMPLETED)
+        if (request.getStatus() == EstimateRequest.Status.BALANCE_PAID
+            || request.getStatus() == EstimateRequest.Status.COMPLETED
+            || request.getStatus() == EstimateRequest.Status.MOVE_COMPLETED) {
+
+          if (quote.getQuotePrice() != null) {
+            monthlyRevenue += quote.getQuotePrice();
+          }
+        }
       }
     }
 
     // 5. VendorDashboardResponse DTO 생성 및 반환
     return VendorDashboardResponse.builder()
         .vendorId(partner.getId())
-        .vendorName(partner.getName())
+        .companyName(partner.getName())
         .averageRating(partner.getRating())
         .reviewCount(partner.getReviewCount())
         .portfolioCount(portfolioCount)
@@ -444,7 +498,8 @@ public class VendorService {
     // 💡 디버깅: 리뷰 데이터 확인
     System.out.println("📊 [getPartnerDetail] vendorId: " + vendorId);
     System.out.println("📊 [getPartnerDetail] reviews 개수: " + reviews.size());
-    reviews.forEach(r -> System.out.println("  - Review ID: " + r.getId() + ", vendorId: " + r.getVendorId() + ", rating: " + r.getRating()));
+    reviews.forEach(r -> System.out
+        .println("  - Review ID: " + r.getId() + ", vendorId: " + r.getVendorId() + ", rating: " + r.getRating()));
 
     Map<Integer, Long> ratingDistribution = reviewRepository.getRatingDistributionByVendorId(vendorId);
 

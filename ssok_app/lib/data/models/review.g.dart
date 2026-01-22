@@ -10,7 +10,7 @@ ReviewResponse _$ReviewResponseFromJson(Map<String, dynamic> json) =>
     ReviewResponse(
       reviewId: json['reviewId'] as String,
       reviewerName: json['reviewerName'] as String,
-      createdAt: json['createdAt'] as String,
+      createdAt: DateTime.parse(json['createdAt'] as String),
       projectName: json['projectName'] as String?,
       content: json['content'] as String,
       rating: (json['rating'] as num).toInt(),
@@ -26,14 +26,16 @@ ReviewResponse _$ReviewResponseFromJson(Map<String, dynamic> json) =>
           .toList(),
       helpfulCount: (json['helpfulCount'] as num?)?.toInt(),
       vendorReply: json['vendorReply'] as String?,
-      repliedAt: json['repliedAt'] as String?,
+      repliedAt: json['repliedAt'] == null
+          ? null
+          : DateTime.parse(json['repliedAt'] as String),
     );
 
 Map<String, dynamic> _$ReviewResponseToJson(ReviewResponse instance) =>
     <String, dynamic>{
       'reviewId': instance.reviewId,
       'reviewerName': instance.reviewerName,
-      'createdAt': instance.createdAt,
+      'createdAt': instance.createdAt.toIso8601String(),
       'projectName': instance.projectName,
       'content': instance.content,
       'rating': instance.rating,
@@ -45,5 +47,5 @@ Map<String, dynamic> _$ReviewResponseToJson(ReviewResponse instance) =>
       'keywords': instance.keywords,
       'helpfulCount': instance.helpfulCount,
       'vendorReply': instance.vendorReply,
-      'repliedAt': instance.repliedAt,
+      'repliedAt': instance.repliedAt?.toIso8601String(),
     };
